@@ -44,7 +44,7 @@ type {{.Kind}}Reconciler struct {
 {{- if .Content}}
 // +kubebuilder:rbac:groups="",resources=configmaps,verbs=get;list;watch
 {{- end}}
-{{- if .SecretRefs}}
+{{- if or .SecretRefs .UsesSecrets}}
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=get;list;watch
 {{- end}}
 
