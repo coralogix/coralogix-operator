@@ -42,6 +42,7 @@ case "$mode" in
 before)
     spec="$(sed "s/@{run}/$name/g" <<'JSON'
 {
+  "customRoles": [],
   "description": "Created before the upgrade",
   "name": "@{run}"
 }
