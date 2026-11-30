@@ -4,6 +4,7 @@ package generator
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -173,8 +174,17 @@ func generateFromInput(input source.Input, root, loadDir string) error {
 	if report := duplicateEntries(root, out); len(report) != 0 {
 		return &EligibilityError{Report: report.Normalize()}
 	}
-	return publish(root, out)
+	if err := publish(root, out); err != nil {
+		return err
+	}
+	for _, note := range out.notes {
+		_, _ = fmt.Fprintf(notesWriter, "opgen: %s\n", note)
+	}
+	return nil
 }
+
+// notesWriter receives the notes of a run: the kinds that have no manifest. A test replaces it.
+var notesWriter io.Writer = os.Stderr
 
 // validate runs the contract checks of iac and the operator checks on one kind.
 func validate(doc docType, entry kindEntry, sdkModule, module string, e2e *e2eFile, file *overrides.File) (*validated, error) {
@@ -602,6 +612,9 @@ func renderAll(all []*validated, sdkModule, module string) (output, error) {
 		for path, data := range files {
 			out.files[path] = data
 		}
+		if d.NoManifest != "" {
+			out.notes = append(out.notes, fmt.Sprintf("no manifest for %s: %s", d.Kind, d.NoManifest))
+		}
 	}
 	if len(report) != 0 {
 		return output{}, &EligibilityError{Report: report.Normalize()}
@@ -644,6 +657,14 @@ func renderOne(v *validated, module string) (map[string][]byte, *kindData, error
 	if err != nil {
 		return nil, nil, &shapeError{code: "RENDERER_OUTPUT_INVALID", path: "renderer.output", msg: err.Error()}
 	}
+	data, reason, err := renderManifest(v, d)
+	if err != nil {
+		return nil, nil, err
+	}
+	if data != nil {
+		files[manifestPath(d.Kind)] = data
+	}
+	d.NoManifest = reason
 	return files, d, nil
 }
 

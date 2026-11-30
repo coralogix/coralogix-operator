@@ -90,8 +90,9 @@ func TestCreateAsTakesValidatorLinesOnTheFlatField(t *testing.T) {
 	}
 }
 
-// A writable property of the object that no line names has no CR field. Dropping it would be silent.
-func TestCreateAsRejectsAWritablePropertyThatNoLineNames(t *testing.T) {
+// A property of the object that no line names has no CR field. The shared model marks it computed,
+// because Create cannot send it: the CR never sets it, and no request sends it.
+func TestCreateAsComputesAPropertyThatNoLineNames(t *testing.T) {
 	editAPI := func(s string) string {
 		s = foldContract(t, "        burst: {type: integer, format: int32}\n")(s)
 		return s
@@ -99,9 +100,11 @@ func TestCreateAsRejectsAWritablePropertyThatNoLineNames(t *testing.T) {
 	editSDK := foldSDK(t, "	Burst *int32 `json:\"burst,omitempty\"`\n")
 	root, input := skipRoot(t, editAPI, editSDK)
 	writeOverrides(t, root, foldOverrides)
-	err := generateFromInput(input, root, root)
-	if err == nil || !strings.Contains(err.Error(), "burst") {
-		t.Fatalf("want an error that names the property, got %v", err)
+	if err := generateFromInput(input, root, root); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(readGenerated(t, root, apiDir+"/thing_types.go"), "Burst") {
+		t.Fatal("the CR has a field for a property that Create cannot send")
 	}
 }
 

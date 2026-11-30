@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/coralogix/coralogix-management-sdk/iac/manifest"
 	"github.com/coralogix/coralogix-management-sdk/iac/model"
 	"github.com/coralogix/coralogix-management-sdk/iac/source"
 	"go.yaml.in/yaml/v4"
@@ -74,6 +75,19 @@ func TestReleasedKindTakesANewFieldWithoutOverrides(t *testing.T) {
 	}
 	if n := strings.Count(string(after["api/coralogix/v1alpha1/viewfolder_convert.go"]), "out.ProbeNote = in.ProbeNote"); n != 2 {
 		t.Errorf("want probeNote in the Create and the Replace request, got %d conversions", n)
+	}
+	// The manifest has the field, with the default that the CRD gives it, and no line of the
+	// manifest before the new field changed.
+	m, err := manifest.Read(after[manifestPath("ViewFolder")])
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(m.Fields, func(f manifest.Field) bool { return f.Path == "probeNote" })
+	if i < 0 {
+		t.Fatal("the manifest has no entry for probeNote")
+	}
+	if got := m.Fields[i]; got.Target != "probeNote" || string(got.Default) != `"memo"` {
+		t.Errorf("probeNote in the manifest: %+v", got)
 	}
 }
 

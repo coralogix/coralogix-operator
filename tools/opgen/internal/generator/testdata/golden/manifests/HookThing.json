@@ -1,0 +1,10 @@
+{
+  "formatVersion": 1,
+  "component": "HookThing",
+  "target": {"type":"object","apiVersion":"coralogix.com/v1alpha1","kind":"HookThing"},
+  "fields": [
+    {"path":"id","omit":"identity"},
+    {"path":"limit","target":"limit","number":"int"},
+    {"path":"name","target":"name"}
+  ]
+}

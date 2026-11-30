@@ -33,6 +33,9 @@ types:
       allocation: {required: true}
       enabled: {required: true}
       canOverflow: {required: true}
+      # Coralogix owns a managed rule, and the operator refuses a CR that lists one (the validate
+      # and beforeUpdate hooks). A rendered CR must not hold it.
+      cxManaged: {dropItemWhen: true}
 enums:
   QuotaAllocationType:
     zero: unspecified

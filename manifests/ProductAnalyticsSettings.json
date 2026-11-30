@@ -1,0 +1,8 @@
+{
+  "formatVersion": 1,
+  "component": "ProductAnalyticsSettings",
+  "target": {"type":"object","apiVersion":"coralogix.com/v1alpha1","kind":"ProductAnalyticsSettings"},
+  "fields": [
+    {"path":"enabled","target":"enabled"}
+  ]
+}
