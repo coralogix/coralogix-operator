@@ -148,6 +148,9 @@ const alertAllFieldsSpec = `  name: baseline-alert
           override: {priority: p3}
 `
 
+// alertTestPolicy is an access policy that the API accepts: it has a version.
+const alertTestPolicy = `{"version":"2025-01-01","default":{"permissions":{"alerts:ReadConfig":"grant","alerts:UpdateConfig":"grant","alerts:LogsReadConfig":"grant","alerts:LogsUpdateConfig":"grant","alerts:ReadAccessPolicy":"grant","alerts:UpdateAccessPolicy":"grant"}},"rules":[]}`
+
 func alertManifest(spec string) string {
 	return "apiVersion: coralogix.com/v1beta1\nkind: Alert\nmetadata:\n  name: alert\nspec:\n" + spec
 }
@@ -491,7 +494,7 @@ alertType:
 
 		// The access policy: nil leaves the policy alone, "" removes it, and a value sets it.
 		"access-policy-create-set": func(h *harness) {
-			h.Create("create with a policy", alertManifest(alertMinimalSpec+"  accessPolicy: '{\"rules\":[]}'\n"))
+			h.Create("create with a policy", alertManifest(alertMinimalSpec+"  accessPolicy: '"+alertTestPolicy+"'\n"))
 			h.Reconcile("resync: update upserts the policy again")
 			h.RecordRemote("the remote alert", alerts(h).snapshot())
 		},
@@ -502,7 +505,7 @@ alertType:
 		},
 		"access-policy-update": func(h *harness) {
 			h.Create("create without a policy", alertManifest(alertMinimalSpec))
-			h.SetSpec("set a policy", alertSpecMap(h, strings.ReplaceAll(alertMinimalSpec, "\n  priority", "\n  accessPolicy: '{\"rules\":[]}'\n  priority")))
+			h.SetSpec("set a policy", alertSpecMap(h, strings.ReplaceAll(alertMinimalSpec, "\n  priority", "\n  accessPolicy: '"+alertTestPolicy+"'\n  priority")))
 			h.SetSpec("remove the field: the policy is left unchanged", alertSpecMap(h, alertMinimalSpec))
 			h.RecordRemote("the policy stays", alerts(h).snapshot())
 			h.SetSpec("set the policy to an empty string: the policy is deleted", alertSpecMap(h, strings.ReplaceAll(alertMinimalSpec, "\n  priority", "\n  accessPolicy: ''\n  priority")))
@@ -557,9 +560,11 @@ alertType:
 `))
 			h.Reconcile("retry")
 		},
+		// The API needs the router notifyOn to match incidentsSettings.notifyOn, which is triggeredOnly
+		// when omitted.
 		"router-modes": func(h *harness) {
-			h.Create("create with the default router", alertManifest(alertMinimalSpec+"  notificationGroup:\n    router: {notifyOn: triggeredAndResolved}\n"))
-			h.SetSpec("route by labels", alertSpecMap(h, alertMinimalSpec+"entityLabels: {alert_type: security}\nnotificationGroup:\n  router: {notifyOn: triggeredOnly, mode: routingLabels}\n"))
+			h.Create("create with the default router", alertManifest(alertMinimalSpec+"  incidentsSettings: {notifyOn: triggeredAndResolved}\n  notificationGroup:\n    router: {notifyOn: triggeredAndResolved}\n"))
+			h.SetSpec("route by labels", alertSpecMap(h, alertMinimalSpec+"  entityLabels: {alert_type: security}\n  notificationGroup:\n    router: {notifyOn: triggeredOnly, mode: routingLabels}\n"))
 			h.RecordRemote("the remote alert", alerts(h).snapshot())
 		},
 		"destinations": func(h *harness) {

@@ -66,7 +66,7 @@
   {
     "step": "set a policy",
     "spec": {
-      "accessPolicy": "{\"rules\":[]}",
+      "accessPolicy": "{\"version\":\"2025-01-01\",\"default\":{\"permissions\":{\"alerts:ReadConfig\":\"grant\",\"alerts:UpdateConfig\":\"grant\",\"alerts:LogsReadConfig\":\"grant\",\"alerts:LogsUpdateConfig\":\"grant\",\"alerts:ReadAccessPolicy\":\"grant\",\"alerts:UpdateAccessPolicy\":\"grant\"}},\"rules\":[]}",
       "alertType": {
         "logsImmediate": {
           "logsFilter": {
@@ -85,7 +85,7 @@
         "path": "/mgmt/openapi/5/alerts/alerts/v3",
         "body": {
           "accessPolicy": {
-            "upsert": "{\"rules\":[]}"
+            "upsert": "{\"version\":\"2025-01-01\",\"default\":{\"permissions\":{\"alerts:ReadConfig\":\"grant\",\"alerts:UpdateConfig\":\"grant\",\"alerts:LogsReadConfig\":\"grant\",\"alerts:LogsUpdateConfig\":\"grant\",\"alerts:ReadAccessPolicy\":\"grant\",\"alerts:UpdateAccessPolicy\":\"grant\"}},\"rules\":[]}"
           },
           "alertDefProperties": {
             "description": "",
@@ -105,11 +105,12 @@
           },
           "id": "<id-1>"
         },
-        "status": 400
+        "status": 200
       }
     ],
     "result": {
-      "error": true
+      "error": false,
+      "requeueAfter": "10m0s"
     },
     "object": {
       "finalizers": [
@@ -119,13 +120,13 @@
         "conditions": [
           {
             "observedGeneration": 2,
-            "reason": "RemoteUpdateFailed",
-            "status": "False",
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
             "type": "RemoteSynced"
           }
         ],
         "id": "<id-1>",
-        "printableStatus": "RemoteUnsynced"
+        "printableStatus": "RemoteSynced"
       }
     }
   },
@@ -217,7 +218,7 @@
     },
     "remote": {
       "<id-1>": {
-        "accessPolicy": "{\"default\":{\"permissions\":{\"alerts:LogsReadConfig\":\"grant\",\"alerts:LogsUpdateConfig\":\"grant\",\"alerts:MetricsReadConfig\":\"grant\",\"alerts:MetricsUpdateConfig\":\"grant\",\"alerts:ReadAccessPolicy\":\"grant\",\"alerts:ReadConfig\":\"grant\",\"alerts:SloMgmtReadConfig\":\"grant\",\"alerts:SloMgmtUpdateConfig\":\"grant\",\"alerts:SnowbitCreateSecurityAlert\":\"grant\",\"alerts:SnowbitRead\":\"grant\",\"alerts:SpansReadConfig\":\"grant\",\"alerts:SpansUpdateConfig\":\"grant\",\"alerts:UpdateAccessPolicy\":\"grant\",\"alerts:UpdateConfig\":\"grant\"}}}",
+        "accessPolicy": "{\"default\":{\"permissions\":{\"alerts:LogsReadConfig\":\"grant\",\"alerts:LogsUpdateConfig\":\"grant\",\"alerts:MetricsReadConfig\":\"deny\",\"alerts:MetricsUpdateConfig\":\"deny\",\"alerts:ReadAccessPolicy\":\"grant\",\"alerts:ReadConfig\":\"grant\",\"alerts:SloMgmtReadConfig\":\"deny\",\"alerts:SloMgmtUpdateConfig\":\"deny\",\"alerts:SnowbitCreateSecurityAlert\":\"deny\",\"alerts:SnowbitRead\":\"deny\",\"alerts:SpansReadConfig\":\"deny\",\"alerts:SpansUpdateConfig\":\"deny\",\"alerts:UpdateAccessPolicy\":\"grant\",\"alerts:UpdateConfig\":\"grant\"}},\"rules\":[],\"version\":\"2025-01-01\"}",
         "alertDefProperties": {
           "dataSources": [],
           "deleted": false,

@@ -12,6 +12,9 @@
         }
       },
       "enabled": true,
+      "incidentsSettings": {
+        "notifyOn": "triggeredAndResolved"
+      },
       "name": "baseline-alert",
       "notificationGroup": {
         "router": {
@@ -29,6 +32,9 @@
           "alertDefProperties": {
             "description": "",
             "enabled": true,
+            "incidentsSettings": {
+              "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+            },
             "logsImmediate": {
               "logsFilter": {
                 "simpleFilter": {
@@ -44,64 +50,6 @@
               },
               "webhooks": []
             },
-            "notificationGroupExcess": [],
-            "phantomMode": false,
-            "priority": "ALERT_DEF_PRIORITY_P3",
-            "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
-          }
-        },
-        "status": 400
-      }
-    ],
-    "result": {
-      "error": true
-    },
-    "object": {
-      "finalizers": [],
-      "status": {
-        "conditions": [
-          {
-            "observedGeneration": 1,
-            "reason": "RemoteCreationFailed",
-            "status": "False",
-            "type": "RemoteSynced"
-          }
-        ],
-        "printableStatus": "RemoteUnsynced"
-      }
-    }
-  },
-  {
-    "step": "route by labels",
-    "spec": {
-      "alertType": {
-        "logsImmediate": {
-          "logsFilter": {
-            "simpleFilter": {
-              "luceneQuery": "level:error"
-            }
-          }
-        }
-      },
-      "name": "baseline-alert",
-      "priority": "p3"
-    },
-    "requests": [
-      {
-        "method": "POST",
-        "path": "/mgmt/openapi/5/alerts/alerts/v3",
-        "body": {
-          "alertDefProperties": {
-            "description": "",
-            "enabled": true,
-            "logsImmediate": {
-              "logsFilter": {
-                "simpleFilter": {
-                  "luceneQuery": "level:error"
-                }
-              }
-            },
-            "name": "baseline-alert",
             "notificationGroupExcess": [],
             "phantomMode": false,
             "priority": "ALERT_DEF_PRIORITY_P3",
@@ -134,6 +82,88 @@
     }
   },
   {
+    "step": "route by labels",
+    "spec": {
+      "alertType": {
+        "logsImmediate": {
+          "logsFilter": {
+            "simpleFilter": {
+              "luceneQuery": "level:error"
+            }
+          }
+        }
+      },
+      "entityLabels": {
+        "alert_type": "security"
+      },
+      "name": "baseline-alert",
+      "notificationGroup": {
+        "router": {
+          "mode": "routingLabels",
+          "notifyOn": "triggeredOnly"
+        }
+      },
+      "priority": "p3"
+    },
+    "requests": [
+      {
+        "method": "PUT",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3",
+        "body": {
+          "alertDefProperties": {
+            "description": "",
+            "enabled": true,
+            "entityLabels": {
+              "alert_type": "security"
+            },
+            "logsImmediate": {
+              "logsFilter": {
+                "simpleFilter": {
+                  "luceneQuery": "level:error"
+                }
+              }
+            },
+            "name": "baseline-alert",
+            "notificationGroup": {
+              "router": {
+                "id": "",
+                "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+              },
+              "webhooks": []
+            },
+            "notificationGroupExcess": [],
+            "phantomMode": false,
+            "priority": "ALERT_DEF_PRIORITY_P3",
+            "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+          },
+          "id": "<id-1>"
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "alert.coralogix.com/finalizer"
+      ],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 3,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "id": "<id-1>",
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  },
+  {
     "step": "the remote alert",
     "requests": [],
     "result": {
@@ -146,7 +176,7 @@
       "status": {
         "conditions": [
           {
-            "observedGeneration": 2,
+            "observedGeneration": 3,
             "reason": "RemoteSyncedSuccessfully",
             "status": "True",
             "type": "RemoteSynced"
@@ -164,7 +194,9 @@
           "deleted": false,
           "description": "",
           "enabled": true,
-          "entityLabels": {},
+          "entityLabels": {
+            "alert_type": "security"
+          },
           "groupByKeys": [],
           "incidentsSettings": {
             "minutes": 10,
@@ -178,6 +210,13 @@
             }
           },
           "name": "baseline-alert",
+          "notificationGroup": {
+            "router": {
+              "id": "",
+              "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+            },
+            "webhooks": []
+          },
           "notificationGroupExcess": [],
           "phantomMode": false,
           "priority": "ALERT_DEF_PRIORITY_P3",
