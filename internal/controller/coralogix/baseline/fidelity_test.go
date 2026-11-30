@@ -53,6 +53,10 @@ type fidelityConfig struct {
 	// deletePath returns the path that deletes a resource. The recorder calls it for each
 	// captured id when it ends, so a failed run leaves nothing behind.
 	deletePath func(id string) string
+	// captureFieldsAreIDs is true when each value that a step reads with CaptureFields is the id of a
+	// resource. The recorder then deletes it when it ends, as for a captured id, so a bulk create
+	// that returns many ids leaves nothing behind after a failed run.
+	captureFieldsAreIDs bool
 	// numericID is true when Create returns an integer id. The recorder stores the integer as a
 	// path variable and masks it in response bodies.
 	numericID bool
@@ -291,6 +295,18 @@ func TestRecordFidelity(t *testing.T) {
 					created = append(created, id)
 				}
 			}
+			if k.fidelity.captureFieldsAreIDs && succeeded(status) {
+				names := make([]string, 0, len(s.CaptureFields))
+				for name := range s.CaptureFields {
+					names = append(names, name)
+				}
+				sort.Strings(names)
+				for _, name := range names {
+					if id := stringAt(resp, s.CaptureFields[name]); id != "" {
+						created = append(created, id)
+					}
+				}
+			}
 			normalized := normalizeAnswer(t, k, s, status, resp, vars)
 			if name := leakedStartingValue(normalized, substJSON(t, s.Body, vars), initial); name != "" {
 				t.Fatalf("%s: %s %s: the answer holds the value of {{%s}} outside its field, for example in an error text; nothing was written. The value can be private: choose another one", c.Name, s.Method, s.Path, name)
@@ -439,6 +455,15 @@ func stringAt(resp any, path string) string {
 func valueAt(resp any, path string) any {
 	current := resp
 	for _, key := range strings.Split(path, ".") {
+		if list, ok := current.([]any); ok {
+			// A number reads an item of a list: "alertDefs.0.id".
+			index, err := strconv.Atoi(key)
+			if err != nil || index < 0 || index >= len(list) {
+				return nil
+			}
+			current = list[index]
+			continue
+		}
 		m, _ := current.(map[string]any)
 		current = m[key]
 	}

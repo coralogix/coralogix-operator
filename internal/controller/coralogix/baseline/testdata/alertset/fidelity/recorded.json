@@ -1,0 +1,241 @@
+{
+  "cases": [
+    {
+      "name": "bulk create with a refused alert, get, bulk replace, bulk delete, and delete of one alert",
+      "steps": [
+        {
+          "status": 200,
+          "response": {
+            "alertDefs": [
+              {
+                "id": "{{a}}",
+                "name": "cxo-fidelity-aset-a-{{run}}"
+              },
+              {
+                "id": "{{b}}",
+                "name": "cxo-fidelity-aset-b-{{run}}"
+              }
+            ],
+            "failedToCreateAlertDefs": [
+              {
+                "index": 2,
+                "reason": "Invalid destinations: {\"reason\":\"Connector not found: cxo-fidelity-missing-connector\"}"
+              }
+            ]
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "id": "{{a}}",
+              "name": "cxo-fidelity-aset-a-{{run}}"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDefs": [
+              {
+                "id": "{{a}}",
+                "name": "cxo-fidelity-aset-a2-{{run}}"
+              },
+              {
+                "id": "{{b}}",
+                "name": "cxo-fidelity-aset-b-{{run}}"
+              }
+            ],
+            "failedToReplaceAlertDefs": [],
+            "notFoundIds": [
+              "00000000-0000-4000-8000-000000000001"
+            ],
+            "skippedIds": []
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDefs": [
+              {
+                "id": "{{b}}",
+                "name": "cxo-fidelity-aset-b2-{{run}}"
+              }
+            ],
+            "failedToReplaceAlertDefs": [
+              {
+                "id": "{{a}}"
+              }
+            ],
+            "notFoundIds": [],
+            "skippedIds": []
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "id": "{{a}}",
+              "name": "cxo-fidelity-aset-a2-{{run}}"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDefs": [
+              {
+                "id": "{{a}}",
+                "name": "cxo-fidelity-aset-a3-{{run}}"
+              }
+            ],
+            "failedToReplaceAlertDefs": [],
+            "notFoundIds": [],
+            "skippedIds": []
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDefs": [],
+            "failedToReplaceAlertDefs": [],
+            "notFoundIds": [],
+            "skippedIds": []
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDefs": [],
+            "failedToReplaceAlertDefs": [],
+            "notFoundIds": [
+              "not-an-id"
+            ],
+            "skippedIds": []
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "deletedIds": [
+              "{{a}}"
+            ],
+            "notFoundIds": []
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "deletedIds": [],
+            "notFoundIds": []
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "deletedIds": [],
+            "notFoundIds": []
+          }
+        },
+        {
+          "status": 200,
+          "response": {}
+        },
+        {
+          "status": 404,
+          "response": {
+            "code": 404,
+            "message": "Not Found: The requested Alert was not found"
+          }
+        },
+        {
+          "status": 404,
+          "response": {
+            "code": 404,
+            "message": "Not Found: The requested Alert was not found"
+          }
+        }
+      ]
+    },
+    {
+      "name": "requests that the API refuses",
+      "steps": [
+        {
+          "status": 400,
+          "response": {
+            "code": 400,
+            "message": "Bad Request: validation failed: alertDefsToCreate: too_small"
+          }
+        },
+        {
+          "status": 400,
+          "response": {
+            "code": 400,
+            "message": "Bad Request: validation failed: alertDefsToCreate.0.alertDefProperties.name: too_small"
+          }
+        },
+        {
+          "status": 400,
+          "response": {
+            "code": 400,
+            "message": "Bad Request: validation failed: alertDefsToCreate.1.alertDefProperties.name: too_small"
+          }
+        },
+        {
+          "status": 400,
+          "response": {
+            "code": 400,
+            "message": "Bad Request: validation failed: alertDefsToCreate.0.alertDefProperties: invalid_type"
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDefs": [],
+            "failedToCreateAlertDefs": [
+              {
+                "index": 0,
+                "reason": "Invalid destinations: {\"reason\":\"Connector not found: cxo-fidelity-missing-connector\"}"
+              }
+            ]
+          }
+        },
+        {
+          "status": 400,
+          "response": {
+            "code": 400,
+            "message": "Bad Request: validation failed: alertDefsToReplace.0.alertDefProperties: invalid_type"
+          }
+        },
+        {
+          "status": 400,
+          "response": {
+            "code": 400,
+            "message": "Bad Request: validation failed: alertDefsToReplace.0.alertDefProperties.name: too_small"
+          }
+        },
+        {
+          "status": 400,
+          "response": {
+            "code": 400,
+            "message": "Bad Request: validation failed: ids: too_small"
+          }
+        },
+        {
+          "status": 404,
+          "response": {
+            "code": 404,
+            "message": "Not Found: The requested Alert was not found"
+          }
+        },
+        {
+          "status": 404,
+          "response": {
+            "code": 404,
+            "message": "Not Found: The requested Alert was not found"
+          }
+        }
+      ]
+    }
+  ]
+}

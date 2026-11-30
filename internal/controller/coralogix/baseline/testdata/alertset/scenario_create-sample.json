@@ -1,0 +1,316 @@
+[
+  {
+    "step": "create the released sample: the first run adds the finalizer",
+    "spec": {
+      "alerts": [
+        {
+          "key": "high-error-rate",
+          "spec": {
+            "alertType": {
+              "metricThreshold": {
+                "metricFilter": {
+                  "promql": "rate(http_errors_total[5m])"
+                },
+                "missingValues": {
+                  "minNonNullValuesPct": 60,
+                  "replaceWithZero": false
+                },
+                "rules": [
+                  {
+                    "condition": {
+                      "conditionType": "moreThan",
+                      "forOverPct": 20,
+                      "ofTheLast": {
+                        "dynamicDuration": "5m"
+                      },
+                      "threshold": "10"
+                    }
+                  }
+                ]
+              }
+            },
+            "description": "Alerts when the HTTP error rate is high.",
+            "enabled": true,
+            "name": "High error rate",
+            "phantomMode": false,
+            "priority": "p2"
+          }
+        },
+        {
+          "key": "high-latency",
+          "spec": {
+            "alertType": {
+              "metricThreshold": {
+                "metricFilter": {
+                  "promql": "http_request_duration_seconds"
+                },
+                "missingValues": {
+                  "minNonNullValuesPct": 60,
+                  "replaceWithZero": false
+                },
+                "rules": [
+                  {
+                    "condition": {
+                      "conditionType": "moreThan",
+                      "forOverPct": 20,
+                      "ofTheLast": {
+                        "dynamicDuration": "5m"
+                      },
+                      "threshold": "2"
+                    }
+                  }
+                ]
+              }
+            },
+            "description": "Alerts when HTTP request latency is high.",
+            "enabled": true,
+            "name": "High latency",
+            "phantomMode": false,
+            "priority": "p3"
+          }
+        }
+      ]
+    },
+    "requests": [],
+    "result": {
+      "error": false,
+      "requeue": true
+    },
+    "object": {
+      "finalizers": [
+        "alertset.coralogix.com/finalizer"
+      ],
+      "status": null
+    }
+  },
+  {
+    "step": "the second run creates the alerts",
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3/all/create",
+        "body": {
+          "alertDefsToCreate": [
+            {
+              "alertDefProperties": {
+                "description": "Alerts when the HTTP error rate is high.",
+                "enabled": true,
+                "metricThreshold": {
+                  "metricFilter": {
+                    "promql": "rate(http_errors_total[5m])"
+                  },
+                  "missingValues": {
+                    "minNonNullValuesPct": 60
+                  },
+                  "rules": [
+                    {
+                      "condition": {
+                        "conditionType": "METRIC_THRESHOLD_CONDITION_TYPE_MORE_THAN_OR_UNSPECIFIED",
+                        "forOverPct": 20,
+                        "ofTheLast": {
+                          "metricTimeWindowDynamicDuration": "5m"
+                        },
+                        "threshold": 10
+                      },
+                      "override": {
+                        "priority": "ALERT_DEF_PRIORITY_P2"
+                      }
+                    }
+                  ]
+                },
+                "name": "High error rate",
+                "notificationGroupExcess": [],
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P2",
+                "type": "ALERT_DEF_TYPE_METRIC_THRESHOLD"
+              }
+            },
+            {
+              "alertDefProperties": {
+                "description": "Alerts when HTTP request latency is high.",
+                "enabled": true,
+                "metricThreshold": {
+                  "metricFilter": {
+                    "promql": "http_request_duration_seconds"
+                  },
+                  "missingValues": {
+                    "minNonNullValuesPct": 60
+                  },
+                  "rules": [
+                    {
+                      "condition": {
+                        "conditionType": "METRIC_THRESHOLD_CONDITION_TYPE_MORE_THAN_OR_UNSPECIFIED",
+                        "forOverPct": 20,
+                        "ofTheLast": {
+                          "metricTimeWindowDynamicDuration": "5m"
+                        },
+                        "threshold": 2
+                      },
+                      "override": {
+                        "priority": "ALERT_DEF_PRIORITY_P3"
+                      }
+                    }
+                  ]
+                },
+                "name": "High latency",
+                "notificationGroupExcess": [],
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_METRIC_THRESHOLD"
+              }
+            }
+          ]
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "alertset.coralogix.com/finalizer"
+      ],
+      "status": {
+        "alerts": [
+          {
+            "id": "<id-1>",
+            "key": "high-error-rate",
+            "state": "Synced"
+          },
+          {
+            "id": "<id-2>",
+            "key": "high-latency",
+            "state": "Synced"
+          }
+        ],
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  },
+  {
+    "step": "resync: replace sends every alert",
+    "requests": [
+      {
+        "method": "PUT",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3/all/replace",
+        "body": {
+          "alertDefsToReplace": [
+            {
+              "alertDefProperties": {
+                "description": "Alerts when the HTTP error rate is high.",
+                "enabled": true,
+                "metricThreshold": {
+                  "metricFilter": {
+                    "promql": "rate(http_errors_total[5m])"
+                  },
+                  "missingValues": {
+                    "minNonNullValuesPct": 60
+                  },
+                  "rules": [
+                    {
+                      "condition": {
+                        "conditionType": "METRIC_THRESHOLD_CONDITION_TYPE_MORE_THAN_OR_UNSPECIFIED",
+                        "forOverPct": 20,
+                        "ofTheLast": {
+                          "metricTimeWindowDynamicDuration": "5m"
+                        },
+                        "threshold": 10
+                      },
+                      "override": {
+                        "priority": "ALERT_DEF_PRIORITY_P2"
+                      }
+                    }
+                  ]
+                },
+                "name": "High error rate",
+                "notificationGroupExcess": [],
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P2",
+                "type": "ALERT_DEF_TYPE_METRIC_THRESHOLD"
+              },
+              "id": "<id-1>"
+            },
+            {
+              "alertDefProperties": {
+                "description": "Alerts when HTTP request latency is high.",
+                "enabled": true,
+                "metricThreshold": {
+                  "metricFilter": {
+                    "promql": "http_request_duration_seconds"
+                  },
+                  "missingValues": {
+                    "minNonNullValuesPct": 60
+                  },
+                  "rules": [
+                    {
+                      "condition": {
+                        "conditionType": "METRIC_THRESHOLD_CONDITION_TYPE_MORE_THAN_OR_UNSPECIFIED",
+                        "forOverPct": 20,
+                        "ofTheLast": {
+                          "metricTimeWindowDynamicDuration": "5m"
+                        },
+                        "threshold": 2
+                      },
+                      "override": {
+                        "priority": "ALERT_DEF_PRIORITY_P3"
+                      }
+                    }
+                  ]
+                },
+                "name": "High latency",
+                "notificationGroupExcess": [],
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_METRIC_THRESHOLD"
+              },
+              "id": "<id-2>"
+            }
+          ]
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "alertset.coralogix.com/finalizer"
+      ],
+      "status": {
+        "alerts": [
+          {
+            "id": "<id-1>",
+            "key": "high-error-rate",
+            "state": "Synced"
+          },
+          {
+            "id": "<id-2>",
+            "key": "high-latency",
+            "state": "Synced"
+          }
+        ],
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  }
+]

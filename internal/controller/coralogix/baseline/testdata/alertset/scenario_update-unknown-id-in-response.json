@@ -1,0 +1,222 @@
+[
+  {
+    "step": "create: the first run adds the finalizer",
+    "spec": {
+      "alerts": [
+        {
+          "key": "first",
+          "spec": {
+            "alertType": {
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "applicationName:first"
+                  }
+                }
+              }
+            },
+            "enabled": true,
+            "name": "baseline first",
+            "phantomMode": false,
+            "priority": "p5"
+          }
+        },
+        {
+          "key": "second",
+          "spec": {
+            "alertType": {
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "applicationName:second"
+                  }
+                }
+              }
+            },
+            "enabled": true,
+            "name": "baseline second",
+            "phantomMode": false,
+            "priority": "p5"
+          }
+        }
+      ]
+    },
+    "requests": [],
+    "result": {
+      "error": false,
+      "requeue": true
+    },
+    "object": {
+      "finalizers": [
+        "alertset.coralogix.com/finalizer"
+      ],
+      "status": null
+    }
+  },
+  {
+    "step": "the second run creates the alerts",
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3/all/create",
+        "body": {
+          "alertDefsToCreate": [
+            {
+              "alertDefProperties": {
+                "description": "",
+                "enabled": true,
+                "logsImmediate": {
+                  "logsFilter": {
+                    "simpleFilter": {
+                      "luceneQuery": "applicationName:first"
+                    }
+                  }
+                },
+                "name": "baseline first",
+                "notificationGroupExcess": [],
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              }
+            },
+            {
+              "alertDefProperties": {
+                "description": "",
+                "enabled": true,
+                "logsImmediate": {
+                  "logsFilter": {
+                    "simpleFilter": {
+                      "luceneQuery": "applicationName:second"
+                    }
+                  }
+                },
+                "name": "baseline second",
+                "notificationGroupExcess": [],
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              }
+            }
+          ]
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "alertset.coralogix.com/finalizer"
+      ],
+      "status": {
+        "alerts": [
+          {
+            "id": "<id-1>",
+            "key": "first",
+            "state": "Synced"
+          },
+          {
+            "id": "<id-2>",
+            "key": "second",
+            "state": "Synced"
+          }
+        ],
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  },
+  {
+    "step": "replace answers with an id that no alert has, and omits the second alert",
+    "requests": [
+      {
+        "method": "PUT",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3/all/replace",
+        "body": {
+          "alertDefsToReplace": [
+            {
+              "alertDefProperties": {
+                "description": "",
+                "enabled": true,
+                "logsImmediate": {
+                  "logsFilter": {
+                    "simpleFilter": {
+                      "luceneQuery": "applicationName:first"
+                    }
+                  }
+                },
+                "name": "baseline first",
+                "notificationGroupExcess": [],
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "id": "<id-1>"
+            },
+            {
+              "alertDefProperties": {
+                "description": "",
+                "enabled": true,
+                "logsImmediate": {
+                  "logsFilter": {
+                    "simpleFilter": {
+                      "luceneQuery": "applicationName:second"
+                    }
+                  }
+                },
+                "name": "baseline second",
+                "notificationGroupExcess": [],
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "id": "<id-2>"
+            }
+          ]
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": true
+    },
+    "object": {
+      "finalizers": [
+        "alertset.coralogix.com/finalizer"
+      ],
+      "status": {
+        "alerts": [
+          {
+            "id": "<id-1>",
+            "key": "first",
+            "state": "Synced"
+          },
+          {
+            "id": "<id-2>",
+            "key": "second",
+            "message": "alert reconciliation failed",
+            "state": "Failed"
+          }
+        ],
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "PartialFailure",
+            "status": "False",
+            "type": "RemoteSynced"
+          }
+        ],
+        "printableStatus": "RemoteUnsynced"
+      }
+    }
+  }
+]
