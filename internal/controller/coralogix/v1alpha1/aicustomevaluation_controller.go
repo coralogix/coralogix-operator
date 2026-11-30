@@ -78,10 +78,7 @@ func (r *AICustomEvaluationReconciler) HandleCreation(ctx context.Context, log l
 		return fmt.Errorf("error on creating remote AICustomEvaluation: %w", cxsdk.NewAPIError(httpResp, err))
 	}
 	log.Info("Remote AICustomEvaluation created")
-	if resp == nil {
-		return fmt.Errorf("the create response of AICustomEvaluation has no resource")
-	}
-	if resp.Item == nil {
+	if resp == nil || resp.Item == nil {
 		return fmt.Errorf("the create response of AICustomEvaluation has no resource")
 	}
 	id := ptr.Deref(resp.Item.Id, "")

@@ -28,7 +28,6 @@ const (
 	RecordingRuleGroupSetKind = "RecordingRuleGroupSet"
 	GroupKind                 = "Group"
 	PrometheusRuleKind        = "PrometheusRule"
-	ConnectorKind             = "Connector"
 	ArchiveMetricsTargetKind  = "ArchiveMetricsTarget"
 	IPAccess                  = "IPAccess"
 	CustomEnrichmentKind      = "CustomEnrichment"

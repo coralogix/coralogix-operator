@@ -216,6 +216,11 @@ type crField struct {
 	joinedBy string
 	// numericString is true for an integer CR field that the API holds as a digit string.
 	numericString bool
+	// secretRef is the CR name of the sibling field that holds a Secret reference for this string
+	// (valueFrom). "" for a field without the key. secretExactlyOne: the CR sets this field or the
+	// sibling, never neither.
+	secretRef        string
+	secretExactlyOne bool
 	// secret is set for a field that the CR can also read from a Secret (secretRef).
 	secret *secretSource
 	// secretOf is set on the sibling field that names the Secret of a secretRef field.

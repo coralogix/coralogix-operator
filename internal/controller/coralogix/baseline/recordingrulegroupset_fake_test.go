@@ -38,7 +38,7 @@ type recordingRuleGroupRecord struct {
 	version  int64
 }
 
-type recordingRuleGroupSetRecord struct {
+type ruleGroupSetRecord struct {
 	name   string
 	groups []recordingRuleGroupRecord
 }
@@ -47,12 +47,12 @@ type recordingRuleGroupSetRecord struct {
 type recordingRuleGroupSetFake struct {
 	mu     sync.Mutex
 	nextID int
-	sets   map[string]recordingRuleGroupSetRecord
+	sets   map[string]ruleGroupSetRecord
 	forced map[string]forcedAnswer
 }
 
 func newRecordingRuleGroupSetFake() apiFake {
-	return &recordingRuleGroupSetFake{nextID: 1, sets: map[string]recordingRuleGroupSetRecord{}, forced: map[string]forcedAnswer{}}
+	return &recordingRuleGroupSetFake{nextID: 1, sets: map[string]ruleGroupSetRecord{}, forced: map[string]forcedAnswer{}}
 }
 
 func (f *recordingRuleGroupSetFake) answerNext(method string, status int, body any) {
@@ -74,7 +74,7 @@ func (f *recordingRuleGroupSetFake) seed(name string, groupNames ...string) stri
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	id := f.newID()
-	set := recordingRuleGroupSetRecord{name: name}
+	set := ruleGroupSetRecord{name: name}
 	for _, groupName := range groupNames {
 		set.groups = append(set.groups, recordingRuleGroupRecord{id: f.newID(), name: groupName, interval: 60, limit: "0", rules: []any{}})
 	}
@@ -148,11 +148,11 @@ func (f *recordingRuleGroupSetFake) create(body any) (int, any) {
 	if status, answer := f.checkSetName(id, name); answer != nil {
 		return status, answer
 	}
-	f.sets[id] = recordingRuleGroupSetRecord{name: name, groups: groups}
+	f.sets[id] = ruleGroupSetRecord{name: name, groups: groups}
 	return http.StatusOK, map[string]any{"id": id}
 }
 
-func (f *recordingRuleGroupSetFake) update(id string, set recordingRuleGroupSetRecord, body any) (int, any) {
+func (f *recordingRuleGroupSetFake) update(id string, set ruleGroupSetRecord, body any) (int, any) {
 	in, _ := body.(map[string]any)
 	groups, status, answer := f.groupsOf(in, set.groups)
 	if answer != nil {
@@ -298,7 +298,7 @@ func validationError(problems map[string]any) (int, any) {
 	return apiError(http.StatusBadRequest, string(raw))
 }
 
-func (s recordingRuleGroupSetRecord) answer(id string) map[string]any {
+func (s ruleGroupSetRecord) answer(id string) map[string]any {
 	groups := make([]any, 0, len(s.groups))
 	for _, g := range s.groups {
 		rules := g.rules
