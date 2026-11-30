@@ -8,8 +8,7 @@
             "promql": "sum(rate(http_requests_total{job=\"api-server\"}[5m])) by (status)\n"
           },
           "missingValues": {
-            "minNonNullValuesPct": 60,
-            "replaceWithZero": false
+            "minNonNullValuesPct": 60
           },
           "rules": [
             {
@@ -113,7 +112,7 @@
       "status": {
         "conditions": [
           {
-            "observedGeneration": 2,
+            "observedGeneration": 1,
             "reason": "RemoteSyncedSuccessfully",
             "status": "True",
             "type": "RemoteSynced"
@@ -193,7 +192,7 @@
       "status": {
         "conditions": [
           {
-            "observedGeneration": 2,
+            "observedGeneration": 1,
             "reason": "RemoteSyncedSuccessfully",
             "status": "True",
             "type": "RemoteSynced"

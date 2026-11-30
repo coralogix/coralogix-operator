@@ -68,3 +68,6 @@ kinds:
     resource: TenantConfigV2
   - kind: AlertSet
     collection: true
+  - kind: Alert
+    resource: AlertDef
+    version: v1beta1

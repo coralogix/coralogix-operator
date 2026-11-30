@@ -1,0 +1,757 @@
+resource: AlertDef
+mode: existing
+validators:
+  inferred: true
+  fields:
+    spec.alertType.analyticsResultCount.evaluationPeriodMinutes: {inferred: false}
+    spec.alertType.analyticsResultCount.noDataPolicy.autoRetireSeconds: {inferred: false}
+    spec.alertType.analyticsResultCount.rules[].condition.countThreshold: {inferred: false}
+    spec.alertType.analyticsResultCount.rules[].condition.expression: {inferred: false}
+    spec.alertType.analyticsResultCount.timeframeMinutes:
+      inferred: false
+      add: ['+kubebuilder:validation:Minimum=1']
+    spec.alertType.analyticsThreshold.evaluationPeriodMinutes: {inferred: false}
+    spec.alertType.analyticsThreshold.noDataPolicy.autoRetireSeconds: {inferred: false}
+    spec.alertType.analyticsThreshold.timeframeMinutes:
+      inferred: false
+      add: ['+kubebuilder:validation:Minimum=1']
+    spec.alertType.flow.enforceSuppression:
+      inferred: false
+      add: ['+kubebuilder:default=false']
+    spec.alertType.flow.stages: {inferred: false}
+    spec.alertType.flow.stages[].flowStagesType.groups: {inferred: false}
+    spec.alertType.flow.stages[].flowStagesType.groups[].alertDefs: {inferred: false}
+    spec.alertType.flow.stages[].flowStagesType.groups[].alertDefs[].not:
+      inferred: false
+      add: ['+kubebuilder:default=false']
+    spec.alertType.logsAnomaly.evaluationDelayMs: {inferred: false}
+    spec.alertType.logsAnomaly.logsFilter.simpleFilter.labelFilters.applicationName[].operation:
+      inferred: false
+      add: ['+kubebuilder:default=is']
+    spec.alertType.logsAnomaly.logsFilter.simpleFilter.labelFilters.applicationName[].value:
+      inferred: false
+      add: ['+kubebuilder:validation:MinLength=0']
+    spec.alertType.logsAnomaly.logsFilter.simpleFilter.labelFilters.subsystemName[].operation:
+      inferred: false
+      add: ['+kubebuilder:default=is']
+    spec.alertType.logsAnomaly.logsFilter.simpleFilter.labelFilters.subsystemName[].value:
+      inferred: false
+      add: ['+kubebuilder:validation:MinLength=0']
+    spec.alertType.logsAnomaly.rules:
+      inferred: false
+      add: ['+kubebuilder:validation:MinItems=1']
+    spec.alertType.logsAnomaly.rules[].condition.conditionType:
+      inferred: false
+      add: ['+kubebuilder:default=moreThanUsual']
+    spec.alertType.logsAnomaly.rules[].condition.minimumThreshold:
+      inferred: false
+      add: ['+kubebuilder:default=0']
+    spec.alertType.logsImmediate.logsFilter.simpleFilter.labelFilters.applicationName[].operation:
+      inferred: false
+      add: ['+kubebuilder:default=is']
+    spec.alertType.logsImmediate.logsFilter.simpleFilter.labelFilters.applicationName[].value:
+      inferred: false
+      add: ['+kubebuilder:validation:MinLength=0']
+    spec.alertType.logsImmediate.logsFilter.simpleFilter.labelFilters.subsystemName[].operation:
+      inferred: false
+      add: ['+kubebuilder:default=is']
+    spec.alertType.logsImmediate.logsFilter.simpleFilter.labelFilters.subsystemName[].value:
+      inferred: false
+      add: ['+kubebuilder:validation:MinLength=0']
+    spec.alertType.logsNewValue.logsFilter.simpleFilter.labelFilters.applicationName[].operation:
+      inferred: false
+      add: ['+kubebuilder:default=is']
+    spec.alertType.logsNewValue.logsFilter.simpleFilter.labelFilters.applicationName[].value:
+      inferred: false
+      add: ['+kubebuilder:validation:MinLength=0']
+    spec.alertType.logsNewValue.logsFilter.simpleFilter.labelFilters.subsystemName[].operation:
+      inferred: false
+      add: ['+kubebuilder:default=is']
+    spec.alertType.logsNewValue.logsFilter.simpleFilter.labelFilters.subsystemName[].value:
+      inferred: false
+      add: ['+kubebuilder:validation:MinLength=0']
+    spec.alertType.logsNewValue.rules:
+      inferred: false
+      add: ['+kubebuilder:validation:MinItems=1']
+    spec.alertType.logsRatioThreshold.denominator.simpleFilter.labelFilters.applicationName[].operation:
+      inferred: false
+      add: ['+kubebuilder:default=is']
+    spec.alertType.logsRatioThreshold.denominator.simpleFilter.labelFilters.applicationName[].value:
+      inferred: false
+      add: ['+kubebuilder:validation:MinLength=0']
+    spec.alertType.logsRatioThreshold.denominator.simpleFilter.labelFilters.subsystemName[].operation:
+      inferred: false
+      add: ['+kubebuilder:default=is']
+    spec.alertType.logsRatioThreshold.denominator.simpleFilter.labelFilters.subsystemName[].value:
+      inferred: false
+      add: ['+kubebuilder:validation:MinLength=0']
+    spec.alertType.logsRatioThreshold.denominatorAlias: {inferred: false}
+    spec.alertType.logsRatioThreshold.evaluationDelayMs: {inferred: false}
+    spec.alertType.logsRatioThreshold.ignoreInfinity:
+      inferred: false
+      add: ['+kubebuilder:default=false']
+    spec.alertType.logsRatioThreshold.numerator.simpleFilter.labelFilters.applicationName[].operation:
+      inferred: false
+      add: ['+kubebuilder:default=is']
+    spec.alertType.logsRatioThreshold.numerator.simpleFilter.labelFilters.applicationName[].value:
+      inferred: false
+      add: ['+kubebuilder:validation:MinLength=0']
+    spec.alertType.logsRatioThreshold.numerator.simpleFilter.labelFilters.subsystemName[].operation:
+      inferred: false
+      add: ['+kubebuilder:default=is']
+    spec.alertType.logsRatioThreshold.numerator.simpleFilter.labelFilters.subsystemName[].value:
+      inferred: false
+      add: ['+kubebuilder:validation:MinLength=0']
+    spec.alertType.logsRatioThreshold.numeratorAlias: {inferred: false}
+    spec.alertType.logsRatioThreshold.undetectedValuesManagement.autoRetireTimeframe:
+      inferred: false
+      add: ['+kubebuilder:default=never']
+    spec.alertType.logsRatioThreshold.undetectedValuesManagement.triggerUndetectedValues:
+      inferred: false
+      add: ['+kubebuilder:default=false']
+    spec.alertType.logsThreshold.evaluationDelayMs: {inferred: false}
+    spec.alertType.logsThreshold.logsFilter.simpleFilter.labelFilters.applicationName[].operation:
+      inferred: false
+      add: ['+kubebuilder:default=is']
+    spec.alertType.logsThreshold.logsFilter.simpleFilter.labelFilters.applicationName[].value:
+      inferred: false
+      add: ['+kubebuilder:validation:MinLength=0']
+    spec.alertType.logsThreshold.logsFilter.simpleFilter.labelFilters.subsystemName[].operation:
+      inferred: false
+      add: ['+kubebuilder:default=is']
+    spec.alertType.logsThreshold.logsFilter.simpleFilter.labelFilters.subsystemName[].value:
+      inferred: false
+      add: ['+kubebuilder:validation:MinLength=0']
+    spec.alertType.logsThreshold.noDataPolicy.autoRetireSeconds: {inferred: false}
+    spec.alertType.logsThreshold.rules:
+      inferred: false
+      add: ['+kubebuilder:validation:MinItems=1']
+    spec.alertType.logsThreshold.undetectedValuesManagement.autoRetireTimeframe:
+      inferred: false
+      add: ['+kubebuilder:default=never']
+    spec.alertType.logsThreshold.undetectedValuesManagement.triggerUndetectedValues:
+      inferred: false
+      add: ['+kubebuilder:default=false']
+    spec.alertType.logsTimeRelativeThreshold.evaluationDelayMs: {inferred: false}
+    spec.alertType.logsTimeRelativeThreshold.ignoreInfinity:
+      inferred: false
+      add: ['+kubebuilder:default=false']
+    spec.alertType.logsTimeRelativeThreshold.logsFilter.simpleFilter.labelFilters.applicationName[].operation:
+      inferred: false
+      add: ['+kubebuilder:default=is']
+    spec.alertType.logsTimeRelativeThreshold.logsFilter.simpleFilter.labelFilters.applicationName[].value:
+      inferred: false
+      add: ['+kubebuilder:validation:MinLength=0']
+    spec.alertType.logsTimeRelativeThreshold.logsFilter.simpleFilter.labelFilters.subsystemName[].operation:
+      inferred: false
+      add: ['+kubebuilder:default=is']
+    spec.alertType.logsTimeRelativeThreshold.logsFilter.simpleFilter.labelFilters.subsystemName[].value:
+      inferred: false
+      add: ['+kubebuilder:validation:MinLength=0']
+    spec.alertType.logsTimeRelativeThreshold.rules:
+      inferred: false
+      add: ['+kubebuilder:validation:MinItems=1']
+    spec.alertType.logsTimeRelativeThreshold.undetectedValuesManagement.autoRetireTimeframe:
+      inferred: false
+      add: ['+kubebuilder:default=never']
+    spec.alertType.logsTimeRelativeThreshold.undetectedValuesManagement.triggerUndetectedValues:
+      inferred: false
+      add: ['+kubebuilder:default=false']
+    spec.alertType.logsUniqueCount.logsFilter.simpleFilter.labelFilters.applicationName[].operation:
+      inferred: false
+      add: ['+kubebuilder:default=is']
+    spec.alertType.logsUniqueCount.logsFilter.simpleFilter.labelFilters.applicationName[].value:
+      inferred: false
+      add: ['+kubebuilder:validation:MinLength=0']
+    spec.alertType.logsUniqueCount.logsFilter.simpleFilter.labelFilters.subsystemName[].operation:
+      inferred: false
+      add: ['+kubebuilder:default=is']
+    spec.alertType.logsUniqueCount.logsFilter.simpleFilter.labelFilters.subsystemName[].value:
+      inferred: false
+      add: ['+kubebuilder:validation:MinLength=0']
+    spec.alertType.logsUniqueCount.rules:
+      inferred: false
+      add: ['+kubebuilder:validation:MinItems=1']
+    spec.alertType.logsUniqueCount.uniqueCountKeypath: {inferred: false}
+    spec.alertType.metricAnomaly.evaluationDelayMs: {inferred: false}
+    spec.alertType.metricAnomaly.metricFilter.promql: {inferred: false}
+    spec.alertType.metricAnomaly.rules:
+      inferred: false
+      add: ['+kubebuilder:validation:MinItems=1']
+    spec.alertType.metricAnomaly.rules[].condition.forOverPct:
+      inferred: false
+      add: ['+kubebuilder:validation:Maximum=100']
+    spec.alertType.metricAnomaly.rules[].condition.minNonNullValuesPct:
+      inferred: false
+      add: ['+kubebuilder:validation:Maximum=100']
+    spec.alertType.metricThreshold.evaluationDelayMs: {inferred: false}
+    spec.alertType.metricThreshold.metricFilter.promql: {inferred: false}
+    spec.alertType.metricThreshold.missingValues.minNonNullValuesPct:
+      inferred: false
+      add: ['+kubebuilder:validation:Maximum=100']
+    spec.alertType.metricThreshold.noDataPolicy.autoRetireSeconds: {inferred: false}
+    spec.alertType.metricThreshold.rules:
+      inferred: false
+      add: ['+kubebuilder:validation:MinItems=1']
+    spec.alertType.metricThreshold.rules[].condition.forOverPct:
+      inferred: false
+      add: ['+kubebuilder:validation:Format=int32', '+kubebuilder:validation:Maximum=100']
+    spec.alertType.metricThreshold.rules[].condition.ofTheLast.dynamicDuration:
+      inferred: false
+      add: ['+kubebuilder:validation:Pattern=`^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$`']
+    spec.alertType.metricThreshold.undetectedValuesManagement.autoRetireTimeframe:
+      inferred: false
+      add: ['+kubebuilder:default=never']
+    spec.alertType.metricThreshold.undetectedValuesManagement.triggerUndetectedValues:
+      inferred: false
+      add: ['+kubebuilder:default=false']
+    spec.alertType.sloThreshold.burnRate.rules: {inferred: false}
+    spec.alertType.sloThreshold.errorBudget.rules: {inferred: false}
+    spec.alertType.tracingImmediate.tracingFilter.simple.tracingLabelFilters.applicationName[].values: {inferred: false}
+    spec.alertType.tracingImmediate.tracingFilter.simple.tracingLabelFilters.operationName[].values: {inferred: false}
+    spec.alertType.tracingImmediate.tracingFilter.simple.tracingLabelFilters.serviceName[].values: {inferred: false}
+    spec.alertType.tracingImmediate.tracingFilter.simple.tracingLabelFilters.spanFields[].filterType.values: {inferred: false}
+    spec.alertType.tracingImmediate.tracingFilter.simple.tracingLabelFilters.subsystemName[].values: {inferred: false}
+    spec.alertType.tracingThreshold.rules:
+      inferred: false
+      add: ['+kubebuilder:validation:MinItems=1']
+    spec.alertType.tracingThreshold.rules[].condition.conditionType:
+      inferred: false
+      add: ['+kubebuilder:default=moreThan']
+    spec.alertType.tracingThreshold.tracingFilter.simple.tracingLabelFilters.applicationName[].values: {inferred: false}
+    spec.alertType.tracingThreshold.tracingFilter.simple.tracingLabelFilters.operationName[].values: {inferred: false}
+    spec.alertType.tracingThreshold.tracingFilter.simple.tracingLabelFilters.serviceName[].values: {inferred: false}
+    spec.alertType.tracingThreshold.tracingFilter.simple.tracingLabelFilters.spanFields[].filterType.values: {inferred: false}
+    spec.alertType.tracingThreshold.tracingFilter.simple.tracingLabelFilters.subsystemName[].values: {inferred: false}
+    spec.caseSettings.destinations[].connectorConfigOverrides: {inferred: false}
+    spec.caseSettings.overrides.kpi.thresholds[].enabled: {inferred: false}
+    spec.caseSettings.overrides.kpi.thresholds[].threshold:
+      inferred: false
+      add: ['+kubebuilder:validation:Pattern=`^[1-9][0-9]{0,10}s$`']
+    spec.caseSettings.overrides.priorityEscalation.rules[].period:
+      inferred: false
+      add: ['+kubebuilder:validation:Pattern=`^[1-9][0-9]{0,10}s$`']
+    spec.dataSources: {inferred: false}
+    spec.dataSources[].dataSet:
+      inferred: false
+      add: ['+kubebuilder:validation:MinLength=1']
+    spec.dataSources[].dataSpace:
+      inferred: false
+      add: ['+kubebuilder:validation:MinLength=1']
+    spec.description: {inferred: false}
+    spec.groupByKeys: {inferred: false}
+    spec.incidentsSettings.notifyOn:
+      inferred: false
+      add: ['+kubebuilder:default=triggeredOnly']
+    spec.incidentsSettings.retriggeringPeriod.minutes: {inferred: false}
+    spec.name:
+      inferred: false
+      add: ['+kubebuilder:validation:MinLength=0']
+    spec.notificationGroup.destinations: {inferred: false}
+    spec.notificationGroup.destinations[].notifyOn:
+      inferred: false
+      add: ['+kubebuilder:default=triggeredOnly']
+    spec.notificationGroup.groupByKeys: {inferred: false}
+    spec.notificationGroup.router.notifyOn:
+      inferred: false
+      add: ['+kubebuilder:default=triggeredOnly']
+    spec.notificationGroup.webhooks: {inferred: false}
+    spec.notificationGroup.webhooks[].integration.recipients: {inferred: false}
+    spec.notificationGroup.webhooks[].notifyOn:
+      inferred: false
+      add: ['+kubebuilder:default=triggeredOnly']
+    spec.notificationGroup.webhooks[].retriggeringPeriod.minutes: {inferred: false}
+    spec.notificationGroupExcess: {inferred: false}
+    spec.notificationGroupExcess[].destinations: {inferred: false}
+    spec.notificationGroupExcess[].destinations[].notifyOn:
+      inferred: false
+      add: ['+kubebuilder:default=triggeredOnly']
+    spec.notificationGroupExcess[].groupByKeys: {inferred: false}
+    spec.notificationGroupExcess[].router.notifyOn:
+      inferred: false
+      add: ['+kubebuilder:default=triggeredOnly']
+    spec.notificationGroupExcess[].webhooks: {inferred: false}
+    spec.notificationGroupExcess[].webhooks[].integration.recipients: {inferred: false}
+    spec.notificationGroupExcess[].webhooks[].notifyOn:
+      inferred: false
+      add: ['+kubebuilder:default=triggeredOnly']
+    spec.notificationGroupExcess[].webhooks[].retriggeringPeriod.minutes: {inferred: false}
+    spec.priority:
+      inferred: false
+      add: ['+kubebuilder:default=p5']
+    spec.groupByKeys[]: {inferred: false}
+    spec.notificationGroup.groupByKeys[]: {inferred: false}
+    spec.notificationGroupExcess[].groupByKeys[]: {inferred: false}
+    spec.notificationGroup.webhooks[].integration.recipients[]: {inferred: false}
+    spec.notificationGroupExcess[].webhooks[].integration.recipients[]: {inferred: false}
+    spec.notificationGroup.router.mode:
+      inferred: false
+      add: ['+kubebuilder:validation:Enum=default;routingLabels']
+    spec.notificationGroupExcess[].router.mode:
+      inferred: false
+      add: ['+kubebuilder:validation:Enum=default;routingLabels']
+    spec.alertType#type:
+      add: ['+kubebuilder:validation:XValidation:rule="(has(self.logsImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly)
+          ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) == 1",message="Exactly one of logsImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, tracingImmediate, flow, logsAnomaly, metricAnomaly,
+          logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold must be set"']
+    spec.alertType.logsRatioThreshold#type:
+      add: ['+kubebuilder:validation:XValidation:rule="!has(self.undetectedValuesManagement) || self.rules.exists(r, r.condition.conditionType == ''lessThan'')",message="undetectedValuesManagement requires at least one rule with a lessThan condition"']
+    spec.notificationGroup#type:
+      add: ['+kubebuilder:validation:XValidation:rule="!(has(self.destinations) && has(self.router))",message="At most one of Destinations or Router can be set."']
+    spec.notificationGroupExcess[]#type:
+      add: ['+kubebuilder:validation:XValidation:rule="!(has(self.destinations) && has(self.router))",message="At most one of Destinations or Router can be set."']
+    spec:
+      add: ['+kubebuilder:validation:XValidation:rule="!has(self.alertType.logsImmediate) || !has(self.groupByKeys)",message="groupByKeys is not supported for this alert type"', '+kubebuilder:validation:XValidation:rule="!(self.phantomMode && has(self.notificationGroup))",message="Phantom alerts must not have a notification group set"']
+    spec.alertType.metricThreshold.missingValues#type:
+      remove: ['+kubebuilder:validation:XValidation:rule="(has(self.minNonNullValuesPct) ? 1 : 0) + (has(self.replaceWithZero) ? 1 : 0) <= 1",message="At most one of minNonNullValuesPct, replaceWithZero can be set"']
+api:
+  updateIDInBody: true
+  serverSetID: true
+  operations: {create: AlertDefsService_CreateAlertDef, get: AlertDefsService_GetAlertDef, update: AlertDefsService_ReplaceAlertDef, delete: AlertDefsService_DeleteAlertDef}
+enums:
+  AlertDefPriority:
+    zero: p5
+    names: {ALERT_DEF_PRIORITY_P4: p4, ALERT_DEF_PRIORITY_P3: p3, ALERT_DEF_PRIORITY_P2: p2, ALERT_DEF_PRIORITY_P1: p1}
+    order: [ALERT_DEF_PRIORITY_P1, ALERT_DEF_PRIORITY_P2, ALERT_DEF_PRIORITY_P3, ALERT_DEF_PRIORITY_P4, ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED]
+  AlertDefStatus: {zero: unspecified}
+  AlertsOp:
+    zero: and
+    names: {ALERTS_OP_OR: or}
+    order: [ALERTS_OP_AND_OR_UNSPECIFIED, ALERTS_OP_OR]
+  AnalyticsThresholdOperator:
+    zero: moreThan
+    names: {ANALYTICS_THRESHOLD_OPERATOR_LESS_THAN: lessThan, ANALYTICS_THRESHOLD_OPERATOR_MORE_THAN_OR_EQUALS: moreThanOrEquals, ANALYTICS_THRESHOLD_OPERATOR_LESS_THAN_OR_EQUALS: lessThanOrEquals, ANALYTICS_THRESHOLD_OPERATOR_EQUALS: equals, ANALYTICS_THRESHOLD_OPERATOR_NOT_EQUALS: notEquals}
+    order: [ANALYTICS_THRESHOLD_OPERATOR_MORE_THAN_OR_UNSPECIFIED, ANALYTICS_THRESHOLD_OPERATOR_LESS_THAN, ANALYTICS_THRESHOLD_OPERATOR_MORE_THAN_OR_EQUALS, ANALYTICS_THRESHOLD_OPERATOR_LESS_THAN_OR_EQUALS, ANALYTICS_THRESHOLD_OPERATOR_EQUALS, ANALYTICS_THRESHOLD_OPERATOR_NOT_EQUALS]
+  LogFilterOperationType:
+    zero: is
+    names: {LOG_FILTER_OPERATION_TYPE_INCLUDES: includes, LOG_FILTER_OPERATION_TYPE_ENDS_WITH: endsWith, LOG_FILTER_OPERATION_TYPE_STARTS_WITH: startsWith}
+    order: [LOG_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED, LOG_FILTER_OPERATION_TYPE_INCLUDES, LOG_FILTER_OPERATION_TYPE_ENDS_WITH, LOG_FILTER_OPERATION_TYPE_STARTS_WITH]
+  LogSeverity:
+    zero: verbose
+    names: {LOG_SEVERITY_DEBUG: debug, LOG_SEVERITY_INFO: info, LOG_SEVERITY_WARNING: warning, LOG_SEVERITY_ERROR: error, LOG_SEVERITY_CRITICAL: critical}
+    order: [LOG_SEVERITY_DEBUG, LOG_SEVERITY_INFO, LOG_SEVERITY_WARNING, LOG_SEVERITY_ERROR, LOG_SEVERITY_CRITICAL, LOG_SEVERITY_VERBOSE_UNSPECIFIED]
+  LogsAnomalyConditionType:
+    zero: moreThanUsual
+    order: [LOGS_ANOMALY_CONDITION_TYPE_MORE_THAN_USUAL_OR_UNSPECIFIED]
+  LogsNewValueTimeWindowValue:
+    zero: 12h
+    names: {LOGS_NEW_VALUE_TIME_WINDOW_VALUE_HOURS_24: 24h, LOGS_NEW_VALUE_TIME_WINDOW_VALUE_HOURS_48: 48h, LOGS_NEW_VALUE_TIME_WINDOW_VALUE_HOURS_72: 72h, LOGS_NEW_VALUE_TIME_WINDOW_VALUE_WEEK_1: 1w, LOGS_NEW_VALUE_TIME_WINDOW_VALUE_MONTH_1: 1mo, LOGS_NEW_VALUE_TIME_WINDOW_VALUE_MONTHS_2: 2mo, LOGS_NEW_VALUE_TIME_WINDOW_VALUE_MONTHS_3: 3mo}
+    order: [LOGS_NEW_VALUE_TIME_WINDOW_VALUE_HOURS_12_OR_UNSPECIFIED, LOGS_NEW_VALUE_TIME_WINDOW_VALUE_HOURS_24, LOGS_NEW_VALUE_TIME_WINDOW_VALUE_HOURS_48, LOGS_NEW_VALUE_TIME_WINDOW_VALUE_HOURS_72, LOGS_NEW_VALUE_TIME_WINDOW_VALUE_WEEK_1, LOGS_NEW_VALUE_TIME_WINDOW_VALUE_MONTH_1, LOGS_NEW_VALUE_TIME_WINDOW_VALUE_MONTHS_2, LOGS_NEW_VALUE_TIME_WINDOW_VALUE_MONTHS_3]
+  LogsRatioConditionType:
+    zero: moreThan
+    names: {LOGS_RATIO_CONDITION_TYPE_LESS_THAN: lessThan}
+    order: [LOGS_RATIO_CONDITION_TYPE_MORE_THAN_OR_UNSPECIFIED, LOGS_RATIO_CONDITION_TYPE_LESS_THAN]
+  LogsRatioGroupByFor:
+    zero: both
+    names: {LOGS_RATIO_GROUP_BY_FOR_NUMERATOR_ONLY: numeratorOnly, LOGS_RATIO_GROUP_BY_FOR_DENUMERATOR_ONLY: denominatorOnly}
+    order: [LOGS_RATIO_GROUP_BY_FOR_BOTH_OR_UNSPECIFIED, LOGS_RATIO_GROUP_BY_FOR_NUMERATOR_ONLY, LOGS_RATIO_GROUP_BY_FOR_DENUMERATOR_ONLY]
+  LogsRatioTimeWindowValue:
+    zero: 5m
+    names: {LOGS_RATIO_TIME_WINDOW_VALUE_MINUTES_10: 10m, LOGS_RATIO_TIME_WINDOW_VALUE_MINUTES_15: 15m, LOGS_RATIO_TIME_WINDOW_VALUE_MINUTES_30: 30m, LOGS_RATIO_TIME_WINDOW_VALUE_HOUR_1: 1h, LOGS_RATIO_TIME_WINDOW_VALUE_HOURS_2: 2h, LOGS_RATIO_TIME_WINDOW_VALUE_HOURS_4: 4h, LOGS_RATIO_TIME_WINDOW_VALUE_HOURS_6: 6h, LOGS_RATIO_TIME_WINDOW_VALUE_HOURS_12: 12h, LOGS_RATIO_TIME_WINDOW_VALUE_HOURS_24: 24h,
+      LOGS_RATIO_TIME_WINDOW_VALUE_HOURS_36: 36h}
+    order: [LOGS_RATIO_TIME_WINDOW_VALUE_MINUTES_5_OR_UNSPECIFIED, LOGS_RATIO_TIME_WINDOW_VALUE_MINUTES_10, LOGS_RATIO_TIME_WINDOW_VALUE_MINUTES_15, LOGS_RATIO_TIME_WINDOW_VALUE_MINUTES_30, LOGS_RATIO_TIME_WINDOW_VALUE_HOUR_1, LOGS_RATIO_TIME_WINDOW_VALUE_HOURS_2, LOGS_RATIO_TIME_WINDOW_VALUE_HOURS_4, LOGS_RATIO_TIME_WINDOW_VALUE_HOURS_6, LOGS_RATIO_TIME_WINDOW_VALUE_HOURS_12, LOGS_RATIO_TIME_WINDOW_VALUE_HOURS_24,
+      LOGS_RATIO_TIME_WINDOW_VALUE_HOURS_36]
+  LogsThresholdConditionType:
+    zero: moreThan
+    names: {LOGS_THRESHOLD_CONDITION_TYPE_LESS_THAN: lessThan, LOGS_THRESHOLD_CONDITION_TYPE_EQUALS: equals, LOGS_THRESHOLD_CONDITION_TYPE_NOT_EQUALS: notEquals}
+    order: [LOGS_THRESHOLD_CONDITION_TYPE_MORE_THAN_OR_UNSPECIFIED, LOGS_THRESHOLD_CONDITION_TYPE_LESS_THAN, LOGS_THRESHOLD_CONDITION_TYPE_EQUALS, LOGS_THRESHOLD_CONDITION_TYPE_NOT_EQUALS]
+  LogsTimeRelativeComparedTo:
+    zero: previousHour
+    names: {LOGS_TIME_RELATIVE_COMPARED_TO_SAME_HOUR_YESTERDAY: sameHourYesterday, LOGS_TIME_RELATIVE_COMPARED_TO_SAME_HOUR_LAST_WEEK: sameHourLastWeek, LOGS_TIME_RELATIVE_COMPARED_TO_YESTERDAY: yesterday, LOGS_TIME_RELATIVE_COMPARED_TO_SAME_DAY_LAST_WEEK: sameDayLastWeek, LOGS_TIME_RELATIVE_COMPARED_TO_SAME_DAY_LAST_MONTH: sameDayLastMonth}
+    order: [LOGS_TIME_RELATIVE_COMPARED_TO_PREVIOUS_HOUR_OR_UNSPECIFIED, LOGS_TIME_RELATIVE_COMPARED_TO_SAME_HOUR_YESTERDAY, LOGS_TIME_RELATIVE_COMPARED_TO_SAME_HOUR_LAST_WEEK, LOGS_TIME_RELATIVE_COMPARED_TO_YESTERDAY, LOGS_TIME_RELATIVE_COMPARED_TO_SAME_DAY_LAST_WEEK, LOGS_TIME_RELATIVE_COMPARED_TO_SAME_DAY_LAST_MONTH]
+  LogsTimeRelativeConditionType:
+    zero: moreThan
+    names: {LOGS_TIME_RELATIVE_CONDITION_TYPE_LESS_THAN: lessThan}
+    order: [LOGS_TIME_RELATIVE_CONDITION_TYPE_MORE_THAN_OR_UNSPECIFIED, LOGS_TIME_RELATIVE_CONDITION_TYPE_LESS_THAN]
+  LogsTimeWindowValue:
+    zero: 5m
+    names: {LOGS_TIME_WINDOW_VALUE_MINUTES_10: 10m, LOGS_TIME_WINDOW_VALUE_MINUTES_20: 20m, LOGS_TIME_WINDOW_VALUE_MINUTES_15: 15m, LOGS_TIME_WINDOW_VALUE_MINUTES_30: 30m, LOGS_TIME_WINDOW_VALUE_HOUR_1: 1h, LOGS_TIME_WINDOW_VALUE_HOURS_2: 2h, LOGS_TIME_WINDOW_VALUE_HOURS_4: 4h, LOGS_TIME_WINDOW_VALUE_HOURS_6: 6h, LOGS_TIME_WINDOW_VALUE_HOURS_12: 12h, LOGS_TIME_WINDOW_VALUE_HOURS_24: 24h, LOGS_TIME_WINDOW_VALUE_HOURS_36: 36h}
+    order: [LOGS_TIME_WINDOW_VALUE_MINUTES_5_OR_UNSPECIFIED, LOGS_TIME_WINDOW_VALUE_MINUTES_10, LOGS_TIME_WINDOW_VALUE_MINUTES_15, LOGS_TIME_WINDOW_VALUE_MINUTES_20, LOGS_TIME_WINDOW_VALUE_MINUTES_30, LOGS_TIME_WINDOW_VALUE_HOUR_1, LOGS_TIME_WINDOW_VALUE_HOURS_2, LOGS_TIME_WINDOW_VALUE_HOURS_4, LOGS_TIME_WINDOW_VALUE_HOURS_6, LOGS_TIME_WINDOW_VALUE_HOURS_12, LOGS_TIME_WINDOW_VALUE_HOURS_24, LOGS_TIME_WINDOW_VALUE_HOURS_36]
+  LogsUniqueValueTimeWindowValue:
+    zero: 1m
+    names: {LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_MINUTES_5: 5m, LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_MINUTES_10: 10m, LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_MINUTES_15: 15m, LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_MINUTES_20: 20m, LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_MINUTES_30: 30m, LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_HOURS_1: 1h, LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_HOURS_2: 2h, LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_HOURS_4: 4h,
+      LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_HOURS_6: 6h, LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_HOURS_12: 12h, LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_HOURS_24: 24h, LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_HOURS_36: 36h}
+    order: [LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_MINUTE_1_OR_UNSPECIFIED, LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_MINUTES_5, LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_MINUTES_10, LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_MINUTES_15, LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_MINUTES_20, LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_MINUTES_30, LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_HOURS_1, LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_HOURS_2,
+      LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_HOURS_4, LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_HOURS_6, LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_HOURS_12, LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_HOURS_24, LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_HOURS_36]
+  MetricAnomalyConditionType:
+    zero: moreThanUsual
+    names: {METRIC_ANOMALY_CONDITION_TYPE_LESS_THAN_USUAL: lessThanUsual}
+    order: [METRIC_ANOMALY_CONDITION_TYPE_MORE_THAN_USUAL_OR_UNSPECIFIED, METRIC_ANOMALY_CONDITION_TYPE_LESS_THAN_USUAL]
+  MetricThresholdConditionType:
+    zero: moreThan
+    names: {METRIC_THRESHOLD_CONDITION_TYPE_LESS_THAN: lessThan, METRIC_THRESHOLD_CONDITION_TYPE_MORE_THAN_OR_EQUALS: moreThanOrEquals, METRIC_THRESHOLD_CONDITION_TYPE_LESS_THAN_OR_EQUALS: lessThanOrEquals, METRIC_THRESHOLD_CONDITION_TYPE_EQUALS: equals, METRIC_THRESHOLD_CONDITION_TYPE_NOT_EQUALS: notEquals}
+    order: [METRIC_THRESHOLD_CONDITION_TYPE_MORE_THAN_OR_UNSPECIFIED, METRIC_THRESHOLD_CONDITION_TYPE_LESS_THAN, METRIC_THRESHOLD_CONDITION_TYPE_MORE_THAN_OR_EQUALS, METRIC_THRESHOLD_CONDITION_TYPE_LESS_THAN_OR_EQUALS, METRIC_THRESHOLD_CONDITION_TYPE_EQUALS, METRIC_THRESHOLD_CONDITION_TYPE_NOT_EQUALS]
+  MetricTimeWindowValue:
+    zero: 1m
+    names: {METRIC_TIME_WINDOW_VALUE_MINUTES_5: 5m, METRIC_TIME_WINDOW_VALUE_MINUTES_10: 10m, METRIC_TIME_WINDOW_VALUE_MINUTES_15: 15m, METRIC_TIME_WINDOW_VALUE_MINUTES_20: 20m, METRIC_TIME_WINDOW_VALUE_MINUTES_30: 30m, METRIC_TIME_WINDOW_VALUE_HOUR_1: 1h, METRIC_TIME_WINDOW_VALUE_HOURS_2: 2h, METRIC_TIME_WINDOW_VALUE_HOURS_4: 4h, METRIC_TIME_WINDOW_VALUE_HOURS_6: 6h, METRIC_TIME_WINDOW_VALUE_HOURS_12: 12h,
+      METRIC_TIME_WINDOW_VALUE_HOURS_24: 24h, METRIC_TIME_WINDOW_VALUE_HOURS_36: 36h}
+    order: [METRIC_TIME_WINDOW_VALUE_MINUTES_1_OR_UNSPECIFIED, METRIC_TIME_WINDOW_VALUE_MINUTES_5, METRIC_TIME_WINDOW_VALUE_MINUTES_10, METRIC_TIME_WINDOW_VALUE_MINUTES_15, METRIC_TIME_WINDOW_VALUE_MINUTES_20, METRIC_TIME_WINDOW_VALUE_MINUTES_30, METRIC_TIME_WINDOW_VALUE_HOUR_1, METRIC_TIME_WINDOW_VALUE_HOURS_2, METRIC_TIME_WINDOW_VALUE_HOURS_4, METRIC_TIME_WINDOW_VALUE_HOURS_6, METRIC_TIME_WINDOW_VALUE_HOURS_12,
+      METRIC_TIME_WINDOW_VALUE_HOURS_24, METRIC_TIME_WINDOW_VALUE_HOURS_36]
+  NextOp:
+    zero: and
+    names: {NEXT_OP_OR: or}
+    order: [NEXT_OP_AND_OR_UNSPECIFIED, NEXT_OP_OR]
+  NotifyOn:
+    zero: triggeredOnly
+    names: {NOTIFY_ON_TRIGGERED_AND_RESOLVED: triggeredAndResolved}
+    order: [NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED, NOTIFY_ON_TRIGGERED_AND_RESOLVED]
+  TimeframeType:
+    zero: unspecified
+    names: {TIMEFRAME_TYPE_UP_TO: upTo}
+    order: [TIMEFRAME_TYPE_UNSPECIFIED, TIMEFRAME_TYPE_UP_TO]
+  TracingFilterOperationType:
+    zero: is
+    names: {TRACING_FILTER_OPERATION_TYPE_INCLUDES: includes, TRACING_FILTER_OPERATION_TYPE_ENDS_WITH: endsWith, TRACING_FILTER_OPERATION_TYPE_STARTS_WITH: startsWith, TRACING_FILTER_OPERATION_TYPE_IS_NOT: isNot}
+    order: [TRACING_FILTER_OPERATION_TYPE_INCLUDES, TRACING_FILTER_OPERATION_TYPE_ENDS_WITH, TRACING_FILTER_OPERATION_TYPE_STARTS_WITH, TRACING_FILTER_OPERATION_TYPE_IS_NOT, TRACING_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED]
+  TracingThresholdConditionType:
+    zero: moreThan
+    order: [TRACING_THRESHOLD_CONDITION_TYPE_MORE_THAN_OR_UNSPECIFIED]
+  TracingTimeWindowValue:
+    zero: 5m
+    names: {TRACING_TIME_WINDOW_VALUE_MINUTES_10: 10m, TRACING_TIME_WINDOW_VALUE_MINUTES_15: 15m, TRACING_TIME_WINDOW_VALUE_MINUTES_20: 20m, TRACING_TIME_WINDOW_VALUE_MINUTES_30: 30m, TRACING_TIME_WINDOW_VALUE_HOUR_1: 1h, TRACING_TIME_WINDOW_VALUE_HOURS_2: 2h, TRACING_TIME_WINDOW_VALUE_HOURS_4: 4h, TRACING_TIME_WINDOW_VALUE_HOURS_6: 6h, TRACING_TIME_WINDOW_VALUE_HOURS_12: 12h, TRACING_TIME_WINDOW_VALUE_HOURS_24: 24h,
+      TRACING_TIME_WINDOW_VALUE_HOURS_36: 36h}
+    order: [TRACING_TIME_WINDOW_VALUE_MINUTES_5_OR_UNSPECIFIED, TRACING_TIME_WINDOW_VALUE_MINUTES_10, TRACING_TIME_WINDOW_VALUE_MINUTES_15, TRACING_TIME_WINDOW_VALUE_MINUTES_20, TRACING_TIME_WINDOW_VALUE_MINUTES_30, TRACING_TIME_WINDOW_VALUE_HOUR_1, TRACING_TIME_WINDOW_VALUE_HOURS_2, TRACING_TIME_WINDOW_VALUE_HOURS_4, TRACING_TIME_WINDOW_VALUE_HOURS_6, TRACING_TIME_WINDOW_VALUE_HOURS_12, TRACING_TIME_WINDOW_VALUE_HOURS_24,
+      TRACING_TIME_WINDOW_VALUE_HOURS_36]
+  v3.AutoRetireTimeframe:
+    zero: never
+    names: {AUTO_RETIRE_TIMEFRAME_MINUTES_5: 5m, AUTO_RETIRE_TIMEFRAME_MINUTES_10: 10m, AUTO_RETIRE_TIMEFRAME_HOUR_1: 1h, AUTO_RETIRE_TIMEFRAME_HOURS_2: 2h, AUTO_RETIRE_TIMEFRAME_HOURS_6: 6h, AUTO_RETIRE_TIMEFRAME_HOURS_12: 12h, AUTO_RETIRE_TIMEFRAME_HOURS_24: 24h}
+    order: [AUTO_RETIRE_TIMEFRAME_NEVER_OR_UNSPECIFIED, AUTO_RETIRE_TIMEFRAME_MINUTES_5, AUTO_RETIRE_TIMEFRAME_MINUTES_10, AUTO_RETIRE_TIMEFRAME_HOUR_1, AUTO_RETIRE_TIMEFRAME_HOURS_2, AUTO_RETIRE_TIMEFRAME_HOURS_6, AUTO_RETIRE_TIMEFRAME_HOURS_12, AUTO_RETIRE_TIMEFRAME_HOURS_24]
+  DurationUnit:
+    zero: unspecified
+    names: {DURATION_UNIT_HOURS: hours}
+recorder: true
+hooks: [validate, beforeCreate, beforeUpdate]
+unwrap: [Recipients]
+spec:
+  schedule: {type: AlertSchedule, description: Alert activity schedule. Will be activated all the time if not specified.}
+  accessPolicy: {type: AlertAccessPolicy, description: 'JSON string representing the access policy for this alert. When omitted, the policy is not managed and is left unchanged. Set to "" to keep the alert without a policy.'}
+types:
+  AlertDef:
+    fields:
+      id: {readOnly: true}
+      accessPolicy: {skip: true}
+      alertDefProperties: {inline: true, required: true}
+      activeOn: {skip: true}
+      deleted: {skip: true}
+      description: {sendNullAsEmpty: true}
+      name: {required: true}
+      notificationGroupExcess: {sendNullAsEmpty: true}
+      priority: {required: true}
+      type: {setByHook: true}
+  FlowStages:
+    fields:
+      flowStagesGroups: {name: flowStagesType, required: true}
+      timeframeMs: {required: true, numericString: true}
+      timeframeType: {required: true}
+  FlowStagesGroupsAlertDefs:
+    fields:
+      id:
+        name: alertRef
+        ref: {kind: Alert, version: v1beta1, form: named, lookup: LookupAlertName}
+        required: true
+      not: {required: true}
+  v3.SloDefinition:
+    fields:
+      sloId:
+        ref: {kind: SLO, form: named, lookup: LookupSLOName}
+        required: true
+  LabelFilters:
+    fields:
+      severities: {name: severity}
+      subsystemName: {sendNullAsEmpty: true}
+      applicationName: {sendNullAsEmpty: true}
+  LogsTimeWindow:
+    fields:
+      logsTimeWindowSpecificValue: {name: specificValue}
+  LogsNewValueTimeWindow:
+    fields:
+      logsNewValueTimeWindowSpecificValue: {name: specificValue}
+  LogsRatioTimeWindow:
+    fields:
+      logsRatioTimeWindowSpecificValue: {name: specificValue}
+  LogsUniqueValueTimeWindow:
+    fields:
+      logsUniqueValueTimeWindowSpecificValue: {name: specificValue, required: true}
+  TracingTimeWindow:
+    fields:
+      tracingTimeWindowValue: {name: specificValue}
+  MetricTimeWindow:
+    fields:
+      metricTimeWindowSpecificValue: {name: specificValue, requireOne: true}
+      metricTimeWindowDynamicDuration: {name: dynamicDuration}
+  LogsThresholdCondition:
+    fields:
+      conditionType: {name: logsThresholdConditionType, required: true}
+      timeWindow: {required: true}
+      threshold: {required: true}
+  LogsUniqueCountCondition:
+    fields:
+      maxUniqueCount: {name: threshold, required: true, numericString: true}
+      timeWindow: {required: true}
+  TracingFilter:
+    fields:
+      simpleFilter: {name: simple}
+  NotificationDestination:
+    fields:
+      connectorId:
+        name: connector
+        ref: {kind: Connector, type: NCRef}
+        required: true
+      presetId:
+        name: preset
+        ref: {kind: Preset, type: NCRef}
+      resolvedRouteOverrides: {name: resolvedRoutingOverrides}
+      notifyOn: {required: true}
+      triggeredRoutingOverrides: {required: true}
+  AlertDefCaseDestination:
+    fields:
+      connectorId:
+        name: connector
+        ref: {kind: Connector, type: NCRef}
+      presetId:
+        name: preset
+        ref: {kind: Preset, type: NCRef}
+  v3.IntegrationType:
+    fields:
+      integrationId:
+        ref: {kind: OutboundWebhook, form: named, lookup: LookupWebhookName, statusField: externalId}
+        requireOne: true
+  AlertDefIncidentSettings:
+    groups:
+      retriggeringPeriod:
+        fields: [minutes]
+        optional: true
+  AlertDefWebhooksSettings:
+    groups:
+      retriggeringPeriod:
+        fields: [minutes]
+    fields:
+      notifyOn: {required: true}
+      integration: {required: true}
+  BurnRateThreshold:
+    groups:
+      type:
+        fields: [dual, single]
+        requireOne: true
+    fields:
+      rules: {required: true}
+  NotificationRouter:
+    fields:
+      id: {skip: true}
+      notifyOn: {required: true}
+    ignored:
+      mode: {type: string, doc: 'How the router is chosen. The beforeCreate and beforeUpdate hooks turn it into the router id of the request: default is router_default, and routingLabels leaves the id empty.'}
+  AnalyticsResultCountType:
+    fields:
+      timeframeMinutes: {required: true}
+      dataprimeQuery: {required: true}
+  DataprimeAlertQuery:
+    fields:
+      query: {required: true}
+  NoDataPolicy:
+    fields:
+      state: {required: true}
+  AlertDefOverride:
+    fields:
+      priority: {required: true}
+  AnalyticsThresholdType:
+    fields:
+      timeframeMinutes: {required: true}
+      rules: {required: true}
+      dataprimeQuery: {required: true}
+  AnalyticsThresholdRule:
+    fields:
+      condition: {required: true}
+  AnalyticsThresholdRuleCondition:
+    fields:
+      threshold: {required: true}
+  FlowType:
+    fields:
+      stages: {required: true}
+      enforceSuppression: {required: true}
+  FlowStagesGroups:
+    fields:
+      groups: {required: true}
+  FlowStagesGroup:
+    fields:
+      nextOp: {required: true}
+      alertsOp: {required: true}
+      alertDefs: {required: true}
+  LogsAnomalyType:
+    fields:
+      rules: {required: true}
+  AnomalyAlertSettings:
+    fields:
+      percentageOfDeviation: {required: true}
+  LabelFilterType:
+    fields:
+      value: {required: true}
+      operation: {required: true}
+  LogsAnomalyRule:
+    fields:
+      condition: {required: true}
+  LogsAnomalyCondition:
+    fields:
+      minimumThreshold: {required: true}
+      timeWindow: {required: true}
+  LogsNewValueType:
+    fields:
+      logsFilter: {required: true}
+      rules: {required: true}
+  LogsNewValueRule:
+    fields:
+      condition: {required: true}
+  LogsNewValueCondition:
+    fields:
+      keypathToTrack: {required: true}
+      timeWindow: {required: true}
+  LogsRatioThresholdType:
+    fields:
+      numeratorAlias: {required: true}
+      denominator: {required: true}
+      rules: {required: true}
+      denominatorAlias: {required: true}
+      numerator: {required: true}
+  LogsRatioRules:
+    fields:
+      condition: {required: true}
+  LogsRatioCondition:
+    fields:
+      conditionType: {required: true}
+      timeWindow: {required: true}
+      threshold: {required: true}
+  v3.UndetectedValuesManagement:
+    fields:
+      triggerUndetectedValues: {required: true}
+      autoRetireTimeframe: {required: true}
+  LogsThresholdType:
+    fields:
+      rules: {required: true}
+  LogsThresholdRule:
+    fields:
+      condition: {required: true}
+  LogsTimeRelativeThresholdType:
+    fields:
+      ignoreInfinity: {required: true}
+      rules: {required: true}
+      logsFilter: {required: true}
+  LogsTimeRelativeRule:
+    fields:
+      condition: {required: true}
+  LogsTimeRelativeCondition:
+    fields:
+      conditionType: {required: true}
+      comparedTo: {required: true}
+      threshold: {required: true}
+  LogsUniqueCountType:
+    fields:
+      logsFilter: {required: true}
+      rules: {required: true}
+      uniqueCountKeypath: {required: true}
+      maxUniqueCountPerGroupByKey: {numericString: true}
+  LogsUniqueCountRule:
+    fields:
+      condition: {required: true}
+  MetricAnomalyType:
+    fields:
+      rules: {required: true}
+      metricFilter: {required: true}
+  MetricAnomalyRule:
+    fields:
+      condition: {required: true}
+  MetricAnomalyCondition:
+    fields:
+      conditionType: {required: true}
+      forOverPct: {required: true}
+      threshold: {required: true}
+      ofTheLast: {required: true}
+      minNonNullValuesPct: {required: true}
+  MetricThresholdType:
+    fields:
+      missingValues: {required: true}
+      rules: {required: true}
+      metricFilter: {required: true}
+  MetricThresholdRule:
+    fields:
+      condition: {required: true}
+  MetricThresholdCondition:
+    fields:
+      ofTheLast: {required: true}
+      conditionType: {required: true}
+      forOverPct: {required: true}
+      threshold: {required: true}
+  SloThresholdType:
+    fields:
+      sloDefinition: {required: true}
+      errorBudget: {requireOne: true}
+  SloThresholdRule:
+    fields:
+      condition: {required: true}
+  SloThresholdCondition:
+    fields:
+      threshold: {required: true}
+  BurnRateTypeDual:
+    fields:
+      timeDuration: {required: true}
+  TimeDuration:
+    fields:
+      unit: {required: true}
+      duration: {required: true, numericString: true}
+  BurnRateTypeSingle:
+    fields:
+      timeDuration: {required: true}
+  ErrorBudgetThreshold:
+    fields:
+      rules: {required: true}
+  TracingFilterType:
+    fields:
+      operation: {required: true}
+      values: {required: true}
+  TracingSpanFieldsFilterType:
+    fields:
+      filterType: {required: true}
+      key: {required: true}
+  TracingThresholdType:
+    fields:
+      rules: {required: true}
+  TracingThresholdRule:
+    fields:
+      condition: {required: true}
+  TracingThresholdCondition:
+    fields:
+      spanAmount: {required: true}
+      timeWindow: {required: true}
+  v3.ConnectorConfigField:
+    fields:
+      fieldName: {required: true}
+      template: {required: true}
+  AlertDefDataSource:
+    fields:
+      dataSpace: {required: true}
+      dataSet: {required: true}
+  v3.SourceOverrides:
+    fields:
+      payloadType: {required: true}
+  v3.MessageConfigField:
+    fields:
+      fieldName: {required: true}
+      template: {required: true}
+  AnalyticsResultCountRule:
+    fields:
+      override: {optional: true}
+  TracingSimpleFilter:
+    fields:
+      latencyThresholdMs: {numericString: true}
+  AlertDefNotificationGroup:
+    fields:
+      webhooks: {sendNullAsEmpty: true}
+  TracingLabelFilters:
+    fields:
+      spanFields: {sendNullAsEmpty: true}
+      serviceName: {sendNullAsEmpty: true}
+      operationName: {sendNullAsEmpty: true}
+      subsystemName: {sendNullAsEmpty: true}
+      applicationName: {sendNullAsEmpty: true}
+groups:
+  alertType:
+    fields: [analyticsResultCount, analyticsThreshold, flow, logsAnomaly, logsImmediate, logsNewValue, logsRatioThreshold, logsThreshold, logsTimeRelativeThreshold, logsUniqueCount, metricAnomaly, metricThreshold, sloThreshold, tracingImmediate, tracingThreshold]

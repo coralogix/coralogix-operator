@@ -70,7 +70,7 @@
       "status": {
         "conditions": [
           {
-            "observedGeneration": 2,
+            "observedGeneration": 1,
             "reason": "RemoteSyncedSuccessfully",
             "status": "True",
             "type": "RemoteSynced"
@@ -152,7 +152,7 @@
       "status": {
         "conditions": [
           {
-            "observedGeneration": 3,
+            "observedGeneration": 2,
             "reason": "RemoteSyncedSuccessfully",
             "status": "True",
             "type": "RemoteSynced"
@@ -176,7 +176,7 @@
       "status": {
         "conditions": [
           {
-            "observedGeneration": 3,
+            "observedGeneration": 2,
             "reason": "RemoteSyncedSuccessfully",
             "status": "True",
             "type": "RemoteSynced"

@@ -12,8 +12,7 @@
                   "promql": "rate(http_errors_total[5m])"
                 },
                 "missingValues": {
-                  "minNonNullValuesPct": 60,
-                  "replaceWithZero": false
+                  "minNonNullValuesPct": 60
                 },
                 "rules": [
                   {
@@ -45,8 +44,7 @@
                   "promql": "http_request_duration_seconds"
                 },
                 "missingValues": {
-                  "minNonNullValuesPct": 60,
-                  "replaceWithZero": false
+                  "minNonNullValuesPct": 60
                 },
                 "rules": [
                   {

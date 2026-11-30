@@ -44,6 +44,11 @@ func resolveEveryReference() func() {
 			}
 			target.SetName(key.Name)
 			target.SetNamespace(key.Namespace)
+			// A reference that names another status field, such as the numeric externalId of an outbound
+			// webhook, reads a number.
+			if err := unstructured.SetNestedField(target.Object, "1", "status", "externalId"); err != nil {
+				return err
+			}
 			return unstructured.SetNestedField(target.Object, "id-"+key.Name, "status", "id")
 		},
 	}).Build())

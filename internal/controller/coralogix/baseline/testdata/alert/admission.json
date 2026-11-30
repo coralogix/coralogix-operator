@@ -578,7 +578,7 @@
       {
         "type": "FieldValueInvalid",
         "field": "spec.alertType.sloThreshold",
-        "message": "Invalid value: \"object\": Exactly one of errorBudget or burnRate is required"
+        "message": "Invalid value: \"object\": Exactly one of errorBudget, burnRate must be set"
       }
     ]
   },
@@ -688,6 +688,11 @@
       {
         "type": "FieldValueInvalid",
         "field": "spec.alertType",
+        "message": "Invalid value: \"object\": At most one of logsImmediate, tracingImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold can be set"
+      },
+      {
+        "type": "FieldValueInvalid",
+        "field": "spec.alertType",
         "message": "Invalid value: \"object\": Exactly one of logsImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, tracingImmediate, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold must be set"
       }
     ]
@@ -711,7 +716,7 @@
       {
         "type": "FieldValueInvalid",
         "field": "spec.notificationGroup.webhooks[0].integration",
-        "message": "Invalid value: \"object\": Exactly one of integrationRef or recipients is required"
+        "message": "Invalid value: \"object\": Exactly one of integrationRef, recipients must be set"
       }
     ]
   },
@@ -747,7 +752,7 @@
       {
         "type": "FieldValueInvalid",
         "field": "spec.notificationGroup.webhooks[0].integration.integrationRef",
-        "message": "Invalid value: \"object\": Exactly one of backendRef or resourceRef is required"
+        "message": "Invalid value: \"object\": Exactly one of backendRef or resourceRef must be set"
       }
     ]
   },

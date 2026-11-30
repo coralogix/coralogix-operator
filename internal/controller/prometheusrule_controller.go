@@ -275,8 +275,8 @@ func (r *PrometheusRuleReconciler) convertPrometheusRuleAlertToCxAlert(ctx conte
 			}
 
 			desiredDescription := rule.Annotations["description"]
-			if alert.Spec.Description != desiredDescription {
-				alert.Spec.Description = desiredDescription
+			if ptr.Deref(alert.Spec.Description, "") != desiredDescription {
+				alert.Spec.Description = &desiredDescription
 				updated = true
 			}
 
@@ -292,12 +292,14 @@ func (r *PrometheusRuleReconciler) convertPrometheusRuleAlertToCxAlert(ctx conte
 				updated = true
 			}
 
-			desiredTypeDefinition := coralogixv1beta1.AlertTypeDefinition{
+			desiredTypeDefinition := coralogixv1beta1.AlertSpecAlertType{
 				MetricThreshold: prometheusAlertToMetricThreshold(rule, desiredPriority),
 			}
-			desiredTypeDefinition.MetricThreshold.MissingValues.MinNonNullValuesPct = alert.Spec.TypeDefinition.MetricThreshold.MissingValues.MinNonNullValuesPct
-			if !reflect.DeepEqual(alert.Spec.TypeDefinition, desiredTypeDefinition) {
-				alert.Spec.TypeDefinition = desiredTypeDefinition
+			if existing := alert.Spec.AlertType.MetricThreshold; existing != nil {
+				desiredTypeDefinition.MetricThreshold.MissingValues.MinNonNullValuesPct = existing.MissingValues.MinNonNullValuesPct
+			}
+			if !reflect.DeepEqual(alert.Spec.AlertType, desiredTypeDefinition) {
+				alert.Spec.AlertType = desiredTypeDefinition
 				updated = true
 			}
 
@@ -383,10 +385,10 @@ func prometheusAlertingRuleToAlertSpec(rule *prometheus.Rule) coralogixv1beta1.A
 	priority := getPriority(*rule)
 	return coralogixv1beta1.AlertSpec{
 		Name:         rule.Alert,
-		Description:  rule.Annotations["description"],
+		Description:  ptr.To(rule.Annotations["description"]),
 		EntityLabels: rule.Labels,
 		Priority:     getPriority(*rule),
-		TypeDefinition: coralogixv1beta1.AlertTypeDefinition{
+		AlertType: coralogixv1beta1.AlertSpecAlertType{
 			MetricThreshold: prometheusAlertToMetricThreshold(*rule, priority),
 		},
 	}
@@ -444,78 +446,87 @@ func prometheusInnerRulesToCoralogixInnerRules(rules []prometheus.Rule) []coralo
 	return result
 }
 
-func prometheusAlertToMetricThreshold(rule prometheus.Rule, priority coralogixv1beta1.AlertPriority) *coralogixv1beta1.MetricThreshold {
-	return &coralogixv1beta1.MetricThreshold{
-		MetricFilter: coralogixv1beta1.MetricFilter{
-			Promql: rule.Expr.StrVal,
+func prometheusAlertToMetricThreshold(rule prometheus.Rule, priority string) *coralogixv1beta1.AlertMetricThresholdType {
+	var condition coralogixv1beta1.AlertMetricThresholdCondition
+	condition.Threshold = resource.MustParse("0")
+	condition.ForOverPct = 100
+	condition.OfTheLast.DynamicDuration = ptr.To(string(ptr.Deref(rule.For, "1m")))
+	condition.ConditionType = metricThresholdMoreThan
+	return &coralogixv1beta1.AlertMetricThresholdType{
+		MetricFilter: coralogixv1beta1.AlertMetricFilter{
+			Promql: ptr.To(rule.Expr.StrVal),
 		},
-		Rules: []coralogixv1beta1.MetricThresholdRule{
+		Rules: []coralogixv1beta1.AlertMetricThresholdRule{
 			{
-				Condition: coralogixv1beta1.MetricThresholdRuleCondition{
-					Threshold:  resource.MustParse("0"),
-					ForOverPct: 100,
-					OfTheLast: coralogixv1beta1.MetricTimeWindow{
-						DynamicDuration: ptr.To(string(ptr.Deref(rule.For, "1m"))),
-					},
-					ConditionType: coralogixv1beta1.MetricThresholdConditionTypeMoreThan,
-				},
-				Override: &coralogixv1beta1.AlertOverride{
-					Priority: priority,
-				},
+				Condition: condition,
+				Override:  &coralogixv1beta1.AlertDefOverride{Priority: priority},
 			},
 		},
-		MissingValues: coralogixv1beta1.MetricMissingValues{
+		MissingValues: coralogixv1beta1.AlertMetricMissingValues{
 			MinNonNullValuesPct: ptr.To(int64(0)),
 		},
 	}
 }
 
+// metricThresholdMoreThan is the condition type of the metric threshold rule that the rule of a
+// PrometheusRule becomes.
+const metricThresholdMoreThan = "moreThan"
+
+// notifyOnValues are the values of the router annotation: when to notify.
+const (
+	notifyOnTriggeredOnly        = "triggeredOnly"
+	notifyOnTriggeredAndResolved = "triggeredAndResolved"
+)
+
 // alertRouterNotifyOn returns the router annotation's notifyOn, or nil when it is absent.
-func alertRouterNotifyOn(prometheusRule *prometheus.PrometheusRule) (*coralogixv1beta1.NotifyOn, error) {
+func alertRouterNotifyOn(prometheusRule *prometheus.PrometheusRule) (*string, error) {
 	value, ok := prometheusRule.Annotations[utils.PrometheusRuleAlertRouterNotifyOnAnnotationKey]
 	if !ok {
 		return nil, nil
 	}
-	notifyOn := coralogixv1beta1.NotifyOn(value)
-	if _, valid := coralogixv1beta1.NotifyOnToOpenAPINotifyOn[notifyOn]; !valid {
+	if value != notifyOnTriggeredOnly && value != notifyOnTriggeredAndResolved {
 		return nil, fmt.Errorf("annotation %s has invalid value %q: must be %q or %q",
 			utils.PrometheusRuleAlertRouterNotifyOnAnnotationKey, value,
-			coralogixv1beta1.NotifyOnTriggeredOnly, coralogixv1beta1.NotifyOnTriggeredAndResolved)
+			notifyOnTriggeredOnly, notifyOnTriggeredAndResolved)
 	}
-	return &notifyOn, nil
+	return &value, nil
 }
 
 // setAlertRouter routes alert by its routing labels and reports whether alert changed.
 // Coralogix rejects a router whose notifyOn differs from incidentsSettings.notifyOn.
-func setAlertRouter(alert *coralogixv1beta1.Alert, notifyOn coralogixv1beta1.NotifyOn) bool {
-	if alert.Spec.PhantomMode {
+func setAlertRouter(alert *coralogixv1beta1.Alert, notifyOn string) bool {
+	if ptr.Deref(alert.Spec.PhantomMode, false) {
 		return false
 	}
 	changed := false
 	if alert.Spec.IncidentsSettings == nil {
-		alert.Spec.IncidentsSettings = &coralogixv1beta1.IncidentsSettings{}
+		alert.Spec.IncidentsSettings = &coralogixv1beta1.AlertDefIncidentSettings{}
 		changed = true
 	}
-	if alert.Spec.IncidentsSettings.NotifyOn != notifyOn {
-		alert.Spec.IncidentsSettings.NotifyOn = notifyOn
+	if ptr.Deref(alert.Spec.IncidentsSettings.NotifyOn, notifyOnTriggeredOnly) != notifyOn {
+		alert.Spec.IncidentsSettings.NotifyOn = &notifyOn
 		changed = true
 	}
-	want := coralogixv1beta1.NotificationRouter{
+	want := coralogixv1beta1.AlertNotificationRouter{
 		NotifyOn: notifyOn,
-		Mode:     coralogixv1beta1.NotificationRouterModeRoutingLabels,
+		Mode:     routerModeRoutingLabels,
 	}
 	group := alert.Spec.NotificationGroup
-	if group != nil && group.Destinations == nil && group.Router != nil && *group.Router == want {
+	if group != nil && group.Destinations == nil && group.Router != nil &&
+		group.Router.Mode == want.Mode && group.Router.NotifyOn == notifyOn {
 		return changed
 	}
 	if group == nil {
-		group = &coralogixv1beta1.NotificationGroup{}
+		group = &coralogixv1beta1.AlertDefNotificationGroup{}
 		alert.Spec.NotificationGroup = group
 	}
 	group.Destinations = nil
 	group.Router = &want
 	return true
 }
+
+// routerModeRoutingLabels sends notifications to every Global Router whose routing labels match.
+const routerModeRoutingLabels = "routingLabels"
 
 // Prometheus rejects dots in rule label names, so routing labels are set on the PrometheusRule.
 const routingLabelPrefix = "routing."
@@ -542,21 +553,21 @@ func alertEntityLabels(prometheusRule *prometheus.PrometheusRule, rule prometheu
 	return labels
 }
 
-func getPriority(rule prometheus.Rule) coralogixv1beta1.AlertPriority {
+func getPriority(rule prometheus.Rule) string {
 	if severityStr, ok := rule.Labels["severity"]; ok && severityStr != "" {
 		if priority, ok := prometheusSeverityToCXPriority[strings.ToLower(severityStr)]; ok {
 			return priority
 		}
 	}
-	return coralogixv1beta1.AlertPriorityP4
+	return "p4"
 }
 
-var prometheusSeverityToCXPriority = map[string]coralogixv1beta1.AlertPriority{
-	"critical": coralogixv1beta1.AlertPriorityP1,
-	"error":    coralogixv1beta1.AlertPriorityP2,
-	"warning":  coralogixv1beta1.AlertPriorityP3,
-	"info":     coralogixv1beta1.AlertPriorityP4,
-	"low":      coralogixv1beta1.AlertPriorityP5,
+var prometheusSeverityToCXPriority = map[string]string{
+	"critical": "p1",
+	"error":    "p2",
+	"warning":  "p3",
+	"info":     "p4",
+	"low":      "p5",
 }
 
 func getOwnerReference(promRule *prometheus.PrometheusRule) metav1.OwnerReference {
