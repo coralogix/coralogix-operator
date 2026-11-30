@@ -38,7 +38,7 @@ func init() {
 		resource: "ipaccesses",
 		newFake:  newIPAccessFake,
 		newReconciler: func(cs *openapicxsdk.ClientSet) reconcile.Reconciler {
-			return &v1alpha1controllers.IPAccessReconciler{IPAccesssClient: cs.IPAccess(), Interval: reconcileInterval}
+			return &v1alpha1controllers.IPAccessReconciler{Client: cs.IPAccess(), Interval: reconcileInterval}
 		},
 		scenarios: ipAccessScenarios,
 		admission: ipAccessAdmission(),

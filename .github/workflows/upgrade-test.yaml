@@ -198,6 +198,13 @@ jobs:
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
         run: bash scripts/upgrade-check-slo.sh before
+      # The IPAccess kind is in charts 2.0 and later. The team has one set of IP access settings, and
+      # the e2e tests of IPAccess write the same settings, so this check ends before they start.
+      - name: Create an IPAccess with the released operator
+        if: inputs.operator_version == '2.0'
+        env:
+          NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
+        run: bash scripts/upgrade-check-ipaccess.sh before
       - name: Build PR image
         uses: ./.github/actions/build-operator-image
         with:
@@ -269,6 +276,16 @@ jobs:
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
         run: bash scripts/upgrade-check-archivelogstarget.sh cleanup
+      - name: Check the IPAccess of the released operator
+        if: inputs.operator_version == '2.0'
+        env:
+          NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
+        run: bash scripts/upgrade-check-ipaccess.sh after
+      - name: Delete the IPAccess of the upgrade check
+        if: always() && inputs.operator_version == '2.0'
+        env:
+          NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
+        run: bash scripts/upgrade-check-ipaccess.sh cleanup
       - name: Run e2e Tests
         env:
           # The generated AIEvaluation tests use the last AI application of the CI preparation.

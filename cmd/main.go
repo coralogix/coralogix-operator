@@ -160,13 +160,6 @@ func main() {
 		setupLog.Error(err, "unable to create controller", "controller", "ArchiveMetricsTarget")
 		os.Exit(1)
 	}
-	if err = (&v1alpha1controllers.IPAccessReconciler{
-		IPAccesssClient: oapiClientSet.IPAccess(),
-		Interval:        cfg.ReconcileIntervals[utils.IPAccess],
-	}).SetupWithManager(mgr); err != nil {
-		setupLog.Error(err, "unable to create controller", "controller", "IPAccess")
-		os.Exit(1)
-	}
 	if err = (&v1alpha1controllers.CustomEnrichmentReconciler{
 		CustomEnrichmentsClient: oapiClientSet.CustomEnrichments(),
 		Interval:                cfg.ReconcileIntervals[utils.CustomEnrichmentKind],

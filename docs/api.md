@@ -16307,8 +16307,6 @@ with respect to the current state of the instance.<br/>
 
 
 IPAccess is the Schema for the ipaccesses API.
-See also https://coralogix.com/docs/user-guides/account-management/account-settings/ip-access-control/
-**Added in v1.2.0**
 
 <table>
     <thead>
@@ -16340,14 +16338,14 @@ See also https://coralogix.com/docs/user-guides/account-management/account-setti
         <td><b><a href="#ipaccessspec">spec</a></b></td>
         <td>object</td>
         <td>
-          IPAccessSpec defines the desired state of IPAccess.<br/>
+          IPAccessSpec defines the desired state of a IPAccess.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#ipaccessstatus">status</a></b></td>
         <td>object</td>
         <td>
-          IPAccessStatus defines the observed state of IPAccess.<br/>
+          IPAccessStatus defines the observed state of a IPAccess.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -16359,7 +16357,7 @@ See also https://coralogix.com/docs/user-guides/account-management/account-setti
 
 
 
-IPAccessSpec defines the desired state of IPAccess.
+IPAccessSpec defines the desired state of a IPAccess.
 
 <table>
     <thead>
@@ -16395,7 +16393,7 @@ IPAccessSpec defines the desired state of IPAccess.
 
 
 
-IPAccessRule represents a single IP access entry.
+IPAccessIpAccess is the IpAccess object of the API.
 
 <table>
     <thead>
@@ -16436,7 +16434,7 @@ IPAccessRule represents a single IP access entry.
 
 
 
-IPAccessStatus defines the observed state of IPAccess.
+IPAccessStatus defines the observed state of a IPAccess.
 
 <table>
     <thead>

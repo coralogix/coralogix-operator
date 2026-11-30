@@ -57,15 +57,15 @@ var _ = Describe("IPAccess", Ordered, func() {
 			},
 			Spec: coralogixv1alpha1.IPAccessSpec{
 				EnableCoralogixCustomerSupportAccess: "disabled",
-				IPAccess: []coralogixv1alpha1.IPAccessRule{
+				IpAccess: []coralogixv1alpha1.IPAccessIpAccess{
 					{
 						Name:    ptr.To("Office Network"),
-						IPRange: "31.154.215.114/32",
+						IpRange: "31.154.215.114/32",
 						Enabled: ptr.To(false),
 					},
 					{
 						Name:    ptr.To("VPN"),
-						IPRange: "198.51.100.0/24",
+						IpRange: "198.51.100.0/24",
 						Enabled: ptr.To(false),
 					},
 				},
@@ -116,7 +116,7 @@ var _ = Describe("IPAccess", Ordered, func() {
 		By("Patching the IPAccess")
 		newName := "Office Network Updated"
 		modified := ipAccessCR.DeepCopy()
-		modified.Spec.IPAccess[0].Name = ptr.To(newName)
+		modified.Spec.IpAccess[0].Name = ptr.To(newName)
 		Expect(crClient.Patch(ctx, modified, client.MergeFrom(ipAccessCR))).To(Succeed())
 
 		By("Verifying IPAccess is updated in Coralogix backend")

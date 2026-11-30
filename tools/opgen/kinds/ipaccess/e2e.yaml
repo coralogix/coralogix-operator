@@ -1,0 +1,26 @@
+# The e2e values of IPAccess that the contract cannot state.
+#
+# The team has one set of IP access settings, and a delete clears every entry, so the tests run
+# one at a time. The entries are disabled and use the documentation ranges of RFC 5737: an enabled
+# entry could lock the CI account out.
+serial: true
+values:
+  ipAccess.name: Office
+  ipAccess.ipRange: 198.51.100.0/24
+  ipAccess.enabled: false
+# The update step renames the first entry, which the API reads back.
+update:
+  field: ipAccess.name
+  value: Office updated
+  key: ipRange
+# The spec that chart 2.0 accepts. Charts 0.5 and 1.0 have no IPAccess.
+upgrade:
+  from: '2.0'
+  spec:
+    enableCoralogixCustomerSupportAccess: disabled
+    ipAccess:
+      - {name: '@{run}', ipRange: 198.51.100.0/24, enabled: false}
+  field: ipAccess/0/name
+  value: '@{run}-updated'
+# A delete clears the entries and keeps the settings of the team: Get answers 200 with no entry.
+deleteClears: [ipAccess]

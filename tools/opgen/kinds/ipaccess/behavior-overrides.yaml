@@ -1,0 +1,37 @@
+# Where IPAccess differs from the API contract, because users already have it.
+#
+# A field with a line here keeps its released behavior. A field without a line follows the API
+# contract.
+resource: CompanyIpAccessSettings
+mode: existing
+validators:
+  inferred: true
+  fields:
+    # The released CRD has no default for an entry. The API stores a missing name as "" and a
+    # missing enabled as false.
+    spec.ipAccess[].name: {inferred: false}
+    spec.ipAccess[].enabled: {inferred: false}
+api:
+  operations:
+    create: IpAccessService_CreateCompanyIpAccessSettings
+    get: IpAccessService_GetCompanyIpAccessSettings
+    update: IpAccessService_ReplaceCompanyIpAccessSettings
+    delete: IpAccessService_DeleteCompanyIpAccessSettings
+  # The id of the settings is the team of the API key. Update takes it in the body.
+  serverSetID: true
+  updateIDInBody: true
+  customMethods: true
+  # Get and Delete take the id in an optional query parameter.
+  idInQuery: id
+types:
+  CompanyIpAccessSettings:
+    fields:
+      id: {readOnly: true}
+      enableCoralogixCustomerSupportAccess: {required: true}
+      ipAccess: {responseMap: true}
+  IpAccess:
+    fields:
+      ipRange: {required: true}
+enums:
+  CoralogixCustomerSupportAccess:
+    zero: unspecified
