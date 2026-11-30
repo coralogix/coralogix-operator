@@ -25,6 +25,7 @@ const (
 	ApiKeyKind                   = "ApiKey"
 	ArchiveLogsTargetKind        = "ArchiveLogsTarget"
 	ConfigurationGroupKind       = "ConfigurationGroup"
+	ConnectorKind                = "Connector"
 	CustomRoleKind               = "CustomRole"
 	DashboardKind                = "Dashboard"
 	DashboardsFolderKind         = "DashboardsFolder"

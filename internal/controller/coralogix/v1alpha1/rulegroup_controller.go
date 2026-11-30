@@ -78,10 +78,7 @@ func (r *RuleGroupReconciler) HandleCreation(ctx context.Context, log logr.Logge
 		return fmt.Errorf("error on creating remote RuleGroup: %w", cxsdk.NewAPIError(httpResp, err))
 	}
 	log.Info("Remote RuleGroup created")
-	if resp == nil {
-		return fmt.Errorf("the create response of RuleGroup has no resource")
-	}
-	if resp.RuleGroup == nil {
+	if resp == nil || resp.RuleGroup == nil {
 		return fmt.Errorf("the create response of RuleGroup has no resource")
 	}
 	id := resp.RuleGroup.Id

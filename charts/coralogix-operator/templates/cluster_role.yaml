@@ -62,7 +62,6 @@ rules:
       - alerts
       - alertsets
       - archivemetricstargets
-      - connectors
       - customenrichments
       - enrichments
       - groups
@@ -82,7 +81,6 @@ rules:
       - alerts/finalizers
       - alertsets/finalizers
       - archivemetricstargets/finalizers
-      - connectors/finalizers
       - customenrichments/finalizers
       - enrichments/finalizers
       - groups/finalizers
@@ -96,7 +94,6 @@ rules:
       - alerts/status
       - alertsets/status
       - archivemetricstargets/status
-      - connectors/status
       - customenrichments/status
       - enrichments/status
       - groups/status
@@ -124,6 +121,7 @@ rules:
       - apikeys
       - archivelogstargets
       - configurationgroups
+      - connectors
       - customroles
       - dashboards
       - dashboardsfolders
@@ -162,6 +160,7 @@ rules:
       - apikeys/finalizers
       - archivelogstargets/finalizers
       - configurationgroups/finalizers
+      - connectors/finalizers
       - customroles/finalizers
       - dashboards/finalizers
       - dashboardsfolders/finalizers
@@ -194,6 +193,7 @@ rules:
       - apikeys/status
       - archivelogstargets/status
       - configurationgroups/status
+      - connectors/status
       - customroles/status
       - dashboards/status
       - dashboardsfolders/status
