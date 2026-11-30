@@ -463,6 +463,10 @@ func getOnlySkipIssues(doc docType, entry kindEntry, file *overrides.File, polic
 			slices.Contains(file.PrunedArms, line.Field) || requestHasField(doc, entry.Resource, file, line.Field) {
 			continue
 		}
+		// A field of an inlined object is in the request inside that object, and the skip leaves it out.
+		if _, inlined := file.Inlined[line.Field]; inlined {
+			continue
+		}
 		name := entry.Resource + "." + line.Field
 		without := policy
 		without.Skip = slices.DeleteFunc(slices.Clone(policy.Skip), func(s string) bool { return s == name })
@@ -813,7 +817,8 @@ func overrideIssues(doc docType, entry kindEntry, file *overrides.File) error {
 			}
 		}
 		for _, value := range enum.Order {
-			if !slices.Contains(accepted, value) {
+			// An accepted zero value can be placed in the order, as the released enum has it.
+			if !slices.Contains(accepted, value) && (!hasZero || enum.RejectZero || value != contract[0]) {
 				return &shapeError{code: codeOverrideInvalid, path: location + ".order", msg: fmt.Sprintf("%q is not an accepted API value", value)}
 			}
 		}
@@ -940,17 +945,23 @@ func refKindIssues(root string, kinds []kindEntry, file *overrides.File) error {
 			continue
 		}
 		kind := ref.Kind
-		// Generated kinds are in the API version of apiDir. A listed kind may have no types file yet,
-		// because the run writes the files only after this check.
-		generatedVersion := ref.Version == "" || ref.Version == filepath.Base(apiDir)
-		if generatedVersion && slices.ContainsFunc(kinds, func(k kindEntry) bool { return k.Kind == kind }) {
+		// A listed kind is generated in its own API version. It may have no types file yet, because
+		// the run writes the files only after this check.
+		refVersion := ref.Version
+		if refVersion == "" {
+			refVersion = defaultAPIVersion
+		}
+		if slices.ContainsFunc(kinds, func(k kindEntry) bool {
+			kindVersion := k.Version
+			if kindVersion == "" {
+				kindVersion = defaultAPIVersion
+			}
+			return k.Kind == kind && kindVersion == refVersion
+		}) {
 			continue
 		}
-		dir := apiDir
-		if !generatedVersion {
-			// A kind of another API version, such as the v1beta1 Alert, is handwritten.
-			dir = filepath.Join(filepath.Dir(apiDir), ref.Version)
-		}
+		// A handwritten kind has its types file in the API directory of the version of the ref.
+		dir := filepath.Join(filepath.Dir(apiDir), refVersion)
 		if _, err := os.Stat(filepath.Join(root, dir, strings.ToLower(kind)+"_types.go")); err != nil {
 			return &shapeError{code: codeOverrideInvalid, path: overrides.FileName + ":" + line.String() + ".ref.kind",
 				msg: fmt.Sprintf("the operator has no kind %s", kind)}

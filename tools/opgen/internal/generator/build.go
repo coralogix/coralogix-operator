@@ -51,6 +51,8 @@ type kindData struct {
 	Version string
 	// HideBodiesInLogs keeps request and response bodies out of the logs (hideBodiesInLogs).
 	HideBodiesInLogs bool
+	// Recorder gives the reconciler an event recorder (recorder).
+	Recorder bool
 
 	SDKPath, SDKAlias string
 	CxsdkPath         string
@@ -216,6 +218,7 @@ type crField struct {
 	refIDType      string // int32 or int64 for a numeric API id; empty for a string id
 	refSibling     string // second CR field of a split reference
 	refLookup      string // Go function that resolves a backend name
+	refStatusField string // the status field of the referenced CR to send, empty for id
 	refIDField     string // Go id field of a handwritten namedBackendOnly type
 	validationPath string // final CR spec path used for inferred validation and defaults
 	synthetic      bool   // a CR field with no API property of its own
@@ -414,6 +417,7 @@ func buildKind(r *model.Resource, refs []sdkcheck.Ref, entry kindEntry, module s
 	}
 	d.BodyIDInWrapper = r.Policy.RequestWrapper != "" && !updateIDOutsideWrapper
 	d.HideBodiesInLogs = file != nil && file.HideBodiesInLogs
+	d.Recorder = file != nil && file.Recorder
 	if file != nil && file.Finalizer != "" {
 		if file.Finalizer == d.Finalizer {
 			return nil, &shapeError{code: codeOverrideUnused, path: overrides.FileName + ":finalizer", msg: "the value is the generated finalizer"}

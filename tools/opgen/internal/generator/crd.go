@@ -899,6 +899,10 @@ func (b *builder) refField(f *crField, component string, ref *overrides.Ref, pat
 			return nil, &shapeError{code: codeOverrideInvalid, path: overrides.FileName + ":" + line.String() + ".ref.form", msg: "namedBackendOnly needs a string id"}
 		}
 		f.refLookup = ref.Lookup
+		if ref.StatusField != "" && value.Kind != model.Integer {
+			return nil, &shapeError{code: codeOverrideInvalid, path: overrides.FileName + ":" + line.String() + ".ref.statusField", msg: "statusField needs an integer id"}
+		}
+		f.refStatusField = ref.StatusField
 		switch value.Kind {
 		case model.String:
 			if ref.Form == "namedBackendOnly" {
@@ -1521,8 +1525,14 @@ func (b *builder) enum(t *model.Type, path string) (*enumMap, error) {
 				values = append(values, v)
 			}
 		}
+		// The zero value comes first, unless the released order lists it: some released enums put
+		// the omitted value, such as the lowest priority, at the end.
+		zeroInOrder := line.Zero != "" && !line.RejectZero && slices.Contains(line.Order, t.EnumZero)
+		if zeroInOrder {
+			values = append(values, t.EnumZero)
+		}
 		values = line.Ordered(values)
-		if line.Zero != "" && !line.RejectZero {
+		if line.Zero != "" && !line.RejectZero && !zeroInOrder {
 			values = append([]string{t.EnumZero}, values...)
 		}
 	}

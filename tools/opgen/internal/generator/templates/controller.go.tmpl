@@ -14,6 +14,9 @@ import (
 
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
+{{- if .Recorder}}
+	"k8s.io/client-go/tools/record"
+{{- end}}
 	"k8s.io/utils/ptr"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/builder"
@@ -36,11 +39,18 @@ type {{.Kind}}Reconciler struct {
 	ClientSet *cxsdk.ClientSet
 {{- end}}
 	Interval time.Duration
+{{- if .Recorder}}
+	// Recorder records the events of the hooks. It is optional: a nil Recorder records nothing.
+	Recorder record.EventRecorder
+{{- end}}
 }
 
 // +kubebuilder:rbac:groups=coralogix.com,resources={{.Plural}},verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=coralogix.com,resources={{.Plural}}/status,verbs=get;update;patch
 // +kubebuilder:rbac:groups=coralogix.com,resources={{.Plural}}/finalizers,verbs=update
+{{- if .Recorder}}
+// +kubebuilder:rbac:groups="",resources=events,verbs=create;patch
+{{- end}}
 {{- if .Content}}
 // +kubebuilder:rbac:groups="",resources=configmaps,verbs=get;list;watch
 {{- end}}
