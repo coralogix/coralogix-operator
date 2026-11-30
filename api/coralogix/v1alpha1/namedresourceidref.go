@@ -168,6 +168,27 @@ func ResolveNamedNumericResourceID(ctx context.Context, namespace string, backen
 	return parsed, nil
 }
 
+// ResolveNamedNumericResourceIDField is ResolveNamedNumericResourceID for a resourceRef whose number is in
+// status.<statusField> of the custom resource, such as externalId of an outbound webhook, not in
+// status.id.
+func ResolveNamedNumericResourceIDField(ctx context.Context, namespace string, backendID *int64, backendName *string, resourceRef *ResourceRef, kind, version, lookupKey string, lookup *NameLookupContext, byName func(context.Context, *cxsdk.ClientSet, string) (string, error), bits int, statusField string) (int64, error) {
+	if resourceRef == nil || backendID != nil || backendName != nil {
+		return ResolveNamedNumericResourceID(ctx, namespace, backendID, backendName, resourceRef, kind, version, lookupKey, lookup, byName, bits)
+	}
+	if version == "" {
+		version = GroupVersion.Version
+	}
+	value, err := ResolveStatusField(ctx, namespace, resourceRef, kind, version, statusField)
+	if err != nil {
+		return 0, err
+	}
+	parsed, err := strconv.ParseInt(value, 10, bits)
+	if err != nil {
+		return 0, fmt.Errorf("%s status.%s %q is not an int%d: %w", kind, statusField, value, bits, err)
+	}
+	return parsed, nil
+}
+
 // LookupArchiveRetentionName resolves a retention name through the Retentions service.
 func LookupArchiveRetentionName(ctx context.Context, clientSet *cxsdk.ClientSet, name string) (string, error) {
 	response, httpResponse, err := clientSet.ArchiveRetentions().RetentionsServiceGetRetentions(ctx).Execute()
