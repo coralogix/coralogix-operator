@@ -1,0 +1,7 @@
+values:
+  name: alert-sample
+substitutions:
+  alert-sample: '@{run}'
+update:
+  field: description
+  value: updated

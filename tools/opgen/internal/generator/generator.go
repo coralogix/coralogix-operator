@@ -420,6 +420,10 @@ func getOnlySkipIssues(doc docType, entry kindEntry, file *overrides.File, polic
 			slices.Contains(file.PrunedArms, line.Field) || requestHasField(doc, entry.Resource, file, line.Field) {
 			continue
 		}
+		// A field of an inlined object is in the request inside that object, and the skip leaves it out.
+		if _, inlined := file.Inlined[line.Field]; inlined {
+			continue
+		}
 		name := entry.Resource + "." + line.Field
 		without := policy
 		without.Skip = slices.DeleteFunc(slices.Clone(policy.Skip), func(s string) bool { return s == name })

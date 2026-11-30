@@ -1,0 +1,87 @@
+resource: AlertDef
+mode: existing
+validators:
+  inferred: true
+api:
+  updateIDInBody: true
+  serverSetID: true
+  idProperty: id
+  operations:
+    create: AlertDefsService_CreateAlertDef
+    get: AlertDefsService_GetAlertDef
+    update: AlertDefsService_ReplaceAlertDef
+    delete: AlertDefsService_DeleteAlertDef
+enums:
+  LogsAnomalyConditionType: {zero: moreThanUsual}
+  TracingThresholdConditionType: {zero: moreThan}
+  AlertDefCaseAutoResolveMode: {zero: zero}
+  AlertDefCaseEnrichmentQueryType: {zero: zero}
+  AlertDefCaseKpiType: {zero: zero}
+  AlertDefCasePriority: {zero: zero}
+  AlertDefPriority: {zero: zero}
+  AlertDefStatus: {zero: zero}
+  AlertDefType: {zero: zero}
+  AlertsOp: {zero: zero}
+  AnalyticsThresholdOperator: {zero: zero}
+  DayOfWeek: {zero: zero}
+  DurationUnit: {zero: zero}
+  LogFilterOperationType: {zero: zero}
+  LogSeverity: {zero: zero}
+  LogsNewValueTimeWindowValue: {zero: zero}
+  LogsRatioConditionType: {zero: zero}
+  LogsRatioGroupByFor: {zero: zero}
+  LogsRatioTimeWindowValue: {zero: zero}
+  LogsThresholdConditionType: {zero: zero}
+  LogsTimeRelativeComparedTo: {zero: zero}
+  LogsTimeRelativeConditionType: {zero: zero}
+  LogsTimeWindowValue: {zero: zero}
+  LogsUniqueValueTimeWindowValue: {zero: zero}
+  MetricAnomalyConditionType: {zero: zero}
+  MetricThresholdConditionType: {zero: zero}
+  MetricTimeWindowValue: {zero: zero}
+  NextOp: {zero: zero}
+  NoDataPolicyState: {zero: zero}
+  NotifyOn: {zero: zero}
+  TimeframeType: {zero: zero}
+  TracingFilterOperationType: {zero: zero}
+  TracingTimeWindowValue: {zero: zero}
+  v3.AutoRetireTimeframe: {zero: zero}
+types:
+  AlertDef:
+    fields:
+      id: {readOnly: true}
+      accessPolicy: {skip: true}
+      alertDefProperties: {inline: true, required: true}
+      activeOn: {requestAs: alertDefProperties.activeOn}
+      analyticsResultCount: {requestAs: alertDefProperties.analyticsResultCount}
+      analyticsThreshold: {requestAs: alertDefProperties.analyticsThreshold}
+      caseSettings: {requestAs: alertDefProperties.caseSettings}
+      dataSources: {requestAs: alertDefProperties.dataSources}
+      deleted: {skip: true}
+      description: {requestAs: alertDefProperties.description}
+      enabled: {requestAs: alertDefProperties.enabled}
+      entityLabels: {requestAs: alertDefProperties.entityLabels}
+      flow: {requestAs: alertDefProperties.flow}
+      groupByKeys: {requestAs: alertDefProperties.groupByKeys}
+      incidentsSettings: {requestAs: alertDefProperties.incidentsSettings}
+      logsAnomaly: {requestAs: alertDefProperties.logsAnomaly}
+      logsImmediate: {requestAs: alertDefProperties.logsImmediate}
+      logsNewValue: {requestAs: alertDefProperties.logsNewValue}
+      logsRatioThreshold: {requestAs: alertDefProperties.logsRatioThreshold}
+      logsThreshold: {requestAs: alertDefProperties.logsThreshold}
+      logsTimeRelativeThreshold: {requestAs: alertDefProperties.logsTimeRelativeThreshold}
+      logsUniqueCount: {requestAs: alertDefProperties.logsUniqueCount}
+      metricAnomaly: {requestAs: alertDefProperties.metricAnomaly}
+      metricThreshold: {requestAs: alertDefProperties.metricThreshold}
+      name: {requestAs: alertDefProperties.name}
+      notificationGroup: {requestAs: alertDefProperties.notificationGroup}
+      notificationGroupExcess: {requestAs: alertDefProperties.notificationGroupExcess}
+      phantomMode: {requestAs: alertDefProperties.phantomMode}
+      priority: {requestAs: alertDefProperties.priority}
+      sloThreshold: {requestAs: alertDefProperties.sloThreshold}
+      tracingImmediate: {requestAs: alertDefProperties.tracingImmediate}
+      tracingThreshold: {requestAs: alertDefProperties.tracingThreshold}
+      type: {requestAs: alertDefProperties.type}
+groups:
+  alertType:
+    fields: [analyticsResultCount, analyticsThreshold, flow, logsAnomaly, logsImmediate, logsNewValue, logsRatioThreshold, logsThreshold, logsTimeRelativeThreshold, logsUniqueCount, metricAnomaly, metricThreshold, sloThreshold, tracingImmediate, tracingThreshold]

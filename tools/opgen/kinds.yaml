@@ -56,3 +56,6 @@ kinds:
     resource: OutgoingWebhook
   - kind: Connector
     resource: Connector
+  - kind: Alert
+    resource: AlertDef
+    version: v1beta1
