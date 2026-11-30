@@ -30,8 +30,13 @@ func withHookEnums(doc docType, entry kindEntry, file *overrides.File, policy mo
 				collectEnumComponents(property, seen, found)
 			}
 		}
+		// A request can hold the field at another path (requestAs), with an enum component of its own.
+		path := []string{line.Field}
+		if requestAs := file.Field(line.Component, line.Field).RequestAs; requestAs != "" {
+			path = strings.Split(requestAs, ".")
+		}
 		for _, body := range requestBodies(doc, entry.Resource, file) {
-			if property := requestProperties(body)[line.Field]; property != nil {
+			if property := requestPathProperty(body, path); property != nil {
 				collectEnumComponents(property, seen, found)
 			}
 		}
@@ -42,6 +47,22 @@ func withHookEnums(doc docType, entry kindEntry, file *overrides.File, policy mo
 		}
 	}
 	return policy
+}
+
+// requestPathProperty returns the schema at a dotted path of property names below a request body, or
+// nil when the body does not have the path.
+func requestPathProperty(body *base.Schema, path []string) *base.SchemaProxy {
+	var property *base.SchemaProxy
+	for _, name := range path {
+		if body == nil {
+			return nil
+		}
+		if property = requestProperties(body)[name]; property == nil {
+			return nil
+		}
+		body = property.Schema()
+	}
+	return property
 }
 
 // collectEnumComponents adds the name of each enum component that the schema reaches.

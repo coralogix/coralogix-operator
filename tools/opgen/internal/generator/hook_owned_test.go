@@ -134,3 +134,22 @@ func TestEnumInAMapBelowAHookFieldNeedsNoEnumsLine(t *testing.T) {
 		t.Fatalf("an enum in a map below the hook field has any prefix: %v", err)
 	}
 }
+
+// A request can hold the hook field at another path (requestAs), with an enum component of its own.
+// The enums below that path are exempt from the prefix rule too. The shared model still wants the
+// Create and Get enums to be one component, so the test looks only for the prefix error.
+func TestEnumOfARequestPathBelowAHookFieldNeedsNoEnumsLine(t *testing.T) {
+	spec := wrappedModeContract(t)
+	spec = replaceOnce(t, spec, "        note: {$ref: '#/components/schemas/WrappedMode'}\n        tag: {type: array, items: {type: string}}\n    WrappedThingCreate:",
+		"        note: {$ref: '#/components/schemas/WrappedRequestMode'}\n        tag: {type: array, items: {type: string}}\n    WrappedThingCreate:")
+	spec += "    WrappedRequestMode:\n      type: string\n      enum: [WRAPPED_MODE_UNSPECIFIED, FAST, SLOW]\n"
+	_, err := renderWrapped(t, spec, setByHookFile(wrappedRenames))
+	if err == nil || !strings.Contains(err.Error(), "zero-value prefix") {
+		t.Fatalf("without the hook field, the request enum keeps the prefix rule: %v", err)
+	}
+	_, err = renderWrapped(t, spec, setByHookFile(
+		"      title: {requestAs: heading}\n      note: {requestAs: extra.note, setByHook: true}\n      tag: {requestAs: extra.tag}\n"))
+	if err != nil && strings.Contains(err.Error(), "zero-value prefix") {
+		t.Fatalf("the enum at the request path has any prefix: %v", err)
+	}
+}
