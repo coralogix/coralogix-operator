@@ -349,6 +349,17 @@ func (r *{{.Kind}}Reconciler) HandleDeletion(ctx context.Context, log logr.Logge
 	}
 	return nil
 }
+{{- else if .SingletonDeletes}}
+	log.Info("Deleting remote {{.Kind}}", "id", ptr.Deref(cr.Status.ID, ""))
+	_, httpResp, err := r.Client.{{.DeleteMethod}}(ctx).Execute()
+	if err != nil {
+		if apiErr := cxsdk.NewAPIError(httpResp, err); !cxsdk.IsNotFound(apiErr) {
+			return fmt.Errorf("error on deleting remote {{.Kind}}: %w", apiErr)
+		}
+	}
+	log.Info("Remote {{.Kind}} deleted", "id", ptr.Deref(cr.Status.ID, ""))
+	return nil
+}
 {{- else if .Singleton}}
 	// The API cannot remove the {{.Kind}} of the team, so it keeps its last configuration.
 	log.Info("The API keeps the remote {{.Kind}}: it has no Delete", "id", ptr.Deref(cr.Status.ID, ""))

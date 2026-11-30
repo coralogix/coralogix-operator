@@ -38,7 +38,7 @@ import (
 	"{{.Module}}/internal/utils"
 )
 
-{{if .StatuslessSingleton}}// The API has one {{.Kind}} per team. Every CR writes the same remote {{.Kind}}, so the tests
+{{if or .StatuslessSingleton .SingletonDeletes}}// The API has one {{.Kind}} per team. Every CR writes the same remote {{.Kind}}, so the tests
 // run alone, one CR at a time.
 {{else}}// The API has one {{.Kind}} per team, and no call removes it. Every CR writes the same remote
 // {{.Kind}}, so the tests run alone, one CR at a time.
@@ -100,6 +100,10 @@ var _ = Describe("{{.Kind}} (generated)", Ordered, Serial, func() {
 			g.Expect(cxsdk.NewAPIError(httpResp, err)).To(Succeed())
 		}, time.Minute, time.Second).Should(Succeed())
 	})
+{{- if and .E2E.Update .E2E.Update.Skip}}
+
+	// No update step: {{.E2E.Update.Skip}}
+{{- else}}
 
 	It("updates the {{.Kind}}", func(ctx context.Context) {
 		current := &coralogixv1alpha1.{{.Kind}}{}
@@ -138,6 +142,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered, Serial, func() {
 		}, time.Minute, time.Second).Should(Succeed())
 {{- end}}
 	})
+{{- end}}
 
 	It("deletes the {{.Kind}}", func(ctx context.Context) {
 		Expect(crClient.Delete(ctx, full)).To(Succeed())
@@ -170,7 +175,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered, Serial, func() {
 })
 
 // remove{{.Kind}}Generated is the backstop of a test that fails. It deletes the CR and waits until
-{{if .StatuslessSingleton}}// the operator has removed its finalizer.
+{{if or .StatuslessSingleton .SingletonDeletes}}// the operator has removed its finalizer.
 {{else}}// the operator has removed its finalizer. The API cannot remove the {{.Kind}}, so nothing remote is
 // left to delete.
 {{end}}func remove{{.Kind}}Generated(ctx context.Context, crClient client.Client, name string) {
