@@ -149,6 +149,9 @@ type kindData struct {
 	Status []statusField
 
 	E2E *e2eData
+
+	// NoManifest is why the kind has no manifest, "" when it has one.
+	NoManifest string
 }
 
 // maskArm is an update mask path that the mask holds when Check, a Go expression on the CR, is true.
@@ -463,6 +466,10 @@ func buildKind(r *model.Resource, refs []sdkcheck.Ref, entry kindEntry, module s
 		if file.Field(line.Component, line.Field).ItemName != "" {
 			// The shared model shows the items as strings, and refuses a line on a field that is no
 			// list of objects with the property (ITEM_NAME_UNSUPPORTED).
+			b.used[line] = true
+		}
+		if file.Field(line.Component, line.Field).DropItemWhen != nil {
+			// The manifest builder applies the line, and reports a line that it did not apply.
 			b.used[line] = true
 		}
 		if file.Field(line.Component, line.Field).Immutable {

@@ -31,6 +31,9 @@ const (
 	kindsGoFile   = "internal/utils/generated_kinds.go"
 	samplesDir    = "config/samples/v1alpha1/generated"
 	e2eDir        = "tests/e2e"
+	// apiGroupVersion is the apiVersion of every custom resource of a generated kind. The sample and
+	// the manifest write it.
+	apiGroupVersion = "coralogix.com/v1alpha1"
 )
 
 // Handwritten files with a block of generated lines, relative to the operator root.
@@ -193,7 +196,7 @@ func renderSample(d *kindData, full *omap) ([]byte, error) {
 		root.Content = append(root.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: key}, value)
 	}
 	scalar := func(v string) *yaml.Node { return &yaml.Node{Kind: yaml.ScalarNode, Value: v} }
-	add("apiVersion", scalar("coralogix.com/v1alpha1"))
+	add("apiVersion", scalar(apiGroupVersion))
 	add("kind", scalar(d.Kind))
 	add("metadata", &yaml.Node{Kind: yaml.MappingNode, Content: []*yaml.Node{scalar("name"), scalar(kebab(d.Kind) + "-sample")}})
 	add("spec", spec)

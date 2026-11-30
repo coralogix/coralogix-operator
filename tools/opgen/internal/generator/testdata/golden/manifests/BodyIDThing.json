@@ -1,0 +1,11 @@
+{
+  "formatVersion": 1,
+  "component": "BodyIDThing",
+  "target": {"type":"object","apiVersion":"coralogix.com/v1alpha1","kind":"BodyIDThing"},
+  "fields": [
+    {"path":"id","omit":"identity"},
+    {"path":"limit","target":"limit","number":"int"},
+    {"path":"mode","target":"mode","enum":{"BODY_ID_THING_MODE_LOW":"alerts","BODY_ID_THING_MODE_UNSPECIFIED":"alerts"},"enumRefused":{"BODY_ID_THING_MODE_HIGH":"test reason"}},
+    {"path":"name","target":"title"}
+  ]
+}

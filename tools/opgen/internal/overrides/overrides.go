@@ -521,6 +521,12 @@ type Field struct {
 	// ValueFrom lets a CR source a string from a Secret: the CR gets a sibling field that holds a
 	// reference, and Create and Update send the Secret value in the API string. Mode existing only.
 	ValueFrom *ValueFrom `yaml:"valueFrom"`
+	// DropItemWhen states that a renderer must not show the list item or map value that holds this
+	// field when the field has this value (a bool, a string, or a number). It is for a field that the
+	// CR does not have, such as a contract read-only flag that marks an item that the service owns and
+	// the operator refuses. It changes only the manifest, which a tool that renders configuration
+	// reads. The line can set no other key.
+	DropItemWhen any `yaml:"dropItemWhen"`
 }
 
 // IntegerName is one CR spelling of an integer API value.
@@ -709,8 +715,18 @@ func (f *File) check() error {
 	}
 	for _, line := range f.Lines() {
 		field := f.Types[line.Component].Fields[line.Field]
-		if !field.Skip && !field.SendNullAsEmpty && len(field.CreateAs) == 0 && field.Ref == nil && !field.ReadOnly && !field.Required && !field.Optional && !field.OmitEmptyInRequest && field.Name == "" && !field.RequireOne && field.Unwrap == nil && len(field.RequestValueBy) == 0 && field.Collection == "" && field.ListMapKey == "" && field.EmptyObject == "" && field.RequestAs == "" && field.UpdateAs == "" && field.UpdateDefault == "" && field.ItemName == "" && !field.Inline && field.JoinedBy == "" && field.Description == "" && !field.Immutable && len(field.IntegerNames) == 0 && !field.SetByHook && !field.SecretRef && len(field.InArms) == 0 && field.ValueFrom == nil && !field.NumericString {
+		if !field.Skip && !field.SendNullAsEmpty && len(field.CreateAs) == 0 && field.Ref == nil && !field.ReadOnly && !field.Required && !field.Optional && !field.OmitEmptyInRequest && field.Name == "" && !field.RequireOne && field.Unwrap == nil && len(field.RequestValueBy) == 0 && field.Collection == "" && field.ListMapKey == "" && field.EmptyObject == "" && field.RequestAs == "" && field.UpdateAs == "" && field.UpdateDefault == "" && field.ItemName == "" && !field.Inline && field.JoinedBy == "" && field.Description == "" && !field.Immutable && len(field.IntegerNames) == 0 && !field.SetByHook && !field.SecretRef && len(field.InArms) == 0 && field.ValueFrom == nil && !field.NumericString && field.DropItemWhen == nil {
 			return fmt.Errorf("%s: the line sets no key", line)
+		}
+		if field.DropItemWhen != nil {
+			switch field.DropItemWhen.(type) {
+			case bool, string, int, int64, uint64, float64:
+			default:
+				return fmt.Errorf("%s.dropItemWhen: the value must be a bool, a string, or a number", line)
+			}
+			if !reflect.DeepEqual(field, Field{DropItemWhen: field.DropItemWhen}) {
+				return fmt.Errorf("%s.dropItemWhen: the line cannot set another key", line)
+			}
 		}
 		if field.Skip && (field.SendNullAsEmpty || len(field.CreateAs) != 0 || field.Ref != nil || field.ReadOnly || field.Required || field.Optional || field.OmitEmptyInRequest || field.Name != "" || field.RequireOne || field.Unwrap != nil || len(field.RequestValueBy) != 0 || field.Collection != "" || field.ListMapKey != "" || field.EmptyObject != "" || field.RequestAs != "" || field.UpdateAs != "" || field.UpdateDefault != "" || field.ItemName != "" || field.Inline || field.JoinedBy != "" || field.Description != "" || field.Immutable || len(field.IntegerNames) != 0 || field.SetByHook || field.SecretRef || len(field.InArms) != 0 || field.ValueFrom != nil || field.NumericString) {
 			return fmt.Errorf("%s.skip: skip cannot change another property of the CR field", line)

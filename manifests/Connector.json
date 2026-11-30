@@ -1,0 +1,25 @@
+{
+  "formatVersion": 1,
+  "component": "Connector",
+  "target": {"type":"object","apiVersion":"coralogix.com/v1alpha1","kind":"Connector"},
+  "fields": [
+    {"path":"configOverrides","target":"configOverrides","collection":"list"},
+    {"path":"configOverrides[].entityType","target":"configOverrides[].entityType","enum":{"ALERTS":"alerts","CASES":"cases","ENTITY_TYPE_UNSPECIFIED":null},"enumRefused":{"OLLY_SCHEDULED_TASKS":"the released CRD never accepted this value","TEST_NOTIFICATIONS":"the released CRD never accepted this value"}},
+    {"path":"configOverrides[].fields","target":"configOverrides[].fields","collection":"list"},
+    {"path":"configOverrides[].fields[].fieldName","target":"configOverrides[].fields[].fieldName"},
+    {"path":"configOverrides[].fields[].template","target":"configOverrides[].fields[].template","secret":{"standIn":"secretRef","target":"configOverrides[].fields[].templateSecretKeyRef"}},
+    {"path":"connectorConfig","target":"connectorConfig"},
+    {"path":"connectorConfig.fields","target":"connectorConfig.fields","collection":"list","absent":"zero"},
+    {"path":"connectorConfig.fields[].fieldName","target":"connectorConfig.fields[].fieldName"},
+    {"path":"connectorConfig.fields[].value","target":"connectorConfig.fields[].value","secret":{"standIn":"secretRef","target":"connectorConfig.fields[].secretKeyRef"}},
+    {"path":"createTime","omit":"computed"},
+    {"path":"description","target":"description","absent":"zero"},
+    {"path":"diagnostics","omit":"skipped"},
+    {"path":"id","omit":"identity"},
+    {"path":"name","target":"name"},
+    {"path":"resolvedConnectorConfig","omit":"computed"},
+    {"path":"teamId","omit":"computed"},
+    {"path":"type","target":"type","enum":{"CONNECTOR_TYPE_UNSPECIFIED":null,"EMAIL":"email","EVENTBRIDGE":"eventBridge","GENERIC_HTTPS":"genericHttps","INCIDENT_IO":"incidentIo","MICROSOFT_TEAMS":"microsoftTeams","PAGERDUTY":"pagerDuty","PAGERDUTY_INCIDENTS":"pagerDutyIncidents","SERVICE_NOW":"serviceNow","SLACK":"slack"},"enumRefused":{"IBM_EVENT_NOTIFICATIONS":"the released CRD never accepted this value"}},
+    {"path":"updateTime","omit":"computed"}
+  ]
+}
