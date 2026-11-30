@@ -1,0 +1,72 @@
+[
+  {
+    "step": "selector does not match",
+    "spec": {
+      "alerts": [
+        {
+          "key": "first",
+          "spec": {
+            "alertType": {
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "applicationName:first"
+                  }
+                }
+              }
+            },
+            "enabled": true,
+            "name": "baseline first",
+            "phantomMode": false,
+            "priority": "p5"
+          }
+        },
+        {
+          "key": "second",
+          "spec": {
+            "alertType": {
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "applicationName:second"
+                  }
+                }
+              }
+            },
+            "enabled": true,
+            "name": "baseline second",
+            "phantomMode": false,
+            "priority": "p5"
+          }
+        }
+      ]
+    },
+    "requests": [],
+    "result": {
+      "error": false
+    },
+    "object": {
+      "finalizers": [],
+      "status": null
+    }
+  },
+  {
+    "step": "no remote call",
+    "requests": [],
+    "result": {
+      "error": false
+    },
+    "object": {
+      "finalizers": [],
+      "status": null
+    }
+  },
+  {
+    "step": "delete",
+    "requests": [],
+    "result": {
+      "error": false
+    },
+    "object": null
+  }
+]
