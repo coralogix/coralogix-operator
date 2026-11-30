@@ -1,0 +1,211 @@
+[
+  {
+    "step": "create",
+    "spec": {
+      "enableCoralogixCustomerSupportAccess": "disabled",
+      "ipAccess": [
+        {
+          "enabled": false,
+          "ipRange": "198.51.100.0/24",
+          "name": "Office"
+        },
+        {
+          "enabled": false,
+          "ipRange": "203.0.113.0/24",
+          "name": "VPN"
+        }
+      ]
+    },
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/aaa/team-sec-ip-access/v1",
+        "body": {
+          "enableCoralogixCustomerSupportAccess": "CORALOGIX_CUSTOMER_SUPPORT_ACCESS_DISABLED",
+          "ipAccess": [
+            {
+              "enabled": false,
+              "ipRange": "198.51.100.0/24",
+              "name": "Office"
+            },
+            {
+              "enabled": false,
+              "ipRange": "203.0.113.0/24",
+              "name": "VPN"
+            }
+          ]
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "ip-access.coralogix.com/finalizer"
+      ],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "id": "<id-1>",
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  },
+  {
+    "step": "rename, enable, add, and drop entries, and enable the support access",
+    "spec": {
+      "enableCoralogixCustomerSupportAccess": "enabled",
+      "ipAccess": [
+        {
+          "enabled": true,
+          "ipRange": "198.51.100.0/24",
+          "name": "Office renamed"
+        },
+        {
+          "enabled": false,
+          "ipRange": "192.0.2.0/24",
+          "name": "Lab"
+        }
+      ]
+    },
+    "requests": [
+      {
+        "method": "PUT",
+        "path": "/mgmt/openapi/5/aaa/team-sec-ip-access/v1",
+        "body": {
+          "enableCoralogixCustomerSupportAccess": "CORALOGIX_CUSTOMER_SUPPORT_ACCESS_ENABLED",
+          "id": "<id-1>",
+          "ipAccess": [
+            {
+              "enabled": true,
+              "ipRange": "198.51.100.0/24",
+              "name": "Office renamed"
+            },
+            {
+              "enabled": false,
+              "ipRange": "192.0.2.0/24",
+              "name": "Lab"
+            }
+          ]
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "ip-access.coralogix.com/finalizer"
+      ],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 2,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "id": "<id-1>",
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  },
+  {
+    "step": "the remote holds the new spec",
+    "requests": [],
+    "result": {
+      "error": false
+    },
+    "object": {
+      "finalizers": [
+        "ip-access.coralogix.com/finalizer"
+      ],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 2,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "id": "<id-1>",
+        "printableStatus": "RemoteSynced"
+      }
+    },
+    "remote": {
+      "enableCoralogixCustomerSupportAccess": "CORALOGIX_CUSTOMER_SUPPORT_ACCESS_ENABLED",
+      "ipAccess": [
+        {
+          "enabled": false,
+          "ipRange": "192.0.2.0/24",
+          "name": "Lab"
+        },
+        {
+          "enabled": true,
+          "ipRange": "198.51.100.0/24",
+          "name": "Office renamed"
+        }
+      ]
+    }
+  },
+  {
+    "step": "resync",
+    "requests": [
+      {
+        "method": "PUT",
+        "path": "/mgmt/openapi/5/aaa/team-sec-ip-access/v1",
+        "body": {
+          "enableCoralogixCustomerSupportAccess": "CORALOGIX_CUSTOMER_SUPPORT_ACCESS_ENABLED",
+          "id": "<id-1>",
+          "ipAccess": [
+            {
+              "enabled": true,
+              "ipRange": "198.51.100.0/24",
+              "name": "Office renamed"
+            },
+            {
+              "enabled": false,
+              "ipRange": "192.0.2.0/24",
+              "name": "Lab"
+            }
+          ]
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "ip-access.coralogix.com/finalizer"
+      ],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 2,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "id": "<id-1>",
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  }
+]

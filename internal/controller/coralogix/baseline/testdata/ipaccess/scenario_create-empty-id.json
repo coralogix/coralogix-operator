@@ -1,0 +1,108 @@
+[
+  {
+    "step": "create succeeds without an id",
+    "spec": {
+      "enableCoralogixCustomerSupportAccess": "disabled",
+      "ipAccess": [
+        {
+          "enabled": false,
+          "ipRange": "198.51.100.0/24",
+          "name": "Office"
+        },
+        {
+          "enabled": false,
+          "ipRange": "203.0.113.0/24",
+          "name": "VPN"
+        }
+      ]
+    },
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/aaa/team-sec-ip-access/v1",
+        "body": {
+          "enableCoralogixCustomerSupportAccess": "CORALOGIX_CUSTOMER_SUPPORT_ACCESS_DISABLED",
+          "ipAccess": [
+            {
+              "enabled": false,
+              "ipRange": "198.51.100.0/24",
+              "name": "Office"
+            },
+            {
+              "enabled": false,
+              "ipRange": "203.0.113.0/24",
+              "name": "VPN"
+            }
+          ]
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "ip-access.coralogix.com/finalizer"
+      ],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  },
+  {
+    "step": "the answer wrote nothing, so the retry creates the settings",
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/aaa/team-sec-ip-access/v1",
+        "body": {
+          "enableCoralogixCustomerSupportAccess": "CORALOGIX_CUSTOMER_SUPPORT_ACCESS_DISABLED",
+          "ipAccess": [
+            {
+              "enabled": false,
+              "ipRange": "198.51.100.0/24",
+              "name": "Office"
+            },
+            {
+              "enabled": false,
+              "ipRange": "203.0.113.0/24",
+              "name": "VPN"
+            }
+          ]
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "ip-access.coralogix.com/finalizer"
+      ],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "id": "<id-1>",
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  }
+]
