@@ -89,7 +89,7 @@ func sweepAlerts(ctx context.Context, svc *alerts.AlertDefinitionsServiceAPIServ
 		}
 		resp, httpResp, err := req.Execute()
 		if err != nil {
-			return errors.Join(append(errs, fmt.Errorf("list alerts: %w", oapicxsdk.NewAPIError(httpResp, err)))...)
+			return errors.Join(append(errs, safeError("list alerts", oapicxsdk.NewAPIError(httpResp, err)))...)
 		}
 		for _, alertDef := range resp.GetAlertDefs() {
 			id := alertDef.GetId()
@@ -98,7 +98,7 @@ func sweepAlerts(ctx context.Context, svc *alerts.AlertDefinitionsServiceAPIServ
 			}
 			fmt.Println("deleting leftover alert", id)
 			if err := ignoreNotFound(svc.AlertDefsServiceDeleteAlertDef(ctx, id).Execute()); err != nil {
-				errs = append(errs, fmt.Errorf("delete alert %s: %w", id, err))
+				errs = append(errs, safeError("delete alert", err))
 			}
 		}
 		pagination, ok := resp.GetPaginationOk()
@@ -114,7 +114,7 @@ func sweepAlerts(ctx context.Context, svc *alerts.AlertDefinitionsServiceAPIServ
 func sweepRecordingRuleGroupSets(ctx context.Context, svc *recordingrules.RecordingRulesServiceAPIService) error {
 	listing, httpResp, err := svc.RuleGroupSetsList(ctx).Execute()
 	if err != nil {
-		return fmt.Errorf("list recording rule group sets: %w", oapicxsdk.NewAPIError(httpResp, err))
+		return safeError("list recording rule groups", oapicxsdk.NewAPIError(httpResp, err))
 	}
 	var errs []error
 	for _, set := range listing.Sets {
@@ -123,7 +123,7 @@ func sweepRecordingRuleGroupSets(ctx context.Context, svc *recordingrules.Record
 		}
 		fmt.Println("deleting leftover recording rule group set", set.Id)
 		if err := ignoreNotFound(svc.RuleGroupSetsDelete(ctx, set.Id).Execute()); err != nil {
-			errs = append(errs, fmt.Errorf("delete recording rule group set %s: %w", set.Id, err))
+			errs = append(errs, safeError("delete recording rule group set", err))
 		}
 	}
 	return errors.Join(errs...)
@@ -138,4 +138,13 @@ func ignoreNotFound[T any](_ T, httpResp *http.Response, err error) error {
 		return apiErr
 	}
 	return nil
+}
+
+// safeError keeps a fixed operation label and the numeric HTTP status code, and drops the raw error
+// text. An API error can hold a credential in its body or URL, and these logs are public.
+func safeError(operation string, err error) error {
+	if code := oapicxsdk.Code(err); code != 0 {
+		return fmt.Errorf("%s failed (HTTP %d)", operation, code)
+	}
+	return fmt.Errorf("%s failed", operation)
 }
