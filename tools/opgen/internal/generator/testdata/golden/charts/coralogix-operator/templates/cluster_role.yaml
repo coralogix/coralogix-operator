@@ -17,6 +17,7 @@ rules:
       - armthings
       - batchthings
       - bodyidthings
+      - bulkthings
       - contentthings
       - hookdeletethings
       - hookthings
@@ -45,6 +46,7 @@ rules:
       - armthings/finalizers
       - batchthings/finalizers
       - bodyidthings/finalizers
+      - bulkthings/finalizers
       - contentthings/finalizers
       - hookdeletethings/finalizers
       - hookthings/finalizers
@@ -67,6 +69,7 @@ rules:
       - armthings/status
       - batchthings/status
       - bodyidthings/status
+      - bulkthings/status
       - contentthings/status
       - hookdeletethings/status
       - hookthings/status

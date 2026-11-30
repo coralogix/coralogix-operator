@@ -30,6 +30,9 @@ type kindEntry struct {
 	Kind string `yaml:"kind"`
 	// Resource is the OpenAPI component of the API resource, for example ViewFolder.
 	Resource string `yaml:"resource"`
+	// Collection marks a kind that manages a set of remote objects through the bulk operations of
+	// the API. It has no resource of the contract: its input is collection.yaml in its directory.
+	Collection bool `yaml:"collection"`
 }
 
 type kindList struct {
@@ -57,7 +60,10 @@ func readKinds(root string) ([]kindEntry, error) {
 		if !token.IsIdentifier(k.Kind) || !token.IsExported(k.Kind) {
 			return nil, fmt.Errorf("%s: kind %q is not an exported Go name", kindsFile, k.Kind)
 		}
-		if k.Resource == "" {
+		switch {
+		case k.Collection && k.Resource != "":
+			return nil, fmt.Errorf("%s: kind %s is a collection and has no resource of the contract", kindsFile, k.Kind)
+		case !k.Collection && k.Resource == "":
 			return nil, fmt.Errorf("%s: kind %s has no resource", kindsFile, k.Kind)
 		}
 		if seen[strings.ToLower(k.Kind)] {

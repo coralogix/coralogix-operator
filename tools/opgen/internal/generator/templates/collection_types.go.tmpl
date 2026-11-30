@@ -1,0 +1,137 @@
+{{.Header}}
+
+{{template "license"}}
+
+package {{.Version}}
+
+import (
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+{{- if .ItemSpecImport}}
+
+	{{.ItemSpecAlias}} "{{.ItemSpecImport}}"
+{{- end}}
+)
+
+// {{.Kind}}Spec defines a set of Coralogix {{.Noun}}s.
+type {{.Kind}}Spec struct {
+	// {{.ItemsField}} contains the {{.Noun}}s that this resource manages.
+	// +kubebuilder:validation:MinItems={{.Min}}
+	// +kubebuilder:validation:MaxItems={{.Max}}
+	// +listType=map
+	// +listMapKey=key
+	{{.ItemsField}} []{{.Kind}}Item `json:"{{.ItemsJSON}}"`
+}
+
+// {{.Kind}}Item defines one {{.Noun}} in {{.Article}} {{.Kind}}.
+type {{.Kind}}Item struct {
+	// Key is the stable identity of the {{.Noun}} in this {{.Kind}}.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=63
+	// +kubebuilder:validation:Pattern=`^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`
+	Key string `json:"key"`
+
+	// Spec defines the {{.Noun}}.
+	Spec {{.ItemSpecType}} `json:"spec"`
+}
+
+// {{.Kind}}ItemState is the synchronization state of one {{.Noun}}.
+// +kubebuilder:validation:Enum=Pending;Synced;Failed;Deleting
+type {{.Kind}}ItemState string
+
+const (
+	{{.Kind}}ItemStatePending  {{.Kind}}ItemState = "Pending"
+	{{.Kind}}ItemStateSynced   {{.Kind}}ItemState = "Synced"
+	{{.Kind}}ItemStateFailed   {{.Kind}}ItemState = "Failed"
+	{{.Kind}}ItemStateDeleting {{.Kind}}ItemState = "Deleting"
+)
+
+// {{.Kind}}ItemStatus defines the observed state of one {{.Noun}}.
+type {{.Kind}}ItemStatus struct {
+	// Key is the stable identity of the {{.Noun}} in this {{.Kind}}.
+	Key string `json:"key"`
+
+	// ID is the remote Coralogix {{.Noun}} ID.
+	// +optional
+	ID *string `json:"id,omitempty"`
+
+	// State is the latest synchronization state.
+	// +optional
+	State {{.Kind}}ItemState `json:"state,omitempty"`
+{{range .Legacy}}
+{{range .Doc}}	// {{.}}
+{{end}}	// +optional
+	{{goName .Name}} {{.Type}} `json:"{{.Name}},omitempty"`
+{{end}}
+	// Message describes the latest synchronization failure.
+	// +optional
+	Message string `json:"message,omitempty"`
+}
+
+// {{.Kind}}Status defines the observed state of {{.Article}} {{.Kind}}.
+type {{.Kind}}Status struct {
+	// {{.ItemsField}} contains the observed state of each managed {{.Noun}}.
+	// +optional
+	// +listType=map
+	// +listMapKey=key
+	{{.ItemsField}} []{{.Kind}}ItemStatus `json:"{{.ItemsJSON}},omitempty"`
+
+	// +optional
+	Conditions []metav1.Condition `json:"conditions,omitempty"`
+
+	// +optional
+	PrintableStatus string `json:"printableStatus,omitempty"`
+}
+
+// +kubebuilder:object:root=true
+// +kubebuilder:subresource:status
+// +kubebuilder:resource:path={{.Plural}}
+// +kubebuilder:printcolumn:name="Status",type="string",JSONPath=".status.printableStatus"
+// +kubebuilder:printcolumn:name="Age",type="date",JSONPath=".metadata.creationTimestamp"
+
+// {{.Kind}} is the Schema for the {{.Kind}}s API.
+type {{.Kind}} struct {
+	metav1.TypeMeta   `json:",inline"`
+	metav1.ObjectMeta `json:"metadata,omitempty"`
+
+	Spec   {{.Kind}}Spec   `json:"spec"`
+	Status {{.Kind}}Status `json:"status,omitempty"`
+}
+
+// +kubebuilder:object:root=true
+
+// {{.Kind}}List contains a list of {{.Kind}} resources.
+type {{.Kind}}List struct {
+	metav1.TypeMeta `json:",inline"`
+	metav1.ListMeta `json:"metadata,omitempty"`
+	Items           []{{.Kind}} `json:"items"`
+}
+
+func init() {
+	SchemeBuilder.Register(&{{.Kind}}{}, &{{.Kind}}List{})
+}
+
+func (in *{{.Kind}}) GetConditions() []metav1.Condition {
+	return in.Status.Conditions
+}
+
+func (in *{{.Kind}}) SetConditions(conditions []metav1.Condition) {
+	in.Status.Conditions = conditions
+}
+
+func (in *{{.Kind}}) GetPrintableStatus() string {
+	return in.Status.PrintableStatus
+}
+
+func (in *{{.Kind}}) SetPrintableStatus(printableStatus string) {
+	in.Status.PrintableStatus = printableStatus
+}
+
+// HasIDInStatus is true when at least one {{.Noun}} has a remote ID. The {{.Kind}} has no ID of its own.
+func (in *{{.Kind}}) HasIDInStatus() bool {
+	for _, item := range in.Status.{{.ItemsField}} {
+		if item.ID != nil && *item.ID != "" {
+			return true
+		}
+	}
+	return false
+}

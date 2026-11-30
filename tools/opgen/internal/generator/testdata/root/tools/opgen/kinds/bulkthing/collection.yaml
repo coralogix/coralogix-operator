@@ -1,0 +1,50 @@
+# The synthetic BulkThing: a set of things that one custom resource manages with the bulk calls of
+# the API. The item of the spec is the spec of the Thing kind.
+noun: thing
+items:
+  field: things
+  min: 1
+  max: 20
+  spec: {version: v1alpha1, type: ThingSpec}
+legacyStatus:
+  - name: managedByOldOperator
+    type: bool
+    doc:
+      - "Deprecated: no longer set or read. An old operator set it, and a stored object may still"
+      - "hold it. It has no effect."
+sdk:
+  package: bulk_things_service
+  client: BulkThingsServiceAPIService
+  accessor: BulkThings
+create:
+  operation: BulkThingsServiceBulkCreateThings
+  request: BulkCreateThingsRequest
+  items: ThingsToCreate
+  item: ThingToCreate
+  created: {list: Things, id: Id}
+  failed: {list: FailedToCreate, index: Index, reason: Reason}
+replace:
+  operation: BulkThingsServiceBulkReplaceThings
+  request: BulkReplaceThingsRequest
+  items: ThingsToReplace
+  item: ThingToReplace
+  replaced: {list: Things, id: Id}
+  skipped: SkippedIds
+  failed: {list: FailedToReplace, id: Id, reason: Reason}
+  notFound: NotFoundIds
+delete:
+  operation: BulkThingsServiceBulkDeleteThings
+  request: BulkDeleteThingsRequest
+  ids: Ids
+  deleted: DeletedIds
+  notFound: NotFoundIds
+  single: BulkThingsServiceDeleteBulkThing
+e2e:
+  get: BulkThingsServiceGetBulkThing
+  remote: thing.name
+  field: name
+  items:
+    - key: first-thing
+      spec: {name: "@{run}-first", kind: standard}
+    - key: second-thing
+      spec: {name: "@{run}-second", kind: advanced, description: the second thing}
