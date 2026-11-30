@@ -193,6 +193,9 @@ type SpecField struct {
 	// Value makes the field the type itself with omitempty, not a pointer, as a released field of
 	// a map type or of a type that marshals its own empty value, such as runtime.RawExtension.
 	Value bool `yaml:"value"`
+	// Description is the doc of the spec field, and so its description in the CRD. A handwritten
+	// field has no contract to take it from.
+	Description string `yaml:"description"`
 }
 
 // Hook names. The generated controller calls each one in a fixed place of the lifecycle.
@@ -494,6 +497,11 @@ type Field struct {
 	// of the spec, as a released CR does. Create and Update send the value of the arm that the CR
 	// sets. Mode existing only.
 	InArms []string `yaml:"inArms"`
+	// NumericString shows a string that holds an unsigned decimal number (pattern ^[0-9]+$), such as
+	// a limit that the API sends as text, as an integer, as a released CR does. Create and Update
+	// send the decimal text of the integer. The text limits of the contract do not apply to the
+	// integer. Mode existing only.
+	NumericString bool `yaml:"numericString"`
 	// ValueFrom lets a CR source a string from a Secret: the CR gets a sibling field that holds a
 	// reference, and Create and Update send the Secret value in the API string. Mode existing only.
 	ValueFrom *ValueFrom `yaml:"valueFrom"`
@@ -682,10 +690,10 @@ func (f *File) check() error {
 	}
 	for _, line := range f.Lines() {
 		field := f.Types[line.Component].Fields[line.Field]
-		if !field.Skip && !field.SendNullAsEmpty && len(field.CreateAs) == 0 && field.Ref == nil && !field.ReadOnly && !field.Required && !field.Optional && !field.OmitEmptyInRequest && field.Name == "" && !field.RequireOne && field.Unwrap == nil && len(field.RequestValueBy) == 0 && field.Collection == "" && field.ListMapKey == "" && field.EmptyObject == "" && field.RequestAs == "" && field.UpdateAs == "" && field.UpdateDefault == "" && field.ItemName == "" && !field.Inline && field.JoinedBy == "" && field.Description == "" && !field.Immutable && len(field.IntegerNames) == 0 && !field.SetByHook && !field.SecretRef && len(field.InArms) == 0 && field.ValueFrom == nil {
+		if !field.Skip && !field.SendNullAsEmpty && len(field.CreateAs) == 0 && field.Ref == nil && !field.ReadOnly && !field.Required && !field.Optional && !field.OmitEmptyInRequest && field.Name == "" && !field.RequireOne && field.Unwrap == nil && len(field.RequestValueBy) == 0 && field.Collection == "" && field.ListMapKey == "" && field.EmptyObject == "" && field.RequestAs == "" && field.UpdateAs == "" && field.UpdateDefault == "" && field.ItemName == "" && !field.Inline && field.JoinedBy == "" && field.Description == "" && !field.Immutable && len(field.IntegerNames) == 0 && !field.SetByHook && !field.SecretRef && len(field.InArms) == 0 && field.ValueFrom == nil && !field.NumericString {
 			return fmt.Errorf("%s: the line sets no key", line)
 		}
-		if field.Skip && (field.SendNullAsEmpty || len(field.CreateAs) != 0 || field.Ref != nil || field.ReadOnly || field.Required || field.Optional || field.OmitEmptyInRequest || field.Name != "" || field.RequireOne || field.Unwrap != nil || len(field.RequestValueBy) != 0 || field.Collection != "" || field.ListMapKey != "" || field.EmptyObject != "" || field.RequestAs != "" || field.UpdateAs != "" || field.UpdateDefault != "" || field.ItemName != "" || field.Inline || field.JoinedBy != "" || field.Description != "" || field.Immutable || len(field.IntegerNames) != 0 || field.SetByHook || field.SecretRef || len(field.InArms) != 0 || field.ValueFrom != nil) {
+		if field.Skip && (field.SendNullAsEmpty || len(field.CreateAs) != 0 || field.Ref != nil || field.ReadOnly || field.Required || field.Optional || field.OmitEmptyInRequest || field.Name != "" || field.RequireOne || field.Unwrap != nil || len(field.RequestValueBy) != 0 || field.Collection != "" || field.ListMapKey != "" || field.EmptyObject != "" || field.RequestAs != "" || field.UpdateAs != "" || field.UpdateDefault != "" || field.ItemName != "" || field.Inline || field.JoinedBy != "" || field.Description != "" || field.Immutable || len(field.IntegerNames) != 0 || field.SetByHook || field.SecretRef || len(field.InArms) != 0 || field.ValueFrom != nil || field.NumericString) {
 			return fmt.Errorf("%s.skip: skip cannot change another property of the CR field", line)
 		}
 		if field.SetByHook {
@@ -696,7 +704,7 @@ func (f *File) check() error {
 				return fmt.Errorf("%s.setByHook: only a top-level field of the resource can be set by a hook", line)
 			case !f.HasHook(HookBeforeCreate) || !f.HasHook(HookBeforeUpdate):
 				return fmt.Errorf("%s.setByHook: declare the beforeCreate and beforeUpdate hooks that set the field", line)
-			case field.SendNullAsEmpty || len(field.CreateAs) != 0 || field.Ref != nil || field.ReadOnly || field.Required || field.Optional || field.OmitEmptyInRequest || field.Name != "" || field.RequireOne || field.Unwrap != nil || len(field.RequestValueBy) != 0 || field.Collection != "" || field.ListMapKey != "" || field.EmptyObject != "" || field.UpdateAs != "" || field.UpdateDefault != "" || field.ItemName != "" || field.Inline || field.JoinedBy != "" || field.Description != "" || field.Immutable || len(field.IntegerNames) != 0 || field.SecretRef || len(field.InArms) != 0:
+			case field.SendNullAsEmpty || len(field.CreateAs) != 0 || field.Ref != nil || field.ReadOnly || field.Required || field.Optional || field.OmitEmptyInRequest || field.Name != "" || field.RequireOne || field.Unwrap != nil || len(field.RequestValueBy) != 0 || field.Collection != "" || field.ListMapKey != "" || field.EmptyObject != "" || field.UpdateAs != "" || field.UpdateDefault != "" || field.ItemName != "" || field.Inline || field.JoinedBy != "" || field.Description != "" || field.Immutable || len(field.IntegerNames) != 0 || field.SecretRef || len(field.InArms) != 0 || field.NumericString:
 				return fmt.Errorf("%s.setByHook: the line can set only requestAs", line)
 			}
 		}
@@ -789,6 +797,14 @@ func (f *File) check() error {
 			}
 			if field.Ref != nil || field.ReadOnly || field.SendNullAsEmpty || len(field.RequestValueBy) != 0 || field.Unwrap != nil || field.Collection != "" || field.ListMapKey != "" || field.EmptyObject != "" {
 				return fmt.Errorf("%s.joinedBy: the line cannot set ref, readOnly, sendNullAsEmpty, requestValueBy, unwrap, collection, listMapKey, or emptyObject", line)
+			}
+		}
+		if field.NumericString {
+			switch {
+			case f.Mode != ModeExisting:
+				return fmt.Errorf("%s.numericString: a new kind follows the contract", line)
+			case field.Ref != nil || field.ReadOnly || field.JoinedBy != "" || len(field.IntegerNames) != 0 || field.SendNullAsEmpty || len(field.RequestValueBy) != 0 || len(field.CreateAs) != 0 || field.Unwrap != nil || field.Collection != "" || field.ListMapKey != "" || field.EmptyObject != "" || field.SecretRef || len(field.InArms) != 0 || field.ItemName != "" || field.Inline || field.SetByHook || field.ValueFrom != nil:
+				return fmt.Errorf("%s.numericString: the line can set only required, optional, name, description, requestAs, updateAs, and immutable", line)
 			}
 		}
 		if len(field.IntegerNames) != 0 {
@@ -1101,8 +1117,13 @@ func (f *File) checkSpec() error {
 		if !validJSONName(name) {
 			return fmt.Errorf("spec.%s: %q is not a spec property name", name, name)
 		}
-		if !token.IsIdentifier(field.Type) || !token.IsExported(field.Type) {
-			return fmt.Errorf("spec.%s.type: %q is not an exported Go type name", name, field.Type)
+		// A list of strings or of a handwritten type keeps a released field that is a plain slice.
+		element, list := strings.CutPrefix(field.Type, "[]")
+		if !token.IsIdentifier(element) || (!token.IsExported(element) && (!list || element != "string")) {
+			return fmt.Errorf("spec.%s.type: %q is not an exported Go type name, or a list of one or of string", name, field.Type)
+		}
+		if list && !field.Value {
+			return fmt.Errorf("spec.%s.type: a list type needs value: true, because a pointer to a list marshals as the list", name)
 		}
 	}
 	return nil
@@ -1351,6 +1372,11 @@ func (f *File) Policy() model.Policy {
 		}
 		if len(f.Field(line.Component, line.Field).RequestValueBy) != 0 {
 			p.FixedRequest = append(p.FixedRequest, line.Component+"."+line.Field)
+		}
+		// An omitted optional string or list is sent as empty: the line states what the server
+		// stores for an omitted value, so the contract need not declare the default.
+		if line.Component == f.Resource && f.Field(line.Component, line.Field).SendNullAsEmpty {
+			p.Defaults = append(p.Defaults, line.Component+"."+line.Field)
 		}
 	}
 	for name := range f.Enums {
