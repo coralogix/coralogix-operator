@@ -704,14 +704,14 @@ func TestReconcileLifecycle(t *testing.T) {
 	// 1. The first reconcile only adds the finalizer.
 	result, err := reconcileOnce(t, r)
 	require.NoError(t, err)
-	require.True(t, result.Requeue)
+	require.NotZero(t, result, "the first reconcile asks for another one")
 	require.Contains(t, get().Finalizers, "testset.coralogix.com/finalizer")
 	require.Empty(t, creates)
 
 	// 2. The second creates both keys in one request and leaves them synced.
 	result, err = reconcileOnce(t, r)
 	require.NoError(t, err)
-	require.False(t, result.Requeue)
+	require.Zero(t, result, "the interval of the test is zero")
 	require.Equal(t, [][]string{{"alpha", "bravo"}}, creates)
 	require.Empty(t, replaces)
 	stored := get()
@@ -776,4 +776,18 @@ func TestReconcileRejectsInvalidKeys(t *testing.T) {
 	stored := &testSet{}
 	require.NoError(t, base.Get(context.Background(), client.ObjectKeyFromObject(cr), stored))
 	require.Equal(t, "RemoteUnsynced", stored.Status.PrintableStatus)
+}
+
+func TestStrAndIntReadValuesAndPointers(t *testing.T) {
+	s, i32, i64 := "x", int32(3), int64(4)
+	var nilString *string
+	var nilInt *int32
+	require.Equal(t, "x", Str("x"))
+	require.Equal(t, "x", Str(&s))
+	require.Empty(t, Str(nilString))
+	require.Equal(t, 3, Int(i32))
+	require.Equal(t, 3, Int(&i32))
+	require.Equal(t, 4, Int(&i64))
+	require.Equal(t, 7, Int(7))
+	require.Zero(t, Int(nilInt))
 }
