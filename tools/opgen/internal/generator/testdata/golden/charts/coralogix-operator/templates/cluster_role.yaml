@@ -23,6 +23,7 @@ rules:
       - keythings
       - listthings
       - maskthings
+      - ownpaththings
       - patchthings
       - refthings
       - secretthings
@@ -50,6 +51,7 @@ rules:
       - keythings/finalizers
       - listthings/finalizers
       - maskthings/finalizers
+      - ownpaththings/finalizers
       - patchthings/finalizers
       - refthings/finalizers
       - secretthings/finalizers
@@ -71,6 +73,7 @@ rules:
       - keythings/status
       - listthings/status
       - maskthings/status
+      - ownpaththings/status
       - patchthings/status
       - refthings/status
       - secretthings/status
