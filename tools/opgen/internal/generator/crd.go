@@ -604,7 +604,9 @@ func (b *builder) fieldShape(owner, component, name, description string, t *mode
 		b.used[line] = true
 	}
 	if change.Optional {
-		// The policy relaxes a required request field before the model is built.
+		// The policy relaxes a required request field of the resource before the model is built. A
+		// field of a nested component stays required in the model, and the CR leaves it out.
+		required = false
 		b.used[line] = true
 	}
 	if change.NumericString {
@@ -1193,6 +1195,7 @@ func (b *builder) object(t *model.Type, path string, inItem bool) (*crType, erro
 		}
 	}
 	inlined := map[string]bool{}
+	var inlinedGroups []model.OneOfGroup
 	for _, f := range t.Fields {
 		if f.Behavior == model.Computed || f.Behavior == "" || f.Create == nil {
 			continue
@@ -1200,13 +1203,21 @@ func (b *builder) object(t *model.Type, path string, inItem bool) (*crType, erro
 		if len(b.file.Field(t.Schema, f.Name).RequestValueBy) != 0 {
 			continue
 		}
+		if b.file != nil && t.Schema != b.file.Resource && b.file.Field(t.Schema, f.Name).SetByHook {
+			// A hook sets the field in the request, as for a field of the resource.
+			b.used[overrides.Line{Component: t.Schema, Field: f.Name}] = true
+			continue
+		}
 		if b.file.Field(t.Schema, f.Name).Inline {
-			fields, err := b.inlineFields(obj, t.Schema, f, path, inItem)
+			fields, group, err := b.inlineFields(obj, t.Schema, f, path, inItem)
 			if err != nil {
 				return nil, err
 			}
 			obj.Fields = append(obj.Fields, fields...)
 			inlined[f.Name] = true
+			if group != nil {
+				inlinedGroups = append(inlinedGroups, *group)
+			}
 			continue
 		}
 		if (t.Kind == model.OneOf || inGroup[f.Name]) && b.file.Field(t.Schema, f.Name).Required {
@@ -1244,7 +1255,7 @@ func (b *builder) object(t *model.Type, path string, inItem bool) (*crType, erro
 	if len(obj.Fields) == 0 && (t.Kind != model.Object || len(t.Fields) != 0) {
 		return nil, unsupported(path, "an object without fields that a request sends is not supported yet")
 	}
-	groups := settableGroups(t, inlined)
+	groups := append(settableGroups(t, inlined), inlinedGroups...)
 	if t.Kind == model.OneOf {
 		arms := make([]string, 0, len(obj.Fields))
 		for _, f := range obj.Fields {
@@ -1254,6 +1265,11 @@ func (b *builder) object(t *model.Type, path string, inItem bool) (*crType, erro
 			arms = append(arms, f.API)
 		}
 		groups = append([]model.OneOfGroup{{Arms: arms, AllowNone: t.AllowNone}}, groups...)
+	}
+	if b.file != nil && t.Schema != b.file.Resource {
+		if err := b.armFieldsIn(t.Schema, t.Fields, groups, obj); err != nil {
+			return nil, err
+		}
 	}
 	groups, err := b.overrideGroups(t.Schema, groups, obj.Fields)
 	if err != nil {
@@ -1311,17 +1327,22 @@ func settableGroups(t *model.Type, inlined map[string]bool) []model.OneOfGroup {
 // inlineFields builds the CR fields of an object field with an inline line: one field for each field
 // that a request sends, beside the other fields of owner. Each field keeps the lines of the object's
 // component. Create and Update rebuild the object (inlineParent).
-func (b *builder) inlineFields(owner *crType, component string, f *model.Field, path string, inItem bool) ([]*crField, error) {
+//
+// An object that is a oneOf (the object holds only the arms) shows its arms beside the other fields of
+// the owner. The returned group is the exactly-one rule of those arms, which the owner adds to its own
+// groups: a request needs one arm when the object is required, and at most one otherwise.
+func (b *builder) inlineFields(owner *crType, component string, f *model.Field, path string, inItem bool) ([]*crField, *model.OneOfGroup, error) {
 	line := overrides.Line{Component: component, Field: f.Name}
 	location := overrides.FileName + ":" + line.String() + ".inline"
-	if f.Type.Kind != model.Object || f.Type.Schema == "" || len(f.Type.Wrappers) != 0 {
-		return nil, &shapeError{code: codeOverrideInvalid, path: location, msg: "inline needs an object component"}
+	oneOf := f.Type.Kind == model.OneOf
+	if (f.Type.Kind != model.Object && !oneOf) || f.Type.Schema == "" || len(f.Type.Wrappers) != 0 {
+		return nil, nil, &shapeError{code: codeOverrideInvalid, path: location, msg: "inline needs an object component"}
 	}
 	if b.file.Field(component, f.Name).Inline && len(b.file.GroupsFor(f.Type.Schema)) != 0 {
-		return nil, &shapeError{code: codeOverrideInvalid, path: location, msg: "the fields of an inlined object cannot be grouped"}
+		return nil, nil, &shapeError{code: codeOverrideInvalid, path: location, msg: "the fields of an inlined object cannot be grouped"}
 	}
 	if len(settableGroups(f.Type, nil)) != 0 {
-		return nil, unsupported(path+"."+f.Name, "an inlined object with a oneOf group is not supported yet")
+		return nil, nil, unsupported(path+"."+f.Name, "an inlined object with a oneOf group is not supported yet")
 	}
 	b.used[line] = true
 	var out []*crField
@@ -1330,31 +1351,38 @@ func (b *builder) inlineFields(owner *crType, component string, f *model.Field, 
 			continue
 		}
 		if b.file.Field(f.Type.Schema, child.Name).Inline {
-			return nil, unsupported(path+"."+child.Name, "an inlined object inside an inlined object is not supported yet")
+			return nil, nil, unsupported(path+"."+child.Name, "an inlined object inside an inlined object is not supported yet")
 		}
 		// A field of an optional object is optional in the CR, and so is a field of a required object
 		// that the object does not require.
 		required := f.Create.Required && child.Create.Required
 		field, err := b.field(owner.Name, f.Type.Schema, child.Name, child.Description, child.Type, required, requiredScalarWithoutPresence(child.Create, child.Type), path+"."+child.Name, inItem)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if err := b.contractDefault(field, child.Create, field.validationPath); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if child.Behavior == model.Immutable {
-			return nil, unsupported(path+"."+child.Name, "an immutable field of an inlined object is not supported yet")
+			return nil, nil, unsupported(path+"."+child.Name, "an immutable field of an inlined object is not supported yet")
 		}
 		if field.refForm == "split" {
-			return nil, unsupported(path+"."+child.Name, "a split reference in an inlined object is not supported yet")
+			return nil, nil, unsupported(path+"."+child.Name, "a split reference in an inlined object is not supported yet")
 		}
 		field.inlineParent = f.Name
 		out = append(out, field)
 	}
 	if len(out) == 0 {
-		return nil, &shapeError{code: codeOverrideInvalid, path: location, msg: "the object has no field that a request sends"}
+		return nil, nil, &shapeError{code: codeOverrideInvalid, path: location, msg: "the object has no field that a request sends"}
 	}
-	return out, nil
+	if !oneOf {
+		return out, nil, nil
+	}
+	group := model.OneOfGroup{AllowNone: f.Type.AllowNone || !f.Create.Required}
+	for _, field := range out {
+		group.Arms = append(group.Arms, field.API)
+	}
+	return out, &group, nil
 }
 
 // nestedValidation returns the validators lines inside the object at path, by the rest of their path.
@@ -1414,8 +1442,16 @@ func (b *builder) ignoredFields(component string) []*crField {
 	var out []*crField
 	for _, name := range slices.Sorted(maps.Keys(ignored)) {
 		field := ignored[name]
-		out = append(out, &crField{JSON: name, GoName: goName(name), GoType: field.Type, Optional: true,
-			Doc: docLines(field.Doc), Markers: []string{"+optional"}, synthetic: true})
+		markers := []string{"+optional"}
+		goType := field.Type
+		if field.Default != "" {
+			markers = append(markers, "+kubebuilder:default="+field.Default)
+			// A pointer: a value that equals the zero value must survive a typed write of the CR.
+			// A bool with omitempty would drop false, and the API server would restore the default.
+			goType = "*" + goType
+		}
+		out = append(out, &crField{JSON: name, GoName: goName(name), GoType: goType, Optional: true,
+			Doc: docLines(field.Doc), Markers: markers, synthetic: true})
 	}
 	return out
 }

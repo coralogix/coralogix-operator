@@ -93,18 +93,29 @@ func secretRule(f *crField) string {
 // Every arm gets its own copy of the field, with its Secret sibling and rule. The conversion of the
 // spec sends the value of the arm that the CR sets.
 func (b *builder) armFields(r *model.Resource, spec *crType) error {
+	fields := make([]*model.Field, 0, len(r.Fields))
+	for _, rf := range r.Fields {
+		fields = append(fields, &model.Field{Name: rf.Name, Description: rf.Description, Type: rf.Type, Behavior: rf.Behavior, Create: rf.Create, Update: rf.Update})
+	}
+	return b.armFieldsIn(r.Name, fields, r.Groups, spec)
+}
+
+// armFieldsIn does the same for the fields of any component: a field of a nested component with an
+// inArms line moves into the listed arms, which are CR fields of the owner (the arms of a oneOf
+// object that the owner shows inline).
+func (b *builder) armFieldsIn(component string, fields []*model.Field, groups []model.OneOfGroup, spec *crType) error {
 	inGroup := map[string]bool{}
-	for _, g := range r.Groups {
+	for _, g := range groups {
 		for _, arm := range g.Arms {
 			inGroup[arm] = true
 		}
 	}
-	for _, rf := range r.Fields {
-		arms := b.file.Field(r.Name, rf.Name).InArms
+	for _, rf := range fields {
+		arms := b.file.Field(component, rf.Name).InArms
 		if len(arms) == 0 {
 			continue
 		}
-		line := overrides.Line{Component: r.Name, Field: rf.Name}
+		line := overrides.Line{Component: component, Field: rf.Name}
 		invalid := func(msg string, args ...any) error {
 			return &shapeError{code: codeOverrideInvalid, path: overrides.FileName + ":" + line.String() + ".inArms", msg: fmt.Sprintf(msg, args...)}
 		}
@@ -127,7 +138,7 @@ func (b *builder) armFields(r *model.Resource, spec *crType) error {
 		for _, arm := range arms {
 			j := slices.IndexFunc(spec.Fields, func(f *crField) bool { return f.API == arm && !f.synthetic })
 			if j < 0 || !inGroup[arm] || spec.Fields[j].object == nil || strings.HasPrefix(spec.Fields[j].GoType, "[]") || strings.HasPrefix(spec.Fields[j].GoType, "map[") {
-				return invalid("%s is not an object arm of a oneOf of %s", arm, r.Name)
+				return invalid("%s is not an object arm of a oneOf of %s", arm, component)
 			}
 			holder := b.ownArmType(spec, spec.Fields[j])
 			if slices.ContainsFunc(holder.Fields, func(f *crField) bool {
@@ -137,7 +148,7 @@ func (b *builder) armFields(r *model.Resource, spec *crType) error {
 			}
 			// Build the copy at its own path, so that its limits, its default, and its validators
 			// lines are those of the arm.
-			copied, err := b.field(holder.Name, r.Name, rf.Name, rf.Description, rf.Type, rf.Create.Required, requiredScalarWithoutPresence(rf.Create, rf.Type), spec.Fields[j].validationPath+"."+rf.Name, false)
+			copied, err := b.field(holder.Name, component, rf.Name, rf.Description, rf.Type, rf.Create.Required, requiredScalarWithoutPresence(rf.Create, rf.Type), spec.Fields[j].validationPath+"."+rf.Name, false)
 			if err != nil {
 				return err
 			}

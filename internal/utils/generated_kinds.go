@@ -38,6 +38,7 @@ const (
 	ProductAnalyticsSettingsKind = "ProductAnalyticsSettings"
 	QuotaAllocationRuleSetKind   = "QuotaAllocationRuleSet"
 	RecordingRuleGroupSetKind    = "RecordingRuleGroupSet"
+	RuleGroupKind                = "RuleGroup"
 	SLOKind                      = "SLO"
 	SavedFunnelKind              = "SavedFunnel"
 	SavedHeatmapKind             = "SavedHeatmap"

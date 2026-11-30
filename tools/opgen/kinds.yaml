@@ -60,3 +60,5 @@ kinds:
     resource: TeamGroup
   - kind: RecordingRuleGroupSet
     resource: OutRuleGroupSet
+  - kind: RuleGroup
+    resource: RuleGroup

@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/coralogix/coralogix-management-sdk/iac/issue"
+
 	"github.com/coralogix/coralogix-operator/v2/tools/opgen/internal/overrides"
 )
 
@@ -151,5 +153,58 @@ func TestEnumOfARequestPathBelowAHookFieldNeedsNoEnumsLine(t *testing.T) {
 		"      title: {requestAs: heading}\n      note: {requestAs: extra.note, setByHook: true}\n      tag: {requestAs: extra.tag}\n"))
 	if err != nil && strings.Contains(err.Error(), "zero-value prefix") {
 		t.Fatalf("the enum at the request path has any prefix: %v", err)
+	}
+}
+
+// A required string that the released CR accepts empty is named in requiredMayBeEmpty with a reason.
+// The key drops the issue of the shared module for that field, and an entry that matches no issue is
+// reported, so a stale line cannot stay.
+func TestRequiredMayBeEmpty(t *testing.T) {
+	head := "resource: Thing\nmode: existing\nvalidators: {inferred: true}\n"
+	valid, err := overrides.Parse([]byte(head + "requiredMayBeEmpty:\n  - {path: parseParameters.destinationField, reason: the released CRD accepts an empty string}\n"))
+	if err != nil {
+		t.Fatalf("a valid entry: %v", err)
+	}
+	empty := func(location string) issue.Issue {
+		return issue.Issue{Code: "REQUIRED_VALUE_CAN_BE_EMPTY", Location: location}
+	}
+	report := emptyAcceptedIssues(issue.Report{
+		empty("components.schemas.Thing.items.create[].rules[].parameters.parseParameters.destinationField"),
+		empty("components.schemas.Thing.items.create[].rules[].parameters.parseParameters.rule"),
+		{Code: "ENUM_ZERO_INVALID", Location: "components.schemas.Thing.parseParameters.destinationField"},
+	}, valid)
+	if len(report) != 2 || report[0].Location != "components.schemas.Thing.items.create[].rules[].parameters.parseParameters.rule" || report[1].Code != "ENUM_ZERO_INVALID" {
+		t.Errorf("only the named field leaves the report: %v", report)
+	}
+	stale := emptyAcceptedIssues(issue.Report{empty("components.schemas.Thing.other.field")}, valid)
+	if len(stale) != 2 || stale[1].Code != "OVERRIDE_UNUSED" {
+		t.Errorf("an entry that matches no issue is reported: %v", stale)
+	}
+	for name, file := range map[string]string{
+		"a new kind":    "resource: Thing\nmode: new\nrequiredMayBeEmpty:\n  - {path: a.b, reason: x}\n",
+		"no reason":     head + "requiredMayBeEmpty:\n  - {path: a.b}\n",
+		"a short path":  head + "requiredMayBeEmpty:\n  - {path: b, reason: x}\n",
+		"a bad segment": head + "requiredMayBeEmpty:\n  - {path: 'a..b', reason: x}\n",
+		"a repeat":      head + "requiredMayBeEmpty:\n  - {path: a.b, reason: x}\n  - {path: a.b, reason: y}\n",
+	} {
+		if _, err := overrides.Parse([]byte(file)); err == nil {
+			t.Errorf("%s: the file parses", name)
+		}
+	}
+}
+
+// An ignored bool can have a Kubernetes default, which the CRD keeps as the released CR had it.
+func TestIgnoredFieldDefault(t *testing.T) {
+	head := "resource: Thing\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  ThingItem:\n    ignored:\n"
+	if _, err := overrides.Parse([]byte(head + "      flag: {type: bool, default: 'true', doc: Ignored.}\n")); err != nil {
+		t.Fatalf("a bool default: %v", err)
+	}
+	for name, field := range map[string]string{
+		"a string default": "      note: {type: string, default: x, doc: Ignored.}\n",
+		"a bad bool":       "      flag: {type: bool, default: maybe, doc: Ignored.}\n",
+	} {
+		if _, err := overrides.Parse([]byte(head + field)); err == nil {
+			t.Errorf("%s: the file parses", name)
+		}
 	}
 }
