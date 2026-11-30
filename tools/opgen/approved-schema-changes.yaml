@@ -1,13 +1,4 @@
 # Reviewed changes to rules on released CRD fields. opgen check-schema compares each kind with the
 # PR base commit and fails on a change that is not listed here with its exact hashes. An entry is
 # for one PR: remove it after the PR merges, because the base then already has the change.
-changes:
-  - kind: RuleGroup
-    path: spec.versions.v1alpha1.schema.openAPIV3Schema.properties.spec.properties.subgroups[].properties.rules[]
-    before: 3140ac26ed93efaf
-    after: 49242bf4e754191d
-    reason: >-
-      The exactly-one rule of the nine rule types keeps its meaning. The generated rule lists the
-      same nine fields in the order of the API, and its message is the generated one, "Exactly one
-      of block, extract, ... must be set" instead of "Exactly one of the following fields should
-      be set: parse, block, ...".
+changes: []
