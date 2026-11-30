@@ -44,9 +44,12 @@ var (
 		// prometheusrules-basic: the alert rules of the PrometheusRule, before and after the update.
 		"app-latency",
 		"updated-app-latency",
-		// alertsets/basic
+		// alertsets/basic, install step
 		"AlertSet integration first alert",
 		"AlertSet integration second alert",
+		// alertsets/basic, update step. A run cancelled after the update leaves these.
+		"AlertSet integration first alert updated",
+		"AlertSet integration third alert",
 	}
 	// The operator adds --recording-rule-group-set-suffix to the name. The Deployment sets none.
 	recordingRuleGroupSetNames = []string{
