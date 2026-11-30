@@ -24,7 +24,6 @@ const (
 
 	RuleGroupKind             = "RuleGroup"
 	AlertKind                 = "Alert"
-	AlertSetKind              = "AlertSet"
 	RecordingRuleGroupSetKind = "RecordingRuleGroupSet"
 	GroupKind                 = "Group"
 	PrometheusRuleKind        = "PrometheusRule"
