@@ -31,3 +31,5 @@ kinds:
     resource: ArmThing
   - kind: OwnPathThing
     resource: OwnPathThing
+  - kind: SecretThing
+    resource: SecretThing

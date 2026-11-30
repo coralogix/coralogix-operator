@@ -69,10 +69,7 @@ func (r *OwnPathThingReconciler) HandleCreation(ctx context.Context, log logr.Lo
 		return fmt.Errorf("error on creating remote OwnPathThing: %w", cxsdk.NewAPIError(httpResp, err))
 	}
 	log.Info("Remote OwnPathThing created")
-	if resp == nil {
-		return fmt.Errorf("the create response of OwnPathThing has no resource")
-	}
-	if resp.Thing == nil {
+	if resp == nil || resp.Thing == nil {
 		return fmt.Errorf("the create response of OwnPathThing has no resource")
 	}
 	id := ptr.Deref(resp.Thing.ThingId, "")

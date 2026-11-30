@@ -26,6 +26,7 @@ rules:
       - ownpaththings
       - patchthings
       - refthings
+      - secretthings
       - settingthings
       - things
       - thingpolicies
@@ -53,6 +54,7 @@ rules:
       - ownpaththings/finalizers
       - patchthings/finalizers
       - refthings/finalizers
+      - secretthings/finalizers
       - settingthings/finalizers
       - things/finalizers
       - thingpolicies/finalizers
@@ -74,6 +76,7 @@ rules:
       - ownpaththings/status
       - patchthings/status
       - refthings/status
+      - secretthings/status
       - settingthings/status
       - things/status
       - thingpolicies/status

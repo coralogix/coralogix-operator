@@ -32,7 +32,7 @@ func ResolveSecretValue(ctx context.Context, namespace, field string, literal *s
 	if literal != nil {
 		return nil, fmt.Errorf("%s has both a literal value and a Secret reference", field)
 	}
-	value, err := readSecret(ctx, *ref, namespace)
+	value, err := ResolveSecretKeyRef(ctx, namespace, *ref)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read the Secret of %s: %w", field, err)
 	}
@@ -54,7 +54,7 @@ func ResolveSecretValues(ctx context.Context, namespace, field string, literals 
 		if _, ok := values[key]; ok {
 			return nil, fmt.Errorf("%s: the key %q has both a literal value and a Secret reference", field, key)
 		}
-		value, err := readSecret(ctx, ref, namespace)
+		value, err := ResolveSecretKeyRef(ctx, namespace, ref)
 		if err != nil {
 			return nil, fmt.Errorf("failed to read the Secret of %s key %q: %w", field, key, err)
 		}
