@@ -142,6 +142,13 @@ jobs:
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
         run: bash scripts/upgrade-check-connector.sh before
+      # The released 2.0 operator creates a Group through TeamPermissionsMgmtService, which answers 404
+      # now, so there is no released Group to upgrade. Charts 0.5 and 1.0 create it.
+      - name: Create a Group with the released operator
+        if: inputs.operator_version != '2.0'
+        env:
+          NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
+        run: bash scripts/upgrade-check-group.sh before
       - name: Create a RecordingRuleGroupSet with the released operator
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
@@ -203,6 +210,7 @@ jobs:
             --set coralogixOperator.image.tag="${{ env.IMG_TAG }}" \
             --set coralogixOperator.region="${{ env.CORALOGIX_REGION }}" \
             --set coralogixOperator.reconcileIntervalSeconds.scope=30 \
+            --set coralogixOperator.reconcileIntervalSeconds.group=30 \
             --set coralogixOperator.reconcileIntervalSeconds.connector=30 \
             --set coralogixOperator.reconcileIntervalSeconds.ipAccess=30 \
             --set coralogixOperator.reconcileIntervalSeconds.archiveLogsTarget=30 \
@@ -272,6 +280,11 @@ jobs:
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
         run: bash scripts/upgrade-check-dashboardsfolder.sh after
+      - name: Check the Group of the released operator
+        if: inputs.operator_version != '2.0'
+        env:
+          NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
+        run: bash scripts/upgrade-check-group.sh after
       - name: Check the CustomRole of the released operator
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
@@ -374,6 +387,11 @@ jobs:
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
         run: bash scripts/upgrade-check-dashboardsfolder.sh cleanup
+      - name: Delete the Group of the upgrade test
+        if: always() && inputs.operator_version != '2.0'
+        env:
+          NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
+        run: bash scripts/upgrade-check-group.sh cleanup
       - name: Delete the CustomRole of the upgrade test
         if: always()
         env:

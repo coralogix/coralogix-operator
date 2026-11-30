@@ -25,7 +25,6 @@ const (
 	RuleGroupKind            = "RuleGroup"
 	AlertKind                = "Alert"
 	AlertSetKind             = "AlertSet"
-	GroupKind                = "Group"
 	PrometheusRuleKind       = "PrometheusRule"
 	ArchiveMetricsTargetKind = "ArchiveMetricsTarget"
 	IPAccess                 = "IPAccess"

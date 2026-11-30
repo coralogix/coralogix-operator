@@ -56,5 +56,7 @@ kinds:
     resource: OutgoingWebhook
   - kind: Connector
     resource: Connector
+  - kind: Group
+    resource: TeamGroup
   - kind: RecordingRuleGroupSet
     resource: OutRuleGroupSet
