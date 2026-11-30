@@ -1,0 +1,2685 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: alerts.coralogix.com
+spec:
+  group: coralogix.com
+  names:
+    kind: Alert
+    listKind: AlertList
+    plural: alerts
+    singular: alert
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .status.printableStatus
+      name: Status
+      type: string
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    name: v1beta1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            type: string
+          kind:
+            type: string
+          metadata:
+            type: object
+          spec:
+            properties:
+              accessPolicy:
+                type: string
+              alertType:
+                properties:
+                  analyticsResultCount:
+                    properties:
+                      dataprimeQuery:
+                        properties:
+                          query:
+                            maxLength: 65535
+                            minLength: 1
+                            type: string
+                        required:
+                        - query
+                        type: object
+                      evaluationDelayMs:
+                        format: int32
+                        maximum: 10800000
+                        minimum: 0
+                        type: integer
+                      evaluationPeriodMinutes:
+                        format: int32
+                        type: integer
+                      noDataPolicy:
+                        properties:
+                          autoRetireSeconds:
+                            format: int32
+                            type: integer
+                          state:
+                            enum:
+                            - ok
+                            - alerting
+                            - keepLast
+                            - noData
+                            type: string
+                        required:
+                        - state
+                        type: object
+                      operator:
+                        enum:
+                        - moreThan
+                        - lessThan
+                        - moreThanOrEquals
+                        - lessThanOrEquals
+                        - equals
+                        - notEquals
+                        type: string
+                      rules:
+                        items:
+                          properties:
+                            condition:
+                              properties:
+                                countThreshold:
+                                  format: int64
+                                  type: integer
+                                expression:
+                                  type: string
+                              type: object
+                            override:
+                              properties:
+                                priority:
+                                  enum:
+                                  - p1
+                                  - p2
+                                  - p3
+                                  - p4
+                                  - p5
+                                  type: string
+                              required:
+                              - priority
+                              type: object
+                          type: object
+                        maxItems: 5
+                        type: array
+                      timeframeMinutes:
+                        format: int32
+                        minimum: 1
+                        type: integer
+                    required:
+                    - dataprimeQuery
+                    - timeframeMinutes
+                    type: object
+                  analyticsThreshold:
+                    properties:
+                      dataprimeQuery:
+                        properties:
+                          query:
+                            maxLength: 65535
+                            minLength: 1
+                            type: string
+                        required:
+                        - query
+                        type: object
+                      evaluationDelayMs:
+                        format: int32
+                        maximum: 10800000
+                        minimum: 0
+                        type: integer
+                      evaluationPeriodMinutes:
+                        format: int32
+                        type: integer
+                      noDataPolicy:
+                        properties:
+                          autoRetireSeconds:
+                            format: int32
+                            type: integer
+                          state:
+                            enum:
+                            - ok
+                            - alerting
+                            - keepLast
+                            - noData
+                            type: string
+                        required:
+                        - state
+                        type: object
+                      operator:
+                        enum:
+                        - moreThan
+                        - lessThan
+                        - moreThanOrEquals
+                        - lessThanOrEquals
+                        - equals
+                        - notEquals
+                        type: string
+                      rules:
+                        items:
+                          properties:
+                            condition:
+                              properties:
+                                threshold:
+                                  anyOf:
+                                  - type: integer
+                                  - type: string
+                                  pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                  x-kubernetes-int-or-string: true
+                              required:
+                              - threshold
+                              type: object
+                            override:
+                              properties:
+                                priority:
+                                  enum:
+                                  - p1
+                                  - p2
+                                  - p3
+                                  - p4
+                                  - p5
+                                  type: string
+                              required:
+                              - priority
+                              type: object
+                          required:
+                          - condition
+                          type: object
+                        maxItems: 5
+                        minItems: 1
+                        type: array
+                      targetColumn:
+                        maxLength: 255
+                        type: string
+                      timeframeMinutes:
+                        format: int32
+                        minimum: 1
+                        type: integer
+                      useRowsAsPermutations:
+                        type: boolean
+                    required:
+                    - dataprimeQuery
+                    - rules
+                    - timeframeMinutes
+                    type: object
+                  flow:
+                    properties:
+                      enforceSuppression:
+                        default: false
+                        type: boolean
+                      stages:
+                        items:
+                          properties:
+                            flowStagesType:
+                              properties:
+                                groups:
+                                  items:
+                                    properties:
+                                      alertDefs:
+                                        items:
+                                          properties:
+                                            alertRef:
+                                              properties:
+                                                backendRef:
+                                                  properties:
+                                                    id:
+                                                      type: string
+                                                    name:
+                                                      type: string
+                                                  type: object
+                                                  x-kubernetes-validations:
+                                                  - message: One of id or name is
+                                                      required
+                                                    rule: has(self.id) != has(self.name)
+                                                resourceRef:
+                                                  properties:
+                                                    name:
+                                                      type: string
+                                                    namespace:
+                                                      type: string
+                                                  required:
+                                                  - name
+                                                  type: object
+                                              type: object
+                                              x-kubernetes-validations:
+                                              - message: Exactly one of backendRef
+                                                  or resourceRef must be set
+                                                rule: has(self.backendRef) != has(self.resourceRef)
+                                            not:
+                                              default: false
+                                              type: boolean
+                                          required:
+                                          - alertRef
+                                          - not
+                                          type: object
+                                        type: array
+                                      alertsOp:
+                                        enum:
+                                        - and
+                                        - or
+                                        type: string
+                                      nextOp:
+                                        enum:
+                                        - and
+                                        - or
+                                        type: string
+                                    required:
+                                    - alertDefs
+                                    - alertsOp
+                                    - nextOp
+                                    type: object
+                                  type: array
+                              required:
+                              - groups
+                              type: object
+                            timeframeMs:
+                              format: int64
+                              type: integer
+                            timeframeType:
+                              enum:
+                              - unspecified
+                              - upTo
+                              type: string
+                          required:
+                          - flowStagesType
+                          - timeframeMs
+                          - timeframeType
+                          type: object
+                        type: array
+                    required:
+                    - enforceSuppression
+                    - stages
+                    type: object
+                  logsAnomaly:
+                    properties:
+                      anomalyAlertSettings:
+                        properties:
+                          percentageOfDeviation:
+                            anyOf:
+                            - type: integer
+                            - type: string
+                            pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                            x-kubernetes-int-or-string: true
+                        required:
+                        - percentageOfDeviation
+                        type: object
+                      evaluationDelayMs:
+                        format: int32
+                        type: integer
+                      logsFilter:
+                        properties:
+                          simpleFilter:
+                            properties:
+                              labelFilters:
+                                properties:
+                                  applicationName:
+                                    items:
+                                      properties:
+                                        operation:
+                                          default: is
+                                          enum:
+                                          - is
+                                          - includes
+                                          - endsWith
+                                          - startsWith
+                                          type: string
+                                        value:
+                                          minLength: 0
+                                          type: string
+                                      required:
+                                      - operation
+                                      - value
+                                      type: object
+                                    type: array
+                                  severity:
+                                    items:
+                                      enum:
+                                      - debug
+                                      - info
+                                      - warning
+                                      - error
+                                      - critical
+                                      - verbose
+                                      type: string
+                                    type: array
+                                  subsystemName:
+                                    items:
+                                      properties:
+                                        operation:
+                                          default: is
+                                          enum:
+                                          - is
+                                          - includes
+                                          - endsWith
+                                          - startsWith
+                                          type: string
+                                        value:
+                                          minLength: 0
+                                          type: string
+                                      required:
+                                      - operation
+                                      - value
+                                      type: object
+                                    type: array
+                                type: object
+                              luceneQuery:
+                                type: string
+                            type: object
+                        type: object
+                      notificationPayloadFilter:
+                        items:
+                          type: string
+                        type: array
+                      rules:
+                        items:
+                          properties:
+                            condition:
+                              properties:
+                                conditionType:
+                                  default: moreThanUsual
+                                  enum:
+                                  - moreThanUsual
+                                  type: string
+                                minimumThreshold:
+                                  anyOf:
+                                  - type: integer
+                                  - type: string
+                                  default: 0
+                                  pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                  x-kubernetes-int-or-string: true
+                                timeWindow:
+                                  properties:
+                                    specificValue:
+                                      enum:
+                                      - 5m
+                                      - 10m
+                                      - 15m
+                                      - 20m
+                                      - 30m
+                                      - 1h
+                                      - 2h
+                                      - 4h
+                                      - 6h
+                                      - 12h
+                                      - 24h
+                                      - 36h
+                                      type: string
+                                  type: object
+                              required:
+                              - minimumThreshold
+                              - timeWindow
+                              type: object
+                          required:
+                          - condition
+                          type: object
+                        minItems: 1
+                        type: array
+                    required:
+                    - rules
+                    type: object
+                  logsImmediate:
+                    properties:
+                      logsFilter:
+                        properties:
+                          simpleFilter:
+                            properties:
+                              labelFilters:
+                                properties:
+                                  applicationName:
+                                    items:
+                                      properties:
+                                        operation:
+                                          default: is
+                                          enum:
+                                          - is
+                                          - includes
+                                          - endsWith
+                                          - startsWith
+                                          type: string
+                                        value:
+                                          minLength: 0
+                                          type: string
+                                      required:
+                                      - operation
+                                      - value
+                                      type: object
+                                    type: array
+                                  severity:
+                                    items:
+                                      enum:
+                                      - debug
+                                      - info
+                                      - warning
+                                      - error
+                                      - critical
+                                      - verbose
+                                      type: string
+                                    type: array
+                                  subsystemName:
+                                    items:
+                                      properties:
+                                        operation:
+                                          default: is
+                                          enum:
+                                          - is
+                                          - includes
+                                          - endsWith
+                                          - startsWith
+                                          type: string
+                                        value:
+                                          minLength: 0
+                                          type: string
+                                      required:
+                                      - operation
+                                      - value
+                                      type: object
+                                    type: array
+                                type: object
+                              luceneQuery:
+                                type: string
+                            type: object
+                        type: object
+                      notificationPayloadFilter:
+                        items:
+                          type: string
+                        type: array
+                    type: object
+                  logsNewValue:
+                    properties:
+                      logsFilter:
+                        properties:
+                          simpleFilter:
+                            properties:
+                              labelFilters:
+                                properties:
+                                  applicationName:
+                                    items:
+                                      properties:
+                                        operation:
+                                          default: is
+                                          enum:
+                                          - is
+                                          - includes
+                                          - endsWith
+                                          - startsWith
+                                          type: string
+                                        value:
+                                          minLength: 0
+                                          type: string
+                                      required:
+                                      - operation
+                                      - value
+                                      type: object
+                                    type: array
+                                  severity:
+                                    items:
+                                      enum:
+                                      - debug
+                                      - info
+                                      - warning
+                                      - error
+                                      - critical
+                                      - verbose
+                                      type: string
+                                    type: array
+                                  subsystemName:
+                                    items:
+                                      properties:
+                                        operation:
+                                          default: is
+                                          enum:
+                                          - is
+                                          - includes
+                                          - endsWith
+                                          - startsWith
+                                          type: string
+                                        value:
+                                          minLength: 0
+                                          type: string
+                                      required:
+                                      - operation
+                                      - value
+                                      type: object
+                                    type: array
+                                type: object
+                              luceneQuery:
+                                type: string
+                            type: object
+                        type: object
+                      notificationPayloadFilter:
+                        items:
+                          type: string
+                        type: array
+                      rules:
+                        items:
+                          properties:
+                            condition:
+                              properties:
+                                keypathToTrack:
+                                  type: string
+                                timeWindow:
+                                  properties:
+                                    specificValue:
+                                      enum:
+                                      - 12h
+                                      - 24h
+                                      - 48h
+                                      - 72h
+                                      - 1w
+                                      - 1mo
+                                      - 2mo
+                                      - 3mo
+                                      type: string
+                                  type: object
+                              required:
+                              - keypathToTrack
+                              - timeWindow
+                              type: object
+                          required:
+                          - condition
+                          type: object
+                        minItems: 1
+                        type: array
+                    required:
+                    - logsFilter
+                    - rules
+                    type: object
+                  logsRatioThreshold:
+                    properties:
+                      denominator:
+                        properties:
+                          simpleFilter:
+                            properties:
+                              labelFilters:
+                                properties:
+                                  applicationName:
+                                    items:
+                                      properties:
+                                        operation:
+                                          default: is
+                                          enum:
+                                          - is
+                                          - includes
+                                          - endsWith
+                                          - startsWith
+                                          type: string
+                                        value:
+                                          minLength: 0
+                                          type: string
+                                      required:
+                                      - operation
+                                      - value
+                                      type: object
+                                    type: array
+                                  severity:
+                                    items:
+                                      enum:
+                                      - debug
+                                      - info
+                                      - warning
+                                      - error
+                                      - critical
+                                      - verbose
+                                      type: string
+                                    type: array
+                                  subsystemName:
+                                    items:
+                                      properties:
+                                        operation:
+                                          default: is
+                                          enum:
+                                          - is
+                                          - includes
+                                          - endsWith
+                                          - startsWith
+                                          type: string
+                                        value:
+                                          minLength: 0
+                                          type: string
+                                      required:
+                                      - operation
+                                      - value
+                                      type: object
+                                    type: array
+                                type: object
+                              luceneQuery:
+                                type: string
+                            type: object
+                        type: object
+                      denominatorAlias:
+                        type: string
+                      evaluationDelayMs:
+                        format: int32
+                        type: integer
+                      groupByFor:
+                        enum:
+                        - both
+                        - numeratorOnly
+                        - denominatorOnly
+                        type: string
+                      ignoreInfinity:
+                        default: false
+                        type: boolean
+                      notificationPayloadFilter:
+                        items:
+                          type: string
+                        type: array
+                      numerator:
+                        properties:
+                          simpleFilter:
+                            properties:
+                              labelFilters:
+                                properties:
+                                  applicationName:
+                                    items:
+                                      properties:
+                                        operation:
+                                          default: is
+                                          enum:
+                                          - is
+                                          - includes
+                                          - endsWith
+                                          - startsWith
+                                          type: string
+                                        value:
+                                          minLength: 0
+                                          type: string
+                                      required:
+                                      - operation
+                                      - value
+                                      type: object
+                                    type: array
+                                  severity:
+                                    items:
+                                      enum:
+                                      - debug
+                                      - info
+                                      - warning
+                                      - error
+                                      - critical
+                                      - verbose
+                                      type: string
+                                    type: array
+                                  subsystemName:
+                                    items:
+                                      properties:
+                                        operation:
+                                          default: is
+                                          enum:
+                                          - is
+                                          - includes
+                                          - endsWith
+                                          - startsWith
+                                          type: string
+                                        value:
+                                          minLength: 0
+                                          type: string
+                                      required:
+                                      - operation
+                                      - value
+                                      type: object
+                                    type: array
+                                type: object
+                              luceneQuery:
+                                type: string
+                            type: object
+                        type: object
+                      numeratorAlias:
+                        type: string
+                      rules:
+                        items:
+                          properties:
+                            condition:
+                              properties:
+                                conditionType:
+                                  enum:
+                                  - moreThan
+                                  - lessThan
+                                  type: string
+                                threshold:
+                                  anyOf:
+                                  - type: integer
+                                  - type: string
+                                  pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                  x-kubernetes-int-or-string: true
+                                timeWindow:
+                                  properties:
+                                    specificValue:
+                                      enum:
+                                      - 5m
+                                      - 10m
+                                      - 15m
+                                      - 30m
+                                      - 1h
+                                      - 2h
+                                      - 4h
+                                      - 6h
+                                      - 12h
+                                      - 24h
+                                      - 36h
+                                      type: string
+                                  type: object
+                              required:
+                              - conditionType
+                              - threshold
+                              - timeWindow
+                              type: object
+                            override:
+                              properties:
+                                priority:
+                                  enum:
+                                  - p1
+                                  - p2
+                                  - p3
+                                  - p4
+                                  - p5
+                                  type: string
+                              required:
+                              - priority
+                              type: object
+                          required:
+                          - condition
+                          type: object
+                        maxItems: 5
+                        minItems: 1
+                        type: array
+                      undetectedValuesManagement:
+                        properties:
+                          autoRetireTimeframe:
+                            default: never
+                            enum:
+                            - never
+                            - 5m
+                            - 10m
+                            - 1h
+                            - 2h
+                            - 6h
+                            - 12h
+                            - 24h
+                            type: string
+                          triggerUndetectedValues:
+                            default: false
+                            type: boolean
+                        required:
+                        - autoRetireTimeframe
+                        - triggerUndetectedValues
+                        type: object
+                    required:
+                    - denominator
+                    - denominatorAlias
+                    - numerator
+                    - numeratorAlias
+                    - rules
+                    type: object
+                    x-kubernetes-validations:
+                    - message: undetectedValuesManagement requires at least one rule
+                        with a lessThan condition
+                      rule: '!has(self.undetectedValuesManagement) || self.rules.exists(r,
+                        r.condition.conditionType == ''lessThan'')'
+                  logsThreshold:
+                    properties:
+                      evaluationDelayMs:
+                        format: int32
+                        type: integer
+                      logsFilter:
+                        properties:
+                          simpleFilter:
+                            properties:
+                              labelFilters:
+                                properties:
+                                  applicationName:
+                                    items:
+                                      properties:
+                                        operation:
+                                          default: is
+                                          enum:
+                                          - is
+                                          - includes
+                                          - endsWith
+                                          - startsWith
+                                          type: string
+                                        value:
+                                          minLength: 0
+                                          type: string
+                                      required:
+                                      - operation
+                                      - value
+                                      type: object
+                                    type: array
+                                  severity:
+                                    items:
+                                      enum:
+                                      - debug
+                                      - info
+                                      - warning
+                                      - error
+                                      - critical
+                                      - verbose
+                                      type: string
+                                    type: array
+                                  subsystemName:
+                                    items:
+                                      properties:
+                                        operation:
+                                          default: is
+                                          enum:
+                                          - is
+                                          - includes
+                                          - endsWith
+                                          - startsWith
+                                          type: string
+                                        value:
+                                          minLength: 0
+                                          type: string
+                                      required:
+                                      - operation
+                                      - value
+                                      type: object
+                                    type: array
+                                type: object
+                              luceneQuery:
+                                type: string
+                            type: object
+                        type: object
+                      noDataPolicy:
+                        properties:
+                          autoRetireSeconds:
+                            format: int32
+                            type: integer
+                          state:
+                            enum:
+                            - ok
+                            - alerting
+                            - keepLast
+                            - noData
+                            type: string
+                        required:
+                        - state
+                        type: object
+                      notificationPayloadFilter:
+                        items:
+                          type: string
+                        type: array
+                      rules:
+                        items:
+                          properties:
+                            condition:
+                              properties:
+                                logsThresholdConditionType:
+                                  enum:
+                                  - moreThan
+                                  - lessThan
+                                  - equals
+                                  - notEquals
+                                  type: string
+                                threshold:
+                                  anyOf:
+                                  - type: integer
+                                  - type: string
+                                  pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                  x-kubernetes-int-or-string: true
+                                timeWindow:
+                                  properties:
+                                    specificValue:
+                                      enum:
+                                      - 5m
+                                      - 10m
+                                      - 15m
+                                      - 20m
+                                      - 30m
+                                      - 1h
+                                      - 2h
+                                      - 4h
+                                      - 6h
+                                      - 12h
+                                      - 24h
+                                      - 36h
+                                      type: string
+                                  type: object
+                              required:
+                              - logsThresholdConditionType
+                              - threshold
+                              - timeWindow
+                              type: object
+                            override:
+                              properties:
+                                priority:
+                                  enum:
+                                  - p1
+                                  - p2
+                                  - p3
+                                  - p4
+                                  - p5
+                                  type: string
+                              required:
+                              - priority
+                              type: object
+                          required:
+                          - condition
+                          type: object
+                        minItems: 1
+                        type: array
+                      undetectedValuesManagement:
+                        properties:
+                          autoRetireTimeframe:
+                            default: never
+                            enum:
+                            - never
+                            - 5m
+                            - 10m
+                            - 1h
+                            - 2h
+                            - 6h
+                            - 12h
+                            - 24h
+                            type: string
+                          triggerUndetectedValues:
+                            default: false
+                            type: boolean
+                        required:
+                        - autoRetireTimeframe
+                        - triggerUndetectedValues
+                        type: object
+                    required:
+                    - rules
+                    type: object
+                  logsTimeRelativeThreshold:
+                    properties:
+                      evaluationDelayMs:
+                        format: int32
+                        type: integer
+                      ignoreInfinity:
+                        default: false
+                        type: boolean
+                      logsFilter:
+                        properties:
+                          simpleFilter:
+                            properties:
+                              labelFilters:
+                                properties:
+                                  applicationName:
+                                    items:
+                                      properties:
+                                        operation:
+                                          default: is
+                                          enum:
+                                          - is
+                                          - includes
+                                          - endsWith
+                                          - startsWith
+                                          type: string
+                                        value:
+                                          minLength: 0
+                                          type: string
+                                      required:
+                                      - operation
+                                      - value
+                                      type: object
+                                    type: array
+                                  severity:
+                                    items:
+                                      enum:
+                                      - debug
+                                      - info
+                                      - warning
+                                      - error
+                                      - critical
+                                      - verbose
+                                      type: string
+                                    type: array
+                                  subsystemName:
+                                    items:
+                                      properties:
+                                        operation:
+                                          default: is
+                                          enum:
+                                          - is
+                                          - includes
+                                          - endsWith
+                                          - startsWith
+                                          type: string
+                                        value:
+                                          minLength: 0
+                                          type: string
+                                      required:
+                                      - operation
+                                      - value
+                                      type: object
+                                    type: array
+                                type: object
+                              luceneQuery:
+                                type: string
+                            type: object
+                        type: object
+                      notificationPayloadFilter:
+                        items:
+                          type: string
+                        type: array
+                      rules:
+                        items:
+                          properties:
+                            condition:
+                              properties:
+                                comparedTo:
+                                  enum:
+                                  - previousHour
+                                  - sameHourYesterday
+                                  - sameHourLastWeek
+                                  - yesterday
+                                  - sameDayLastWeek
+                                  - sameDayLastMonth
+                                  type: string
+                                conditionType:
+                                  enum:
+                                  - moreThan
+                                  - lessThan
+                                  type: string
+                                threshold:
+                                  anyOf:
+                                  - type: integer
+                                  - type: string
+                                  pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                  x-kubernetes-int-or-string: true
+                              required:
+                              - comparedTo
+                              - conditionType
+                              - threshold
+                              type: object
+                            override:
+                              properties:
+                                priority:
+                                  enum:
+                                  - p1
+                                  - p2
+                                  - p3
+                                  - p4
+                                  - p5
+                                  type: string
+                              required:
+                              - priority
+                              type: object
+                          required:
+                          - condition
+                          type: object
+                        minItems: 1
+                        type: array
+                      undetectedValuesManagement:
+                        properties:
+                          autoRetireTimeframe:
+                            default: never
+                            enum:
+                            - never
+                            - 5m
+                            - 10m
+                            - 1h
+                            - 2h
+                            - 6h
+                            - 12h
+                            - 24h
+                            type: string
+                          triggerUndetectedValues:
+                            default: false
+                            type: boolean
+                        required:
+                        - autoRetireTimeframe
+                        - triggerUndetectedValues
+                        type: object
+                    required:
+                    - ignoreInfinity
+                    - logsFilter
+                    - rules
+                    type: object
+                  logsUniqueCount:
+                    properties:
+                      logsFilter:
+                        properties:
+                          simpleFilter:
+                            properties:
+                              labelFilters:
+                                properties:
+                                  applicationName:
+                                    items:
+                                      properties:
+                                        operation:
+                                          default: is
+                                          enum:
+                                          - is
+                                          - includes
+                                          - endsWith
+                                          - startsWith
+                                          type: string
+                                        value:
+                                          minLength: 0
+                                          type: string
+                                      required:
+                                      - operation
+                                      - value
+                                      type: object
+                                    type: array
+                                  severity:
+                                    items:
+                                      enum:
+                                      - debug
+                                      - info
+                                      - warning
+                                      - error
+                                      - critical
+                                      - verbose
+                                      type: string
+                                    type: array
+                                  subsystemName:
+                                    items:
+                                      properties:
+                                        operation:
+                                          default: is
+                                          enum:
+                                          - is
+                                          - includes
+                                          - endsWith
+                                          - startsWith
+                                          type: string
+                                        value:
+                                          minLength: 0
+                                          type: string
+                                      required:
+                                      - operation
+                                      - value
+                                      type: object
+                                    type: array
+                                type: object
+                              luceneQuery:
+                                type: string
+                            type: object
+                        type: object
+                      maxUniqueCountPerGroupByKey:
+                        format: int64
+                        type: integer
+                      notificationPayloadFilter:
+                        items:
+                          type: string
+                        type: array
+                      rules:
+                        items:
+                          properties:
+                            condition:
+                              properties:
+                                threshold:
+                                  format: int64
+                                  type: integer
+                                timeWindow:
+                                  properties:
+                                    specificValue:
+                                      enum:
+                                      - 1m
+                                      - 5m
+                                      - 10m
+                                      - 15m
+                                      - 20m
+                                      - 30m
+                                      - 1h
+                                      - 2h
+                                      - 4h
+                                      - 6h
+                                      - 12h
+                                      - 24h
+                                      - 36h
+                                      type: string
+                                  required:
+                                  - specificValue
+                                  type: object
+                              required:
+                              - threshold
+                              - timeWindow
+                              type: object
+                          required:
+                          - condition
+                          type: object
+                        minItems: 1
+                        type: array
+                      uniqueCountKeypath:
+                        type: string
+                    required:
+                    - logsFilter
+                    - rules
+                    - uniqueCountKeypath
+                    type: object
+                  metricAnomaly:
+                    properties:
+                      anomalyAlertSettings:
+                        properties:
+                          percentageOfDeviation:
+                            anyOf:
+                            - type: integer
+                            - type: string
+                            pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                            x-kubernetes-int-or-string: true
+                        required:
+                        - percentageOfDeviation
+                        type: object
+                      evaluationDelayMs:
+                        format: int32
+                        type: integer
+                      metricFilter:
+                        properties:
+                          promql:
+                            type: string
+                        type: object
+                      rules:
+                        items:
+                          properties:
+                            condition:
+                              properties:
+                                conditionType:
+                                  enum:
+                                  - moreThanUsual
+                                  - lessThanUsual
+                                  type: string
+                                forOverPct:
+                                  format: int64
+                                  maximum: 100
+                                  type: integer
+                                minNonNullValuesPct:
+                                  format: int64
+                                  maximum: 100
+                                  type: integer
+                                ofTheLast:
+                                  properties:
+                                    specificValue:
+                                      enum:
+                                      - 1m
+                                      - 5m
+                                      - 10m
+                                      - 15m
+                                      - 20m
+                                      - 30m
+                                      - 1h
+                                      - 2h
+                                      - 4h
+                                      - 6h
+                                      - 12h
+                                      - 24h
+                                      - 36h
+                                      type: string
+                                  required:
+                                  - specificValue
+                                  type: object
+                                threshold:
+                                  anyOf:
+                                  - type: integer
+                                  - type: string
+                                  pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                  x-kubernetes-int-or-string: true
+                              required:
+                              - conditionType
+                              - forOverPct
+                              - minNonNullValuesPct
+                              - ofTheLast
+                              - threshold
+                              type: object
+                          required:
+                          - condition
+                          type: object
+                        minItems: 1
+                        type: array
+                    required:
+                    - metricFilter
+                    - rules
+                    type: object
+                  metricThreshold:
+                    properties:
+                      evaluationDelayMs:
+                        format: int32
+                        type: integer
+                      metricFilter:
+                        properties:
+                          promql:
+                            type: string
+                        type: object
+                      missingValues:
+                        properties:
+                          minNonNullValuesPct:
+                            format: int64
+                            maximum: 100
+                            type: integer
+                          replaceWithZero:
+                            default: false
+                            type: boolean
+                        type: object
+                      noDataPolicy:
+                        properties:
+                          autoRetireSeconds:
+                            format: int32
+                            type: integer
+                          state:
+                            enum:
+                            - ok
+                            - alerting
+                            - keepLast
+                            - noData
+                            type: string
+                        required:
+                        - state
+                        type: object
+                      rules:
+                        items:
+                          properties:
+                            condition:
+                              properties:
+                                conditionType:
+                                  enum:
+                                  - moreThan
+                                  - lessThan
+                                  - moreThanOrEquals
+                                  - lessThanOrEquals
+                                  - equals
+                                  - notEquals
+                                  type: string
+                                forOverPct:
+                                  format: int32
+                                  maximum: 100
+                                  type: integer
+                                ofTheLast:
+                                  properties:
+                                    dynamicDuration:
+                                      pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
+                                      type: string
+                                    specificValue:
+                                      enum:
+                                      - 1m
+                                      - 5m
+                                      - 10m
+                                      - 15m
+                                      - 20m
+                                      - 30m
+                                      - 1h
+                                      - 2h
+                                      - 4h
+                                      - 6h
+                                      - 12h
+                                      - 24h
+                                      - 36h
+                                      type: string
+                                  type: object
+                                  x-kubernetes-validations:
+                                  - message: Exactly one of specificValue or dynamicDuration
+                                      is required
+                                    rule: has(self.specificValue) != has(self.dynamicDuration)
+                                threshold:
+                                  anyOf:
+                                  - type: integer
+                                  - type: string
+                                  pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                  x-kubernetes-int-or-string: true
+                              required:
+                              - conditionType
+                              - forOverPct
+                              - ofTheLast
+                              - threshold
+                              type: object
+                            override:
+                              properties:
+                                priority:
+                                  enum:
+                                  - p1
+                                  - p2
+                                  - p3
+                                  - p4
+                                  - p5
+                                  type: string
+                              required:
+                              - priority
+                              type: object
+                          required:
+                          - condition
+                          type: object
+                        minItems: 1
+                        type: array
+                      undetectedValuesManagement:
+                        properties:
+                          autoRetireTimeframe:
+                            default: never
+                            enum:
+                            - never
+                            - 5m
+                            - 10m
+                            - 1h
+                            - 2h
+                            - 6h
+                            - 12h
+                            - 24h
+                            type: string
+                          triggerUndetectedValues:
+                            default: false
+                            type: boolean
+                        required:
+                        - autoRetireTimeframe
+                        - triggerUndetectedValues
+                        type: object
+                    required:
+                    - metricFilter
+                    - missingValues
+                    - rules
+                    type: object
+                  sloThreshold:
+                    properties:
+                      burnRate:
+                        properties:
+                          rules:
+                            items:
+                              properties:
+                                condition:
+                                  properties:
+                                    threshold:
+                                      anyOf:
+                                      - type: integer
+                                      - type: string
+                                      pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                      x-kubernetes-int-or-string: true
+                                  required:
+                                  - threshold
+                                  type: object
+                                override:
+                                  properties:
+                                    priority:
+                                      enum:
+                                      - p1
+                                      - p2
+                                      - p3
+                                      - p4
+                                      - p5
+                                      type: string
+                                  required:
+                                  - priority
+                                  type: object
+                              required:
+                              - condition
+                              type: object
+                            type: array
+                          type:
+                            properties:
+                              dual:
+                                properties:
+                                  timeDuration:
+                                    properties:
+                                      duration:
+                                        type: integer
+                                      unit:
+                                        enum:
+                                        - unspecified
+                                        - hours
+                                        type: string
+                                    required:
+                                    - duration
+                                    - unit
+                                    type: object
+                                required:
+                                - timeDuration
+                                type: object
+                              single:
+                                properties:
+                                  timeDuration:
+                                    properties:
+                                      duration:
+                                        type: integer
+                                      unit:
+                                        enum:
+                                        - unspecified
+                                        - hours
+                                        type: string
+                                    required:
+                                    - duration
+                                    - unit
+                                    type: object
+                                required:
+                                - timeDuration
+                                type: object
+                            type: object
+                            x-kubernetes-validations:
+                            - message: Exactly one of single or dual must be set
+                              rule: has(self.single) != has(self.dual)
+                        required:
+                        - rules
+                        - type
+                        type: object
+                      errorBudget:
+                        properties:
+                          rules:
+                            items:
+                              properties:
+                                condition:
+                                  properties:
+                                    threshold:
+                                      anyOf:
+                                      - type: integer
+                                      - type: string
+                                      pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                      x-kubernetes-int-or-string: true
+                                  required:
+                                  - threshold
+                                  type: object
+                                override:
+                                  properties:
+                                    priority:
+                                      enum:
+                                      - p1
+                                      - p2
+                                      - p3
+                                      - p4
+                                      - p5
+                                      type: string
+                                  required:
+                                  - priority
+                                  type: object
+                              required:
+                              - condition
+                              type: object
+                            type: array
+                        required:
+                        - rules
+                        type: object
+                      sloDefinition:
+                        properties:
+                          sloRef:
+                            properties:
+                              backendRef:
+                                properties:
+                                  id:
+                                    type: string
+                                  name:
+                                    type: string
+                                type: object
+                                x-kubernetes-validations:
+                                - message: Exactly one of id or name must be set
+                                  rule: has(self.id) != has(self.name)
+                              resourceRef:
+                                properties:
+                                  name:
+                                    type: string
+                                  namespace:
+                                    type: string
+                                required:
+                                - name
+                                type: object
+                            type: object
+                            x-kubernetes-validations:
+                            - message: Exactly one of backendRef or resourceRef must
+                                be set
+                              rule: has(self.backendRef) != has(self.resourceRef)
+                        required:
+                        - sloRef
+                        type: object
+                    required:
+                    - sloDefinition
+                    type: object
+                    x-kubernetes-validations:
+                    - message: Exactly one of errorBudget or burnRate is required
+                      rule: has(self.errorBudget) != has(self.burnRate)
+                  tracingImmediate:
+                    properties:
+                      notificationPayloadFilter:
+                        items:
+                          type: string
+                        type: array
+                      tracingFilter:
+                        properties:
+                          simple:
+                            properties:
+                              latencyThresholdMs:
+                                format: int64
+                                type: integer
+                              tracingLabelFilters:
+                                properties:
+                                  applicationName:
+                                    items:
+                                      properties:
+                                        operation:
+                                          enum:
+                                          - includes
+                                          - endsWith
+                                          - startsWith
+                                          - isNot
+                                          - is
+                                          type: string
+                                        values:
+                                          items:
+                                            type: string
+                                          type: array
+                                      required:
+                                      - operation
+                                      - values
+                                      type: object
+                                    type: array
+                                  operationName:
+                                    items:
+                                      properties:
+                                        operation:
+                                          enum:
+                                          - includes
+                                          - endsWith
+                                          - startsWith
+                                          - isNot
+                                          - is
+                                          type: string
+                                        values:
+                                          items:
+                                            type: string
+                                          type: array
+                                      required:
+                                      - operation
+                                      - values
+                                      type: object
+                                    type: array
+                                  serviceName:
+                                    items:
+                                      properties:
+                                        operation:
+                                          enum:
+                                          - includes
+                                          - endsWith
+                                          - startsWith
+                                          - isNot
+                                          - is
+                                          type: string
+                                        values:
+                                          items:
+                                            type: string
+                                          type: array
+                                      required:
+                                      - operation
+                                      - values
+                                      type: object
+                                    type: array
+                                  spanFields:
+                                    items:
+                                      properties:
+                                        filterType:
+                                          properties:
+                                            operation:
+                                              enum:
+                                              - includes
+                                              - endsWith
+                                              - startsWith
+                                              - isNot
+                                              - is
+                                              type: string
+                                            values:
+                                              items:
+                                                type: string
+                                              type: array
+                                          required:
+                                          - operation
+                                          - values
+                                          type: object
+                                        key:
+                                          type: string
+                                      required:
+                                      - filterType
+                                      - key
+                                      type: object
+                                    type: array
+                                  subsystemName:
+                                    items:
+                                      properties:
+                                        operation:
+                                          enum:
+                                          - includes
+                                          - endsWith
+                                          - startsWith
+                                          - isNot
+                                          - is
+                                          type: string
+                                        values:
+                                          items:
+                                            type: string
+                                          type: array
+                                      required:
+                                      - operation
+                                      - values
+                                      type: object
+                                    type: array
+                                type: object
+                            type: object
+                        type: object
+                    type: object
+                  tracingThreshold:
+                    properties:
+                      notificationPayloadFilter:
+                        items:
+                          type: string
+                        type: array
+                      rules:
+                        items:
+                          properties:
+                            condition:
+                              properties:
+                                conditionType:
+                                  default: moreThan
+                                  enum:
+                                  - moreThan
+                                  type: string
+                                spanAmount:
+                                  anyOf:
+                                  - type: integer
+                                  - type: string
+                                  pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                  x-kubernetes-int-or-string: true
+                                timeWindow:
+                                  properties:
+                                    specificValue:
+                                      enum:
+                                      - 5m
+                                      - 10m
+                                      - 15m
+                                      - 20m
+                                      - 30m
+                                      - 1h
+                                      - 2h
+                                      - 4h
+                                      - 6h
+                                      - 12h
+                                      - 24h
+                                      - 36h
+                                      type: string
+                                  type: object
+                              required:
+                              - spanAmount
+                              - timeWindow
+                              type: object
+                          required:
+                          - condition
+                          type: object
+                        minItems: 1
+                        type: array
+                      tracingFilter:
+                        properties:
+                          simple:
+                            properties:
+                              latencyThresholdMs:
+                                format: int64
+                                type: integer
+                              tracingLabelFilters:
+                                properties:
+                                  applicationName:
+                                    items:
+                                      properties:
+                                        operation:
+                                          enum:
+                                          - includes
+                                          - endsWith
+                                          - startsWith
+                                          - isNot
+                                          - is
+                                          type: string
+                                        values:
+                                          items:
+                                            type: string
+                                          type: array
+                                      required:
+                                      - operation
+                                      - values
+                                      type: object
+                                    type: array
+                                  operationName:
+                                    items:
+                                      properties:
+                                        operation:
+                                          enum:
+                                          - includes
+                                          - endsWith
+                                          - startsWith
+                                          - isNot
+                                          - is
+                                          type: string
+                                        values:
+                                          items:
+                                            type: string
+                                          type: array
+                                      required:
+                                      - operation
+                                      - values
+                                      type: object
+                                    type: array
+                                  serviceName:
+                                    items:
+                                      properties:
+                                        operation:
+                                          enum:
+                                          - includes
+                                          - endsWith
+                                          - startsWith
+                                          - isNot
+                                          - is
+                                          type: string
+                                        values:
+                                          items:
+                                            type: string
+                                          type: array
+                                      required:
+                                      - operation
+                                      - values
+                                      type: object
+                                    type: array
+                                  spanFields:
+                                    items:
+                                      properties:
+                                        filterType:
+                                          properties:
+                                            operation:
+                                              enum:
+                                              - includes
+                                              - endsWith
+                                              - startsWith
+                                              - isNot
+                                              - is
+                                              type: string
+                                            values:
+                                              items:
+                                                type: string
+                                              type: array
+                                          required:
+                                          - operation
+                                          - values
+                                          type: object
+                                        key:
+                                          type: string
+                                      required:
+                                      - filterType
+                                      - key
+                                      type: object
+                                    type: array
+                                  subsystemName:
+                                    items:
+                                      properties:
+                                        operation:
+                                          enum:
+                                          - includes
+                                          - endsWith
+                                          - startsWith
+                                          - isNot
+                                          - is
+                                          type: string
+                                        values:
+                                          items:
+                                            type: string
+                                          type: array
+                                      required:
+                                      - operation
+                                      - values
+                                      type: object
+                                    type: array
+                                type: object
+                            type: object
+                        type: object
+                    required:
+                    - rules
+                    type: object
+                type: object
+                x-kubernetes-validations:
+                - message: Exactly one of logsImmediate, logsThreshold, logsRatioThreshold,
+                    logsTimeRelativeThreshold, metricThreshold, tracingThreshold,
+                    tracingImmediate, flow, logsAnomaly, metricAnomaly, logsNewValue,
+                    logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold
+                    must be set
+                  rule: '(has(self.logsImmediate) ? 1 : 0) + (has(self.logsThreshold)
+                    ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold)
+                    ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold)
+                    ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.flow)
+                    ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly)
+                    ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount)
+                    ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount)
+                    ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) == 1'
+              caseSettings:
+                properties:
+                  autoResolveMode:
+                    enum:
+                    - enabled
+                    - disabled
+                    type: string
+                  destinations:
+                    items:
+                      properties:
+                        condition:
+                          maxLength: 20000
+                          minLength: 1
+                          type: string
+                        connector:
+                          properties:
+                            backendRef:
+                              properties:
+                                id:
+                                  type: string
+                              required:
+                              - id
+                              type: object
+                            resourceRef:
+                              properties:
+                                name:
+                                  type: string
+                                namespace:
+                                  type: string
+                              required:
+                              - name
+                              type: object
+                          type: object
+                          x-kubernetes-validations:
+                          - message: Exactly one of backendRef or resourceRef must
+                              be set
+                            rule: has(self.backendRef) != has(self.resourceRef)
+                        connectorConfigOverrides:
+                          items:
+                            properties:
+                              fieldName:
+                                type: string
+                              template:
+                                type: string
+                            required:
+                            - fieldName
+                            - template
+                            type: object
+                          type: array
+                        preset:
+                          properties:
+                            backendRef:
+                              properties:
+                                id:
+                                  type: string
+                              required:
+                              - id
+                              type: object
+                            resourceRef:
+                              properties:
+                                name:
+                                  type: string
+                                namespace:
+                                  type: string
+                              required:
+                              - name
+                              type: object
+                          type: object
+                          x-kubernetes-validations:
+                          - message: Exactly one of backendRef or resourceRef must
+                              be set
+                            rule: has(self.backendRef) != has(self.resourceRef)
+                      required:
+                      - condition
+                      - connector
+                      type: object
+                    maxItems: 100
+                    type: array
+                  enrichmentQueries:
+                    items:
+                      properties:
+                        query:
+                          maxLength: 65535
+                          minLength: 1
+                          type: string
+                        type:
+                          enum:
+                          - dataprime
+                          type: string
+                      required:
+                      - query
+                      type: object
+                    maxItems: 1
+                    type: array
+                  overrides:
+                    properties:
+                      kpi:
+                        properties:
+                          thresholds:
+                            items:
+                              properties:
+                                enabled:
+                                  type: boolean
+                                priority:
+                                  enum:
+                                  - p1
+                                  - p2
+                                  - p3
+                                  - p4
+                                  - p5
+                                  type: string
+                                threshold:
+                                  pattern: ^[1-9][0-9]{0,10}s$
+                                  type: string
+                                type:
+                                  enum:
+                                  - timeToAcknowledge
+                                  - timeToResolve
+                                  - timeToUpdate
+                                  type: string
+                              required:
+                              - priority
+                              - threshold
+                              - type
+                              type: object
+                            maxItems: 15
+                            type: array
+                        type: object
+                      priorityEscalation:
+                        properties:
+                          enabled:
+                            type: boolean
+                          rules:
+                            items:
+                              properties:
+                                fromPriority:
+                                  enum:
+                                  - p1
+                                  - p2
+                                  - p3
+                                  - p4
+                                  - p5
+                                  type: string
+                                period:
+                                  pattern: ^[1-9][0-9]{0,10}s$
+                                  type: string
+                                toPriority:
+                                  enum:
+                                  - p1
+                                  - p2
+                                  - p3
+                                  - p4
+                                  - p5
+                                  type: string
+                              required:
+                              - fromPriority
+                              - period
+                              - toPriority
+                              type: object
+                            maxItems: 4
+                            type: array
+                        required:
+                        - enabled
+                        type: object
+                    type: object
+                type: object
+              dataSources:
+                items:
+                  properties:
+                    dataSet:
+                      minLength: 1
+                      type: string
+                    dataSpace:
+                      minLength: 1
+                      type: string
+                  required:
+                  - dataSet
+                  - dataSpace
+                  type: object
+                type: array
+              description:
+                type: string
+              enabled:
+                default: true
+                type: boolean
+              entityLabels:
+                additionalProperties:
+                  type: string
+                type: object
+              groupByKeys:
+                items:
+                  type: string
+                type: array
+              incidentsSettings:
+                properties:
+                  notifyOn:
+                    default: triggeredOnly
+                    enum:
+                    - triggeredOnly
+                    - triggeredAndResolved
+                    type: string
+                  retriggeringPeriod:
+                    properties:
+                      minutes:
+                        format: int64
+                        type: integer
+                    type: object
+                type: object
+              name:
+                minLength: 0
+                type: string
+              notificationGroup:
+                properties:
+                  destinations:
+                    items:
+                      properties:
+                        connector:
+                          properties:
+                            backendRef:
+                              properties:
+                                id:
+                                  type: string
+                              required:
+                              - id
+                              type: object
+                            resourceRef:
+                              properties:
+                                name:
+                                  type: string
+                                namespace:
+                                  type: string
+                              required:
+                              - name
+                              type: object
+                          type: object
+                          x-kubernetes-validations:
+                          - message: Exactly one of backendRef or resourceRef must
+                              be set
+                            rule: has(self.backendRef) != has(self.resourceRef)
+                        notifyOn:
+                          default: triggeredOnly
+                          enum:
+                          - triggeredOnly
+                          - triggeredAndResolved
+                          type: string
+                        preset:
+                          properties:
+                            backendRef:
+                              properties:
+                                id:
+                                  type: string
+                              required:
+                              - id
+                              type: object
+                            resourceRef:
+                              properties:
+                                name:
+                                  type: string
+                                namespace:
+                                  type: string
+                              required:
+                              - name
+                              type: object
+                          type: object
+                          x-kubernetes-validations:
+                          - message: Exactly one of backendRef or resourceRef must
+                              be set
+                            rule: has(self.backendRef) != has(self.resourceRef)
+                        resolvedRoutingOverrides:
+                          properties:
+                            configOverrides:
+                              properties:
+                                connectorConfigFields:
+                                  items:
+                                    properties:
+                                      fieldName:
+                                        type: string
+                                      template:
+                                        type: string
+                                    required:
+                                    - fieldName
+                                    - template
+                                    type: object
+                                  type: array
+                                messageConfigFields:
+                                  items:
+                                    properties:
+                                      fieldName:
+                                        type: string
+                                      template:
+                                        type: string
+                                    required:
+                                    - fieldName
+                                    - template
+                                    type: object
+                                  type: array
+                                payloadType:
+                                  type: string
+                              required:
+                              - payloadType
+                              type: object
+                          type: object
+                        retriggeringPeriodMinutes:
+                          format: int64
+                          minimum: 0
+                          type: integer
+                        triggeredRoutingOverrides:
+                          properties:
+                            configOverrides:
+                              properties:
+                                connectorConfigFields:
+                                  items:
+                                    properties:
+                                      fieldName:
+                                        type: string
+                                      template:
+                                        type: string
+                                    required:
+                                    - fieldName
+                                    - template
+                                    type: object
+                                  type: array
+                                messageConfigFields:
+                                  items:
+                                    properties:
+                                      fieldName:
+                                        type: string
+                                      template:
+                                        type: string
+                                    required:
+                                    - fieldName
+                                    - template
+                                    type: object
+                                  type: array
+                                payloadType:
+                                  type: string
+                              required:
+                              - payloadType
+                              type: object
+                          type: object
+                      required:
+                      - connector
+                      - notifyOn
+                      - triggeredRoutingOverrides
+                      type: object
+                    type: array
+                  groupByKeys:
+                    items:
+                      type: string
+                    type: array
+                  router:
+                    properties:
+                      mode:
+                        enum:
+                        - default
+                        - routingLabels
+                        type: string
+                      notifyOn:
+                        default: triggeredOnly
+                        enum:
+                        - triggeredOnly
+                        - triggeredAndResolved
+                        type: string
+                    required:
+                    - notifyOn
+                    type: object
+                  webhooks:
+                    items:
+                      properties:
+                        integration:
+                          properties:
+                            integrationRef:
+                              properties:
+                                backendRef:
+                                  properties:
+                                    id:
+                                      format: int64
+                                      type: integer
+                                    name:
+                                      type: string
+                                  type: object
+                                  x-kubernetes-validations:
+                                  - message: One of id or name is required
+                                    rule: has(self.id) != has(self.name)
+                                resourceRef:
+                                  properties:
+                                    name:
+                                      type: string
+                                    namespace:
+                                      type: string
+                                  required:
+                                  - name
+                                  type: object
+                              type: object
+                              x-kubernetes-validations:
+                              - message: Exactly one of backendRef or resourceRef
+                                  is required
+                                rule: has(self.backendRef) || has(self.resourceRef)
+                            recipients:
+                              items:
+                                type: string
+                              type: array
+                          type: object
+                          x-kubernetes-validations:
+                          - message: Exactly one of integrationRef or recipients is
+                              required
+                            rule: has(self.integrationRef) || has(self.recipients)
+                        notifyOn:
+                          default: triggeredOnly
+                          enum:
+                          - triggeredOnly
+                          - triggeredAndResolved
+                          type: string
+                        retriggeringPeriod:
+                          properties:
+                            minutes:
+                              format: int64
+                              type: integer
+                          type: object
+                      required:
+                      - integration
+                      - notifyOn
+                      - retriggeringPeriod
+                      type: object
+                    type: array
+                type: object
+                x-kubernetes-validations:
+                - message: At most one of Destinations or Router can be set.
+                  rule: '!(has(self.destinations) && has(self.router))'
+              notificationGroupExcess:
+                items:
+                  properties:
+                    destinations:
+                      items:
+                        properties:
+                          connector:
+                            properties:
+                              backendRef:
+                                properties:
+                                  id:
+                                    type: string
+                                required:
+                                - id
+                                type: object
+                              resourceRef:
+                                properties:
+                                  name:
+                                    type: string
+                                  namespace:
+                                    type: string
+                                required:
+                                - name
+                                type: object
+                            type: object
+                            x-kubernetes-validations:
+                            - message: Exactly one of backendRef or resourceRef must
+                                be set
+                              rule: has(self.backendRef) != has(self.resourceRef)
+                          notifyOn:
+                            default: triggeredOnly
+                            enum:
+                            - triggeredOnly
+                            - triggeredAndResolved
+                            type: string
+                          preset:
+                            properties:
+                              backendRef:
+                                properties:
+                                  id:
+                                    type: string
+                                required:
+                                - id
+                                type: object
+                              resourceRef:
+                                properties:
+                                  name:
+                                    type: string
+                                  namespace:
+                                    type: string
+                                required:
+                                - name
+                                type: object
+                            type: object
+                            x-kubernetes-validations:
+                            - message: Exactly one of backendRef or resourceRef must
+                                be set
+                              rule: has(self.backendRef) != has(self.resourceRef)
+                          resolvedRoutingOverrides:
+                            properties:
+                              configOverrides:
+                                properties:
+                                  connectorConfigFields:
+                                    items:
+                                      properties:
+                                        fieldName:
+                                          type: string
+                                        template:
+                                          type: string
+                                      required:
+                                      - fieldName
+                                      - template
+                                      type: object
+                                    type: array
+                                  messageConfigFields:
+                                    items:
+                                      properties:
+                                        fieldName:
+                                          type: string
+                                        template:
+                                          type: string
+                                      required:
+                                      - fieldName
+                                      - template
+                                      type: object
+                                    type: array
+                                  payloadType:
+                                    type: string
+                                required:
+                                - payloadType
+                                type: object
+                            type: object
+                          retriggeringPeriodMinutes:
+                            format: int64
+                            minimum: 0
+                            type: integer
+                          triggeredRoutingOverrides:
+                            properties:
+                              configOverrides:
+                                properties:
+                                  connectorConfigFields:
+                                    items:
+                                      properties:
+                                        fieldName:
+                                          type: string
+                                        template:
+                                          type: string
+                                      required:
+                                      - fieldName
+                                      - template
+                                      type: object
+                                    type: array
+                                  messageConfigFields:
+                                    items:
+                                      properties:
+                                        fieldName:
+                                          type: string
+                                        template:
+                                          type: string
+                                      required:
+                                      - fieldName
+                                      - template
+                                      type: object
+                                    type: array
+                                  payloadType:
+                                    type: string
+                                required:
+                                - payloadType
+                                type: object
+                            type: object
+                        required:
+                        - connector
+                        - notifyOn
+                        - triggeredRoutingOverrides
+                        type: object
+                      type: array
+                    groupByKeys:
+                      items:
+                        type: string
+                      type: array
+                    router:
+                      properties:
+                        mode:
+                          enum:
+                          - default
+                          - routingLabels
+                          type: string
+                        notifyOn:
+                          default: triggeredOnly
+                          enum:
+                          - triggeredOnly
+                          - triggeredAndResolved
+                          type: string
+                      required:
+                      - notifyOn
+                      type: object
+                    webhooks:
+                      items:
+                        properties:
+                          integration:
+                            properties:
+                              integrationRef:
+                                properties:
+                                  backendRef:
+                                    properties:
+                                      id:
+                                        format: int64
+                                        type: integer
+                                      name:
+                                        type: string
+                                    type: object
+                                    x-kubernetes-validations:
+                                    - message: One of id or name is required
+                                      rule: has(self.id) != has(self.name)
+                                  resourceRef:
+                                    properties:
+                                      name:
+                                        type: string
+                                      namespace:
+                                        type: string
+                                    required:
+                                    - name
+                                    type: object
+                                type: object
+                                x-kubernetes-validations:
+                                - message: Exactly one of backendRef or resourceRef
+                                    is required
+                                  rule: has(self.backendRef) || has(self.resourceRef)
+                              recipients:
+                                items:
+                                  type: string
+                                type: array
+                            type: object
+                            x-kubernetes-validations:
+                            - message: Exactly one of integrationRef or recipients
+                                is required
+                              rule: has(self.integrationRef) || has(self.recipients)
+                          notifyOn:
+                            default: triggeredOnly
+                            enum:
+                            - triggeredOnly
+                            - triggeredAndResolved
+                            type: string
+                          retriggeringPeriod:
+                            properties:
+                              minutes:
+                                format: int64
+                                type: integer
+                            type: object
+                        required:
+                        - integration
+                        - notifyOn
+                        - retriggeringPeriod
+                        type: object
+                      type: array
+                  type: object
+                  x-kubernetes-validations:
+                  - message: At most one of Destinations or Router can be set.
+                    rule: '!(has(self.destinations) && has(self.router))'
+                type: array
+              phantomMode:
+                default: false
+                type: boolean
+              priority:
+                default: p5
+                enum:
+                - p1
+                - p2
+                - p3
+                - p4
+                - p5
+                type: string
+              schedule:
+                properties:
+                  activeOn:
+                    properties:
+                      dayOfWeek:
+                        items:
+                          enum:
+                          - sunday
+                          - monday
+                          - tuesday
+                          - wednesday
+                          - thursday
+                          - friday
+                          - saturday
+                          type: string
+                        type: array
+                      endTime:
+                        default: "23:59"
+                        pattern: ^(0\d|1\d|2[0-3]):[0-5]\d$
+                        type: string
+                      startTime:
+                        default: "00:00"
+                        pattern: ^(0\d|1\d|2[0-3]):[0-5]\d$
+                        type: string
+                    required:
+                    - dayOfWeek
+                    type: object
+                  timeZone:
+                    default: UTC+00
+                    pattern: ^UTC[+-]\d{2}$
+                    type: string
+                required:
+                - timeZone
+                type: object
+            required:
+            - alertType
+            - name
+            - priority
+            type: object
+            x-kubernetes-validations:
+            - message: groupByKeys is not supported for this alert type
+              rule: '!has(self.alertType.logsImmediate) || !has(self.groupByKeys)'
+            - message: Phantom alerts must not have a notification group set
+              rule: '!(self.phantomMode && has(self.notificationGroup))'
+          status:
+            properties:
+              accessPolicyManaged:
+                type: boolean
+              conditions:
+                items:
+                  properties:
+                    lastTransitionTime:
+                      format: date-time
+                      type: string
+                    message:
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+              id:
+                type: string
+              printableStatus:
+                type: string
+            type: object
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

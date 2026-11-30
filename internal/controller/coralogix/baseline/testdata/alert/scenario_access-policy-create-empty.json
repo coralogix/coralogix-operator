@@ -1,0 +1,172 @@
+[
+  {
+    "step": "create with an empty policy: create sends none",
+    "spec": {
+      "accessPolicy": "",
+      "alertType": {
+        "logsImmediate": {
+          "logsFilter": {
+            "simpleFilter": {
+              "luceneQuery": "level:error"
+            }
+          }
+        }
+      },
+      "enabled": true,
+      "name": "baseline-alert",
+      "phantomMode": false,
+      "priority": "p3"
+    },
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3",
+        "body": {
+          "alertDefProperties": {
+            "description": "",
+            "enabled": true,
+            "logsImmediate": {
+              "logsFilter": {
+                "simpleFilter": {
+                  "luceneQuery": "level:error"
+                }
+              }
+            },
+            "name": "baseline-alert",
+            "notificationGroupExcess": [],
+            "phantomMode": false,
+            "priority": "ALERT_DEF_PRIORITY_P3",
+            "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+          }
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "alert.coralogix.com/finalizer"
+      ],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "id": "<id-1>",
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  },
+  {
+    "step": "resync: update deletes the policy",
+    "requests": [
+      {
+        "method": "PUT",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3",
+        "body": {
+          "accessPolicy": {
+            "delete": {}
+          },
+          "alertDefProperties": {
+            "description": "",
+            "enabled": true,
+            "logsImmediate": {
+              "logsFilter": {
+                "simpleFilter": {
+                  "luceneQuery": "level:error"
+                }
+              }
+            },
+            "name": "baseline-alert",
+            "notificationGroupExcess": [],
+            "phantomMode": false,
+            "priority": "ALERT_DEF_PRIORITY_P3",
+            "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+          },
+          "id": "<id-1>"
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "alert.coralogix.com/finalizer"
+      ],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "id": "<id-1>",
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  },
+  {
+    "step": "the remote alert",
+    "requests": [],
+    "result": {
+      "error": false
+    },
+    "object": {
+      "finalizers": [
+        "alert.coralogix.com/finalizer"
+      ],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "id": "<id-1>",
+        "printableStatus": "RemoteSynced"
+      }
+    },
+    "remote": {
+      "<id-1>": {
+        "alertDefProperties": {
+          "dataSources": [],
+          "deleted": false,
+          "description": "",
+          "enabled": true,
+          "entityLabels": {},
+          "groupByKeys": [],
+          "incidentsSettings": {
+            "minutes": 10,
+            "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+          },
+          "logsImmediate": {
+            "logsFilter": {
+              "simpleFilter": {
+                "luceneQuery": "level:error"
+              }
+            }
+          },
+          "name": "baseline-alert",
+          "notificationGroupExcess": [],
+          "phantomMode": false,
+          "priority": "ALERT_DEF_PRIORITY_P3",
+          "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+        }
+      }
+    }
+  }
+]

@@ -1,0 +1,76 @@
+[
+  {
+    "step": "create with a webhook resource that does not exist",
+    "spec": {
+      "alertType": {
+        "logsImmediate": {
+          "logsFilter": {
+            "simpleFilter": {
+              "luceneQuery": "level:error"
+            }
+          }
+        }
+      },
+      "enabled": true,
+      "name": "baseline-alert",
+      "notificationGroup": {
+        "webhooks": [
+          {
+            "integration": {
+              "integrationRef": {
+                "resourceRef": {
+                  "name": "absent"
+                }
+              }
+            },
+            "notifyOn": "triggeredOnly",
+            "retriggeringPeriod": {
+              "minutes": 10
+            }
+          }
+        ]
+      },
+      "phantomMode": false,
+      "priority": "p3"
+    },
+    "requests": [],
+    "result": {
+      "error": true
+    },
+    "object": {
+      "finalizers": [],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteCreationFailed",
+            "status": "False",
+            "type": "RemoteSynced"
+          }
+        ],
+        "printableStatus": "RemoteUnsynced"
+      }
+    }
+  },
+  {
+    "step": "retry",
+    "requests": [],
+    "result": {
+      "error": true
+    },
+    "object": {
+      "finalizers": [],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteCreationFailed",
+            "status": "False",
+            "type": "RemoteSynced"
+          }
+        ],
+        "printableStatus": "RemoteUnsynced"
+      }
+    }
+  }
+]
