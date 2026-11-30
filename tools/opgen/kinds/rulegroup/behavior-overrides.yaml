@@ -12,6 +12,28 @@ validators:
     spec.order:
       inferred: false
       add: ['+kubebuilder:validation:Minimum=1', '+kubebuilder:validation:Format=int32']
+    # The released CRD has none of the contract limits below. The API checks them.
+    spec.subgroups: {inferred: false}
+    spec.subgroups[].order: {inferred: false, add: ['+kubebuilder:validation:Format=int32']}
+    spec.subgroups[].rules: {inferred: false}
+    spec.subgroups[].rules[].name: {inferred: false, add: ['+kubebuilder:validation:MinLength=0']}
+    spec.subgroups[].rules[].parse.sourceField: {inferred: false}
+    spec.subgroups[].rules[].parse.regex: {inferred: false}
+    spec.subgroups[].rules[].block.sourceField: {inferred: false}
+    spec.subgroups[].rules[].block.regex: {inferred: false}
+    spec.subgroups[].rules[].block.keepBlockedLogs: {inferred: false, add: ['+kubebuilder:default=false']}
+    spec.subgroups[].rules[].jsonExtract.jsonKey: {inferred: false}
+    spec.subgroups[].rules[].replace.sourceField: {inferred: false}
+    spec.subgroups[].rules[].replace.regex: {inferred: false}
+    spec.subgroups[].rules[].extractTimestamp.sourceField: {inferred: false}
+    spec.subgroups[].rules[].removeFields.excludedFields: {inferred: false}
+    spec.subgroups[].rules[].jsonStringify.sourceField: {inferred: false}
+    spec.subgroups[].rules[].jsonStringify.destinationField: {inferred: false}
+    spec.subgroups[].rules[].jsonStringify.keepSourceField: {inferred: false, add: ['+kubebuilder:default=false']}
+    spec.subgroups[].rules[].extract.sourceField: {inferred: false}
+    spec.subgroups[].rules[].extract.regex: {inferred: false}
+    spec.subgroups[].rules[].parseJsonField.sourceField: {inferred: false}
+    spec.subgroups[].rules[].parseJsonField.destinationField: {inferred: false}
 api:
   operations:
     create: RuleGroupsService_CreateRuleGroup
@@ -36,17 +58,93 @@ types:
       # nine types, with the source field inside each. The hooks build both from the spec fields
       # below, with the code of the released controller.
       ruleMatchers: {setByHook: true}
-      ruleSubgroups: {setByHook: true}
+      # The released CR leaves the subgroups out of a group with none, and the request then sends [].
+      ruleSubgroups: {name: subgroups, optional: true, sendNullAsEmpty: true}
+  RuleSubgroup:
+    fields:
+      enabled: {name: active}
+      # The released CR holds an order that no request sent: a hook sends the position of the subgroup.
+      order: {optional: true, description: Ignored. The order of a subgroup is its position in the list.}
+      rules: {optional: true, sendNullAsEmpty: true}
+    ignored:
+      id: {type: string, doc: Ignored. The API assigns the id of a subgroup.}
+  rules.v1.Rule:
+    fields:
+      enabled: {name: active}
+      description: {sendNullAsEmpty: true}
+      # A hook sends the position of the rule.
+      order: {setByHook: true}
+      parameters: {inline: true}
+      sourceField: {inArms: [parseParameters, blockParameters, replaceParameters, extractTimestampParameters, jsonStringifyParameters, extractParameters, jsonParseParameters]}
+  RuleParameters:
+    fields:
+      parseParameters: {name: parse}
+      blockParameters: {name: block}
+      jsonExtractParameters: {name: jsonExtract}
+      replaceParameters: {name: replace}
+      extractTimestampParameters: {name: extractTimestamp}
+      removeFieldsParameters: {name: removeFields}
+      jsonStringifyParameters: {name: jsonStringify}
+      extractParameters: {name: extract}
+      jsonParseParameters: {name: parseJsonField}
+    unsupportedArms:
+      - {arm: allowParameters, reason: 'the CR has one block arm, and blockingAllMatchingBlocks picks the API arm'}
+  ParseParameters:
+    fields:
+      rule: {name: regex}
+  BlockParameters:
+    fields:
+      rule: {name: regex}
+      keepBlockedLogs: {optional: true}
+    ignored:
+      blockingAllMatchingBlocks:
+        type: bool
+        default: 'true'
+        doc: 'Block Logic. If true or not set - blocking all matching blocks, if false - blocking all non-matching blocks.'
+  ReplaceParameters:
+    fields:
+      rule: {name: regex}
+      replaceNewVal: {name: replacementString}
+  ExtractParameters:
+    fields:
+      rule: {name: regex}
+  JsonExtractParameters:
+    fields:
+      destinationFieldType: {name: destinationField, required: true}
+      rule: {name: jsonKey}
+      # The released CRD never had it, and the CR rejects the value that needs it.
+      destinationFieldText: {skip: true}
+  ExtractTimestampParameters:
+    fields:
+      standard: {name: fieldFormatStandard, required: true}
+      format: {name: timeFormat}
+  RemoveFieldsParameters:
+    fields:
+      fields: {name: excludedFields}
+  JsonStringifyParameters:
+    fields:
+      deleteSource: {name: keepSourceField, optional: true}
+  JsonParseParameters:
+    fields:
+      deleteSource: {name: keepSourceField}
+      overrideDest: {name: keepDestinationField}
+      escapedValue: {skip: true}
 spec:
   applications: {type: "[]string", value: true, description: Rules will execute on logs that match the these applications.}
   subsystems: {type: "[]string", value: true, description: Rules will execute on logs that match the these subsystems.}
   severities: {type: "[]RuleSeverity", value: true, description: Rules will execute on logs that match the these severities.}
-  subgroups:
-    type: "[]RuleSubGroup"
-    value: true
-    description: |-
-      Rules within the same subgroup have an OR relationship,
-      while rules in different subgroups have an AND relationship.
-      Refer to https://github.com/coralogix/coralogix-operator/blob/main/config/samples/v1alpha1/rulegroups/mixed_rulegroup.yaml
-      for an example.
 hooks: [beforeCreate, beforeUpdate]
+requiredMayBeEmpty:
+  - {path: parseParameters.destinationField, reason: the released CRD accepts an empty string}
+  - {path: replaceParameters.destinationField, reason: the released CRD accepts an empty string}
+  - {path: replaceParameters.replaceNewVal, reason: the released CRD accepts an empty string}
+  - {path: extractTimestampParameters.format, reason: the released CRD accepts an empty string}
+enums:
+  FormatStandard:
+    zero: Strftime
+    names: {FORMAT_STANDARD_JAVASDF: JavaSDF, FORMAT_STANDARD_GOLANG: Golang, FORMAT_STANDARD_SECONDSTS: SecondTS, FORMAT_STANDARD_MILLITS: MilliTS, FORMAT_STANDARD_MICROTS: MicroTS, FORMAT_STANDARD_NANOTS: NanoTS}
+  DestinationField:
+    zero: Category
+    names: {DESTINATION_FIELD_CLASSNAME: CLASSNAME, DESTINATION_FIELD_METHODNAME: METHODNAME, DESTINATION_FIELD_THREADID: THREADID, DESTINATION_FIELD_SEVERITY: SEVERITY}
+    rejected:
+      - {value: DESTINATION_FIELD_TEXT, reason: the released CRD never accepted this value}

@@ -86,6 +86,10 @@ type File struct {
 	// stored one. That lets Update change a nested oneOf through a mask that names only top-level
 	// fields, which the shared module cannot check. Mode existing only.
 	UpdateMask string `yaml:"updateMask"`
+	// RequiredMayBeEmpty lists required strings that the released CR accepts empty, although the
+	// contract does not set a minimum length. The CR keeps them required and sends them as they
+	// are. Mode existing only.
+	RequiredMayBeEmpty []EmptyAccepted `yaml:"requiredMayBeEmpty"`
 
 	// SingletonID is the status id of a singleton: the API has one resource per team and no id.
 	// It is an operator key. Mode existing only.
@@ -381,6 +385,16 @@ type Type struct {
 	UnsupportedArms []UnsupportedArm `yaml:"unsupportedArms"`
 }
 
+// EmptyAccepted is one required string that the CR accepts empty.
+type EmptyAccepted struct {
+	// Path ends the location of the field in the contract: the property of the object and the
+	// property of the field, such as parseParameters.destinationField. It must be unambiguous: an
+	// entry that matches no required string is an error.
+	Path string `yaml:"path"`
+	// Reason says why the CR accepts the empty value.
+	Reason string `yaml:"reason"`
+}
+
 // UnsupportedArm is one oneOf arm that the CR does not offer.
 type UnsupportedArm struct {
 	// Arm is the API property of the arm.
@@ -395,6 +409,8 @@ type IgnoredField struct {
 	Type string `yaml:"type"`
 	// Doc is the description of the CR field. It says why the field has no effect.
 	Doc string `yaml:"doc"`
+	// Default is the Kubernetes default of the field, such as true for a bool. Empty means none.
+	Default string `yaml:"default"`
 }
 
 // IgnoredTypes are the allowed types of an ignored field.
@@ -685,6 +701,9 @@ func (f *File) check() error {
 	if err := f.checkUnsupportedArms(); err != nil {
 		return err
 	}
+	if err := f.checkRequiredMayBeEmpty(); err != nil {
+		return err
+	}
 	if err := f.checkUpdateMask(); err != nil {
 		return err
 	}
@@ -700,8 +719,6 @@ func (f *File) check() error {
 			switch {
 			case f.Mode != ModeExisting:
 				return fmt.Errorf("%s.setByHook: a new kind follows the contract", line)
-			case line.Component != f.Resource:
-				return fmt.Errorf("%s.setByHook: only a top-level field of the resource can be set by a hook", line)
 			case !f.HasHook(HookBeforeCreate) || !f.HasHook(HookBeforeUpdate):
 				return fmt.Errorf("%s.setByHook: declare the beforeCreate and beforeUpdate hooks that set the field", line)
 			case field.SendNullAsEmpty || len(field.CreateAs) != 0 || field.Ref != nil || field.ReadOnly || field.Required || field.Optional || field.OmitEmptyInRequest || field.Name != "" || field.RequireOne || field.Unwrap != nil || len(field.RequestValueBy) != 0 || field.Collection != "" || field.ListMapKey != "" || field.EmptyObject != "" || field.UpdateAs != "" || field.UpdateDefault != "" || field.ItemName != "" || field.Inline || field.JoinedBy != "" || field.Description != "" || field.Immutable || len(field.IntegerNames) != 0 || field.SecretRef || len(field.InArms) != 0 || field.NumericString:
@@ -822,8 +839,6 @@ func (f *File) check() error {
 			switch {
 			case f.Mode != ModeExisting:
 				return fmt.Errorf("%s.inArms: a new kind follows the contract", line)
-			case line.Component != f.Resource:
-				return fmt.Errorf("%s.inArms: only a top-level field of the resource can be shown in arms", line)
 			case field.Ref != nil || field.ReadOnly || field.Name != "" || field.JoinedBy != "" || len(field.IntegerNames) != 0 || field.SendNullAsEmpty || len(field.RequestValueBy) != 0 || len(field.CreateAs) != 0 || field.RequestAs != "" || field.UpdateAs != "" || field.Immutable || field.Optional || field.Inline:
 				return fmt.Errorf("%s.inArms: the line can set only required, description, and secretRef", line)
 			}
@@ -1496,6 +1511,9 @@ func (f *File) checkIgnored() error {
 			if _, ok := typ.Fields[name]; ok {
 				return fmt.Errorf("%s: a field line names the same field", location)
 			}
+			if field.Default != "" && (field.Type != "bool" || (field.Default != "true" && field.Default != "false")) {
+				return fmt.Errorf("%s.default: only a bool can have a default, true or false", location)
+			}
 		}
 	}
 	return nil
@@ -1526,6 +1544,26 @@ func (f *File) checkUpdateMask() error {
 		return errors.New("updateMask: omit needs api.updateMaskInBody: true or api.methods.update: POST")
 	case f.API.UpdateMask != nil:
 		return errors.New("updateMask: omit sends no mask, so api.updateMask has no paths to change")
+	}
+	return nil
+}
+
+// checkRequiredMayBeEmpty checks the requiredMayBeEmpty entries.
+func (f *File) checkRequiredMayBeEmpty() error {
+	seen := map[string]bool{}
+	for i, entry := range f.RequiredMayBeEmpty {
+		location := fmt.Sprintf("requiredMayBeEmpty[%d]", i)
+		switch {
+		case f.Mode != ModeExisting:
+			return fmt.Errorf("%s: a new kind follows the contract", location)
+		case len(strings.Split(entry.Path, ".")) < 2 || slices.ContainsFunc(strings.Split(entry.Path, "."), func(name string) bool { return !validJSONName(name) }):
+			return fmt.Errorf("%s.path: %q is not the property of an object and the property of a field, such as parseParameters.destinationField", location, entry.Path)
+		case strings.TrimSpace(entry.Reason) == "":
+			return fmt.Errorf("%s.reason: say why the CR accepts the empty value", location)
+		case seen[entry.Path]:
+			return fmt.Errorf("%s.path: %q is listed twice", location, entry.Path)
+		}
+		seen[entry.Path] = true
 	}
 	return nil
 }

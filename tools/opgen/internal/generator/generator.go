@@ -185,7 +185,7 @@ func validate(doc docType, entry kindEntry, sdkModule, module string, e2e *e2eFi
 	if err := getOnlySkipIssues(doc, entry, file, policy); err != nil {
 		return nil, asEligibility(entry, err)
 	}
-	if report := hookFieldIssues(maskIssues(model.ValidateWithPolicy(doc, entry.Resource, model.OperationIDs{}, policy), file), entry, file); len(report) != 0 {
+	if report := emptyAcceptedIssues(hookFieldIssues(maskIssues(model.ValidateWithPolicy(doc, entry.Resource, model.OperationIDs{}, policy), file), entry, file), file); len(report) != 0 {
 		return nil, &EligibilityError{Report: located(entry, report)}
 	}
 	r, err := model.BuildWithPolicy(doc, entry.Resource, model.OperationIDs{}, policy)
@@ -292,6 +292,39 @@ func hookFieldIssues(report issue.Report, entry kindEntry, file *overrides.File)
 	return slices.DeleteFunc(report, func(i issue.Issue) bool {
 		return i.Code == "REQUIRED_VALUE_CAN_BE_EMPTY" && slices.ContainsFunc(prefixes, func(prefix string) bool { return strings.HasPrefix(i.Location, prefix) })
 	})
+}
+
+// emptyAcceptedIssues drops the REQUIRED_VALUE_CAN_BE_EMPTY issues that a requiredMayBeEmpty entry
+// names: the released CR accepts the empty string and sends it as it is. An entry that names no
+// issue is reported, so a stale line cannot stay.
+func emptyAcceptedIssues(report issue.Report, file *overrides.File) issue.Report {
+	if file == nil || len(file.RequiredMayBeEmpty) == 0 {
+		return report
+	}
+	used := map[string]bool{}
+	report = slices.DeleteFunc(report, func(i issue.Issue) bool {
+		if i.Code != "REQUIRED_VALUE_CAN_BE_EMPTY" {
+			return false
+		}
+		for _, entry := range file.RequiredMayBeEmpty {
+			if strings.HasSuffix(i.Location, "."+entry.Path) {
+				used[entry.Path] = true
+				return true
+			}
+		}
+		return false
+	})
+	for i, entry := range file.RequiredMayBeEmpty {
+		if !used[entry.Path] {
+			report = append(report, issue.Issue{
+				Code:        "OVERRIDE_UNUSED",
+				Location:    fmt.Sprintf("behavior-overrides.yaml:requiredMayBeEmpty[%d]", i),
+				Message:     fmt.Sprintf("no required string of the contract ends with %q", entry.Path),
+				Remediation: "Delete the entry, or fix its path.",
+			})
+		}
+	}
+	return report
 }
 
 // withFoldKept exempts the folded properties of a createAs line from the requiredness check of the

@@ -54,13 +54,13 @@ var _ = Describe("RuleGroup", Ordered, func() {
 			Spec: coralogixv1alpha1.RuleGroupSpec{
 				Name:        ruleGroupName,
 				Description: ptr.To("rule-group from k8s operator"),
-				Subgroups: []coralogixv1alpha1.RuleSubGroup{
+				Subgroups: []coralogixv1alpha1.RuleGroupRuleSubgroup{
 					{
-						Rules: []coralogixv1alpha1.Rule{
+						Rules: []coralogixv1alpha1.RuleGroupRulesV1Rule{
 							{
 								Name:        "Worker to category",
-								Description: "Extracts value from 'worker' and populates 'Category'",
-								JsonExtract: &coralogixv1alpha1.JsonExtract{
+								Description: ptr.To("Extracts value from 'worker' and populates 'Category'"),
+								JsonExtract: &coralogixv1alpha1.RuleGroupJsonExtractParameters{
 									DestinationField: "Category",
 									JsonKey:          "worker",
 								},
@@ -124,33 +124,33 @@ var _ = Describe("RuleGroup", Ordered, func() {
 	})
 
 	It("should deny creation of RuleGroup with typeless rule", func(ctx context.Context) {
-		ruleGroup.Spec.Subgroups = []coralogixv1alpha1.RuleSubGroup{
+		ruleGroup.Spec.Subgroups = []coralogixv1alpha1.RuleGroupRuleSubgroup{
 			{
-				Rules: []coralogixv1alpha1.Rule{
+				Rules: []coralogixv1alpha1.RuleGroupRulesV1Rule{
 					{
 						Name:        "Worker to category",
-						Description: "Extracts value from 'worker' and populates 'Category'",
+						Description: ptr.To("Extracts value from 'worker' and populates 'Category'"),
 					},
 				},
 			},
 		}
 		err := crClient.Create(ctx, ruleGroup)
 		Expect(err).To(HaveOccurred())
-		Expect(err.Error()).To(ContainSubstring("Exactly one of the following fields should be set: parse, block, jsonExtract, replace, extractTimestamp, removeFields, jsonStringify, extract, parseJsonField"))
+		Expect(err.Error()).To(ContainSubstring("Exactly one of block, extract, extractTimestamp, jsonExtract, parseJsonField, jsonStringify, parse, removeFields, replace must be set"))
 	})
 
 	It("should deny creation of RuleGroup with rule of two types", func(ctx context.Context) {
-		ruleGroup.Spec.Subgroups = []coralogixv1alpha1.RuleSubGroup{
+		ruleGroup.Spec.Subgroups = []coralogixv1alpha1.RuleGroupRuleSubgroup{
 			{
-				Rules: []coralogixv1alpha1.Rule{
+				Rules: []coralogixv1alpha1.RuleGroupRulesV1Rule{
 					{
 						Name:        "Worker to category",
-						Description: "Extracts value from 'worker' and populates 'Category'",
-						JsonExtract: &coralogixv1alpha1.JsonExtract{
+						Description: ptr.To("Extracts value from 'worker' and populates 'Category'"),
+						JsonExtract: &coralogixv1alpha1.RuleGroupJsonExtractParameters{
 							DestinationField: "Category",
 							JsonKey:          "worker",
 						},
-						Block: &coralogixv1alpha1.Block{
+						Block: &coralogixv1alpha1.RuleGroupBlockParameters{
 							SourceField: "text",
 							Regex:       "sql_error_code\\s*=\\s*28000",
 						},
@@ -159,6 +159,6 @@ var _ = Describe("RuleGroup", Ordered, func() {
 			},
 		}
 		err := crClient.Create(ctx, ruleGroup)
-		Expect(err.Error()).To(ContainSubstring("Exactly one of the following fields should be set: parse, block, jsonExtract, replace, extractTimestamp, removeFields, jsonStringify, extract, parseJsonField"))
+		Expect(err.Error()).To(ContainSubstring("Exactly one of block, extract, extractTimestamp, jsonExtract, parseJsonField, jsonStringify, parse, removeFields, replace must be set"))
 	})
 })

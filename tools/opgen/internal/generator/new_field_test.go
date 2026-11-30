@@ -1458,3 +1458,140 @@ func withNewRuleGroupField(t *testing.T, spec []byte) []byte {
 	}
 	return out
 }
+
+// A field or an arm that a later contract adds below the rules of a RuleGroup reaches the CRD types and
+// the conversions with no new behavior-overrides line: the subgroups and the rules are generated, and
+// the hooks set only the matchers, the orders, and the values that the API shows in another form.
+func TestRuleGroupNewRuleFieldsWithoutOverrides(t *testing.T) {
+	input, err := source.Resolve(".")
+	if err != nil {
+		if os.Getenv("CI") != "" {
+			t.Fatal(err)
+		}
+		t.Skipf("the pinned SDK is not in the module cache: %v", err)
+	}
+	entry := kindEntry{Kind: "RuleGroup", Resource: "RuleGroup"}
+	dir := filepath.Join(input.ModuleRoot, entry.dir())
+	file, err := readOverrides(filepath.Join(dir, "behavior-overrides.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e2e, err := readE2E(filepath.Join(dir, e2eFileName))
+	if err != nil {
+		t.Fatal(err)
+	}
+	render := func(spec []byte) map[string][]byte {
+		t.Helper()
+		doc, err := (&documents{raw: spec}).forKind(entry, file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		v, err := validate(doc, entry, input.SDKModule, input.Module, e2e, file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, err := renderAll([]*validated{v}, input.SDKModule, input.Module)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out.files
+	}
+	before := render(input.OpenAPI)
+	// The shape of the released CR: the nine arms are fields of the rule, the source field is in each
+	// arm that sends one, and the rule has no order, no parameters object, and no source field.
+	rule := between(t, string(before["api/coralogix/v1alpha1/rulegroup_types.go"]), "type RuleGroupRulesV1Rule struct {", "\n}\n")
+	for _, absent := range []string{"\n\tOrder ", "\n\tSourceField ", "\n\tParameters "} {
+		if strings.Contains(rule, absent) {
+			t.Errorf("the rule has %q:\n%s", absent, rule)
+		}
+	}
+	for _, arm := range []string{"Parse *RuleGroupParseParameters", "Block *RuleGroupBlockParameters", "ParseJsonField *RuleGroupJsonParseParameters"} {
+		if !strings.Contains(rule, arm) {
+			t.Errorf("the rule has no arm %q:\n%s", arm, rule)
+		}
+	}
+	if strings.Contains(string(before["api/coralogix/v1alpha1/rulegroup_types.go"]), "AllowParameters") {
+		t.Error("the CR has no allow arm: blockingAllMatchingBlocks picks block or allow")
+	}
+	// A new arm needs a live test, or a skip with a reason: the coverage check stops the run.
+	e2e.SkipChoices = map[string]e2eSkipChoices{"rules.v1.Rule": {Choices: []string{"probeParameters"}, Reason: "the probe arm exists only in this test contract"}}
+	changed := withRuleSchemas(t, input.OpenAPI, func(schemas map[string]any) {
+		note := func() map[string]any {
+			return map[string]any{"type": "string", "x-coralogix-presence": true, "description": "A note.", "maxLength": 20}
+		}
+		for _, name := range []string{"rules.v1.Rule", "CreateRuleGroupRequest.CreateRuleSubgroup.CreateRule", "GetRuleGroupModelMappingRequest.CreateRuleSubgroup.CreateRule", "ParseParameters"} {
+			schemas[name].(map[string]any)["properties"].(map[string]any)["probeNote"] = note()
+		}
+		// A new arm: an object with one required field.
+		schemas["ProbeParameters"] = map[string]any{
+			"type": "object", "required": []any{"rule"}, "description": "Probe parameters.",
+			"properties": map[string]any{"rule": map[string]any{"type": "string", "minLength": 1, "x-coralogix-presence": true, "description": "The probe rule."}},
+		}
+		parameters := schemas["RuleParameters"].(map[string]any)
+		parameters["properties"].(map[string]any)["probeParameters"] = map[string]any{"$ref": "#/components/schemas/ProbeParameters"}
+		parameters["oneOf"] = append(parameters["oneOf"].([]any), map[string]any{"required": []any{"probeParameters"}, "type": "object"})
+	})
+	after := render(changed)
+	// The conversion numbers its temporaries, so only the types and the sample keep every old line.
+	for _, name := range []string{"api/coralogix/v1alpha1/rulegroup_types.go", "config/samples/v1alpha1/generated/rulegroup.yaml"} {
+		removed := removedLines(string(before[name]), string(after[name]))
+		// A new arm adds a term to the exactly-one rule of the rule.
+		removed = slices.DeleteFunc(removed, func(line string) bool { return strings.Contains(line, "Exactly one of block, extract") })
+		if len(removed) != 0 {
+			t.Errorf("%s: a new field changed existing lines:\n%s", name, strings.Join(removed, "\n"))
+		}
+	}
+	types, convert := normalizeSpace(string(after["api/coralogix/v1alpha1/rulegroup_types.go"])), string(after["api/coralogix/v1alpha1/rulegroup_convert.go"])
+	for _, want := range []string{
+		"type RuleGroupRulesV1Rule struct",
+		"ProbeNote *string `json:\"probeNote,omitempty\"`",
+		"ProbeParameters *RuleGroupProbeParameters `json:\"probeParameters,omitempty\"`",
+		"(has(self.probeParameters) ? 1 : 0)",
+	} {
+		if !strings.Contains(types, normalizeSpace(want)) {
+			t.Errorf("the generated types have no %q", want)
+		}
+	}
+	// The note reaches the rule and the parse arm, and the new arm has a conversion of its own.
+	if n := strings.Count(convert, "out.ProbeNote = in.ProbeNote"); n != 2 {
+		t.Errorf("want probeNote in the conversion of the rule and of the parse arm, got %d", n)
+	}
+	if !strings.Contains(convert, "func (in *RuleGroupProbeParameters) toProbeParameters(") || !strings.Contains(convert, ".ProbeParameters = ") {
+		t.Error("the conversion does not build the new arm")
+	}
+}
+
+// withRuleSchemas edits the schemas of the contract and returns it as YAML.
+func withRuleSchemas(t *testing.T, spec []byte, edit func(schemas map[string]any)) []byte {
+	t.Helper()
+	var doc map[string]any
+	if err := yaml.Unmarshal(spec, &doc); err != nil {
+		t.Fatal(err)
+	}
+	components, _ := doc["components"].(map[string]any)
+	schemas, _ := components["schemas"].(map[string]any)
+	if schemas == nil {
+		t.Fatal("the contract has no component schemas")
+	}
+	edit(schemas)
+	out, err := yaml.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+// between returns the text from start to the first end after it.
+func between(t *testing.T, text, start, end string) string {
+	t.Helper()
+	i := strings.Index(text, start)
+	if i < 0 {
+		t.Fatalf("no %q", start)
+	}
+	rest := text[i:]
+	j := strings.Index(rest, end)
+	if j < 0 {
+		t.Fatalf("no %q after %q", end, start)
+	}
+	return rest[:j]
+}

@@ -149,7 +149,7 @@ func TestSecretRefAndInArmsParsing(t *testing.T) {
 		{"secretRef with ref", "resource: A\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  A:\n    fields:\n      token: {secretRef: true, ref: {kind: Thing}}\n", false},
 		{"inArms", "resource: A\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  A:\n    fields:\n      url: {required: true, secretRef: true, inArms: [b, c]}\n", true},
 		{"inArms on a new kind", "resource: A\nmode: new\ntypes:\n  A:\n    fields:\n      url: {inArms: [b]}\n", false},
-		{"inArms on a nested component", "resource: A\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  B:\n    fields:\n      url: {inArms: [b]}\n", false},
+		{"inArms on a nested component", "resource: A\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  B:\n    fields:\n      url: {inArms: [b]}\n", true},
 		{"inArms with an arm twice", "resource: A\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  A:\n    fields:\n      url: {inArms: [b, b]}\n", false},
 		{"inArms with a name", "resource: A\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  A:\n    fields:\n      url: {name: address, inArms: [b]}\n", false},
 	} {

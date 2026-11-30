@@ -594,9 +594,18 @@ func (b *builder) conversionAs(cr *crType, sdkType string, fields []*model.Field
 		if cr == b.specType && b.setByHook(rf.Name) {
 			continue
 		}
+		if cr != b.specType && b.file != nil && cr.schema != "" && b.file.Field(cr.schema, rf.Name).SetByHook {
+			// A hook sets the field of a nested component, as for a field of the resource.
+			b.used[overrides.Line{Component: cr.schema, Field: rf.Name}] = true
+			continue
+		}
 		field, src, guard := sourceField(cr, rf.Name)
-		if field == nil && cr == b.specType {
-			if arms := b.file.Field(b.file.Resource, rf.Name).InArms; len(arms) != 0 {
+		if field == nil && b.file != nil {
+			armsComponent := cr.schema
+			if cr == b.specType {
+				armsComponent = b.file.Resource
+			}
+			if arms := b.file.Field(armsComponent, rf.Name).InArms; len(arms) != 0 && armsComponent != "" {
 				code, err := b.armValue(cr, sdkType, rf, arms, path)
 				if err != nil {
 					return "", err
@@ -792,7 +801,7 @@ func inlineChildren(cr *crType, api string) []*crField {
 // inlineObject writes the code that rebuilds an inlined object from the CR fields that show its
 // fields. An optional object is left out when the CR sets none of them.
 func (b *builder) inlineObject(sdkType string, rf *model.Field, children []*crField, path string) (string, error) {
-	if rf.Type.Kind != model.Object {
+	if rf.Type.Kind != model.Object && rf.Type.Kind != model.OneOf {
 		return "", unsupported(path+"."+rf.Name, "an inlined field must be an object in the request")
 	}
 	ref, err := b.ix.field(sdkType, rf.Name)

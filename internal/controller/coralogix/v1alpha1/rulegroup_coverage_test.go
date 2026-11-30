@@ -50,17 +50,6 @@ var ruleGroupCoverageSpecs = []ruleGroupCoverageSpec{
   "hidden": true,
   "name": "sample-name",
   "order": 1,
-  "applications": [
-    "e2e-app"
-  ],
-  "severities": [
-    "Debug",
-    "Verbose",
-    "Info",
-    "Warning",
-    "Error",
-    "Critical"
-  ],
   "subgroups": [
     {
       "rules": [
@@ -232,10 +221,42 @@ var ruleGroupCoverageSpecs = []ruleGroupCoverageSpec{
       ]
     }
   ],
+  "applications": [
+    "e2e-app"
+  ],
+  "severities": [
+    "Debug",
+    "Verbose",
+    "Info",
+    "Warning",
+    "Error",
+    "Critical"
+  ],
   "subsystems": [
     "e2e-subsystem"
   ]
 }`,
+		expect: []string{
+			"\"blockParameters\":",
+			"\"extractParameters\":",
+			"\"extractTimestampParameters\":",
+			"\"jsonExtractParameters\":",
+			"\"jsonParseParameters\":",
+			"\"jsonStringifyParameters\":",
+			"\"parseParameters\":",
+			"\"removeFieldsParameters\":",
+			"\"replaceParameters\":",
+			"\"FORMAT_STANDARD_JAVASDF\"",
+			"\"FORMAT_STANDARD_GOLANG\"",
+			"\"FORMAT_STANDARD_SECONDSTS\"",
+			"\"FORMAT_STANDARD_MILLITS\"",
+			"\"FORMAT_STANDARD_MICROTS\"",
+			"\"FORMAT_STANDARD_NANOTS\"",
+			"\"DESTINATION_FIELD_CLASSNAME\"",
+			"\"DESTINATION_FIELD_METHODNAME\"",
+			"\"DESTINATION_FIELD_THREADID\"",
+			"\"DESTINATION_FIELD_SEVERITY\"",
+		},
 	},
 	{
 		name: "minimal spec",

@@ -199,7 +199,7 @@
       {
         "type": "FieldValueInvalid",
         "field": "spec.subgroups[0].rules[0]",
-        "message": "Invalid value: \"object\": Exactly one of the following fields should be set: parse, block, jsonExtract, replace, extractTimestamp, removeFields, jsonStringify, extract, parseJsonField"
+        "message": "Invalid value: \"object\": Exactly one of block, extract, extractTimestamp, jsonExtract, parseJsonField, jsonStringify, parse, removeFields, replace must be set"
       }
     ]
   },
@@ -209,7 +209,7 @@
       {
         "type": "FieldValueInvalid",
         "field": "spec.subgroups[0].rules[0]",
-        "message": "Invalid value: \"object\": Exactly one of the following fields should be set: parse, block, jsonExtract, replace, extractTimestamp, removeFields, jsonStringify, extract, parseJsonField"
+        "message": "Invalid value: \"object\": Exactly one of block, extract, extractTimestamp, jsonExtract, parseJsonField, jsonStringify, parse, removeFields, replace must be set"
       }
     ]
   },

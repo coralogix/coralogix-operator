@@ -47,17 +47,6 @@ const (
   "hidden": true,
   "name": "sample-name",
   "order": 1,
-  "applications": [
-    "e2e-app"
-  ],
-  "severities": [
-    "Debug",
-    "Verbose",
-    "Info",
-    "Warning",
-    "Error",
-    "Critical"
-  ],
   "subgroups": [
     {
       "rules": [
@@ -228,6 +217,17 @@ const (
         }
       ]
     }
+  ],
+  "applications": [
+    "e2e-app"
+  ],
+  "severities": [
+    "Debug",
+    "Verbose",
+    "Info",
+    "Warning",
+    "Error",
+    "Critical"
   ],
   "subsystems": [
     "e2e-subsystem"

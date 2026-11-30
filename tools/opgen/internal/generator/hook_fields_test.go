@@ -100,10 +100,13 @@ func TestSetByHookOverrideRules(t *testing.T) {
 	if _, err := overrides.Parse([]byte(head + "  Thing:\n    fields:\n      note: {requestAs: extra.note, setByHook: true}\n")); err != nil {
 		t.Fatalf("requestAs and setByHook go together: %v", err)
 	}
+	// A field of a nested component can be set by a hook, as a field of the resource.
+	if _, err := overrides.Parse([]byte(head + "  ThingItem:\n    fields:\n      position: {setByHook: true}\n")); err != nil {
+		t.Fatalf("a nested field can be set by a hook: %v", err)
+	}
 	for name, file := range map[string]string{
 		"without hooks":                  "resource: Thing\nmode: existing\nvalidators: {inferred: true}\nhooks: [beforeCreate]\ntypes:\n  Thing:\n    fields:\n      note: {setByHook: true}\n",
 		"a new kind":                     "resource: Thing\nmode: new\nhooks: [beforeCreate, beforeUpdate]\ntypes:\n  Thing:\n    fields:\n      note: {setByHook: true}\n",
-		"a nested field":                 head + "  ThingItem:\n    fields:\n      name: {setByHook: true}\n",
 		"with skip":                      head + "  Thing:\n    fields:\n      note: {setByHook: true, skip: true}\n",
 		"with another key":               head + "  Thing:\n    fields:\n      note: {setByHook: true, name: memo}\n",
 		"a blank skip":                   head + "  Thing:\n    fields:\n      note: {setByHook: false}\n",

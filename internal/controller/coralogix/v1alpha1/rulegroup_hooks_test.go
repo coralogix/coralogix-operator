@@ -34,10 +34,12 @@ func ruleGroupForHooks() *coralogixv1alpha1.RuleGroup {
 			Applications: []string{"shop"},
 			Subsystems:   []string{"payments"},
 			Severities:   []coralogixv1alpha1.RuleSeverity{coralogixv1alpha1.RuleSeverityWarning},
-			Subgroups: []coralogixv1alpha1.RuleSubGroup{{
-				Rules: []coralogixv1alpha1.Rule{
-					{Name: "extract", Extract: &coralogixv1alpha1.Extract{SourceField: "text", Regex: "a"}},
-					{Name: "allow", Block: &coralogixv1alpha1.Block{SourceField: "text", Regex: "b"}},
+			Subgroups: []coralogixv1alpha1.RuleGroupRuleSubgroup{{
+				Rules: []coralogixv1alpha1.RuleGroupRulesV1Rule{
+					{Name: "extract", Extract: &coralogixv1alpha1.RuleGroupExtractParameters{SourceField: "text", Regex: "a"}},
+					{Name: "allow", Block: &coralogixv1alpha1.RuleGroupBlockParameters{SourceField: "text", Regex: "b"}},
+					{Name: "parse-json", ParseJsonField: &coralogixv1alpha1.RuleGroupJsonParseParameters{SourceField: "text.a", DestinationField: "text.b", KeepSourceField: true}},
+					{Name: "extract-json", JsonExtract: &coralogixv1alpha1.RuleGroupJsonExtractParameters{JsonKey: "k", DestinationField: "Category"}},
 				},
 			}},
 		},
@@ -81,6 +83,9 @@ func TestRuleGroupHooksAreSafeToRepeat(t *testing.T) {
 			require.Contains(t, once, `"ruleMatchers":[{"applicationName":{"value":"shop"}},{"subsystemName":{"value":"payments"}},{"severity":{"value":"VALUE_WARNING"}}]`)
 			require.Contains(t, once, `"order":1`)
 			require.Contains(t, once, `"allowParameters"`, "a block rule with blockingAllMatchingBlocks unset is an allow rule, as in the released controller")
+			require.NotContains(t, once, `"blockParameters"`)
+			require.Contains(t, once, `"jsonParseParameters":{"deleteSource":false,"destinationField":"text.b","escapedValue":true,"overrideDest":true}`, "the API deletes the source and overrides the destination where the CR keeps them")
+			require.Contains(t, once, `"sourceField":"text"}]}]`)
 		})
 	}
 }

@@ -51,6 +51,10 @@ type RuleGroupSpec struct {
 	// +kubebuilder:validation:Format=int32
 	Order *int64 `json:"order,omitempty"`
 
+	// The rule subgroups, sorted by order.
+	// +optional
+	Subgroups []RuleGroupRuleSubgroup `json:"subgroups,omitempty"`
+
 	// Rules will execute on logs that match the these applications.
 	// +optional
 	Applications []string `json:"applications,omitempty"`
@@ -59,16 +63,196 @@ type RuleGroupSpec struct {
 	// +optional
 	Severities []RuleSeverity `json:"severities,omitempty"`
 
-	// Rules within the same subgroup have an OR relationship,
-	// while rules in different subgroups have an AND relationship.
-	// Refer to https://github.com/coralogix/coralogix-operator/blob/main/config/samples/v1alpha1/rulegroups/mixed_rulegroup.yaml
-	// for an example.
-	// +optional
-	Subgroups []RuleSubGroup `json:"subgroups,omitempty"`
-
 	// Rules will execute on logs that match the these subsystems.
 	// +optional
 	Subsystems []string `json:"subsystems,omitempty"`
+}
+
+// RuleGroupRuleSubgroup is the RuleSubgroup object of the API.
+type RuleGroupRuleSubgroup struct {
+	// Whether the subgroup is enabled. Defaults to true.
+	// +optional
+	// +kubebuilder:default=true
+	Active *bool `json:"active,omitempty"`
+
+	// Ignored. The order of a subgroup is its position in the list.
+	// +optional
+	// +kubebuilder:validation:Format=int32
+	Order *int64 `json:"order,omitempty"`
+
+	// The rules of the subgroup, sorted by order.
+	// +optional
+	Rules []RuleGroupRulesV1Rule `json:"rules,omitempty"`
+
+	// Ignored. The API assigns the id of a subgroup.
+	// +optional
+	Id string `json:"id,omitempty"`
+}
+
+// RuleGroupRulesV1Rule is the rules.v1.Rule object of the API.
+// +kubebuilder:validation:XValidation:rule="(has(self.block) ? 1 : 0) + (has(self.extract) ? 1 : 0) + (has(self.extractTimestamp) ? 1 : 0) + (has(self.jsonExtract) ? 1 : 0) + (has(self.parseJsonField) ? 1 : 0) + (has(self.jsonStringify) ? 1 : 0) + (has(self.parse) ? 1 : 0) + (has(self.removeFields) ? 1 : 0) + (has(self.replace) ? 1 : 0) == 1",message="Exactly one of block, extract, extractTimestamp, jsonExtract, parseJsonField, jsonStringify, parse, removeFields, replace must be set"
+type RuleGroupRulesV1Rule struct {
+	// Human-readable description. Defaults to an empty string.
+	// +optional
+	Description *string `json:"description,omitempty"`
+
+	// Whether the rule is enabled. Defaults to true.
+	// +optional
+	// +kubebuilder:default=true
+	Active *bool `json:"active,omitempty"`
+
+	// Display name. Must not be empty.
+	// +kubebuilder:validation:MinLength=0
+	Name string `json:"name"`
+
+	// Block parameters. Blocks every log that matches the regular expression.
+	// +optional
+	Block *RuleGroupBlockParameters `json:"block,omitempty"`
+
+	// Extract parameters. The named capture groups of the regular expression become fields of the log.
+	// +optional
+	Extract *RuleGroupExtractParameters `json:"extract,omitempty"`
+
+	// Extract timestamp parameters. Sets the log timestamp from the source field.
+	// +optional
+	ExtractTimestamp *RuleGroupExtractTimestampParameters `json:"extractTimestamp,omitempty"`
+
+	// Json extract parameters. Copies the value of a JSON key into a log field.
+	// +optional
+	JsonExtract *RuleGroupJsonExtractParameters `json:"jsonExtract,omitempty"`
+
+	// Json parse parameters. Parses the JSON string in the source field into an object in the destination field.
+	// +optional
+	ParseJsonField *RuleGroupJsonParseParameters `json:"parseJsonField,omitempty"`
+
+	// Json stringify parameters. Writes the source field as a JSON string to the destination field.
+	// +optional
+	JsonStringify *RuleGroupJsonStringifyParameters `json:"jsonStringify,omitempty"`
+
+	// Parse parameters. Parses the source field with a regular expression and writes the named capture groups to the destination field.
+	// +optional
+	Parse *RuleGroupParseParameters `json:"parse,omitempty"`
+
+	// Remove fields parameters.
+	// +optional
+	RemoveFields *RuleGroupRemoveFieldsParameters `json:"removeFields,omitempty"`
+
+	// Replace parameters. Replaces the text that the regular expression matches.
+	// +optional
+	Replace *RuleGroupReplaceParameters `json:"replace,omitempty"`
+}
+
+// RuleGroupBlockParameters is the BlockParameters object of the API.
+type RuleGroupBlockParameters struct {
+	// Whether the logs that the rule blocks are kept as low-priority logs instead of being dropped.
+	// +optional
+	// +kubebuilder:default=false
+	KeepBlockedLogs *bool `json:"keepBlockedLogs,omitempty"`
+
+	// The regular expression. Logs that match it are blocked. Must not be empty.
+	Regex string `json:"regex"`
+
+	// Block Logic. If true or not set - blocking all matching blocks, if false - blocking all non-matching blocks.
+	// +optional
+	// +kubebuilder:default=true
+	BlockingAllMatchingBlocks bool `json:"blockingAllMatchingBlocks,omitempty"`
+
+	// The field the rule reads: `text`, a `text.<field>` path, or one of `applicationName`, `subsystemName`, `computerName`, `category`, `className`, `methodName`, `threadId`, and `severity`. A rule that deletes its source field must read a `text.<field>` path.
+	SourceField string `json:"sourceField"`
+}
+
+// RuleGroupExtractParameters is the ExtractParameters object of the API.
+type RuleGroupExtractParameters struct {
+	// The regular expression, with named capture groups, applied to the source field. Must not be empty.
+	Regex string `json:"regex"`
+
+	// The field the rule reads: `text`, a `text.<field>` path, or one of `applicationName`, `subsystemName`, `computerName`, `category`, `className`, `methodName`, `threadId`, and `severity`. A rule that deletes its source field must read a `text.<field>` path.
+	SourceField string `json:"sourceField"`
+}
+
+// RuleGroupExtractTimestampParameters is the ExtractTimestampParameters object of the API.
+type RuleGroupExtractTimestampParameters struct {
+	// The time format, in the syntax that `standard` names. The service accepts an empty string, for example with a standard that has no format.
+	TimeFormat string `json:"timeFormat"`
+
+	// Format standard. The zero value `FORMAT_STANDARD_STRFTIME_OR_UNSPECIFIED` means strftime.
+	// +kubebuilder:validation:Enum=Strftime;JavaSDF;Golang;SecondTS;MilliTS;MicroTS;NanoTS
+	FieldFormatStandard string `json:"fieldFormatStandard"`
+
+	// The field the rule reads: `text`, a `text.<field>` path, or one of `applicationName`, `subsystemName`, `computerName`, `category`, `className`, `methodName`, `threadId`, and `severity`. A rule that deletes its source field must read a `text.<field>` path.
+	SourceField string `json:"sourceField"`
+}
+
+// RuleGroupJsonExtractParameters is the JsonExtractParameters object of the API.
+type RuleGroupJsonExtractParameters struct {
+	// Destination field. The zero value `DESTINATION_FIELD_CATEGORY_OR_UNSPECIFIED` means the category field.
+	// +kubebuilder:validation:Enum=Category;CLASSNAME;METHODNAME;THREADID;SEVERITY
+	DestinationField string `json:"destinationField"`
+
+	// The JSON key whose value is copied. Must not be empty.
+	JsonKey string `json:"jsonKey"`
+}
+
+// RuleGroupJsonParseParameters is the JsonParseParameters object of the API.
+type RuleGroupJsonParseParameters struct {
+	// Whether the source field is removed.
+	KeepSourceField bool `json:"keepSourceField"`
+
+	// The field that receives the result. Must not be empty.
+	DestinationField string `json:"destinationField"`
+
+	// Whether the result replaces a value that the destination field already has.
+	KeepDestinationField bool `json:"keepDestinationField"`
+
+	// The field the rule reads: `text`, a `text.<field>` path, or one of `applicationName`, `subsystemName`, `computerName`, `category`, `className`, `methodName`, `threadId`, and `severity`. A rule that deletes its source field must read a `text.<field>` path.
+	SourceField string `json:"sourceField"`
+}
+
+// RuleGroupJsonStringifyParameters is the JsonStringifyParameters object of the API.
+type RuleGroupJsonStringifyParameters struct {
+	// Whether the source field is removed.
+	// +optional
+	// +kubebuilder:default=false
+	KeepSourceField *bool `json:"keepSourceField,omitempty"`
+
+	// The field that receives the result. Must not be empty.
+	DestinationField string `json:"destinationField"`
+
+	// The field the rule reads: `text`, a `text.<field>` path, or one of `applicationName`, `subsystemName`, `computerName`, `category`, `className`, `methodName`, `threadId`, and `severity`. A rule that deletes its source field must read a `text.<field>` path.
+	SourceField string `json:"sourceField"`
+}
+
+// RuleGroupParseParameters is the ParseParameters object of the API.
+type RuleGroupParseParameters struct {
+	// The field that receives the result. An empty string writes to the source field.
+	DestinationField string `json:"destinationField"`
+
+	// The regular expression, with named capture groups, applied to the source field. Must not be empty.
+	Regex string `json:"regex"`
+
+	// The field the rule reads: `text`, a `text.<field>` path, or one of `applicationName`, `subsystemName`, `computerName`, `category`, `className`, `methodName`, `threadId`, and `severity`. A rule that deletes its source field must read a `text.<field>` path.
+	SourceField string `json:"sourceField"`
+}
+
+// RuleGroupRemoveFieldsParameters is the RemoveFieldsParameters object of the API.
+type RuleGroupRemoveFieldsParameters struct {
+	// The fields to remove from the log. At least one.
+	ExcludedFields []string `json:"excludedFields"`
+}
+
+// RuleGroupReplaceParameters is the ReplaceParameters object of the API.
+type RuleGroupReplaceParameters struct {
+	// The field that receives the result. An empty string writes to the source field.
+	DestinationField string `json:"destinationField"`
+
+	// The text that replaces each match. An empty string removes the match.
+	ReplacementString string `json:"replacementString"`
+
+	// The regular expression that selects the text to replace. Must not be empty.
+	Regex string `json:"regex"`
+
+	// The field the rule reads: `text`, a `text.<field>` path, or one of `applicationName`, `subsystemName`, `computerName`, `category`, `className`, `methodName`, `threadId`, and `severity`. A rule that deletes its source field must read a `text.<field>` path.
+	SourceField string `json:"sourceField"`
 }
 
 // RuleGroupStatus defines the observed state of a RuleGroup.

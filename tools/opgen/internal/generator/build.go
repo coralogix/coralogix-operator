@@ -3,6 +3,8 @@ package generator
 import (
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -477,7 +479,7 @@ func buildKind(r *model.Resource, refs []sdkcheck.Ref, entry kindEntry, module s
 	}
 	if file != nil {
 		if file.Validators != nil {
-			for path := range file.Validators.Fields {
+			for _, path := range slices.Sorted(maps.Keys(file.Validators.Fields)) {
 				if !b.usedValidators[path] {
 					return nil, &shapeError{code: codeOverrideUnused, path: overrides.FileName + ":validators.fields." + path, msg: "the line changes no generated validation"}
 				}

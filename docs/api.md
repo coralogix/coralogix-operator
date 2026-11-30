@@ -19313,10 +19313,7 @@ RuleGroupSpec defines the desired state of a RuleGroup.
         <td><b><a href="#rulegroupspecsubgroupsindex">subgroups</a></b></td>
         <td>[]object</td>
         <td>
-          Rules within the same subgroup have an OR relationship,
-while rules in different subgroups have an AND relationship.
-Refer to https://github.com/coralogix/coralogix-operator/blob/main/config/samples/v1alpha1/rulegroups/mixed_rulegroup.yaml
-for an example.<br/>
+          The rule subgroups, sorted by order.<br/>
         </td>
         <td>false</td>
       </tr><tr>
@@ -19335,7 +19332,7 @@ for an example.<br/>
 
 
 
-Sub group of rules.
+RuleGroupRuleSubgroup is the RuleSubgroup object of the API.
 
 <table>
     <thead>
@@ -19350,7 +19347,7 @@ Sub group of rules.
         <td><b>active</b></td>
         <td>boolean</td>
         <td>
-          Determines whether to rule will be active or not.<br/>
+          Whether the subgroup is enabled. Defaults to true.<br/>
           <br/>
             <i>Default</i>: true<br/>
         </td>
@@ -19359,14 +19356,14 @@ Sub group of rules.
         <td><b>id</b></td>
         <td>string</td>
         <td>
-          The rule id.<br/>
+          Ignored. The API assigns the id of a subgroup.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>order</b></td>
         <td>integer</td>
         <td>
-          Determines the index of the rule inside the rule-subgroup.<br/>
+          Ignored. The order of a subgroup is its position in the list.<br/>
           <br/>
             <i>Format</i>: int32<br/>
         </td>
@@ -19375,7 +19372,7 @@ Sub group of rules.
         <td><b><a href="#rulegroupspecsubgroupsindexrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          List of rules associated with the sub group.<br/>
+          The rules of the subgroup, sorted by order.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -19387,7 +19384,7 @@ Sub group of rules.
 
 
 
-A rule to change data extraction.
+RuleGroupRulesV1Rule is the rules.v1.Rule object of the API.
 
 <table>
     <thead>
@@ -19402,14 +19399,14 @@ A rule to change data extraction.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the rule.<br/>
+          Display name. Must not be empty.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>active</b></td>
         <td>boolean</td>
         <td>
-          Whether the rule will be activated.<br/>
+          Whether the rule is enabled. Defaults to true.<br/>
           <br/>
             <i>Default</i>: true<br/>
         </td>
@@ -19418,70 +19415,70 @@ A rule to change data extraction.
         <td><b><a href="#rulegroupspecsubgroupsindexrulesindexblock">block</a></b></td>
         <td>object</td>
         <td>
-          Block rules allow for refined filtering of incoming logs with a Regular Expression.<br/>
+          Block parameters. Blocks every log that matches the regular expression.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>description</b></td>
         <td>string</td>
         <td>
-          Description of the rule.<br/>
+          Human-readable description. Defaults to an empty string.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#rulegroupspecsubgroupsindexrulesindexextract">extract</a></b></td>
         <td>object</td>
         <td>
-          Use a named Regular Expression group to extract specific values you need as JSON getKeysStrings without having to parse the entire log.<br/>
+          Extract parameters. The named capture groups of the regular expression become fields of the log.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#rulegroupspecsubgroupsindexrulesindexextracttimestamp">extractTimestamp</a></b></td>
         <td>object</td>
         <td>
-          Replace rules are used to replace logs timestamp with JSON field.<br/>
+          Extract timestamp parameters. Sets the log timestamp from the source field.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#rulegroupspecsubgroupsindexrulesindexjsonextract">jsonExtract</a></b></td>
         <td>object</td>
         <td>
-          Name a JSON field to extract its value directly into a Coralogix metadata field<br/>
+          Json extract parameters. Copies the value of a JSON key into a log field.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#rulegroupspecsubgroupsindexrulesindexjsonstringify">jsonStringify</a></b></td>
         <td>object</td>
         <td>
-          Convert JSON object to JSON string.<br/>
+          Json stringify parameters. Writes the source field as a JSON string to the destination field.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#rulegroupspecsubgroupsindexrulesindexparse">parse</a></b></td>
         <td>object</td>
         <td>
-          Parse unstructured logs into JSON format using named Regular Expression groups.<br/>
+          Parse parameters. Parses the source field with a regular expression and writes the named capture groups to the destination field.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#rulegroupspecsubgroupsindexrulesindexparsejsonfield">parseJsonField</a></b></td>
         <td>object</td>
         <td>
-          Convert JSON string to JSON object.<br/>
+          Json parse parameters. Parses the JSON string in the source field into an object in the destination field.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#rulegroupspecsubgroupsindexrulesindexremovefields">removeFields</a></b></td>
         <td>object</td>
         <td>
-          Remove Fields allows to select fields that will not be indexed.<br/>
+          Remove fields parameters.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#rulegroupspecsubgroupsindexrulesindexreplace">replace</a></b></td>
         <td>object</td>
         <td>
-          Replace rules are used to strings in order to fix log structure, change log severity, or obscure information.<br/>
+          Replace parameters. Replaces the text that the regular expression matches.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -19493,7 +19490,7 @@ A rule to change data extraction.
 
 
 
-Block rules allow for refined filtering of incoming logs with a Regular Expression.
+Block parameters. Blocks every log that matches the regular expression.
 
 <table>
     <thead>
@@ -19508,21 +19505,21 @@ Block rules allow for refined filtering of incoming logs with a Regular Expressi
         <td><b>regex</b></td>
         <td>string</td>
         <td>
-          Regular Expression. More info: https://coralogix.com/blog/regex-101/<br/>
+          The regular expression. Logs that match it are blocked. Must not be empty.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>sourceField</b></td>
         <td>string</td>
         <td>
-          The field on which the Regular Expression will operate on.<br/>
+          The field the rule reads: `text`, a `text.<field>` path, or one of `applicationName`, `subsystemName`, `computerName`, `category`, `className`, `methodName`, `threadId`, and `severity`. A rule that deletes its source field must read a `text.<field>` path.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>blockingAllMatchingBlocks</b></td>
         <td>boolean</td>
         <td>
-          Block Logic. If true or nor set - blocking all matching blocks, if false - blocking all non-matching blocks.<br/>
+          Block Logic. If true or not set - blocking all matching blocks, if false - blocking all non-matching blocks.<br/>
           <br/>
             <i>Default</i>: true<br/>
         </td>
@@ -19531,7 +19528,7 @@ Block rules allow for refined filtering of incoming logs with a Regular Expressi
         <td><b>keepBlockedLogs</b></td>
         <td>boolean</td>
         <td>
-          Determines if to view blocked logs in LiveTail and archive to S3.<br/>
+          Whether the logs that the rule blocks are kept as low-priority logs instead of being dropped.<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -19545,7 +19542,7 @@ Block rules allow for refined filtering of incoming logs with a Regular Expressi
 
 
 
-Use a named Regular Expression group to extract specific values you need as JSON getKeysStrings without having to parse the entire log.
+Extract parameters. The named capture groups of the regular expression become fields of the log.
 
 <table>
     <thead>
@@ -19560,14 +19557,14 @@ Use a named Regular Expression group to extract specific values you need as JSON
         <td><b>regex</b></td>
         <td>string</td>
         <td>
-          Regular Expression. More info: https://coralogix.com/blog/regex-101/<br/>
+          The regular expression, with named capture groups, applied to the source field. Must not be empty.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>sourceField</b></td>
         <td>string</td>
         <td>
-          The field on which the Regular Expression will operate on.<br/>
+          The field the rule reads: `text`, a `text.<field>` path, or one of `applicationName`, `subsystemName`, `computerName`, `category`, `className`, `methodName`, `threadId`, and `severity`. A rule that deletes its source field must read a `text.<field>` path.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -19579,7 +19576,7 @@ Use a named Regular Expression group to extract specific values you need as JSON
 
 
 
-Replace rules are used to replace logs timestamp with JSON field.
+Extract timestamp parameters. Sets the log timestamp from the source field.
 
 <table>
     <thead>
@@ -19594,7 +19591,7 @@ Replace rules are used to replace logs timestamp with JSON field.
         <td><b>fieldFormatStandard</b></td>
         <td>enum</td>
         <td>
-          The format standard to parse the timestamp.<br/>
+          Format standard. The zero value `FORMAT_STANDARD_STRFTIME_OR_UNSPECIFIED` means strftime.<br/>
           <br/>
             <i>Enum</i>: Strftime, JavaSDF, Golang, SecondTS, MilliTS, MicroTS, NanoTS<br/>
         </td>
@@ -19603,14 +19600,14 @@ Replace rules are used to replace logs timestamp with JSON field.
         <td><b>sourceField</b></td>
         <td>string</td>
         <td>
-          The field on which the Regular Expression will operate on.<br/>
+          The field the rule reads: `text`, a `text.<field>` path, or one of `applicationName`, `subsystemName`, `computerName`, `category`, `className`, `methodName`, `threadId`, and `severity`. A rule that deletes its source field must read a `text.<field>` path.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>timeFormat</b></td>
         <td>string</td>
         <td>
-          A time formatting string that matches the field format standard.<br/>
+          The time format, in the syntax that `standard` names. The service accepts an empty string, for example with a standard that has no format.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -19622,7 +19619,7 @@ Replace rules are used to replace logs timestamp with JSON field.
 
 
 
-Name a JSON field to extract its value directly into a Coralogix metadata field
+Json extract parameters. Copies the value of a JSON key into a log field.
 
 <table>
     <thead>
@@ -19637,7 +19634,7 @@ Name a JSON field to extract its value directly into a Coralogix metadata field
         <td><b>destinationField</b></td>
         <td>enum</td>
         <td>
-          The field that will be populated by the results of the Regular Expression operation.<br/>
+          Destination field. The zero value `DESTINATION_FIELD_CATEGORY_OR_UNSPECIFIED` means the category field.<br/>
           <br/>
             <i>Enum</i>: Category, CLASSNAME, METHODNAME, THREADID, SEVERITY<br/>
         </td>
@@ -19646,7 +19643,7 @@ Name a JSON field to extract its value directly into a Coralogix metadata field
         <td><b>jsonKey</b></td>
         <td>string</td>
         <td>
-          JSON key to extract its value directly into a Coralogix metadata field.<br/>
+          The JSON key whose value is copied. Must not be empty.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -19658,7 +19655,7 @@ Name a JSON field to extract its value directly into a Coralogix metadata field
 
 
 
-Convert JSON object to JSON string.
+Json stringify parameters. Writes the source field as a JSON string to the destination field.
 
 <table>
     <thead>
@@ -19673,21 +19670,21 @@ Convert JSON object to JSON string.
         <td><b>destinationField</b></td>
         <td>string</td>
         <td>
-          The field that will be populated by the results of the Regular Expression<br/>
+          The field that receives the result. Must not be empty.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>sourceField</b></td>
         <td>string</td>
         <td>
-          The field on which the Regular Expression will operate on.<br/>
+          The field the rule reads: `text`, a `text.<field>` path, or one of `applicationName`, `subsystemName`, `computerName`, `category`, `className`, `methodName`, `threadId`, and `severity`. A rule that deletes its source field must read a `text.<field>` path.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>keepSourceField</b></td>
         <td>boolean</td>
         <td>
-          <br/>
+          Whether the source field is removed.<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -19701,7 +19698,7 @@ Convert JSON object to JSON string.
 
 
 
-Parse unstructured logs into JSON format using named Regular Expression groups.
+Parse parameters. Parses the source field with a regular expression and writes the named capture groups to the destination field.
 
 <table>
     <thead>
@@ -19716,21 +19713,21 @@ Parse unstructured logs into JSON format using named Regular Expression groups.
         <td><b>destinationField</b></td>
         <td>string</td>
         <td>
-          The field that will be populated by the results of the Regular Expression operation.<br/>
+          The field that receives the result. An empty string writes to the source field.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>regex</b></td>
         <td>string</td>
         <td>
-          Regular Expression. More info: https://coralogix.com/blog/regex-101/<br/>
+          The regular expression, with named capture groups, applied to the source field. Must not be empty.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>sourceField</b></td>
         <td>string</td>
         <td>
-          The field on which the Regular Expression will operate on.<br/>
+          The field the rule reads: `text`, a `text.<field>` path, or one of `applicationName`, `subsystemName`, `computerName`, `category`, `className`, `methodName`, `threadId`, and `severity`. A rule that deletes its source field must read a `text.<field>` path.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -19742,7 +19739,7 @@ Parse unstructured logs into JSON format using named Regular Expression groups.
 
 
 
-Convert JSON string to JSON object.
+Json parse parameters. Parses the JSON string in the source field into an object in the destination field.
 
 <table>
     <thead>
@@ -19757,28 +19754,28 @@ Convert JSON string to JSON object.
         <td><b>destinationField</b></td>
         <td>string</td>
         <td>
-          The field that will be populated by the results of the Regular Expression<br/>
+          The field that receives the result. Must not be empty.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>keepDestinationField</b></td>
         <td>boolean</td>
         <td>
-          Determines whether to keep or to delete the destination field.<br/>
+          Whether the result replaces a value that the destination field already has.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>keepSourceField</b></td>
         <td>boolean</td>
         <td>
-          Determines whether to keep or to delete the source field.<br/>
+          Whether the source field is removed.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>sourceField</b></td>
         <td>string</td>
         <td>
-          The field on which the Regular Expression will operate on.<br/>
+          The field the rule reads: `text`, a `text.<field>` path, or one of `applicationName`, `subsystemName`, `computerName`, `category`, `className`, `methodName`, `threadId`, and `severity`. A rule that deletes its source field must read a `text.<field>` path.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -19790,7 +19787,7 @@ Convert JSON string to JSON object.
 
 
 
-Remove Fields allows to select fields that will not be indexed.
+Remove fields parameters.
 
 <table>
     <thead>
@@ -19805,7 +19802,7 @@ Remove Fields allows to select fields that will not be indexed.
         <td><b>excludedFields</b></td>
         <td>[]string</td>
         <td>
-          Excluded fields won't be indexed.<br/>
+          The fields to remove from the log. At least one.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -19817,7 +19814,7 @@ Remove Fields allows to select fields that will not be indexed.
 
 
 
-Replace rules are used to strings in order to fix log structure, change log severity, or obscure information.
+Replace parameters. Replaces the text that the regular expression matches.
 
 <table>
     <thead>
@@ -19832,28 +19829,28 @@ Replace rules are used to strings in order to fix log structure, change log seve
         <td><b>destinationField</b></td>
         <td>string</td>
         <td>
-          The field that will be populated by the results of the Regular Expression operation.<br/>
+          The field that receives the result. An empty string writes to the source field.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>regex</b></td>
         <td>string</td>
         <td>
-          Regular Expression. More info: https://coralogix.com/blog/regex-101/<br/>
+          The regular expression that selects the text to replace. Must not be empty.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>replacementString</b></td>
         <td>string</td>
         <td>
-          The string that will replace the matched Regular Expression<br/>
+          The text that replaces each match. An empty string removes the match.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>sourceField</b></td>
         <td>string</td>
         <td>
-          The field on which the Regular Expression will operate on.<br/>
+          The field the rule reads: `text`, a `text.<field>` path, or one of `applicationName`, `subsystemName`, `computerName`, `category`, `className`, `methodName`, `threadId`, and `severity`. A rule that deletes its source field must read a `text.<field>` path.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
