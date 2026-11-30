@@ -1,0 +1,155 @@
+[
+  {
+    "step": "create",
+    "spec": {
+      "resolutionPolicy": {
+        "fiveMinutesResolution": 1,
+        "oneHourResolution": 1,
+        "rawResolution": 1
+      },
+      "s3Target": {
+        "bucketName": "cxo-fidelity-metrics",
+        "region": "eu-north-1"
+      }
+    },
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/metrics/data-setup/v1",
+        "body": {
+          "retentionPolicy": {
+            "fiveMinutesResolution": 1,
+            "oneHourResolution": 1,
+            "rawResolution": 1
+          },
+          "s3": {
+            "bucket": "cxo-fidelity-metrics",
+            "region": "eu-north-1"
+          }
+        },
+        "status": 200
+      },
+      {
+        "method": "PUT",
+        "path": "/mgmt/openapi/5/metrics/data-setup/v1",
+        "body": {
+          "s3": {
+            "bucket": "cxo-fidelity-metrics",
+            "region": "eu-north-1"
+          }
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "archivemetricstarget.coralogix.com/finalizer"
+      ],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "id": "archiveMetricsTarget",
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  },
+  {
+    "step": "resync: the API answers 404",
+    "requests": [
+      {
+        "method": "PUT",
+        "path": "/mgmt/openapi/5/metrics/data-setup/v1",
+        "body": {
+          "s3": {
+            "bucket": "cxo-fidelity-metrics",
+            "region": "eu-north-1"
+          }
+        },
+        "status": 404
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeue": true
+    },
+    "object": {
+      "finalizers": [
+        "archivemetricstarget.coralogix.com/finalizer"
+      ],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  },
+  {
+    "step": "reconcile again: create",
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/metrics/data-setup/v1",
+        "body": {
+          "retentionPolicy": {
+            "fiveMinutesResolution": 1,
+            "oneHourResolution": 1,
+            "rawResolution": 1
+          },
+          "s3": {
+            "bucket": "cxo-fidelity-metrics",
+            "region": "eu-north-1"
+          }
+        },
+        "status": 200
+      },
+      {
+        "method": "PUT",
+        "path": "/mgmt/openapi/5/metrics/data-setup/v1",
+        "body": {
+          "s3": {
+            "bucket": "cxo-fidelity-metrics",
+            "region": "eu-north-1"
+          }
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "archivemetricstarget.coralogix.com/finalizer"
+      ],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "id": "archiveMetricsTarget",
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  }
+]

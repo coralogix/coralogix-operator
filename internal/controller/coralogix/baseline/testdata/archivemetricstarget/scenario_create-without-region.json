@@ -1,0 +1,57 @@
+[
+  {
+    "step": "create without a region: the API cannot place the bucket",
+    "spec": {
+      "resolutionPolicy": {
+        "fiveMinutesResolution": 1,
+        "oneHourResolution": 1,
+        "rawResolution": 1
+      },
+      "s3Target": {
+        "bucketName": "cxo-fidelity-metrics"
+      }
+    },
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/metrics/data-setup/v1",
+        "body": {
+          "retentionPolicy": {
+            "fiveMinutesResolution": 1,
+            "oneHourResolution": 1,
+            "rawResolution": 1
+          },
+          "s3": {
+            "bucket": "cxo-fidelity-metrics"
+          }
+        },
+        "status": 500
+      }
+    ],
+    "result": {
+      "error": true
+    },
+    "object": {
+      "finalizers": [],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteCreationFailed",
+            "status": "False",
+            "type": "RemoteSynced"
+          }
+        ],
+        "printableStatus": "RemoteUnsynced"
+      }
+    }
+  },
+  {
+    "step": "delete",
+    "requests": [],
+    "result": {
+      "error": false
+    },
+    "object": null
+  }
+]

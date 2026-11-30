@@ -1,0 +1,89 @@
+{
+  "empty bucket and region": {
+    "accepted": true
+  },
+  "empty resolution policy": {
+    "accepted": true
+  },
+  "empty s3 target": {
+    "accepted": true
+  },
+  "empty spec": {
+    "accepted": true
+  },
+  "fractional retention days": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueTypeInvalid",
+        "field": "spec.retentionDays",
+        "message": "Invalid value: \"number\": spec.retentionDays in body must be of type integer: \"number\""
+      }
+    ]
+  },
+  "negative resolution": {
+    "accepted": true
+  },
+  "negative retention days": {
+    "accepted": true
+  },
+  "no spec": {
+    "accepted": true
+  },
+  "raw resolution only": {
+    "accepted": true
+  },
+  "resolution policy only": {
+    "accepted": true
+  },
+  "retention days above uint32": {
+    "accepted": true
+  },
+  "retention days only": {
+    "accepted": true
+  },
+  "retention days zero": {
+    "accepted": true
+  },
+  "s3 target only": {
+    "accepted": true
+  },
+  "s3 target without a bucket": {
+    "accepted": true
+  },
+  "s3 target without a region": {
+    "accepted": true
+  },
+  "sample shape": {
+    "accepted": true
+  },
+  "string resolution": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueTypeInvalid",
+        "field": "spec.resolutionPolicy.rawResolution",
+        "message": "Invalid value: \"string\": spec.resolutionPolicy.rawResolution in body must be of type integer: \"string\""
+      }
+    ]
+  },
+  "string retention days": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueTypeInvalid",
+        "field": "spec.retentionDays",
+        "message": "Invalid value: \"string\": spec.retentionDays in body must be of type integer: \"string\""
+      }
+    ]
+  },
+  "unknown field is not an error": {
+    "accepted": true
+  },
+  "unknown s3 field is not an error": {
+    "accepted": true
+  },
+  "zero resolutions": {
+    "accepted": true
+  }
+}

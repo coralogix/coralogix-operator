@@ -1,0 +1,648 @@
+{
+  "cases": [
+    {
+      "name": "configure, update, and disable as the operator does",
+      "steps": [
+        {
+          "method": "PUT",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "retentionDays": 7
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "POST",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {
+              "region": "{{region}}",
+              "bucket": "{{bucket}}"
+            },
+            "retentionPolicy": {
+              "rawResolution": 1,
+              "fiveMinutesResolution": 1,
+              "oneHourResolution": 1
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "PUT",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {
+              "region": "{{region}}",
+              "bucket": "{{bucket}}"
+            },
+            "retentionDays": 2
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "POST",
+          "path": "/metrics/data-setup/v1/disable"
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        }
+      ]
+    },
+    {
+      "name": "configure and disable twice",
+      "steps": [
+        {
+          "method": "PUT",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "retentionDays": 7
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "POST",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {
+              "region": "{{region}}",
+              "bucket": "{{bucket}}"
+            },
+            "retentionPolicy": {
+              "rawResolution": 1,
+              "fiveMinutesResolution": 1,
+              "oneHourResolution": 1
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {
+              "region": "{{region}}",
+              "bucket": "{{bucket}}"
+            },
+            "retentionPolicy": {
+              "rawResolution": 2,
+              "fiveMinutesResolution": 2,
+              "oneHourResolution": 2
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "POST",
+          "path": "/metrics/data-setup/v1/disable"
+        },
+        {
+          "method": "POST",
+          "path": "/metrics/data-setup/v1/disable"
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        }
+      ]
+    },
+    {
+      "name": "a configure without a retention policy, with a partial one, and with zeros",
+      "steps": [
+        {
+          "method": "PUT",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "retentionDays": 7
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "POST",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {
+              "region": "{{region}}",
+              "bucket": "{{bucket}}"
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "POST",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {
+              "region": "{{region}}",
+              "bucket": "{{bucket}}"
+            },
+            "retentionPolicy": {
+              "rawResolution": 4
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "POST",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {
+              "region": "{{region}}",
+              "bucket": "{{bucket}}"
+            },
+            "retentionPolicy": {
+              "rawResolution": 0,
+              "fiveMinutesResolution": 0,
+              "oneHourResolution": 0
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "POST",
+          "path": "/metrics/data-setup/v1/disable"
+        }
+      ]
+    },
+    {
+      "name": "retention days: set, absent, zero, negative",
+      "steps": [
+        {
+          "method": "PUT",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "retentionDays": 7
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "POST",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {
+              "region": "{{region}}",
+              "bucket": "{{bucket}}"
+            },
+            "retentionPolicy": {
+              "rawResolution": 1,
+              "fiveMinutesResolution": 1,
+              "oneHourResolution": 1
+            }
+          }
+        },
+        {
+          "method": "PUT",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {
+              "region": "{{region}}",
+              "bucket": "{{bucket}}"
+            },
+            "retentionDays": 2
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "PUT",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {
+              "region": "{{region}}",
+              "bucket": "{{bucket}}"
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "PUT",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {
+              "region": "{{region}}",
+              "bucket": "{{bucket}}"
+            },
+            "retentionDays": 0
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "PUT",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {
+              "region": "{{region}}",
+              "bucket": "{{bucket}}"
+            },
+            "retentionDays": -1
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "PUT",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "retentionDays": 3
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "PUT",
+          "path": "/metrics/data-setup/v1",
+          "body": {}
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "POST",
+          "path": "/metrics/data-setup/v1/disable"
+        }
+      ]
+    },
+    {
+      "name": "a configure without a region, with an empty region, and with another region",
+      "steps": [
+        {
+          "method": "PUT",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "retentionDays": 7
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "POST",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {
+              "bucket": "{{bucket}}"
+            },
+            "retentionPolicy": {
+              "rawResolution": 1,
+              "fiveMinutesResolution": 1,
+              "oneHourResolution": 1
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {
+              "bucket": "{{bucket}}",
+              "region": ""
+            },
+            "retentionPolicy": {
+              "rawResolution": 1,
+              "fiveMinutesResolution": 1,
+              "oneHourResolution": 1
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {
+              "bucket": "{{bucket}}",
+              "region": "us-east-1"
+            },
+            "retentionPolicy": {
+              "rawResolution": 1,
+              "fiveMinutesResolution": 1,
+              "oneHourResolution": 1
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {
+              "region": "{{region}}"
+            },
+            "retentionPolicy": {
+              "rawResolution": 1,
+              "fiveMinutesResolution": 1,
+              "oneHourResolution": 1
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {},
+            "retentionPolicy": {
+              "rawResolution": 1,
+              "fiveMinutesResolution": 1,
+              "oneHourResolution": 1
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "POST",
+          "path": "/metrics/data-setup/v1/disable"
+        }
+      ]
+    },
+    {
+      "name": "an update with another region, and without a region",
+      "steps": [
+        {
+          "method": "PUT",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "retentionDays": 7
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "PUT",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {
+              "bucket": "{{bucket}}",
+              "region": "us-east-1"
+            },
+            "retentionDays": 2
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "PUT",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {
+              "bucket": "{{bucket}}"
+            },
+            "retentionDays": 2
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "PUT",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {
+              "bucket": "{{bucket}}",
+              "region": ""
+            },
+            "retentionDays": 2
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "PUT",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {
+              "region": "{{region}}"
+            },
+            "retentionDays": 2
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "PUT",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {},
+            "retentionDays": 2
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "PUT",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {
+              "region": "{{region}}",
+              "bucket": "{{bucket}}"
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        }
+      ]
+    },
+    {
+      "name": "rejected buckets and storage configs",
+      "steps": [
+        {
+          "method": "PUT",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "retentionDays": 7
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "POST",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {
+              "bucket": "cxo-no-such-bucket",
+              "region": "{{region}}"
+            },
+            "retentionPolicy": {
+              "rawResolution": 1,
+              "fiveMinutesResolution": 1,
+              "oneHourResolution": 1
+            }
+          }
+        },
+        {
+          "method": "PUT",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {
+              "bucket": "cxo-no-such-bucket",
+              "region": "{{region}}"
+            },
+            "retentionDays": 2
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/metrics/data-setup/v1",
+          "body": {}
+        },
+        {
+          "method": "POST",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "retentionPolicy": {
+              "rawResolution": 1,
+              "fiveMinutesResolution": 1,
+              "oneHourResolution": 1
+            }
+          }
+        },
+        {
+          "method": "PUT",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "ibm": {
+              "crn": "crn",
+              "endpoint": "endpoint",
+              "serviceCrn": "crn"
+            },
+            "retentionDays": 2
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "unknown": true
+          }
+        },
+        {
+          "method": "PUT",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "unknown": true
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        }
+      ]
+    },
+    {
+      "name": "an update does not enable the archive",
+      "steps": [
+        {
+          "method": "PUT",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "retentionDays": 7
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "POST",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {
+              "region": "{{region}}",
+              "bucket": "{{bucket}}"
+            },
+            "retentionPolicy": {
+              "rawResolution": 1,
+              "fiveMinutesResolution": 1,
+              "oneHourResolution": 1
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/metrics/data-setup/v1/disable"
+        },
+        {
+          "method": "PUT",
+          "path": "/metrics/data-setup/v1",
+          "body": {
+            "s3": {
+              "region": "{{region}}",
+              "bucket": "{{bucket}}"
+            },
+            "retentionDays": 2
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        },
+        {
+          "method": "POST",
+          "path": "/metrics/data-setup/v1/disable"
+        },
+        {
+          "method": "GET",
+          "path": "/metrics/data-setup/v1"
+        }
+      ]
+    }
+  ]
+}
