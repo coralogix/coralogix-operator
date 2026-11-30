@@ -142,7 +142,10 @@ jobs:
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
         run: bash scripts/upgrade-check-connector.sh before
+      # The released 2.0 operator creates a Group through TeamPermissionsMgmtService, which answers 404
+      # now, so there is no released Group to upgrade. Charts 0.5 and 1.0 create it.
       - name: Create a Group with the released operator
+        if: inputs.operator_version != '2.0'
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
         run: bash scripts/upgrade-check-group.sh before
@@ -278,6 +281,7 @@ jobs:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
         run: bash scripts/upgrade-check-dashboardsfolder.sh after
       - name: Check the Group of the released operator
+        if: inputs.operator_version != '2.0'
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
         run: bash scripts/upgrade-check-group.sh after
@@ -384,7 +388,7 @@ jobs:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
         run: bash scripts/upgrade-check-dashboardsfolder.sh cleanup
       - name: Delete the Group of the upgrade test
-        if: always()
+        if: always() && inputs.operator_version != '2.0'
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
         run: bash scripts/upgrade-check-group.sh cleanup
