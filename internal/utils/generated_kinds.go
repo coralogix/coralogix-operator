@@ -24,6 +24,7 @@ const (
 	AlertSchedulerKind           = "AlertScheduler"
 	ApiKeyKind                   = "ApiKey"
 	ArchiveLogsTargetKind        = "ArchiveLogsTarget"
+	ArchiveMetricsTargetKind     = "ArchiveMetricsTarget"
 	ConfigurationGroupKind       = "ConfigurationGroup"
 	ConnectorKind                = "Connector"
 	CustomRoleKind               = "CustomRole"

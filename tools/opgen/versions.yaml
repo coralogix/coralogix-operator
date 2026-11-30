@@ -5,6 +5,7 @@ AIEvaluation: v0.1.0-beta.50
 AlertScheduler: v0.1.0-beta.50
 ApiKey: v0.1.0-beta.50
 ArchiveLogsTarget: v0.1.0-beta.50
+ArchiveMetricsTarget: v0.1.0-beta.50
 ConfigurationGroup: v0.1.0-beta.50
 Connector: v0.1.0-beta.50
 CustomRole: v0.1.0-beta.50

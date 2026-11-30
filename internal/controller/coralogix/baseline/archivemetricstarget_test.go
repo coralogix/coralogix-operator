@@ -44,8 +44,9 @@ func init() {
 		newFake:  newArchiveMetricsTargetFake,
 		newReconciler: func(cs *openapicxsdk.ClientSet) reconcile.Reconciler {
 			return &v1alpha1controllers.ArchiveMetricsTargetReconciler{
-				ArchiveMetricsTargetsClient: cs.ArchiveMetrics(),
-				Interval:                    reconcileInterval,
+				Client:    cs.ArchiveMetrics(),
+				ClientSet: cs,
+				Interval:  reconcileInterval,
 			}
 		},
 		scenarios: archiveMetricsTargetScenarios,
@@ -212,10 +213,13 @@ var archiveMetricsTargetScenarios = map[string]func(h *harness){
 		h.Reconcile("reconcile again")
 	},
 
-	// A CR without a resolution policy has no scenario: the operator reads the policy without a nil
-	// check, so its reconcile panics before any request. A panic ends the step before the golden has
-	// it, so TestArchiveMetricsTargetCreateWithoutResolutionPolicy pins it. The admission case "s3
-	// target only" shows that the CRD accepts such a CR.
+	// The handwritten controller panicked on a CR without a resolution policy, before any request
+	// (the baseline PR pinned it in a test). The generated one configures the tenant with the
+	// bucket and the region.
+	"create-without-resolution-policy": func(h *harness) {
+		h.Create("create with an s3Target and no resolutionPolicy: configure the tenant", archiveMetricsTargetManifest(archiveMetricsS3(archiveMetricsTeamRegion, archiveMetricsBucket)))
+		h.Reconcile("reconcile again")
+	},
 
 	"create-without-region": func(h *harness) {
 		h.Create("create without a region: the API cannot place the bucket", archiveMetricsTargetManifest("  s3Target:\n    bucketName: "+archiveMetricsBucket+"\n"+archiveMetricsPolicySpec))
@@ -465,24 +469,5 @@ func archiveMetricsTargetAdmission() map[string]string {
 		"no spec":                          "apiVersion: coralogix.com/v1alpha1\nkind: ArchiveMetricsTarget\nmetadata:\n  name: target\n",
 		"unknown field is not an error":    spec(archiveMetricsS3("r", "b") + "  isActive: true\n"),
 		"unknown s3 field is not an error": spec("  s3Target:\n    region: r\n    bucketName: b\n    roleArn: arn\n"),
-	}
-}
-
-// TestArchiveMetricsTargetCreateWithoutResolutionPolicy records a bug of the handwritten
-// controller: it reads the resolution policy without a nil check, so a CR with an s3Target and no
-// resolutionPolicy panics the reconcile before any request. controller-runtime recovers the panic
-// and retries. A scenario cannot show it, because a panic ends the step before the golden has it.
-func TestArchiveMetricsTargetCreateWithoutResolutionPolicy(t *testing.T) {
-	h := newHarness(t, kinds["archivemetricstarget"], "create-without-resolution-policy")
-	recovered := func() (value any) {
-		defer func() { value = recover() }()
-		h.Create("create with an s3Target and no resolutionPolicy", archiveMetricsTargetManifest(archiveMetricsS3(archiveMetricsTeamRegion, archiveMetricsBucket)))
-		return nil
-	}()
-	if recovered == nil {
-		t.Fatal("the reconcile did not panic: the controller now handles a CR without a resolutionPolicy. Record the new behavior in a scenario.")
-	}
-	if requests := h.server.takeRequests(); len(requests) != 0 {
-		t.Fatalf("the reconcile sent %d requests before it panicked, want none", len(requests))
 	}
 }

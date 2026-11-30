@@ -339,6 +339,7 @@ jobs:
     secrets:
       api_key: ${{ secrets.OPERATOR_CI_API_KEY_8 }}
       logs_bucket: ${{ secrets.LOGS_BUCKET }}
+      metrics_bucket: ${{ secrets.METRICS_BUCKET }}
       aws_region: ${{ secrets.AWS_REGION }}
       ai_prefix: ${{ secrets.OPERATOR_CI_AI_APPLICATION_PREFIX }}
 

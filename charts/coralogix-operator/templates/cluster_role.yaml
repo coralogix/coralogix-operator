@@ -61,7 +61,6 @@ rules:
     resources:
       - alerts
       - alertsets
-      - archivemetricstargets
       - customenrichments
       - enrichments
       - ipaccesses
@@ -78,7 +77,6 @@ rules:
     resources:
       - alerts/finalizers
       - alertsets/finalizers
-      - archivemetricstargets/finalizers
       - customenrichments/finalizers
       - enrichments/finalizers
       - ipaccesses/finalizers
@@ -89,7 +87,6 @@ rules:
     resources:
       - alerts/status
       - alertsets/status
-      - archivemetricstargets/status
       - customenrichments/status
       - enrichments/status
       - ipaccesses/status
@@ -114,6 +111,7 @@ rules:
       - alertschedulers
       - apikeys
       - archivelogstargets
+      - archivemetricstargets
       - configurationgroups
       - connectors
       - customroles
@@ -155,6 +153,7 @@ rules:
       - alertschedulers/finalizers
       - apikeys/finalizers
       - archivelogstargets/finalizers
+      - archivemetricstargets/finalizers
       - configurationgroups/finalizers
       - connectors/finalizers
       - customroles/finalizers
@@ -190,6 +189,7 @@ rules:
       - alertschedulers/status
       - apikeys/status
       - archivelogstargets/status
+      - archivemetricstargets/status
       - configurationgroups/status
       - connectors/status
       - customroles/status
