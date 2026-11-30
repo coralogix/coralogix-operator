@@ -44,6 +44,14 @@ jobs:
         run: |
           curl -Lo /usr/local/bin/kubectl-kuttl https://github.com/kudobuilder/kuttl/releases/download/v0.12.1/kubectl-kuttl_0.12.1_linux_x86_64
           chmod +x /usr/local/bin/kubectl-kuttl
+      # A cancelled or killed run deletes its Kind cluster before the operator removes the
+      # finalizers, so its remote alerts stay in the account. A leftover recording rule group set
+      # makes every later create fail with HTTP 400, because its name is unique in the account.
+      # This job is the only user of its account, so the sweep deletes the scenario objects by
+      # their exact names. Go comes from the build-operator-image action above.
+      - name: Delete leftover remote objects of earlier runs
+        run: |
+          go run ./tests/integration/sweep
       - name: Run Integration Tests
         run: |
           make integration-tests
@@ -51,3 +59,15 @@ jobs:
         if: always()
         run: |
           scripts/collect-logs.sh
+      # Let the operator delete the remote objects before the cluster goes away. The operator
+      # removes its finalizer only after the remote delete succeeds. A failed or timed-out
+      # scenario can leave custom resources behind. This step never hides the test result.
+      - name: Delete the custom resources and wait for the operator
+        if: always()
+        continue-on-error: true
+        run: |
+          status=0
+          for kind in prometheusrules.monitoring.coreos.com alertsets.coralogix.com alerts.coralogix.com recordingrulegroupsets.coralogix.com; do
+            kubectl delete "$kind" --all --all-namespaces --ignore-not-found --wait --timeout=120s || status=1
+          done
+          exit "$status"
