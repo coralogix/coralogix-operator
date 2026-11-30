@@ -1,0 +1,224 @@
+[
+  {
+    "step": "create the released sample",
+    "spec": {
+      "alertType": {
+        "analyticsThreshold": {
+          "dataprimeQuery": {
+            "query": "source logs | filter $m.severity == Severity.ERROR | groupby $l.applicationname aggregate count() as errors"
+          },
+          "evaluationPeriodMinutes": 5,
+          "operator": "moreThan",
+          "rules": [
+            {
+              "condition": {
+                "threshold": "100"
+              },
+              "override": {
+                "priority": "p1"
+              }
+            },
+            {
+              "condition": {
+                "threshold": "50"
+              },
+              "override": {
+                "priority": "p2"
+              }
+            },
+            {
+              "condition": {
+                "threshold": "10.5"
+              },
+              "override": {
+                "priority": "p3"
+              }
+            }
+          ],
+          "targetColumn": "errors",
+          "timeframeMinutes": 30
+        }
+      },
+      "description": "alert from k8s operator",
+      "enabled": true,
+      "groupByKeys": [
+        "applicationname"
+      ],
+      "name": "analytics-threshold alert example",
+      "phantomMode": false,
+      "priority": "p3"
+    },
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3",
+        "body": {
+          "alertDefProperties": {
+            "analyticsThreshold": {
+              "dataprimeQuery": {
+                "query": "source logs | filter $m.severity == Severity.ERROR | groupby $l.applicationname aggregate count() as errors"
+              },
+              "evaluationPeriodMinutes": 5,
+              "operator": "ANALYTICS_THRESHOLD_OPERATOR_MORE_THAN_OR_UNSPECIFIED",
+              "rules": [
+                {
+                  "condition": {
+                    "threshold": 100
+                  },
+                  "override": {
+                    "priority": "ALERT_DEF_PRIORITY_P1"
+                  }
+                },
+                {
+                  "condition": {
+                    "threshold": 50
+                  },
+                  "override": {
+                    "priority": "ALERT_DEF_PRIORITY_P2"
+                  }
+                },
+                {
+                  "condition": {
+                    "threshold": 10.5
+                  },
+                  "override": {
+                    "priority": "ALERT_DEF_PRIORITY_P3"
+                  }
+                }
+              ],
+              "targetColumn": "errors",
+              "timeframeMinutes": 30
+            },
+            "description": "alert from k8s operator",
+            "enabled": true,
+            "groupByKeys": [
+              "applicationname"
+            ],
+            "name": "analytics-threshold alert example",
+            "notificationGroupExcess": [],
+            "phantomMode": false,
+            "priority": "ALERT_DEF_PRIORITY_P3",
+            "type": "ALERT_DEF_TYPE_ANALYTICS_THRESHOLD"
+          }
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "alert.coralogix.com/finalizer"
+      ],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 2,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "id": "<id-1>",
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  },
+  {
+    "step": "resync: update sends the whole alert",
+    "requests": [
+      {
+        "method": "PUT",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3",
+        "body": {
+          "alertDefProperties": {
+            "analyticsThreshold": {
+              "dataprimeQuery": {
+                "query": "source logs | filter $m.severity == Severity.ERROR | groupby $l.applicationname aggregate count() as errors"
+              },
+              "evaluationPeriodMinutes": 5,
+              "operator": "ANALYTICS_THRESHOLD_OPERATOR_MORE_THAN_OR_UNSPECIFIED",
+              "rules": [
+                {
+                  "condition": {
+                    "threshold": 100
+                  },
+                  "override": {
+                    "priority": "ALERT_DEF_PRIORITY_P1"
+                  }
+                },
+                {
+                  "condition": {
+                    "threshold": 50
+                  },
+                  "override": {
+                    "priority": "ALERT_DEF_PRIORITY_P2"
+                  }
+                },
+                {
+                  "condition": {
+                    "threshold": 10.5
+                  },
+                  "override": {
+                    "priority": "ALERT_DEF_PRIORITY_P3"
+                  }
+                }
+              ],
+              "targetColumn": "errors",
+              "timeframeMinutes": 30
+            },
+            "description": "alert from k8s operator",
+            "enabled": true,
+            "groupByKeys": [
+              "applicationname"
+            ],
+            "name": "analytics-threshold alert example",
+            "notificationGroupExcess": [],
+            "phantomMode": false,
+            "priority": "ALERT_DEF_PRIORITY_P3",
+            "type": "ALERT_DEF_TYPE_ANALYTICS_THRESHOLD"
+          },
+          "id": "<id-1>"
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "alert.coralogix.com/finalizer"
+      ],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 2,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "id": "<id-1>",
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  },
+  {
+    "step": "delete",
+    "requests": [
+      {
+        "method": "DELETE",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3/<id-1>",
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false
+    },
+    "object": null
+  }
+]

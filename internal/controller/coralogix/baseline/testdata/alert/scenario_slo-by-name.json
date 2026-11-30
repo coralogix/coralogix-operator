@@ -1,0 +1,100 @@
+[
+  {
+    "step": "create with an SLO by name",
+    "spec": {
+      "alertType": {
+        "sloThreshold": {
+          "errorBudget": {
+            "rules": [
+              {
+                "condition": {
+                  "threshold": "0.5"
+                }
+              }
+            ]
+          },
+          "sloDefinition": {
+            "sloRef": {
+              "backendRef": {
+                "name": "checkout-slo"
+              }
+            }
+          }
+        }
+      },
+      "enabled": true,
+      "name": "baseline-alert",
+      "phantomMode": false,
+      "priority": "p3"
+    },
+    "requests": [
+      {
+        "method": "GET",
+        "path": "/mgmt/openapi/5/slo/slos/v1",
+        "query": {
+          "filters[field][constFilter]": [
+            "SLO_CONST_FILTER_FIELD_SLO_NAME"
+          ],
+          "filters[predicate][is][stringValues][values]": [
+            "checkout-slo"
+          ]
+        },
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3",
+        "body": {
+          "alertDefProperties": {
+            "description": "",
+            "enabled": true,
+            "name": "baseline-alert",
+            "notificationGroupExcess": [],
+            "phantomMode": false,
+            "priority": "ALERT_DEF_PRIORITY_P3",
+            "sloThreshold": {
+              "errorBudget": {
+                "rules": [
+                  {
+                    "condition": {
+                      "threshold": 0.5
+                    },
+                    "override": {
+                      "priority": "ALERT_DEF_PRIORITY_P1"
+                    }
+                  }
+                ]
+              },
+              "sloDefinition": {
+                "sloId": "00000000-0000-4000-8000-000000000005"
+              }
+            },
+            "type": "ALERT_DEF_TYPE_SLO_THRESHOLD"
+          }
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "alert.coralogix.com/finalizer"
+      ],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 2,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "id": "<id-1>",
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  }
+]

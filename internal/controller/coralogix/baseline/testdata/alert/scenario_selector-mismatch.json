@@ -1,0 +1,91 @@
+[
+  {
+    "step": "create: a direct reconcile does not run the event predicate",
+    "spec": {
+      "alertType": {
+        "logsImmediate": {
+          "logsFilter": {
+            "simpleFilter": {
+              "luceneQuery": "level:error"
+            }
+          }
+        }
+      },
+      "enabled": true,
+      "name": "baseline-alert",
+      "phantomMode": false,
+      "priority": "p3"
+    },
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3",
+        "body": {
+          "alertDefProperties": {
+            "description": "",
+            "enabled": true,
+            "logsImmediate": {
+              "logsFilter": {
+                "simpleFilter": {
+                  "luceneQuery": "level:error"
+                }
+              }
+            },
+            "name": "baseline-alert",
+            "notificationGroupExcess": [],
+            "phantomMode": false,
+            "priority": "ALERT_DEF_PRIORITY_P3",
+            "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+          }
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "alert.coralogix.com/finalizer"
+      ],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "id": "<id-1>",
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  },
+  {
+    "step": "the selector does not match: delete the remote alert and clear the status",
+    "requests": [
+      {
+        "method": "DELETE",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3/<id-1>",
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false
+    },
+    "object": {
+      "finalizers": [],
+      "status": {}
+    }
+  },
+  {
+    "step": "delete",
+    "requests": [],
+    "result": {
+      "error": false
+    },
+    "object": null
+  }
+]

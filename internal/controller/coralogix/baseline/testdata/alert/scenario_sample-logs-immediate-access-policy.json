@@ -1,0 +1,267 @@
+[
+  {
+    "step": "create the released sample",
+    "spec": {
+      "accessPolicy": "{\n  \"version\": \"2025-01-01\",\n  \"default\": {\n    \"permissions\": {\n      \"alerts:ReadConfig\": \"grant\",\n      \"alerts:ReadAccessPolicy\": \"grant\",\n      \"alerts:UpdateConfig\": \"grant\",\n      \"alerts:LogsReadConfig\": \"grant\",\n      \"alerts:LogsUpdateConfig\": \"grant\",\n      \"alerts:UpdateAccessPolicy\": \"grant\"\n    }\n  },\n  \"rules\": []\n}",
+      "alertType": {
+        "logsImmediate": {
+          "logsFilter": {
+            "simpleFilter": {
+              "labelFilters": {
+                "applicationName": [
+                  {
+                    "operation": "includes",
+                    "value": "nginx"
+                  },
+                  {
+                    "operation": "endsWith",
+                    "value": "1.29"
+                  }
+                ],
+                "severity": [
+                  "warning",
+                  "info"
+                ],
+                "subsystemName": [
+                  {
+                    "operation": "is",
+                    "value": "warning"
+                  },
+                  {
+                    "operation": "endsWith",
+                    "value": "info"
+                  }
+                ]
+              },
+              "luceneQuery": "remote_addr_enriched:/.*/"
+            }
+          }
+        }
+      },
+      "description": "alert from k8s operator",
+      "enabled": true,
+      "entityLabels": {
+        "alert_type": "security",
+        "security_severity": "high"
+      },
+      "name": "logs-immediate alert with access policy example",
+      "notificationGroup": {
+        "router": {
+          "notifyOn": "triggeredAndResolved"
+        }
+      },
+      "phantomMode": false,
+      "priority": "p2",
+      "schedule": {
+        "activeOn": {
+          "dayOfWeek": [
+            "wednesday",
+            "thursday"
+          ],
+          "endTime": "20:30",
+          "startTime": "08:30"
+        },
+        "timeZone": "UTC+02"
+      }
+    },
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3",
+        "body": {
+          "accessPolicy": "{\n  \"version\": \"2025-01-01\",\n  \"default\": {\n    \"permissions\": {\n      \"alerts:ReadConfig\": \"grant\",\n      \"alerts:ReadAccessPolicy\": \"grant\",\n      \"alerts:UpdateConfig\": \"grant\",\n      \"alerts:LogsReadConfig\": \"grant\",\n      \"alerts:LogsUpdateConfig\": \"grant\",\n      \"alerts:UpdateAccessPolicy\": \"grant\"\n    }\n  },\n  \"rules\": []\n}",
+          "alertDefProperties": {
+            "activeOn": {
+              "dayOfWeek": [
+                "DAY_OF_WEEK_WEDNESDAY",
+                "DAY_OF_WEEK_THURSDAY"
+              ],
+              "endTime": {
+                "hours": 18,
+                "minutes": 30
+              },
+              "startTime": {
+                "hours": 6,
+                "minutes": 30
+              }
+            },
+            "description": "alert from k8s operator",
+            "enabled": true,
+            "entityLabels": {
+              "alert_type": "security",
+              "security_severity": "high"
+            },
+            "logsImmediate": {
+              "logsFilter": {
+                "simpleFilter": {
+                  "labelFilters": {
+                    "applicationName": [
+                      {
+                        "operation": "LOG_FILTER_OPERATION_TYPE_INCLUDES",
+                        "value": "nginx"
+                      },
+                      {
+                        "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                        "value": "1.29"
+                      }
+                    ],
+                    "severities": [
+                      "LOG_SEVERITY_WARNING",
+                      "LOG_SEVERITY_INFO"
+                    ],
+                    "subsystemName": [
+                      {
+                        "operation": "LOG_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                        "value": "warning"
+                      },
+                      {
+                        "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                        "value": "info"
+                      }
+                    ]
+                  },
+                  "luceneQuery": "remote_addr_enriched:/.*/"
+                }
+              }
+            },
+            "name": "logs-immediate alert with access policy example",
+            "notificationGroup": {
+              "router": {
+                "id": "router_default",
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              },
+              "webhooks": []
+            },
+            "notificationGroupExcess": [],
+            "phantomMode": false,
+            "priority": "ALERT_DEF_PRIORITY_P2",
+            "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+          }
+        },
+        "status": 400
+      }
+    ],
+    "result": {
+      "error": true
+    },
+    "object": {
+      "finalizers": [],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteCreationFailed",
+            "status": "False",
+            "type": "RemoteSynced"
+          }
+        ],
+        "printableStatus": "RemoteUnsynced"
+      }
+    }
+  },
+  {
+    "step": "resync: update sends the whole alert",
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3",
+        "body": {
+          "accessPolicy": "{\n  \"version\": \"2025-01-01\",\n  \"default\": {\n    \"permissions\": {\n      \"alerts:ReadConfig\": \"grant\",\n      \"alerts:ReadAccessPolicy\": \"grant\",\n      \"alerts:UpdateConfig\": \"grant\",\n      \"alerts:LogsReadConfig\": \"grant\",\n      \"alerts:LogsUpdateConfig\": \"grant\",\n      \"alerts:UpdateAccessPolicy\": \"grant\"\n    }\n  },\n  \"rules\": []\n}",
+          "alertDefProperties": {
+            "activeOn": {
+              "dayOfWeek": [
+                "DAY_OF_WEEK_WEDNESDAY",
+                "DAY_OF_WEEK_THURSDAY"
+              ],
+              "endTime": {
+                "hours": 18,
+                "minutes": 30
+              },
+              "startTime": {
+                "hours": 6,
+                "minutes": 30
+              }
+            },
+            "description": "alert from k8s operator",
+            "enabled": true,
+            "entityLabels": {
+              "alert_type": "security",
+              "security_severity": "high"
+            },
+            "logsImmediate": {
+              "logsFilter": {
+                "simpleFilter": {
+                  "labelFilters": {
+                    "applicationName": [
+                      {
+                        "operation": "LOG_FILTER_OPERATION_TYPE_INCLUDES",
+                        "value": "nginx"
+                      },
+                      {
+                        "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                        "value": "1.29"
+                      }
+                    ],
+                    "severities": [
+                      "LOG_SEVERITY_WARNING",
+                      "LOG_SEVERITY_INFO"
+                    ],
+                    "subsystemName": [
+                      {
+                        "operation": "LOG_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                        "value": "warning"
+                      },
+                      {
+                        "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                        "value": "info"
+                      }
+                    ]
+                  },
+                  "luceneQuery": "remote_addr_enriched:/.*/"
+                }
+              }
+            },
+            "name": "logs-immediate alert with access policy example",
+            "notificationGroup": {
+              "router": {
+                "id": "router_default",
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              },
+              "webhooks": []
+            },
+            "notificationGroupExcess": [],
+            "phantomMode": false,
+            "priority": "ALERT_DEF_PRIORITY_P2",
+            "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+          }
+        },
+        "status": 400
+      }
+    ],
+    "result": {
+      "error": true
+    },
+    "object": {
+      "finalizers": [],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteCreationFailed",
+            "status": "False",
+            "type": "RemoteSynced"
+          }
+        ],
+        "printableStatus": "RemoteUnsynced"
+      }
+    }
+  },
+  {
+    "step": "delete",
+    "requests": [],
+    "result": {
+      "error": false
+    },
+    "object": null
+  }
+]
