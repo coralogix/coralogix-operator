@@ -23,10 +23,13 @@ const (
 // Publish removes a generated file in them that the run does not write: its kind is gone.
 var ownedDirs = []string{
 	"api/coralogix/v1alpha1",
+	"api/coralogix/v1beta1",
 	"internal/controller/coralogix/v1alpha1",
+	"internal/controller/coralogix/v1beta1",
 	"internal/utils",
 	"tests/e2e",
 	"config/samples/v1alpha1/generated",
+	"config/samples/v1beta1/generated",
 	"scripts",
 }
 

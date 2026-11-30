@@ -23,15 +23,20 @@ var templateFS embed.FS
 
 var templates = template.Must(template.New("").Funcs(template.FuncMap{"lowerFirst": lowerFirst, "maskPaths": maskPaths}).ParseFS(templateFS, "templates/*.tmpl"))
 
-// Paths of the generated files, relative to the operator root.
+// Paths of the generated files, relative to the operator root. The directories that hold a kind
+// depend on its API version.
 const (
-	apiDir        = "api/coralogix/v1alpha1"
-	controllerDir = "internal/controller/coralogix/v1alpha1"
-	registryFile  = controllerDir + "/generated_registry.go"
-	kindsGoFile   = "internal/utils/generated_kinds.go"
-	samplesDir    = "config/samples/v1alpha1/generated"
-	e2eDir        = "tests/e2e"
+	apiDir      = "api/coralogix/" + defaultAPIVersion
+	kindsGoFile = "internal/utils/generated_kinds.go"
+	e2eDir      = "tests/e2e"
 )
+
+func apiDirOf(apiVersion string) string        { return "api/coralogix/" + apiVersion }
+func controllerDirOf(apiVersion string) string { return "internal/controller/coralogix/" + apiVersion }
+func registryFileOf(apiVersion string) string {
+	return controllerDirOf(apiVersion) + "/generated_registry.go"
+}
+func samplesDirOf(apiVersion string) string { return "config/samples/" + apiVersion + "/generated" }
 
 // Handwritten files with a block of generated lines, relative to the operator root.
 const (
@@ -51,12 +56,13 @@ func renderKind(d *kindData, full *omap) (map[string][]byte, error) {
 	case d.Singleton:
 		e2eTemplate = "e2e_singleton_test.go.tmpl"
 	}
+	apiVersion := d.APIVersion()
 	for _, f := range []struct{ path, tmpl string }{
-		{apiDir + "/" + d.Lower + "_types.go", "types.go.tmpl"},
-		{apiDir + "/" + d.Lower + "_convert.go", "convert.go.tmpl"},
-		{controllerDir + "/" + d.Lower + "_controller.go", "controller.go.tmpl"},
+		{apiDirOf(apiVersion) + "/" + d.Lower + "_types.go", "types.go.tmpl"},
+		{apiDirOf(apiVersion) + "/" + d.Lower + "_convert.go", "convert.go.tmpl"},
+		{controllerDirOf(apiVersion) + "/" + d.Lower + "_controller.go", "controller.go.tmpl"},
 		{e2eDir + "/" + d.Lower + "_generated_test.go", e2eTemplate},
-		{controllerDir + "/" + d.Lower + "_coverage_test.go", "coverage_test.go.tmpl"},
+		{controllerDirOf(apiVersion) + "/" + d.Lower + "_coverage_test.go", "coverage_test.go.tmpl"},
 	} {
 		src, err := execute(f.tmpl, d)
 		if err != nil {
@@ -68,7 +74,7 @@ func renderKind(d *kindData, full *omap) (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	files[samplesDir+"/"+d.Lower+".yaml"] = sample
+	files[samplesDirOf(apiVersion)+"/"+d.Lower+".yaml"] = sample
 	if d.E2E.Upgrade != nil {
 		script, err := renderUpgradeScript(d)
 		if err != nil {
@@ -92,19 +98,43 @@ type sharedData struct {
 	Header    string
 	Module    string
 	CxsdkPath string
-	Kinds     []*kindData
+	// Version is the API version of the kinds that the file lists.
+	Version string
+	Kinds   []*kindData
 }
 
 // renderShared returns the files and the blocks that list every kind.
 func renderShared(module, cxsdk string, kinds []*kindData) (output, error) {
-	data := &sharedData{Header: version.GoHeader, Module: module, CxsdkPath: cxsdk, Kinds: kinds}
+	data := &sharedData{Header: version.GoHeader, Module: module, CxsdkPath: cxsdk, Version: defaultAPIVersion, Kinds: kinds}
 	out := output{files: map[string][]byte{}, blocks: map[string]string{}, entries: map[string][]string{}}
-	for path, tmpl := range map[string]string{registryFile: "registry.go.tmpl", kindsGoFile: "kinds.go.tmpl"} {
-		src, err := execute(tmpl, data)
+	src, err := execute("kinds.go.tmpl", data)
+	if err != nil {
+		return output{}, err
+	}
+	out.files[kindsGoFile] = src
+	// Each API version has its own registry in the controller package of that version. The
+	// default version always has one, so a run with no kind of it still writes the file that
+	// cmd/main.go calls.
+	versions := []string{defaultAPIVersion}
+	for _, k := range kinds {
+		if !slices.Contains(versions, k.APIVersion()) {
+			versions = append(versions, k.APIVersion())
+		}
+	}
+	for _, apiVersion := range versions {
+		registry := *data
+		registry.Version = apiVersion
+		registry.Kinds = nil
+		for _, k := range kinds {
+			if k.APIVersion() == apiVersion {
+				registry.Kinds = append(registry.Kinds, k)
+			}
+		}
+		src, err := execute("registry.go.tmpl", &registry)
 		if err != nil {
 			return output{}, err
 		}
-		out.files[path] = src
+		out.files[registryFileOf(apiVersion)] = src
 	}
 	var project, kustomization strings.Builder
 	var resources []string
@@ -116,9 +146,9 @@ func renderShared(module, cxsdk string, kinds []*kindData) (output, error) {
   domain: coralogix.com
   group: coralogix
   kind: %s
-  path: %s/api/coralogix/v1alpha1
-  version: v1alpha1
-`, k.Kind, module)
+  path: %s/api/coralogix/%s
+  version: %s
+`, k.Kind, module, k.APIVersion(), k.APIVersion())
 		fmt.Fprintf(&kustomization, "  - bases/coralogix.com_%s.yaml\n", k.Plural)
 		resources = append(resources, k.Plural)
 		out.entries[projectFile] = append(out.entries[projectFile], "kind: "+k.Kind)
@@ -193,7 +223,7 @@ func renderSample(d *kindData, full *omap) ([]byte, error) {
 		root.Content = append(root.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: key}, value)
 	}
 	scalar := func(v string) *yaml.Node { return &yaml.Node{Kind: yaml.ScalarNode, Value: v} }
-	add("apiVersion", scalar("coralogix.com/v1alpha1"))
+	add("apiVersion", scalar("coralogix.com/"+d.APIVersion()))
 	add("kind", scalar(d.Kind))
 	add("metadata", &yaml.Node{Kind: yaml.MappingNode, Content: []*yaml.Node{scalar("name"), scalar(kebab(d.Kind) + "-sample")}})
 	add("spec", spec)
