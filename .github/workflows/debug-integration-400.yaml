@@ -1,0 +1,42 @@
+name: debug-integration-400
+
+# TEMPORARY. Debug branch only. Never merge.
+# Runs account 3 preparation and the integration suite, as the nightly run does,
+# with a sanitized print of the API error message (TEMP-DEBUG lines in the operator log).
+# It joins the shared live-test queue, so it never runs while another live run uses the accounts.
+on:
+  push:
+    branches:
+      - debug/integration-400
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coralogix-operator-live-cx
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  prepare-3:
+    name: Prepare account 3
+    permissions:
+      contents: read
+      actions: write
+    uses: ./.github/workflows/prepare-account.yaml
+    secrets:
+      api_key: ${{ secrets.OPERATOR_CI_API_KEY_3 }}
+      send_data_key: ${{ secrets.OPERATOR_CI_SEND_DATA_API_KEY_3 }}
+      ai_prefix: ${{ secrets.OPERATOR_CI_AI_APPLICATION_PREFIX }}
+      pagerduty_key: ${{ secrets.PAGERDUTY_REST_API_KEY }}
+      pagerduty_email: ${{ secrets.PAGERDUTY_USER_EMAIL }}
+      logs_bucket: ${{ secrets.LOGS_BUCKET }}
+
+  integration:
+    name: integration
+    needs: prepare-3
+    permissions:
+      contents: read
+    uses: ./.github/workflows/integration-tests.yaml
+    secrets:
+      api_key: ${{ secrets.OPERATOR_CI_API_KEY_3 }}

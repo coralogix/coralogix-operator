@@ -16,8 +16,10 @@ package coralogixreconciler
 
 import (
 	"context"
+	"encoding/json"
 	stderrors "errors"
 	"fmt"
+	"os"
 	"strconv"
 	"time"
 
@@ -311,6 +313,11 @@ func SafeReconcileError(operation, reason string, err error) error {
 	category := "unknown"
 	var k8sErr errors.APIStatus
 	var apiErr *oapisdk.APIError
+	// TEMP-DEBUG (debug branch only, never merge): show the API's own error message in the CI log.
+	// The log of this public repo is public, so only a sanitized message is printed. See debugMessage.
+	if stderrors.As(err, &apiErr) && apiErr.StatusCode != 0 {
+		fmt.Fprintf(os.Stderr, "TEMP-DEBUG op=%s status=%d msg=%q\n", operation, apiErr.StatusCode, debugMessage(apiErr.Body))
+	}
 	switch {
 	case reason == utils.ReasonValidationFailed:
 		category = "validation"
@@ -377,4 +384,32 @@ func logVerbosity(obj runtime.Object) int {
 	}
 
 	return verbosity
+}
+
+// debugMessage returns the "message" of an API error body, or the body if it is not JSON.
+// It keeps only letters, digits, and a few punctuation marks, and cuts the text at 200 characters.
+// It never returns the request. A response can echo request values, so the text is kept short and plain.
+func debugMessage(body []byte) string {
+	text := string(body)
+	var parsed struct {
+		Message string `json:"message"`
+	}
+	if json.Unmarshal(body, &parsed) == nil && parsed.Message != "" {
+		text = parsed.Message
+	}
+	out := make([]rune, 0, 200)
+	for _, r := range text {
+		if len(out) == 200 {
+			break
+		}
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9':
+			out = append(out, r)
+		case r == ' ', r == '_', r == ':', r == '.', r == ',', r == '-', r == '/', r == '\'':
+			out = append(out, r)
+		default:
+			out = append(out, '?')
+		}
+	}
+	return string(out)
 }
