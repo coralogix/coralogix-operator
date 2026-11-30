@@ -704,14 +704,14 @@ func TestReconcileLifecycle(t *testing.T) {
 	// 1. The first reconcile only adds the finalizer.
 	result, err := reconcileOnce(t, r)
 	require.NoError(t, err)
-	require.True(t, result.Requeue)
+	require.NotZero(t, result, "the first reconcile asks for another one")
 	require.Contains(t, get().Finalizers, "testset.coralogix.com/finalizer")
 	require.Empty(t, creates)
 
 	// 2. The second creates both keys in one request and leaves them synced.
 	result, err = reconcileOnce(t, r)
 	require.NoError(t, err)
-	require.False(t, result.Requeue)
+	require.Zero(t, result, "the interval of the test is zero")
 	require.Equal(t, [][]string{{"alpha", "bravo"}}, creates)
 	require.Empty(t, replaces)
 	stored := get()
