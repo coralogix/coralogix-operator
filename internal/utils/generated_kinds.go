@@ -36,6 +36,7 @@ const (
 	PresetKind                   = "Preset"
 	ProductAnalyticsSettingsKind = "ProductAnalyticsSettings"
 	QuotaAllocationRuleSetKind   = "QuotaAllocationRuleSet"
+	RecordingRuleGroupSetKind    = "RecordingRuleGroupSet"
 	RuleGroupKind                = "RuleGroup"
 	SLOKind                      = "SLO"
 	SavedFunnelKind              = "SavedFunnel"

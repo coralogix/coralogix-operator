@@ -66,7 +66,6 @@ rules:
       - enrichments
       - groups
       - ipaccesses
-      - recordingrulegroupsets
     verbs:
       - create
       - delete
@@ -85,7 +84,6 @@ rules:
       - enrichments/finalizers
       - groups/finalizers
       - ipaccesses/finalizers
-      - recordingrulegroupsets/finalizers
     verbs:
       - update
   - apiGroups:
@@ -98,7 +96,6 @@ rules:
       - enrichments/status
       - groups/status
       - ipaccesses/status
-      - recordingrulegroupsets/status
     verbs:
       - get
       - patch
@@ -132,6 +129,7 @@ rules:
       - presets
       - productanalyticssettings
       - quotaallocationrulesets
+      - recordingrulegroupsets
       - rulegroups
       - slos
       - savedfunnels
@@ -171,6 +169,7 @@ rules:
       - presets/finalizers
       - productanalyticssettings/finalizers
       - quotaallocationrulesets/finalizers
+      - recordingrulegroupsets/finalizers
       - rulegroups/finalizers
       - slos/finalizers
       - savedfunnels/finalizers
@@ -204,6 +203,7 @@ rules:
       - presets/status
       - productanalyticssettings/status
       - quotaallocationrulesets/status
+      - recordingrulegroupsets/status
       - rulegroups/status
       - slos/status
       - savedfunnels/status
