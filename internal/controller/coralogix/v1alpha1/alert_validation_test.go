@@ -16,6 +16,7 @@ package v1alpha1
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -24,6 +25,17 @@ import (
 
 	coralogixv1alpha1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1alpha1"
 )
+
+// minimalAlertSetItem returns a logs immediate alert. It decodes the JSON of the CRD, so it does not
+// depend on how the Go type of the alert spec names its fields.
+func minimalAlertSetItem(key string) coralogixv1alpha1.AlertSetItem {
+	item := coralogixv1alpha1.AlertSetItem{Key: key}
+	spec := fmt.Sprintf(`{"name": %q, "priority": "p5", "alertType": {"logsImmediate": {}}}`, key)
+	if err := json.Unmarshal([]byte(spec), &item.Spec); err != nil {
+		panic(err)
+	}
+	return item
+}
 
 func minimalAlertSet(name string, itemCount int) *coralogixv1alpha1.AlertSet {
 	items := make([]coralogixv1alpha1.AlertSetItem, itemCount)

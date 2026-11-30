@@ -1,0 +1,66 @@
+# AlertSet is one custom resource that manages a set of alerts. The items of its spec are the spec
+# of the Alert kind, and the API calls are the bulk operations of the alert definitions service.
+noun: alert
+finalizer: alertset.coralogix.com/finalizer
+items:
+  field: alerts
+  min: 1
+  max: 100
+  spec: {version: v1beta1, type: AlertSpec}
+legacyStatus:
+  - name: accessPolicyManaged
+    type: bool
+    doc:
+      - "Deprecated: no longer set or read. Operator 2.17.0 set it while an access policy was applied, to avoid"
+      - "recreating the alert on a not-found response. The API answers a policy denial with 403, not 404, so the"
+      - "operator now recreates a deleted alert regardless. A value written by 2.17.0 may remain and has no effect."
+sdk:
+  package: alert_definitions_service
+  client: AlertDefinitionsServiceAPIService
+  accessor: Alerts
+create:
+  operation: AlertDefsServiceBulkCreateAlertDefs
+  request: BulkCreateAlertDefinitionsRequest
+  items: AlertDefsToCreate
+  item: AlertDefToCreate
+  created: {list: AlertDefs, id: Id}
+  failed: {list: FailedToCreateAlertDefs, index: Index, reason: Reason}
+replace:
+  operation: AlertDefsServiceBulkReplaceAlertDefs
+  request: BulkReplaceAlertDefinitionsRequest
+  items: AlertDefsToReplace
+  item: AlertDefToReplace
+  replaced: {list: AlertDefs, id: Id}
+  skipped: SkippedIds
+  failed: {list: FailedToReplaceAlertDefs, id: Id, reason: Reason}
+  notFound: NotFoundIds
+delete:
+  operation: AlertDefsServiceBulkDeleteAlertDefs
+  request: BulkDeleteAlertDefinitionsRequest
+  ids: Ids
+  deleted: DeletedIds
+  notFound: NotFoundIds
+  single: AlertDefsServiceDeleteAlertDef
+e2e:
+  get: AlertDefsServiceGetAlertDef
+  remote: alertDef.alertDefProperties.name
+  field: name
+  items:
+    - key: first-alert
+      spec:
+        name: "@{run}-first"
+        priority: p5
+        alertType:
+          logsImmediate:
+            logsFilter:
+              simpleFilter:
+                luceneQuery: "applicationName:first-alert"
+    - key: second-alert
+      spec:
+        name: "@{run}-second"
+        priority: p5
+        alertType:
+          logsImmediate:
+            logsFilter:
+              simpleFilter:
+                luceneQuery: "applicationName:second-alert"

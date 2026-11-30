@@ -60,7 +60,6 @@ rules:
       - coralogix.com
     resources:
       - alerts
-      - alertsets
       - archivemetricstargets
       - customenrichments
       - enrichments
@@ -77,7 +76,6 @@ rules:
       - coralogix.com
     resources:
       - alerts/finalizers
-      - alertsets/finalizers
       - archivemetricstargets/finalizers
       - customenrichments/finalizers
       - enrichments/finalizers
@@ -88,7 +86,6 @@ rules:
       - coralogix.com
     resources:
       - alerts/status
-      - alertsets/status
       - archivemetricstargets/status
       - customenrichments/status
       - enrichments/status
@@ -112,6 +109,7 @@ rules:
       - aicustomevaluations
       - aievaluations
       - alertschedulers
+      - alertsets
       - apikeys
       - archivelogstargets
       - configurationgroups
@@ -153,6 +151,7 @@ rules:
       - aicustomevaluations/finalizers
       - aievaluations/finalizers
       - alertschedulers/finalizers
+      - alertsets/finalizers
       - apikeys/finalizers
       - archivelogstargets/finalizers
       - configurationgroups/finalizers
@@ -188,6 +187,7 @@ rules:
       - aicustomevaluations/status
       - aievaluations/status
       - alertschedulers/status
+      - alertsets/status
       - apikeys/status
       - archivelogstargets/status
       - configurationgroups/status

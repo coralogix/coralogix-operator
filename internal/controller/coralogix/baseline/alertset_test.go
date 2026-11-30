@@ -35,7 +35,7 @@ func init() {
 		resource: "alertsets",
 		newFake:  newAlertSetFake,
 		newReconciler: func(cs *openapicxsdk.ClientSet) reconcile.Reconciler {
-			return alertSetReconcilerProbe{&v1alpha1controllers.AlertSetReconciler{ClientSet: cs, Interval: reconcileInterval}}
+			return alertSetReconcilerProbe{&v1alpha1controllers.AlertSetReconciler{Client: cs.Alerts(), ClientSet: cs, Interval: reconcileInterval}}
 		},
 		scenarios: alertSetScenarios,
 		admission: alertSetAdmission(),
@@ -47,13 +47,13 @@ func init() {
 	})
 }
 
-// releasedAlertSetFinalizer is the finalizer that the released operator adds. The handwritten
-// reconciler does not export it, so the probe reports it for the finalizer golden. The scenario
-// goldens show the finalizer that the reconciler really adds.
+// releasedAlertSetFinalizer is the finalizer that the released operator adds. The reconciler does
+// not export it, so the probe reports it for the finalizer golden. The scenario goldens show the
+// finalizer that the reconciler really adds.
 const releasedAlertSetFinalizer = "alertset.coralogix.com/finalizer"
 
-// alertSetReconcilerProbe gives the handwritten reconciler the FinalizerName method that the
-// shared reconciler has, so the finalizer golden can name it, without a change to the controller.
+// alertSetReconcilerProbe gives the reconciler the FinalizerName method that the shared reconciler
+// has, so the finalizer golden can name it.
 type alertSetReconcilerProbe struct {
 	*v1alpha1controllers.AlertSetReconciler
 }
