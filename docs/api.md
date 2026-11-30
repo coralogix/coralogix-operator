@@ -19691,7 +19691,7 @@ Json stringify parameters. Writes the source field as a JSON string to the desti
         <td><b>keepSourceField</b></td>
         <td>boolean</td>
         <td>
-          Whether the source field is removed.<br/>
+          Determines whether to keep or to delete the source field. When false, the rule removes the source field.<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -19768,14 +19768,14 @@ Json parse parameters. Parses the JSON string in the source field into an object
         <td><b>keepDestinationField</b></td>
         <td>boolean</td>
         <td>
-          Whether the result replaces a value that the destination field already has.<br/>
+          Determines whether to keep or to delete the destination field. When false, the result replaces a value that the destination field already has.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>keepSourceField</b></td>
         <td>boolean</td>
         <td>
-          Whether the source field is removed.<br/>
+          Determines whether to keep or to delete the source field. When false, the rule removes the source field.<br/>
         </td>
         <td>true</td>
       </tr><tr>

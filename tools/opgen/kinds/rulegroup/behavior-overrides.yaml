@@ -123,11 +123,11 @@ types:
       fields: {name: excludedFields}
   JsonStringifyParameters:
     fields:
-      deleteSource: {name: keepSourceField, optional: true}
+      deleteSource: {name: keepSourceField, optional: true, description: 'Determines whether to keep or to delete the source field. When false, the rule removes the source field.'}
   JsonParseParameters:
     fields:
-      deleteSource: {name: keepSourceField}
-      overrideDest: {name: keepDestinationField}
+      deleteSource: {name: keepSourceField, description: 'Determines whether to keep or to delete the source field. When false, the rule removes the source field.'}
+      overrideDest: {name: keepDestinationField, description: 'Determines whether to keep or to delete the destination field. When false, the result replaces a value that the destination field already has.'}
       escapedValue: {skip: true}
 spec:
   applications: {type: "[]string", value: true, description: Rules will execute on logs that match the these applications.}

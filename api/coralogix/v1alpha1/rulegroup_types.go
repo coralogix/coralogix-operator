@@ -195,13 +195,13 @@ type RuleGroupJsonExtractParameters struct {
 
 // RuleGroupJsonParseParameters is the JsonParseParameters object of the API.
 type RuleGroupJsonParseParameters struct {
-	// Whether the source field is removed.
+	// Determines whether to keep or to delete the source field. When false, the rule removes the source field.
 	KeepSourceField bool `json:"keepSourceField"`
 
 	// The field that receives the result. Must not be empty.
 	DestinationField string `json:"destinationField"`
 
-	// Whether the result replaces a value that the destination field already has.
+	// Determines whether to keep or to delete the destination field. When false, the result replaces a value that the destination field already has.
 	KeepDestinationField bool `json:"keepDestinationField"`
 
 	// The field the rule reads: `text`, a `text.<field>` path, or one of `applicationName`, `subsystemName`, `computerName`, `category`, `className`, `methodName`, `threadId`, and `severity`. A rule that deletes its source field must read a `text.<field>` path.
@@ -210,7 +210,7 @@ type RuleGroupJsonParseParameters struct {
 
 // RuleGroupJsonStringifyParameters is the JsonStringifyParameters object of the API.
 type RuleGroupJsonStringifyParameters struct {
-	// Whether the source field is removed.
+	// Determines whether to keep or to delete the source field. When false, the rule removes the source field.
 	// +optional
 	// +kubebuilder:default=false
 	KeepSourceField *bool `json:"keepSourceField,omitempty"`

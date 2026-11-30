@@ -251,7 +251,9 @@ spec:
                                 type: string
                               keepSourceField:
                                 default: false
-                                description: Whether the source field is removed.
+                                description: Determines whether to keep or to delete
+                                  the source field. When false, the rule removes the
+                                  source field.
                                 type: boolean
                               sourceField:
                                 description: 'The field the rule reads: `text`, a
@@ -306,11 +308,14 @@ spec:
                                   not be empty.
                                 type: string
                               keepDestinationField:
-                                description: Whether the result replaces a value that
-                                  the destination field already has.
+                                description: Determines whether to keep or to delete
+                                  the destination field. When false, the result replaces
+                                  a value that the destination field already has.
                                 type: boolean
                               keepSourceField:
-                                description: Whether the source field is removed.
+                                description: Determines whether to keep or to delete
+                                  the source field. When false, the rule removes the
+                                  source field.
                                 type: boolean
                               sourceField:
                                 description: 'The field the rule reads: `text`, a
