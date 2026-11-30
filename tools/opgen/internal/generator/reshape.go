@@ -206,11 +206,30 @@ func moveGetToItemPath(doc *yaml.Node, getID, updateID string) error {
 		return getPathIssue("%s already has a GET operation", updatePath)
 	}
 	source := mappingPath(doc, "paths", getPath)
-	// The parameters of the path of Get go with it, unless the new path has parameters of its own,
-	// which Get shares there.
-	if params := mapValue(source, "parameters"); params != nil && mapValue(get, "parameters") == nil && mapValue(target, "parameters") == nil {
-		get = cloneMapping(get)
-		setMap(get, "parameters", params)
+	// The parameters of the path of Get go with it. The new path may have parameters of its own,
+	// which Get shares there, so Get carries the others as parameters of the operation; Get must not
+	// lose a required one. A parameter that Get declares itself overrides the one of the path.
+	if params := nodeContent(mapValue(source, "parameters")); len(params) > 0 {
+		shared := map[string]bool{}
+		for _, p := range nodeContent(mapValue(target, "parameters")) {
+			shared[parameterKey(p)] = true
+		}
+		for _, p := range nodeContent(mapValue(get, "parameters")) {
+			shared[parameterKey(p)] = true
+		}
+		var moved []*yaml.Node
+		for _, p := range params {
+			if !shared[parameterKey(p)] {
+				moved = append(moved, p)
+			}
+		}
+		if len(moved) > 0 {
+			get = cloneMapping(get)
+			merged := &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq"}
+			merged.Content = append(merged.Content, nodeContent(mapValue(get, "parameters"))...)
+			merged.Content = append(merged.Content, moved...)
+			setMap(get, "parameters", merged)
+		}
 	}
 	setMap(target, "get", get)
 	deleteMap(source, "get")
@@ -218,6 +237,22 @@ func moveGetToItemPath(doc *yaml.Node, getID, updateID string) error {
 		deleteMap(mapValue(doc, "paths"), getPath)
 	}
 	return nil
+}
+
+// parameterKey identifies a parameter of a path or an operation: its location and name, or its
+// reference.
+func parameterKey(p *yaml.Node) string {
+	if ref := mapValue(p, "$ref"); ref != nil {
+		return "ref:" + ref.Value
+	}
+	var name, in string
+	if n := mapValue(p, "name"); n != nil {
+		name = n.Value
+	}
+	if i := mapValue(p, "in"); i != nil {
+		in = i.Value
+	}
+	return in + ":" + name
 }
 
 // hasOperation reports whether a path item has an operation.

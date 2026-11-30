@@ -98,6 +98,39 @@ func TestGetAtOwnPathKeepsAPathThatHasAnotherOperation(t *testing.T) {
 	}
 }
 
+// The parameters of the path of Get go with it, even when the item path has parameters of its own.
+func TestGetAtOwnPathKeepsTheParametersOfThePathOfGet(t *testing.T) {
+	file, err := overrides.Parse([]byte(ownPathOverrides + "  getAtOwnPath: true\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	contract, err := os.ReadFile(filepath.Join("testdata", "ownpathget.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const idParam = "      - {name: thing_id, in: path, required: true, schema: {type: integer, format: int64}}\n"
+	if strings.Count(string(contract), idParam) != 2 {
+		t.Fatalf("the fixture must have the id parameter on both paths")
+	}
+	extra := strings.Replace(string(contract), idParam, idParam+"      - {name: region, in: query, required: true, schema: {type: string}}\n", 1)
+	out, _, err := reshape([]byte(extra), "OwnPathThing", file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc yaml.Node
+	if err := yaml.Unmarshal(out, &doc); err != nil {
+		t.Fatal(err)
+	}
+	get := mapValue(mappingPath(&doc, "paths", "/own-path-things/{thing_id}"), "get")
+	var names []string
+	for _, p := range nodeContent(mapValue(get, "parameters")) {
+		names = append(names, mapValue(p, "name").Value)
+	}
+	if strings.Join(names, ",") != "region" {
+		t.Errorf("Get must keep the parameters of its path, got %v:\n%s", names, out)
+	}
+}
+
 func TestGetAtOwnPathIsRejectedWhereItDoesNotApply(t *testing.T) {
 	for name, test := range map[string]struct{ file, want string }{
 		"no operations":         {"resource: T\nmode: existing\nvalidators:\n  inferred: true\napi:\n  getAtOwnPath: true\n", "needs api.operations"},
