@@ -54,9 +54,10 @@ func init() {
 			// The team has one metrics archive. The cases set it to the bucket that the team has.
 			overwritesTeam: true,
 			teamState: &teamState{
-				readPath: archiveMetricsPath,
-				restore:  restoreArchiveMetrics,
-				require:  requireArchiveMetricsTeam,
+				readPath:     archiveMetricsPath,
+				restore:      restoreArchiveMetrics,
+				restoreAfter: restoreArchiveMetricsDisabled,
+				require:      requireArchiveMetricsTeam,
 			},
 			normalize: normalizeArchiveMetrics,
 			// The cases name the bucket and the region of the team as {{bucket}} and {{region}}, so
@@ -105,6 +106,14 @@ func restoreArchiveMetrics(original any) fidelityStep {
 		Path:   archiveMetricsPath,
 		Body:   map[string]any{"s3": cfg["s3"], "retentionDays": policy["rawResolution"]},
 	}
+}
+
+// restoreArchiveMetricsDisabled disables the archive again. An update keeps the flag, so a case
+// that stopped after its configure call and before its own disable step would leave the archive
+// of a disabled team enabled. The team is disabled at the start (requireArchiveMetricsTeam), and
+// the call is the same when the archive is already disabled.
+func restoreArchiveMetricsDisabled(any) []fidelityStep {
+	return []fidelityStep{{Method: http.MethodPost, Path: archiveMetricsDisablePath}}
 }
 
 // recordArchiveMetricsVars reads the bucket and the region that the team has.

@@ -89,6 +89,10 @@ type teamState struct {
 	readPath string
 	// restore returns the request that writes back the value that the GET returned.
 	restore func(original any) fidelityStep
+	// restoreAfter, when set, returns the requests that run after restore, for a state that the
+	// write does not reach, such as a flag that only another call changes. They run even when
+	// restore failed.
+	restoreAfter func(original any) []fidelityStep
 	// require checks the team before the first case, with read sending a GET. A case can change
 	// what restore does not write back, so the recorder runs only on a team where that change is
 	// none: it stops with the error of require.
@@ -252,10 +256,15 @@ func TestRecordFidelity(t *testing.T) {
 		}
 		// t.Cleanup runs last in, first out, so this runs after the deletes below.
 		t.Cleanup(func() {
-			s := ts.restore(original)
-			status, resp, err := sendRecordRequest(base, apiKey, s.Method, s.Path, s.Body)
-			if err != nil || !succeeded(status) {
-				t.Errorf("cleanup: %s %s returned %d %s: %v; write back the team value by hand: %s", s.Method, s.Path, status, compact(resp), err, compact(original))
+			steps := []fidelityStep{ts.restore(original)}
+			if ts.restoreAfter != nil {
+				steps = append(steps, ts.restoreAfter(original)...)
+			}
+			for _, s := range steps {
+				status, resp, err := sendRecordRequest(base, apiKey, s.Method, s.Path, s.Body)
+				if err != nil || !succeeded(status) {
+					t.Errorf("cleanup: %s %s returned %d %s: %v; write back the team value by hand: %s", s.Method, s.Path, status, compact(resp), err, compact(original))
+				}
 			}
 		})
 	}
