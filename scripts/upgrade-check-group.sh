@@ -42,7 +42,13 @@ case "$mode" in
 before)
     spec="$(sed "s/@{run}/$name/g" <<'JSON'
 {
-  "customRoles": [],
+  "customRoles": [
+    {
+      "resourceRef": {
+        "name": "upgrade-test-customrole"
+      }
+    }
+  ],
   "description": "Created before the upgrade",
   "name": "@{run}"
 }

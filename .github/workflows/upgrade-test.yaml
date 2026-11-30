@@ -277,6 +277,10 @@ jobs:
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
         run: bash scripts/upgrade-check-dashboardsfolder.sh after
+      - name: Check the Group of the released operator
+        env:
+          NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
+        run: bash scripts/upgrade-check-group.sh after
       - name: Check the CustomRole of the released operator
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
@@ -305,10 +309,6 @@ jobs:
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
         run: bash scripts/upgrade-check-connector.sh after
-      - name: Check the Group of the released operator
-        env:
-          NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
-        run: bash scripts/upgrade-check-group.sh after
       - name: Check the RecordingRuleGroupSet of the released operator
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
@@ -383,6 +383,11 @@ jobs:
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
         run: bash scripts/upgrade-check-dashboardsfolder.sh cleanup
+      - name: Delete the Group of the upgrade test
+        if: always()
+        env:
+          NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
+        run: bash scripts/upgrade-check-group.sh cleanup
       - name: Delete the CustomRole of the upgrade test
         if: always()
         env:
@@ -418,11 +423,6 @@ jobs:
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
         run: bash scripts/upgrade-check-connector.sh cleanup
-      - name: Delete the Group of the upgrade test
-        if: always()
-        env:
-          NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
-        run: bash scripts/upgrade-check-group.sh cleanup
       - name: Delete the RecordingRuleGroupSet of the upgrade test
         if: always()
         env:
