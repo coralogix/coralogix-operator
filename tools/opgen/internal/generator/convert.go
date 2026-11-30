@@ -151,6 +151,17 @@ func (b *builder) operations(r *model.Resource, d *kindData) error {
 		}
 		d.GetByIDs = setter.Name
 	}
+	if b.file != nil && b.file.API.IDInQuery != "" {
+		getBuilder, err := b.ix.typeRef("get")
+		if err != nil {
+			return err
+		}
+		setter, err := b.ix.method("get.id", getBuilder.Name)
+		if err != nil {
+			return err
+		}
+		d.IDQuerySetter = setter.Name
+	}
 	if r.GetFromList {
 		if err := b.getFromList(r, d); err != nil {
 			return err

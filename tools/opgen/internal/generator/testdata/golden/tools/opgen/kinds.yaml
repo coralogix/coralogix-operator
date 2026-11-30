@@ -31,5 +31,7 @@ kinds:
     resource: ArmThing
   - kind: OwnPathThing
     resource: OwnPathThing
+  - kind: QueryIDThing
+    resource: QueryIdThing
   - kind: SecretThing
     resource: SecretThing

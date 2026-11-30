@@ -31,6 +31,14 @@ import (
 //   - api.getAtOwnPath: Get is on a path of its own, such as /things/id/{id}, while Update and Delete
 //     are on /things/{id}. The Get operation moves to the path of Update, so the shared module sees
 //     one item path. The generated code calls each operation by its SDK name, never by its path.
+//   - api.idInQuery: Get and Delete take the id in an optional query parameter of the Create path,
+//     such as GET /things?id=<id>. Both operations move to the path /things/{id}, and the query
+//     parameter becomes a path parameter, so the shared module sees the usual id resource. The
+//     generated code sets the id with the query setter of the SDK.
+//   - responseMap: true on a field of the resource: the requests send a list, and the response holds
+//     the same items as a map from an id that the server makes. The response property becomes a list
+//     of the same items, so the shared module sees one type. The operator never reads the field from
+//     a response, and the generated code names no SDK type of the response for it.
 
 // reshape returns the contract for the kind, and the object that holds each inlined field. A kind
 // without an upsert or an inline line gets raw unchanged and no parents.
@@ -59,7 +67,15 @@ func reshape(raw []byte, resource string, file *overrides.File) ([]byte, map[str
 			return nil, nil, err
 		}
 	}
+	if file.API.IDInQuery != "" {
+		if err := moveIDToPath(doc, file); err != nil {
+			return nil, nil, err
+		}
+	}
 	if err := pruneSkippedArms(doc, schemas, resource, file); err != nil {
+		return nil, nil, err
+	}
+	if err := responseMapsToLists(doc, schemas, resource, file); err != nil {
 		return nil, nil, err
 	}
 	var parents map[string]overrides.InlineParent
@@ -85,7 +101,7 @@ func needsReshape(file *overrides.File) bool {
 	if file == nil {
 		return false
 	}
-	if file.Upserts() || file.API.GetAtOwnPath || len(file.InlinedFields()) != 0 {
+	if file.Upserts() || file.API.GetAtOwnPath || file.API.IDInQuery != "" || len(file.InlinedFields()) != 0 || len(file.ResponseMapFields()) != 0 {
 		return true
 	}
 	if file.API.Operations == nil {
@@ -492,4 +508,110 @@ func stringNode(values []string) *yaml.Node {
 		out.Content = append(out.Content, scalar(v))
 	}
 	return out
+}
+
+// responseMapsToLists turns the response property of each responseMap field from a map of items into
+// a list of the same items. The Create and Update bodies must hold the field as a list: the line
+// states that the requests and the response differ in that shape and nothing else.
+func responseMapsToLists(doc, schemas *yaml.Node, resource string, file *overrides.File) error {
+	fields := file.ResponseMapFields()
+	if len(fields) == 0 {
+		return nil
+	}
+	ops := file.API.Operations
+	if ops == nil {
+		return responseMapIssue("", "responseMap needs api.operations, which name Create and Update")
+	}
+	properties := mapValue(mapValue(schemas, resource), "properties")
+	for _, name := range fields {
+		property := mapValue(properties, name)
+		switch {
+		case property == nil:
+			return responseMapIssue(name, "the resource %s has no property %s", resource, name)
+		case mapValue(property, "$ref") != nil || mapValue(property, "allOf") != nil:
+			return responseMapIssue(name, "the property is a reference; the line needs a map of items written in the resource")
+		case mapValue(property, "type") == nil || mapValue(property, "type").Value != "object" || mapValue(property, "additionalProperties") == nil:
+			return responseMapIssue(name, "the response property is not a map of items")
+		}
+		for _, id := range []string{ops.Create, ops.Update} {
+			_, _, op := findOperation(doc, id)
+			if op == nil {
+				return &shapeError{code: "OPERATION_NOT_FOUND", path: "behavior-overrides.yaml:api.operations", msg: "the contract has no operation " + id}
+			}
+			request := mapValue(mapValue(bodySchema(schemas, op), "properties"), name)
+			if request == nil || mapValue(request, "type") == nil || mapValue(request, "type").Value != "array" {
+				return responseMapIssue(name, "%s does not send the field as a list", id)
+			}
+		}
+		list := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
+		setMap(list, "type", scalar("array"))
+		setMap(list, "items", mapValue(property, "additionalProperties"))
+		if description := mapValue(property, "description"); description != nil {
+			setMap(list, "description", description)
+		}
+		setMap(properties, name, list)
+	}
+	return nil
+}
+
+func responseMapIssue(field, format string, args ...any) error {
+	path := "behavior-overrides.yaml:types"
+	if field != "" {
+		path += "." + field + ".responseMap"
+	}
+	return &shapeError{code: "RESPONSE_MAP_UNSUPPORTED", path: path, msg: fmt.Sprintf(format, args...)}
+}
+
+// moveIDToPath moves Get and Delete from the Create path to the item path, the Create path plus the
+// id, and turns the optional query parameter of the id into a required path parameter. Both
+// operations must be on the path of Create, and each must have the query parameter that idInQuery
+// names.
+func moveIDToPath(doc *yaml.Node, file *overrides.File) error {
+	ops := file.API.Operations
+	name := file.API.IDInQuery
+	createPath, _, create := findOperation(doc, ops.Create)
+	if create == nil {
+		return idQueryIssue("the contract has no operation %s", ops.Create)
+	}
+	itemPath := strings.TrimRight(createPath, "/") + "/{" + name + "}"
+	paths := mapValue(doc, "paths")
+	if mapValue(paths, itemPath) != nil {
+		return idQueryIssue("the contract already has the path %s", itemPath)
+	}
+	item := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
+	for _, role := range []struct{ id, method string }{{ops.Get, "get"}, {ops.Delete, "delete"}} {
+		path, method, op := findOperation(doc, role.id)
+		switch {
+		case op == nil:
+			return idQueryIssue("the contract has no operation %s", role.id)
+		case path != createPath || method != role.method:
+			return idQueryIssue("%s is %s %s, want %s on the path of Create, %s", role.id, strings.ToUpper(method), path, strings.ToUpper(role.method), createPath)
+		}
+		var kept []*yaml.Node
+		var query *yaml.Node
+		for _, p := range nodeContent(mapValue(op, "parameters")) {
+			if mapValue(p, "in") != nil && mapValue(p, "in").Value == "query" && mapValue(p, "name") != nil && mapValue(p, "name").Value == name {
+				query = p
+				continue
+			}
+			kept = append(kept, p)
+		}
+		if query == nil {
+			return idQueryIssue("%s has no query parameter %s", role.id, name)
+		}
+		param := cloneMapping(query)
+		setMap(param, "in", scalar("path"))
+		setMap(param, "required", &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: "true"})
+		op = cloneMapping(op)
+		params := &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq", Content: append([]*yaml.Node{param}, kept...)}
+		setMap(op, "parameters", params)
+		setMap(item, role.method, op)
+		deleteMap(mapValue(paths, createPath), role.method)
+	}
+	setMap(paths, itemPath, item)
+	return nil
+}
+
+func idQueryIssue(format string, args ...any) error {
+	return &shapeError{code: "ID_QUERY_UNSUPPORTED", path: "behavior-overrides.yaml:api.idInQuery", msg: fmt.Sprintf(format, args...)}
 }
