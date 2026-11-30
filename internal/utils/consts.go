@@ -26,8 +26,6 @@ const (
 	AlertKind                 = "Alert"
 	AlertSetKind              = "AlertSet"
 	RecordingRuleGroupSetKind = "RecordingRuleGroupSet"
-	OutboundWebhookKind       = "OutboundWebhook"
-	ApiKeyKind                = "ApiKey"
 	GroupKind                 = "Group"
 	PrometheusRuleKind        = "PrometheusRule"
 	ConnectorKind             = "Connector"
@@ -35,7 +33,6 @@ const (
 	IPAccess                  = "IPAccess"
 	CustomEnrichmentKind      = "CustomEnrichment"
 	EnrichmentKind            = "Enrichment"
-	AICustomEvaluationKind    = "AICustomEvaluation"
 
 	TrackPrometheusRuleAlertsLabelKey         = "app.coralogix.com/track-alerting-rules"
 	TrackPrometheusRuleRecordingRulesLabelKey = "app.coralogix.com/track-recording-rules"

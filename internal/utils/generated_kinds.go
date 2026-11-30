@@ -19,8 +19,10 @@ package utils
 
 // The kinds that the operator generator writes.
 const (
+	AICustomEvaluationKind       = "AICustomEvaluation"
 	AIEvaluationKind             = "AIEvaluation"
 	AlertSchedulerKind           = "AlertScheduler"
+	ApiKeyKind                   = "ApiKey"
 	ArchiveLogsTargetKind        = "ArchiveLogsTarget"
 	ConfigurationGroupKind       = "ConfigurationGroup"
 	CustomRoleKind               = "CustomRole"
@@ -29,6 +31,7 @@ const (
 	Events2MetricKind            = "Events2Metric"
 	GlobalRouterKind             = "GlobalRouter"
 	IntegrationKind              = "Integration"
+	OutboundWebhookKind          = "OutboundWebhook"
 	PresetKind                   = "Preset"
 	ProductAnalyticsSettingsKind = "ProductAnalyticsSettings"
 	QuotaAllocationRuleSetKind   = "QuotaAllocationRuleSet"

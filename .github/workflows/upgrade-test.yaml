@@ -111,6 +111,10 @@ jobs:
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
         run: bash scripts/upgrade-check-customrole.sh before
+      - name: Create an OutboundWebhook with the released operator
+        env:
+          NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
+        run: bash scripts/upgrade-check-outboundwebhook.sh before
       # Chart 0.5 has no ArchiveLogsTarget.
       - name: Create an ArchiveLogsTarget with the released operator
         if: inputs.operator_version != '0.5'
@@ -129,6 +133,11 @@ jobs:
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
         run: bash scripts/upgrade-check-scope.sh before
+      - name: Create an ApiKey with the released operator
+        env:
+          NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
+        # The key belongs to the team of the CI account, whose id the lookup exports.
+        run: bash .github/scripts/ci-account.sh lookup bash scripts/upgrade-check-apikey.sh before
       - name: Create a View with the released operator
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
@@ -191,7 +200,8 @@ jobs:
             --set coralogixOperator.reconcileIntervalSeconds.archiveLogsTarget=30 \
             --set coralogixOperator.reconcileIntervalSeconds.archiveMetricsTarget=30
       # The old pod keeps the leader lease for a while after the upgrade. The checks of the TCO
-      # policies kinds run before the e2e tests, so they wait for the new pod themselves.
+      # policies kinds and of ArchiveLogsTarget run before the e2e tests, so they wait for the new pod
+      # themselves.
       - name: Wait for the new operator to hold the leader lease
         run: |
           ns=coralogix-operator-system
@@ -226,6 +236,19 @@ jobs:
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version == '0.5' && '0-5' || inputs.operator_version == '1.0' && '1-0' || '2-0' }}
         run: bash scripts/upgrade-check-tcotracespolicies.sh cleanup
+      # The team has one archive logs target, and the e2e tests of ArchiveLogsTarget set the same
+      # target. While the CR of the upgrade check exists, the operator keeps setting it active, so the
+      # e2e test that waits for an inactive target can time out. This check ends before the e2e tests.
+      - name: Check the ArchiveLogsTarget of the released operator
+        if: inputs.operator_version != '0.5'
+        env:
+          NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
+        run: bash scripts/upgrade-check-archivelogstarget.sh after
+      - name: Delete the ArchiveLogsTarget of the upgrade check
+        if: always() && inputs.operator_version != '0.5'
+        env:
+          NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
+        run: bash scripts/upgrade-check-archivelogstarget.sh cleanup
       - name: Run e2e Tests
         env:
           # The generated AIEvaluation tests use the last AI application of the CI preparation.
@@ -245,11 +268,10 @@ jobs:
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
         run: bash scripts/upgrade-check-customrole.sh after
-      - name: Check the ArchiveLogsTarget of the released operator
-        if: inputs.operator_version != '0.5'
+      - name: Check the OutboundWebhook of the released operator
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
-        run: bash scripts/upgrade-check-archivelogstarget.sh after
+        run: bash scripts/upgrade-check-outboundwebhook.sh after
       - name: Check the AlertScheduler of the released operator
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
@@ -262,6 +284,10 @@ jobs:
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
         run: bash scripts/upgrade-check-scope.sh after
+      - name: Check the ApiKey of the released operator
+        env:
+          NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
+        run: bash .github/scripts/ci-account.sh lookup bash scripts/upgrade-check-apikey.sh after
       - name: Check the View of the released operator
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
@@ -337,11 +363,11 @@ jobs:
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
         run: bash scripts/upgrade-check-customrole.sh cleanup
-      - name: Delete the ArchiveLogsTarget of the upgrade check
-        if: always() && inputs.operator_version != '0.5'
+      - name: Delete the OutboundWebhook of the upgrade test
+        if: always()
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
-        run: bash scripts/upgrade-check-archivelogstarget.sh cleanup
+        run: bash scripts/upgrade-check-outboundwebhook.sh cleanup
       - name: Delete the AlertScheduler of the upgrade test
         if: always()
         env:
@@ -357,6 +383,11 @@ jobs:
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
         run: bash scripts/upgrade-check-scope.sh cleanup
+      - name: Delete the ApiKey of the upgrade test
+        if: always()
+        env:
+          NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
+        run: bash .github/scripts/ci-account.sh lookup bash scripts/upgrade-check-apikey.sh cleanup
       - name: Collect Operator Logs
         if: always()
         run: |
