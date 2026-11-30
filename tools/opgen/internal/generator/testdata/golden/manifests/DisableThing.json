@@ -1,0 +1,13 @@
+{
+  "formatVersion": 1,
+  "component": "DisableThing",
+  "target": {"type":"object","apiVersion":"coralogix.com/v1alpha1","kind":"DisableThing"},
+  "fields": [
+    {"path":"bucket","target":"bucket"},
+    {"path":"bucket.name","target":"bucket.name","default":""},
+    {"path":"bucket.region","target":"bucket.region","default":""},
+    {"path":"days","omit":"skipped"},
+    {"path":"disabled","omit":"computed"},
+    {"path":"limit","target":"limit","default":0,"number":"int"}
+  ]
+}
