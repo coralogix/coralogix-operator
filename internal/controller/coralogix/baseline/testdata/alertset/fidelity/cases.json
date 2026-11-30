@@ -76,8 +76,8 @@
             ]
           },
           "captureFields": {
-            "a": "alertDefs.0.id",
-            "b": "alertDefs.1.id"
+            "a": "alertDefs[alertDefProperties.name=cxo-fidelity-aset-a-{{run}}].id",
+            "b": "alertDefs[alertDefProperties.name=cxo-fidelity-aset-b-{{run}}].id"
           }
         },
         {

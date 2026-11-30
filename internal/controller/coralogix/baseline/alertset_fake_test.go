@@ -330,6 +330,13 @@ func normalizeAlertSetAnswer(resp any) any {
 		for i := range alerts {
 			alerts[i] = reduce(alerts[i])
 		}
+		// The API does not promise the order of the list, so the comparison does not depend on it.
+		sort.SliceStable(alerts, func(i, j int) bool { return alertSetSortKey(alerts[i]) < alertSetSortKey(alerts[j]) })
+	}
+	for _, field := range []string{"deletedIds", "notFoundIds", "skippedIds"} {
+		if ids, ok := m[field].([]any); ok {
+			sort.SliceStable(ids, func(i, j int) bool { return fmt.Sprint(ids[i]) < fmt.Sprint(ids[j]) })
+		}
 	}
 	if alert, ok := m["alertDef"]; ok {
 		m["alertDef"] = reduce(alert)
@@ -338,6 +345,12 @@ func normalizeAlertSetAnswer(resp any) any {
 		m["message"] = normalizeAlertSetMessage(message)
 	}
 	return m
+}
+
+// alertSetSortKey orders the alerts of an answer by their unique name.
+func alertSetSortKey(v any) string {
+	alert, _ := v.(map[string]any)
+	return fmt.Sprint(alert["name"])
 }
 
 // normalizeAlertSetMessage rewrites the JSON text of a validation error to the list of failed
