@@ -18,6 +18,7 @@ OutboundWebhook: v0.1.0-beta.44
 Preset: v0.1.0-beta.44
 ProductAnalyticsSettings: v0.1.0-beta.44
 QuotaAllocationRuleSet: v0.1.0-beta.44
+RecordingRuleGroupSet: v0.1.0-beta.44
 SLO: v0.1.0-beta.44
 SavedFunnel: v0.1.0-beta.44
 SavedHeatmap: v0.1.0-beta.44
