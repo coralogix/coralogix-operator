@@ -155,7 +155,7 @@ type RuleGroupBlockParameters struct {
 	// Block Logic. If true or not set - blocking all matching blocks, if false - blocking all non-matching blocks.
 	// +optional
 	// +kubebuilder:default=true
-	BlockingAllMatchingBlocks bool `json:"blockingAllMatchingBlocks,omitempty"`
+	BlockingAllMatchingBlocks *bool `json:"blockingAllMatchingBlocks,omitempty"`
 
 	// The field the rule reads: `text`, a `text.<field>` path, or one of `applicationName`, `subsystemName`, `computerName`, `category`, `className`, `methodName`, `threadId`, and `severity`. A rule that deletes its source field must read a `text.<field>` path.
 	SourceField string `json:"sourceField"`

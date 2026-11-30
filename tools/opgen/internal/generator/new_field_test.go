@@ -1510,6 +1510,10 @@ func TestRuleGroupNewRuleFieldsWithoutOverrides(t *testing.T) {
 			t.Errorf("the rule has no arm %q:\n%s", arm, rule)
 		}
 	}
+	// An ignored bool with a default is a pointer: a typed write of the CR must keep false.
+	if !strings.Contains(string(before["api/coralogix/v1alpha1/rulegroup_types.go"]), "BlockingAllMatchingBlocks *bool `json:\"blockingAllMatchingBlocks,omitempty\"`") {
+		t.Error("blockingAllMatchingBlocks is not a *bool")
+	}
 	if strings.Contains(string(before["api/coralogix/v1alpha1/rulegroup_types.go"]), "AllowParameters") {
 		t.Error("the CR has no allow arm: blockingAllMatchingBlocks picks block or allow")
 	}

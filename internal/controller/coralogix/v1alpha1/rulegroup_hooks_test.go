@@ -22,6 +22,7 @@ import (
 	"github.com/go-logr/logr"
 	"github.com/stretchr/testify/require"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/utils/ptr"
 
 	coralogixv1alpha1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1alpha1"
 )
@@ -37,7 +38,8 @@ func ruleGroupForHooks() *coralogixv1alpha1.RuleGroup {
 			Subgroups: []coralogixv1alpha1.RuleGroupRuleSubgroup{{
 				Rules: []coralogixv1alpha1.RuleGroupRulesV1Rule{
 					{Name: "extract", Extract: &coralogixv1alpha1.RuleGroupExtractParameters{SourceField: "text", Regex: "a"}},
-					{Name: "allow", Block: &coralogixv1alpha1.RuleGroupBlockParameters{SourceField: "text", Regex: "b"}},
+					{Name: "allow", Block: &coralogixv1alpha1.RuleGroupBlockParameters{SourceField: "text", Regex: "b", BlockingAllMatchingBlocks: ptr.To(false)}},
+					{Name: "block", Block: &coralogixv1alpha1.RuleGroupBlockParameters{SourceField: "text", Regex: "c"}},
 					{Name: "parse-json", ParseJsonField: &coralogixv1alpha1.RuleGroupJsonParseParameters{SourceField: "text.a", DestinationField: "text.b", KeepSourceField: true}},
 					{Name: "extract-json", JsonExtract: &coralogixv1alpha1.RuleGroupJsonExtractParameters{JsonKey: "k", DestinationField: "Category"}},
 				},
@@ -82,8 +84,8 @@ func TestRuleGroupHooksAreSafeToRepeat(t *testing.T) {
 			require.Equal(t, once, twice)
 			require.Contains(t, once, `"ruleMatchers":[{"applicationName":{"value":"shop"}},{"subsystemName":{"value":"payments"}},{"severity":{"value":"VALUE_WARNING"}}]`)
 			require.Contains(t, once, `"order":1`)
-			require.Contains(t, once, `"allowParameters"`, "a block rule with blockingAllMatchingBlocks unset is an allow rule, as in the released controller")
-			require.NotContains(t, once, `"blockParameters"`)
+			require.Contains(t, once, `"allowParameters"`, "a block rule with blockingAllMatchingBlocks false is an allow rule")
+			require.Contains(t, once, `"blockParameters":{"keepBlockedLogs":false,"rule":"c"}`, "a block rule with blockingAllMatchingBlocks unset blocks, as the default says")
 			require.Contains(t, once, `"jsonParseParameters":{"deleteSource":false,"destinationField":"text.b","escapedValue":true,"overrideDest":true}`, "the API deletes the source and overrides the destination where the CR keeps them")
 			require.Contains(t, once, `"sourceField":"text"}]}]`)
 		})

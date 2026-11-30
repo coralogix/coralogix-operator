@@ -1443,10 +1443,14 @@ func (b *builder) ignoredFields(component string) []*crField {
 	for _, name := range slices.Sorted(maps.Keys(ignored)) {
 		field := ignored[name]
 		markers := []string{"+optional"}
+		goType := field.Type
 		if field.Default != "" {
 			markers = append(markers, "+kubebuilder:default="+field.Default)
+			// A pointer: a value that equals the zero value must survive a typed write of the CR.
+			// A bool with omitempty would drop false, and the API server would restore the default.
+			goType = "*" + goType
 		}
-		out = append(out, &crField{JSON: name, GoName: goName(name), GoType: field.Type, Optional: true,
+		out = append(out, &crField{JSON: name, GoName: goName(name), GoType: goType, Optional: true,
 			Doc: docLines(field.Doc), Markers: markers, synthetic: true})
 	}
 	return out

@@ -81,7 +81,7 @@ func setRuleParts(spec *coralogixv1alpha1.RuleGroupRulesV1Rule, rule *rulegroups
 		parameters.JsonParseParameters.EscapedValue = rulegroups.PtrBool(true)
 	case spec.JsonStringify != nil:
 		parameters.JsonStringifyParameters.DeleteSource = spec.JsonStringify.KeepSourceField == nil || !*spec.JsonStringify.KeepSourceField
-	case spec.Block != nil && !spec.Block.BlockingAllMatchingBlocks:
+	case spec.Block != nil && spec.Block.BlockingAllMatchingBlocks != nil && !*spec.Block.BlockingAllMatchingBlocks:
 		parameters.BlockParameters = nil
 		parameters.AllowParameters = &rulegroups.AllowParameters{
 			KeepBlockedLogs: spec.Block.KeepBlockedLogs != nil && *spec.Block.KeepBlockedLogs,

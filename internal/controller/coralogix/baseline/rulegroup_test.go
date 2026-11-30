@@ -218,6 +218,18 @@ func parsingRuleGroupScenarios() map[string]func(h *harness) {
 `))
 			h.RecordRemote("the remote group", parsingRuleGroups(h).snapshot())
 		},
+		// The finalizer update writes the CR back with its typed spec. An allow rule must keep
+		// blockingAllMatchingBlocks: false, so the next reconcile sends it as an allow rule again.
+		"reconcile-keeps-allow-rule": func(h *harness) {
+			h.Create("create with an allow rule", parsingRuleGroupManifest(`  name: baseline-rule-group
+  subgroups:
+    - rules:
+        - name: allow
+          block: {sourceField: text, regex: keep, blockingAllMatchingBlocks: false}
+`))
+			h.Reconcile("reconcile again")
+			h.RecordRemote("the remote group", parsingRuleGroups(h).snapshot())
+		},
 		// Every rule type with its non-default flags, and every enum value.
 		"create-all-rule-types": func(h *harness) {
 			h.Create("create with a rule of each type", parsingRuleGroupManifest(parsingRuleGroupAllRuleTypesSpec))
