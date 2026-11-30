@@ -777,3 +777,17 @@ func TestReconcileRejectsInvalidKeys(t *testing.T) {
 	require.NoError(t, base.Get(context.Background(), client.ObjectKeyFromObject(cr), stored))
 	require.Equal(t, "RemoteUnsynced", stored.Status.PrintableStatus)
 }
+
+func TestStrAndIntReadValuesAndPointers(t *testing.T) {
+	s, i32, i64 := "x", int32(3), int64(4)
+	var nilString *string
+	var nilInt *int32
+	require.Equal(t, "x", Str("x"))
+	require.Equal(t, "x", Str(&s))
+	require.Empty(t, Str(nilString))
+	require.Equal(t, 3, Int(i32))
+	require.Equal(t, 3, Int(&i32))
+	require.Equal(t, 4, Int(&i64))
+	require.Equal(t, 7, Int(7))
+	require.Zero(t, Int(nilInt))
+}

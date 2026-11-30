@@ -49,6 +49,13 @@ func SetupGeneratedControllers(mgr ctrl.Manager, clientSet *cxsdk.ClientSet, int
 	}).SetupWithManager(mgr); err != nil {
 		return fmt.Errorf("unable to create the controller of %s: %w", utils.BodyIDThingKind, err)
 	}
+	if err := (&BulkThingReconciler{
+		Client:    clientSet.BulkThings(),
+		ClientSet: clientSet,
+		Interval:  intervals[utils.BulkThingKind],
+	}).SetupWithManager(mgr); err != nil {
+		return fmt.Errorf("unable to create the controller of %s: %w", utils.BulkThingKind, err)
+	}
 	if err := (&ContentThingReconciler{
 		Client:    clientSet.ContentThings(),
 		ClientSet: clientSet,

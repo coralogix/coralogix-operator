@@ -33,3 +33,5 @@ kinds:
     resource: OwnPathThing
   - kind: SecretThing
     resource: SecretThing
+  - kind: BulkThing
+    collection: true
