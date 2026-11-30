@@ -47,6 +47,8 @@ type kindData struct {
 	Plural    string // viewfolders
 	Finalizer string
 	Module    string // the operator module path
+	// Version is the API version of the kind. Empty means v1alpha1.
+	Version string
 	// HideBodiesInLogs keeps request and response bodies out of the logs (hideBodiesInLogs).
 	HideBodiesInLogs bool
 
@@ -153,6 +155,17 @@ type kindData struct {
 	// NoManifest is why the kind has no manifest, "" when it has one.
 	NoManifest string
 }
+
+// APIVersion returns the API version of the kind: v1alpha1 unless the kind names another.
+func (d *kindData) APIVersion() string {
+	if d.Version == "" {
+		return defaultAPIVersion
+	}
+	return d.Version
+}
+
+// APIAlias is the import name of the API package of the kind in the generated Go files.
+func (d *kindData) APIAlias() string { return "coralogix" + d.APIVersion() }
 
 // maskArm is an update mask path that the mask holds when Check, a Go expression on the CR, is true.
 type maskArm struct {
@@ -395,7 +408,7 @@ func buildKind(r *model.Resource, refs []sdkcheck.Ref, entry kindEntry, module s
 	b := &builder{kind: entry.Kind, file: file, used: map[overrides.Line]bool{}, usedEnums: map[string]bool{}, ix: ix, alias: sdkAlias(ix.pkg.Name), types: map[string]*crType{},
 		enums: map[string]*enumMap{}, usedGroups: map[string]bool{}, usedExactlyOne: map[string]bool{}, usedIgnored: map[string]bool{}, usedValidators: map[string]bool{}, convs: map[string]string{}}
 	d := &kindData{
-		Kind: entry.Kind, Lower: strings.ToLower(entry.Kind), Plural: plural(entry.Kind),
+		Kind: entry.Kind, Lower: strings.ToLower(entry.Kind), Plural: plural(entry.Kind), Version: entry.Version,
 		Finalizer: kebab(entry.Kind) + ".coralogix.com/finalizer", Module: module,
 		SDKPath: ix.pkg.Pkg, SDKAlias: b.alias, CxsdkPath: ix.cxsdk, Replace: r.Replace,
 	}

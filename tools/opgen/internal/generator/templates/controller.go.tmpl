@@ -2,7 +2,7 @@
 
 {{template "license"}}
 
-package v1alpha1
+package {{.APIVersion}}
 
 import (
 	"context"
@@ -24,7 +24,7 @@ import (
 	"{{.CxsdkPath}}"
 	{{.SDKAlias}} "{{.SDKPath}}"
 
-	coralogixv1alpha1 "{{.Module}}/api/coralogix/v1alpha1"
+	{{.APIAlias}} "{{.Module}}/api/coralogix/{{.APIVersion}}"
 	"{{.Module}}/internal/config"
 	coralogixreconciler "{{.Module}}/internal/controller/coralogix/coralogix-reconciler"
 )
@@ -49,7 +49,7 @@ type {{.Kind}}Reconciler struct {
 {{- end}}
 
 func (r *{{.Kind}}Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	return coralogixreconciler.ReconcileResource(ctx, req, &coralogixv1alpha1.{{.Kind}}{}, r)
+	return coralogixreconciler.ReconcileResource(ctx, req, &{{.APIAlias}}.{{.Kind}}{}, r)
 }
 
 func (r *{{.Kind}}Reconciler) RequeueInterval() time.Duration {
@@ -70,7 +70,7 @@ func (r *{{.Kind}}Reconciler) HandleCreation(ctx context.Context, log logr.Logge
 // HandleUpdate replaces the whole list of the API with the spec, and adds the finalizer. Running it
 // again with the same spec writes the same list.
 func (r *{{.Kind}}Reconciler) HandleUpdate(ctx context.Context, log logr.Logger, obj client.Object) error {
-	cr := obj.(*coralogixv1alpha1.{{.Kind}})
+	cr := obj.(*{{.APIAlias}}.{{.Kind}})
 	body, err := cr.UpdateRequest(ctx{{if .HasNameLookup}}, r.ClientSet{{end}})
 	if err != nil {
 		return fmt.Errorf("error on building the request of {{.Kind}}: %w", err)
@@ -118,7 +118,7 @@ func (r *{{.Kind}}Reconciler) HandleCreationWithFollowUp(ctx context.Context, lo
 {{- else -}}
 func (r *{{.Kind}}Reconciler) HandleCreation(ctx context.Context, log logr.Logger, obj client.Object) error {
 {{- end}}
-	cr := obj.(*coralogixv1alpha1.{{.Kind}})
+	cr := obj.(*{{.APIAlias}}.{{.Kind}})
 {{- if .Hooks.Validate}}
 	// validate runs before any API call. An error stops the Create with reason ValidationFailed.
 	// {{template "safeHook"}}
@@ -214,7 +214,7 @@ func (r *{{.Kind}}Reconciler) HandleCreation(ctx context.Context, log logr.Logge
 		return {{$.CreateReturn}}fmt.Errorf("the create response of {{.Kind}} has no id")
 	}
 {{- end}}
-	cr.Status = coralogixv1alpha1.{{.Kind}}Status{ID: ptr.To(id){{range .KeptStatusFields}}, {{.GoName}}: cr.Status.{{.GoName}}{{end}}}
+	cr.Status = {{.APIAlias}}.{{.Kind}}Status{ID: ptr.To(id){{range .KeptStatusFields}}, {{.GoName}}: cr.Status.{{.GoName}}{{end}}}
 {{- if .Hooks.AfterCreate}}
 	return func(ctx context.Context) error {
 		// afterCreate runs after status.id and the finalizer are saved. If it fails, the next run
@@ -243,7 +243,7 @@ func (r *{{.Kind}}Reconciler) HandleCreation(ctx context.Context, log logr.Logge
 {{end}}
 
 func (r *{{.Kind}}Reconciler) HandleUpdate(ctx context.Context, log logr.Logger, obj client.Object) error {
-	cr := obj.(*coralogixv1alpha1.{{.Kind}})
+	cr := obj.(*{{.APIAlias}}.{{.Kind}})
 {{- if .Hooks.Validate}}
 	// validate runs before any API call. An error stops the Update with reason ValidationFailed.
 	// {{template "safeHook"}}
@@ -288,7 +288,7 @@ func (r *{{.Kind}}Reconciler) HandleUpdate(ctx context.Context, log logr.Logger,
 	}
 {{- else}}
 	log.Info("Updating remote {{.Kind}}"{{if not .StatuslessSingleton}}, "id", id{{end}})
-	{{if .Hooks.AfterUpdate}}resp{{else}}_{{end}}, httpResp, err := r.Client.{{.UpdateMethod}}(ctx{{if not (or .UpdateIDInBody .Singleton)}}, {{if .IDBits}}backendID{{else}}id{{end}}{{end}}).{{.UpdateSetter}}(*body){{if .MaskSetter}}.{{.MaskSetter}}({{if .MaskArms}}cr.UpdateMask(){{else}}coralogixv1alpha1.{{.Kind}}UpdateMask{{end}}){{end}}.Execute()
+	{{if .Hooks.AfterUpdate}}resp{{else}}_{{end}}, httpResp, err := r.Client.{{.UpdateMethod}}(ctx{{if not (or .UpdateIDInBody .Singleton)}}, {{if .IDBits}}backendID{{else}}id{{end}}{{end}}).{{.UpdateSetter}}(*body){{if .MaskSetter}}.{{.MaskSetter}}({{if .MaskArms}}cr.UpdateMask(){{else}}{{.APIAlias}}.{{.Kind}}UpdateMask{{end}}){{end}}.Execute()
 	if err != nil {
 		return fmt.Errorf("error on updating remote {{.Kind}}{{if not .StatuslessSingleton}} %s{{end}}: %w"{{if not .StatuslessSingleton}}, id{{end}}, cxsdk.NewAPIError(httpResp, err))
 	}
@@ -312,7 +312,7 @@ func (r *{{.Kind}}Reconciler) HandleUpdate(ctx context.Context, log logr.Logger,
 
 func (r *{{.Kind}}Reconciler) HandleDeletion(ctx context.Context, log logr.Logger, obj client.Object) error {
 {{- if or (not .StatuslessSingleton) .Hooks.Delete .Hooks.BeforeDelete}}
-	cr := obj.(*coralogixv1alpha1.{{.Kind}})
+	cr := obj.(*{{.APIAlias}}.{{.Kind}})
 {{- else}}
 	_ = obj
 {{- end}}
@@ -418,13 +418,13 @@ const {{.Lower}}SecretIndex = "{{.Lower}}SecretNames"
 // SetupWithManager sets up the controller with the Manager. A change of a Secret reconciles each
 // {{.Kind}} of its namespace that reads it, so the API gets the new value.
 func (r *{{.Kind}}Reconciler) SetupWithManager(mgr ctrl.Manager) error {
-	if err := mgr.GetFieldIndexer().IndexField(context.Background(), &coralogixv1alpha1.{{.Kind}}{}, {{.Lower}}SecretIndex, func(obj client.Object) []string {
-		return obj.(*coralogixv1alpha1.{{.Kind}}).SecretNames()
+	if err := mgr.GetFieldIndexer().IndexField(context.Background(), &{{.APIAlias}}.{{.Kind}}{}, {{.Lower}}SecretIndex, func(obj client.Object) []string {
+		return obj.(*{{.APIAlias}}.{{.Kind}}).SecretNames()
 	}); err != nil {
 		return fmt.Errorf("index the Secrets of {{.Kind}}: %w", err)
 	}
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&coralogixv1alpha1.{{.Kind}}{}, builder.WithPredicates(config.GetConfig().Selector.Predicate())).
+		For(&{{.APIAlias}}.{{.Kind}}{}, builder.WithPredicates(config.GetConfig().Selector.Predicate())).
 		Watches(&corev1.Secret{}, handler.EnqueueRequestsFromMapFunc(r.forSecret)).
 		Complete(r)
 }
@@ -432,7 +432,7 @@ func (r *{{.Kind}}Reconciler) SetupWithManager(mgr ctrl.Manager) error {
 // forSecret returns a request for each {{.Kind}} of the namespace of the Secret that reads it and
 // that the selector matches.
 func (r *{{.Kind}}Reconciler) forSecret(ctx context.Context, obj client.Object) []reconcile.Request {
-	list := &coralogixv1alpha1.{{.Kind}}List{}
+	list := &{{.APIAlias}}.{{.Kind}}List{}
 	if err := config.GetClient().List(ctx, list, client.InNamespace(obj.GetNamespace()), client.MatchingFields{ {{- .Lower}}SecretIndex: obj.GetName()}); err != nil {
 		ctrl.LoggerFrom(ctx).Info("Failed to list the {{.Kind}} objects of a Secret", "namespace", obj.GetNamespace(), "secret", obj.GetName())
 		return nil
@@ -449,18 +449,18 @@ func (r *{{.Kind}}Reconciler) forSecret(ctx context.Context, obj client.Object) 
 // SetupWithManager sets up the controller with the Manager.
 func (r *{{.Kind}}Reconciler) SetupWithManager(mgr ctrl.Manager) error {
 {{- if .UsesSecrets}}
-	secrets, err := watchSecrets(mgr, &coralogixv1alpha1.{{.Kind}}{}, &coralogixv1alpha1.{{.Kind}}List{})
+	secrets, err := watchSecrets(mgr, &{{.APIAlias}}.{{.Kind}}{}, &{{.APIAlias}}.{{.Kind}}List{})
 	if err != nil {
 		return err
 	}
 	// The selector filters the resources only: a Secret has no labels of the selector.
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&coralogixv1alpha1.{{.Kind}}{}, builder.WithPredicates(config.GetConfig().Selector.Predicate())).
+		For(&{{.APIAlias}}.{{.Kind}}{}, builder.WithPredicates(config.GetConfig().Selector.Predicate())).
 		Watches(&corev1.Secret{}, secrets).
 		Complete(r)
 {{- else}}
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&coralogixv1alpha1.{{.Kind}}{}).
+		For(&{{.APIAlias}}.{{.Kind}}{}).
 		WithEventFilter(config.GetConfig().Selector.Predicate()).
 		Complete(r)
 {{- end}}

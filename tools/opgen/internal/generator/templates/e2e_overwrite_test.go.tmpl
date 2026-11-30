@@ -27,7 +27,7 @@ import (
 	"{{.CxsdkPath}}"
 	{{.SDKAlias}} "{{.SDKPath}}"
 
-	coralogixv1alpha1 "{{.Module}}/api/coralogix/v1alpha1"
+	{{.APIAlias}} "{{.Module}}/api/coralogix/{{.APIVersion}}"
 {{- range .E2E.FixtureVersions}}
 	coralogix{{.}} "{{$.Module}}/api/coralogix/{{.}}"
 {{- end}}
@@ -47,7 +47,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered, Serial, func() {
 		apiClient   *{{.SDKAlias}}.{{.Client}}
 		fullName    string
 		minimalName string
-		full        *coralogixv1alpha1.{{.Kind}}
+		full        *{{.APIAlias}}.{{.Kind}}
 	)
 
 	BeforeAll(func{{if .E2E.Fixtures}}(ctx context.Context){{else}}(){{end}} {
@@ -75,7 +75,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered, Serial, func() {
 {{- end}}
 		DeferCleanup(func(ctx context.Context) {
 			for _, name := range []string{fullName, minimalName} {
-				_ = crClient.Delete(ctx, &coralogixv1alpha1.{{.Kind}}{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}})
+				_ = crClient.Delete(ctx, &{{.APIAlias}}.{{.Kind}}{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}})
 			}
 			for _, name := range []string{fullName, minimalName} {
 				remove{{.Kind}}Generated(ctx, apiClient, name)
@@ -95,7 +95,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered, Serial, func() {
 	})
 {{with .E2E.Overwrite}}
 	It("updates the {{$.Kind}}", func(ctx context.Context) {
-		current := &coralogixv1alpha1.{{$.Kind}}{}
+		current := &{{$.APIAlias}}.{{$.Kind}}{}
 		Expect(crClient.Get(ctx, types.NamespacedName{Name: fullName, Namespace: testNamespace}, current)).To(Succeed())
 		updated := current.DeepCopy()
 		updated.Spec.{{.List}}[0].{{.Field}} = {{.Set}}
@@ -176,8 +176,8 @@ func has{{.Kind}}Generated(ctx context.Context, apiClient *{{.SDKAlias}}.{{.Clie
 // new{{.Kind}}Generated returns a {{.Kind}} with the spec that the JSON holds. Its first item is
 // named after the custom resource, so that the test can find it in the list of the API. Each later
 // item gets the name with its position, such as name-2: the API rejects two items with one name.
-func new{{.Kind}}Generated(name, spec string) *coralogixv1alpha1.{{.Kind}} {
-	cr := &coralogixv1alpha1.{{.Kind}}{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}}
+func new{{.Kind}}Generated(name, spec string) *{{.APIAlias}}.{{.Kind}} {
+	cr := &{{.APIAlias}}.{{.Kind}}{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}}
 	{{- range .E2E.Substitutions}}
 	spec = strings.ReplaceAll(spec, {{printf "%q" .From}}, {{if .UUID}}strings.ReplaceAll({{end}}strings.ReplaceAll({{printf "%q" .To}}, "@{run}", name){{if .UUID}}, "@{uuid}", uuid.NewString()){{end}})
 	{{- end}}
@@ -228,7 +228,7 @@ func expand{{.Kind}}Env(spec string) string {
 {{end}}// waitFor{{.Kind}}Generated waits until the {{.Kind}} is synced.
 func waitFor{{.Kind}}Generated(ctx context.Context, crClient client.Client, name string) {
 	Eventually(func(g Gomega) {
-		cr := &coralogixv1alpha1.{{.Kind}}{}
+		cr := &{{.APIAlias}}.{{.Kind}}{}
 		g.Expect(crClient.Get(ctx, types.NamespacedName{Name: name, Namespace: testNamespace}, cr)).To(Succeed())
 		g.Expect(meta.IsStatusConditionTrue(cr.Status.Conditions, utils.ConditionTypeRemoteSynced)).To(BeTrue())
 	}, time.Minute, time.Second).Should(Succeed())

@@ -802,7 +802,9 @@ func overrideIssues(doc docType, entry kindEntry, file *overrides.File) error {
 			}
 			accepted = append(accepted, value)
 		}
-		if len(accepted) == 0 {
+		// An enum with only the zero value, such as a condition type with one operator, accepts it
+		// unless rejectZero says that the API refuses it.
+		if len(accepted) == 0 && (!hasZero || enum.RejectZero) {
 			return &shapeError{code: codeOverrideInvalid, path: location, msg: "every API value is rejected"}
 		}
 		for value := range enum.Names {

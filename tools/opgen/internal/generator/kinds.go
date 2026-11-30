@@ -30,7 +30,13 @@ type kindEntry struct {
 	Kind string `yaml:"kind"`
 	// Resource is the OpenAPI component of the API resource, for example ViewFolder.
 	Resource string `yaml:"resource"`
+	// Version is the API version of the kind, such as v1beta1 for Alert. The default is v1alpha1.
+	// The generated types, controller, sample, and tests go to the directories of that version.
+	Version string `yaml:"version"`
 }
+
+// defaultAPIVersion is the API version of a kind that names none.
+const defaultAPIVersion = "v1alpha1"
 
 type kindList struct {
 	Kinds []kindEntry `yaml:"kinds"`
@@ -59,6 +65,9 @@ func readKinds(root string) ([]kindEntry, error) {
 		}
 		if k.Resource == "" {
 			return nil, fmt.Errorf("%s: kind %s has no resource", kindsFile, k.Kind)
+		}
+		if k.Version != "" && !apiVersionPattern.MatchString(k.Version) {
+			return nil, fmt.Errorf("%s: kind %s has version %q, which is not a Kubernetes API version", kindsFile, k.Kind, k.Version)
 		}
 		if seen[strings.ToLower(k.Kind)] {
 			return nil, fmt.Errorf("%s: kind %s is listed twice", kindsFile, k.Kind)
