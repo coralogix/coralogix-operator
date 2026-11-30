@@ -1,0 +1,33 @@
+{
+  "formatVersion": 1,
+  "component": "Thing",
+  "target": {"type":"object","apiVersion":"coralogix.com/v1alpha1","kind":"Thing"},
+  "fields": [
+    {"path":"buckets","target":"buckets","collection":"list","number":"float32","quoted":true},
+    {"path":"config","target":"config"},
+    {"path":"config.http","target":"config.http"},
+    {"path":"config.http.endpoint","target":"config.http.endpoint"},
+    {"path":"config.queue","target":"config.queue"},
+    {"path":"config.queue.topic","target":"config.queue.topic"},
+    {"path":"createTime","omit":"computed"},
+    {"path":"description","target":"description"},
+    {"path":"destinations","target":"destinations","collection":"list"},
+    {"path":"enabled","target":"enabled","default":true},
+    {"path":"id","omit":"identity"},
+    {"path":"items","target":"items","collection":"list"},
+    {"path":"items[].name","target":"items[].name"},
+    {"path":"items[].weight","target":"items[].weight","number":"int"},
+    {"path":"kind","target":"kind","enum":{"THING_KIND_ADVANCED":"advanced","THING_KIND_STANDARD":"standard","THING_KIND_UNSPECIFIED":null}},
+    {"path":"labels","target":"labels"},
+    {"path":"name","target":"name"},
+    {"path":"priority","target":"priority","enum":{"THING_PRIORITY_LOW":"low","THING_PRIORITY_PAGER_DUTY_INCIDENTS":"pagerDutyIncidents","THING_PRIORITY_UNSPECIFIED":null}},
+    {"path":"quota","target":"quota","number":"int"},
+    {"path":"ratio","target":"ratio","number":"float32","quoted":true},
+    {"path":"settings","target":"settings"},
+    {"path":"settings.mode","target":"settings.mode"},
+    {"path":"settings.region","target":"settings.region"},
+    {"path":"settings.retries","target":"settings.retries","number":"int"},
+    {"path":"settings.revision","omit":"computed"},
+    {"path":"tags","target":"tags","collection":"set"}
+  ]
+}

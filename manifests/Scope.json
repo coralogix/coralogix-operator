@@ -1,0 +1,15 @@
+{
+  "formatVersion": 1,
+  "component": "v1.Scope",
+  "target": {"type":"object","apiVersion":"coralogix.com/v1alpha1","kind":"Scope"},
+  "fields": [
+    {"path":"defaultExpression","target":"defaultExpression"},
+    {"path":"description","target":"description"},
+    {"path":"displayName","target":"name","absent":"zero"},
+    {"path":"filters","target":"filters","collection":"list","absent":"zero"},
+    {"path":"filters[].entityType","target":"filters[].entityType","absent":"zero","enum":{"ENTITY_TYPE_LOGS":"logs","ENTITY_TYPE_SPANS":"spans","ENTITY_TYPE_UNSPECIFIED":"unspecified"}},
+    {"path":"filters[].expression","target":"filters[].expression"},
+    {"path":"id","omit":"identity"},
+    {"path":"teamId","omit":"computed"}
+  ]
+}

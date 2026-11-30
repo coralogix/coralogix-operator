@@ -36,6 +36,8 @@ type output struct {
 	files map[string][]byte
 	// blocks are the new bodies of the marked blocks by path of the handwritten file.
 	blocks map[string]string
+	// notes are lines for the person who runs the generator: a kind that has no manifest, and why.
+	notes []string
 	// entries are the lines that identify a kind in each marked block, by path of the
 	// handwritten file. The same line outside the block is a handwritten entry of that kind.
 	entries map[string][]string
@@ -70,7 +72,7 @@ func plan(root string, out output) ([]*change, error) {
 	var changes []*change
 	for _, rel := range sortedKeys(out.files) {
 		path := filepath.Join(root, rel)
-		prior, err := readOwned(path)
+		prior, err := readOwned(path, isManifestFile(rel))
 		if err != nil {
 			return nil, err
 		}
@@ -99,9 +101,17 @@ func plan(root string, out output) ([]*change, error) {
 	return changes, nil
 }
 
+// isManifestFile reports whether a path relative to the operator root is a manifest. A JSON file
+// has no room for the generator header, so the generator owns every .json file of the manifests
+// directory. The handwritten files there are Go files.
+func isManifestFile(rel string) bool {
+	return filepath.Dir(rel) == manifestsDir && filepath.Ext(rel) == ".json"
+}
+
 // readOwned returns the content of a generated file, or nil when it does not exist. A file
-// without the generator header belongs to people: the generator never replaces it.
-func readOwned(path string) ([]byte, error) {
+// without the generator header belongs to people: the generator never replaces it. A manifest has
+// no header, and the generator owns it by its place.
+func readOwned(path string, manifest bool) ([]byte, error) {
 	info, err := os.Lstat(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil
@@ -116,7 +126,7 @@ func readOwned(path string) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
-	if !ownedData(data) {
+	if !manifest && !ownedData(data) {
 		return nil, fmt.Errorf("%s exists and has no %s header; the generator does not replace a handwritten file", path, version.Tool)
 	}
 	return data, nil
@@ -130,7 +140,7 @@ func ownedData(data []byte) bool {
 // staleFiles are the generated files in the owned directories that the run does not write.
 func staleFiles(root string, files map[string][]byte) ([]*change, error) {
 	var out []*change
-	for _, dir := range ownedDirs {
+	for _, dir := range append([]string{manifestsDir}, ownedDirs...) {
 		entries, err := os.ReadDir(filepath.Join(root, dir))
 		if errors.Is(err, os.ErrNotExist) {
 			continue
@@ -147,7 +157,7 @@ func staleFiles(root string, files map[string][]byte) ([]*change, error) {
 			if err != nil {
 				return nil, fmt.Errorf("read %s: %w", rel, err)
 			}
-			if ownedData(data) {
+			if isManifestFile(rel) || ownedData(data) {
 				out = append(out, &change{path: filepath.Join(root, rel), prior: data})
 			}
 		}

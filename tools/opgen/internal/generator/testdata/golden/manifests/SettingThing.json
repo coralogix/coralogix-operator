@@ -1,0 +1,13 @@
+{
+  "formatVersion": 1,
+  "component": "SettingThing",
+  "target": {"type":"object","apiVersion":"coralogix.com/v1alpha1","kind":"SettingThing"},
+  "fields": [
+    {"path":"isActive","target":"isActive","default":false},
+    {"path":"item","target":"item","absent":"zero"},
+    {"path":"item.bucket","target":"item.bucket"},
+    {"path":"item.region","target":"item.region","default":""},
+    {"path":"level","target":"level","enum":{"SETTING_THING_LEVEL_HIGH":"high","SETTING_THING_LEVEL_LOW":"low","SETTING_THING_LEVEL_UNSPECIFIED":null}},
+    {"path":"otherItem","omit":"skipped"}
+  ]
+}

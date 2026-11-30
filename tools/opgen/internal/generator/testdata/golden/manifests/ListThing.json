@@ -1,0 +1,11 @@
+{
+  "formatVersion": 1,
+  "component": "ListThing",
+  "target": {"type":"object","apiVersion":"coralogix.com/v1alpha1","kind":"ListThing"},
+  "fields": [
+    {"path":"id","omit":"identity"},
+    {"path":"level","target":"level","number":"int"},
+    {"path":"name","target":"name"},
+    {"path":"note","target":"note"}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "formatVersion": 1,
+  "component": "CustomRole",
+  "target": {"type":"object","apiVersion":"coralogix.com/v1alpha1","kind":"CustomRole"},
+  "fields": [
+    {"path":"description","target":"description","absent":"zero"},
+    {"path":"name","target":"name","absent":"zero"},
+    {"path":"parentRoleId","omit":"skipped"},
+    {"path":"parentRoleName","target":"parentRoleName","absent":"zero"},
+    {"path":"permissions","target":"permissions","collection":"list","absent":"zero"},
+    {"path":"roleId","omit":"identity"},
+    {"path":"teamId","omit":"skipped"}
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "formatVersion": 1,
+  "component": "PatchThing",
+  "target": {"type":"object","apiVersion":"coralogix.com/v1alpha1","kind":"PatchThing"},
+  "fields": [
+    {"path":"description","target":"description"},
+    {"path":"enabled","target":"enabled","default":true},
+    {"path":"id","omit":"identity"},
+    {"path":"kind","target":"kind","enum":{"PATCH_THING_KIND_ALERTS":"alerts","PATCH_THING_KIND_CASES":"cases","PATCH_THING_KIND_UNSPECIFIED":null}},
+    {"path":"name","target":"name"},
+    {"path":"target","target":"target"},
+    {"path":"target.prefix","target":"target.prefix"},
+    {"path":"target.prefix.value","target":"target.prefix.value"},
+    {"path":"target.some","target":"target.some"},
+    {"path":"target.some.ids","target":"target.some.ids","collection":"list"}
+  ]
+}

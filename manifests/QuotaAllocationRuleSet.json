@@ -1,0 +1,15 @@
+{
+  "formatVersion": 1,
+  "component": "QuotaAllocationEntityTypeRuleSet",
+  "target": {"type":"object","apiVersion":"coralogix.com/v1alpha1","kind":"QuotaAllocationRuleSet"},
+  "fields": [
+    {"path":"id","omit":"identity"},
+    {"path":"rules","target":"rules","collection":"list","absent":"zero"},
+    {"path":"rules[].allocation","target":"rules[].allocation","absent":"zero","number":"float32","quoted":true},
+    {"path":"rules[].allocationType","target":"rules[].allocationType","enum":{"QUOTA_ALLOCATION_TYPE_LOCKED_UNITS":"lockedUnits","QUOTA_ALLOCATION_TYPE_PERCENTAGE":"percentage","QUOTA_ALLOCATION_TYPE_UNSPECIFIED":"percentage"}},
+    {"path":"rules[].canOverflow","target":"rules[].canOverflow","absent":"zero"},
+    {"path":"rules[].cxManaged","omit":"filter","dropItemWhen":true},
+    {"path":"rules[].enabled","target":"rules[].enabled","absent":"zero"},
+    {"path":"rules[].entityType","target":"rules[].entityType"}
+  ]
+}

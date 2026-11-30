@@ -1,0 +1,10 @@
+{
+  "formatVersion": 1,
+  "component": "OwnPathThing",
+  "target": {"type":"object","apiVersion":"coralogix.com/v1alpha1","kind":"OwnPathThing"},
+  "fields": [
+    {"path":"name","target":"name"},
+    {"path":"note","target":"note"},
+    {"path":"thingId","omit":"identity"}
+  ]
+}
