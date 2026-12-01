@@ -80,6 +80,10 @@ after)
     [ "$(jsonpath '{.status.id}')" = "$(cat "$id_file")" ] || { echo "{{.Kind}} id changed after upgrade"; exit 1; }
 {{- end}}
     value="$(printf '%s' '{{.E2E.Upgrade.Value}}' | sed "s/@{run}/$name/g")"
+{{- range .E2E.Upgrade.ValueEnv}}
+    # jq writes the value of {{.}} into the string, so any character stays as it is.
+    value="$(jq -rn --arg value "${ {{- .}}}" --arg text "$value" '$text | gsub("@\\{env\\.{{.}}\\}"; $value)')"
+{{- end}}
 {{- if .Overwrite}}
     # The field is a path into the list, such as policies/0/description.
     patch="$(jq -n --arg path '/spec/{{.E2E.Upgrade.Field}}' --arg value "$value" '[{op:"add", path:$path, value:$value}]')"

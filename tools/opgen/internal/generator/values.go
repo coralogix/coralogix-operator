@@ -63,7 +63,7 @@ type e2eFile struct {
 	// they start. It needs api.idInQuery, where Delete takes no id.
 	DeleteClears []string `yaml:"deleteClears"`
 	// Env lists environment variables that the live tests read. A substitution, a fixture spec, or
-	// the upgrade spec names one as @{env.NAME}, for an account value that the public repository
+	// the upgrade spec or the upgrade value names one as @{env.NAME}, for an account value that the public repository
 	// cannot hold, such as a resource that only the test account has. A value cannot: it reaches
 	// the sample.
 	Env []string `yaml:"env"`
@@ -258,6 +258,9 @@ type upgradeData struct {
 	// integer or a number field holds. The script writes the variable into a string, then turns it
 	// into a number, because the CRD rejects a string there.
 	NumberPaths []string
+	// ValueEnv are the variables that the patched value names as @{env.NAME}. The script writes
+	// each into the value.
+	ValueEnv []string
 }
 
 // updateData is the update step as Go code: the field that it changes, the value that it sets,
@@ -445,7 +448,12 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 		texts = append(texts, sub.To)
 	}
 	if e2e.Upgrade != nil {
-		texts = append(texts, e2e.Upgrade.SpecJSON)
+		texts = append(texts, e2e.Upgrade.SpecJSON, e2e.Upgrade.Value)
+		for _, name := range file.Env {
+			if strings.Contains(e2e.Upgrade.Value, "@{env."+name+"}") {
+				e2e.Upgrade.ValueEnv = append(e2e.Upgrade.ValueEnv, name)
+			}
+		}
 	}
 	if err := envIssues(file.Env, texts...); err != nil {
 		return nil, nil, nil, err

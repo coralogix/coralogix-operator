@@ -147,6 +147,16 @@ const (
 	UpsertDeleteSuffix = "_UpsertDelete"
 )
 
+// DeleteAtGetPathSuffix ends the operationId of the DELETE that opgen adds on the path of Get for
+// api.deleteAtGetPath. The generated code calls the operation of the file, never this one.
+const DeleteAtGetPathSuffix = "_DeleteAtGetPath"
+
+// FixedSingleton reports whether the kind is a singleton with its own Create, Update, and Delete
+// calls and a fixed status id: singletonID.fixed without the upsert shape.
+func (f *File) FixedSingleton() bool {
+	return f != nil && !f.Upserts() && f.SingletonID != nil && f.SingletonID.Fixed != ""
+}
+
 // Upserts reports whether the kind is a singleton that one POST creates and replaces, and that the
 // API cannot remove: api.operations names the POST as create and update, and delete is none.
 func (f *File) Upserts() bool {
@@ -303,6 +313,13 @@ type API struct {
 	// contract where the id is a path parameter of Get and Delete, and the generated code sets it
 	// with the query setter of the SDK. Mode existing only, with updateIDInBody and customMethods.
 	IDInQuery string `yaml:"idInQuery"`
+
+	// DeleteAtGetPath says that Delete is a call with no id and no body, such as POST /things/disable,
+	// on a path of its own, while Get, Create, and Update are on one path with no id. The API has
+	// one resource per team, and removing it is a call of its own. opgen gives the shared module a
+	// contract where Delete is a DELETE on the path of Get, because the generated code calls the
+	// operations by name and never by path.
+	DeleteAtGetPath bool `yaml:"deleteAtGetPath"`
 }
 
 // UpdateMask changes the paths of the update mask of a PATCH Update.
@@ -344,6 +361,14 @@ func (a API) Check() error {
 		// The shared check above requires a delete operation, so an empty one never reaches here.
 		case a.GetAtOwnPath || a.GetByIDs != "" || a.GetFromList != nil || a.Overwrite != nil || a.Operations.Delete == UpsertDelete:
 			return errors.New("api.idInQuery cannot go with getAtOwnPath, getByIDs, getFromList, overwrite, or delete: none")
+		}
+	}
+	if a.DeleteAtGetPath {
+		switch {
+		case a.Operations == nil || a.Operations.Delete == "" || a.Operations.Delete == UpsertDelete:
+			return errors.New("api.deleteAtGetPath needs api.operations, which name the call that removes the resource as delete")
+		case a.GetAtOwnPath || a.UpdateIDInBody || a.GetByIDs != "" || a.GetFromList != nil || a.Overwrite != nil || a.Delete != nil:
+			return errors.New("api.deleteAtGetPath is for a singleton whose calls take no id; it cannot go with getAtOwnPath, updateIDInBody, getByIDs, getFromList, overwrite, or the api.delete section")
 		}
 	}
 	if a.UpdateMask != nil {
@@ -1107,7 +1132,16 @@ func (f *File) checkSingleton() error {
 		if f.SingletonID == nil {
 			return nil
 		}
-		if !f.SingletonID.None || f.SingletonID.Fixed != "" || f.Mode != ModeExisting || f.API.Operations == nil || f.API.Operations.Delete == UpsertDelete || f.API.Overwrite != nil {
+		if f.SingletonID.Fixed != "" {
+			switch {
+			case f.SingletonID.None:
+				return errors.New("singletonID: set fixed or none, not both")
+			case f.Mode != ModeExisting || f.API.Operations == nil || f.API.Overwrite != nil:
+				return errors.New("singletonID.fixed: a singleton with its own Create, Get, Update, and Delete operations needs an existing kind with api.operations; for a singleton that one POST sets, use delete: none")
+			}
+			return nil
+		}
+		if !f.SingletonID.None || f.Mode != ModeExisting || f.API.Operations == nil || f.API.Operations.Delete == UpsertDelete || f.API.Overwrite != nil {
 			return errors.New("singletonID.none: an existing singleton with separate Create, Get, Update, and Delete operations is required")
 		}
 		return nil
@@ -1359,7 +1393,7 @@ func (f *File) checkAPI() error {
 	for i := 0; i < len(f.apiNode.Content); i += 2 {
 		key, value := f.apiNode.Content[i].Value, f.apiNode.Content[i+1]
 		switch key {
-		case "updateIDInBody", "operations", "methods", "customMethods", "serverSetID", "idProperty", "clientSetID", "delete", "updateMaskInBody", "requestWrapper", "requestValues", "overwrite", "createResponseOnlyIDProperty", "updateMask", "getByIDs", "getFromList", "getAtOwnPath", "idInQuery":
+		case "updateIDInBody", "operations", "methods", "customMethods", "serverSetID", "idProperty", "clientSetID", "delete", "updateMaskInBody", "requestWrapper", "requestValues", "overwrite", "createResponseOnlyIDProperty", "updateMask", "getByIDs", "getFromList", "getAtOwnPath", "deleteAtGetPath", "idInQuery":
 		default:
 			return fmt.Errorf("api.%s: opgen does not support this api key", key)
 		}
@@ -1492,6 +1526,10 @@ func (f *File) Policy() model.Policy {
 	p := exceptions.Policy()
 	if f.Upserts() {
 		p.Operations = f.UpsertOperations()
+	}
+	if f.API.DeleteAtGetPath {
+		o := f.API.Operations
+		p.Operations = model.OperationIDs{Create: o.Create, Get: o.Get, Update: o.Update, Delete: o.Delete + DeleteAtGetPathSuffix}
 	}
 	for _, line := range f.Lines() {
 		if field := f.Field(line.Component, line.Field); field.Optional || field.Required {

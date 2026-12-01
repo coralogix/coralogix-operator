@@ -62,6 +62,30 @@ func TestE2EEnvValues(t *testing.T) {
 	}
 }
 
+// The upgrade value can name a variable too, as the account value that the check patches in.
+func TestE2EEnvInTheUpgradeValue(t *testing.T) {
+	root, input := syntheticRoot(t)
+	writeThingE2E(t, root, "env: [THING_DESCRIPTION]\nvalues:\n  destinations: [https://example.com]\n"+
+		"upgrade:\n  from: '1.0'\n  spec: {name: '@{run}', description: old}\n  field: description\n  value: '@{env.THING_DESCRIPTION}'\n")
+	if err := generateFromInput(input, root, root); err != nil {
+		t.Fatal(err)
+	}
+	script := readGenerated(t, root, "scripts/upgrade-check-thing.sh")
+	for _, want := range []string{
+		`: "${THING_DESCRIPTION:?THING_DESCRIPTION is required}"`,
+		`value="$(jq -rn --arg value "${THING_DESCRIPTION}" --arg text "$value" '$text | gsub("@\\{env\\.THING_DESCRIPTION\\}"; $value)')"`,
+	} {
+		if !strings.Contains(script, want) {
+			t.Errorf("the upgrade check has no %q:\n%s", want, script)
+		}
+	}
+	// A variable that only the upgrade value names is still used.
+	root, input = syntheticRoot(t)
+	writeThingE2E(t, root, "env: [THING_DESCRIPTION, OTHER]\nvalues:\n  destinations: [https://example.com]\n"+
+		"upgrade:\n  from: '1.0'\n  spec: {name: '@{run}', description: old}\n  field: description\n  value: '@{env.THING_DESCRIPTION}'\n")
+	wantCode(t, generateFromInput(input, root, root), codeE2EUnused)
+}
+
 func TestE2EEnvRejectsWrongNames(t *testing.T) {
 	for name, tc := range map[string]struct{ e2e, code string }{
 		"an unlisted variable": {"values:\n  destinations: [https://example.com]\nsubstitutions:\n  sample-description: '@{env.OTHER}'\n", codeE2EInvalid},

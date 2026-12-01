@@ -1,0 +1,186 @@
+openapi: 3.1.0
+info:
+  title: delete at get path test
+  version: 1.0.0
+paths:
+  /disable-things/v1:
+    get:
+      tags:
+      - Disable Things Service
+      operationId: DisableThingsService_GetDisableThing
+      responses:
+        '200':
+          description: Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetDisableThingResponse'
+    post:
+      tags:
+      - Disable Things Service
+      operationId: DisableThingsService_ConfigureDisableThing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              title: Configure Disable Thing Request
+              type: object
+              oneOf:
+              - required:
+                - bucket
+                type: object
+              - required:
+                - endpoint
+                type: object
+              - not:
+                  anyOf:
+                  - required:
+                    - bucket
+                    type: object
+                  - required:
+                    - endpoint
+                    type: object
+                type: object
+              properties:
+                bucket:
+                  allOf:
+                  - $ref: '#/components/schemas/DisableThingBucket'
+                  description: The bucket.
+                endpoint:
+                  allOf:
+                  - $ref: '#/components/schemas/DisableThingEndpoint'
+                  description: The endpoint.
+                limit:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: The limit.
+      responses:
+        '200':
+          description: Configured
+          content:
+            application/json:
+              schema:
+                type: object
+    put:
+      tags:
+      - Disable Things Service
+      operationId: DisableThingsService_UpdateDisableThing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              title: Update Disable Thing Request
+              type: object
+              oneOf:
+              - required:
+                - bucket
+                type: object
+              - required:
+                - endpoint
+                type: object
+              - not:
+                  anyOf:
+                  - required:
+                    - bucket
+                    type: object
+                  - required:
+                    - endpoint
+                    type: object
+                type: object
+              properties:
+                bucket:
+                  allOf:
+                  - $ref: '#/components/schemas/DisableThingBucket'
+                  description: The bucket.
+                endpoint:
+                  allOf:
+                  - $ref: '#/components/schemas/DisableThingEndpoint'
+                  description: The endpoint.
+                days:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  x-coralogix-presence: true
+                  description: The days.
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                type: object
+  /disable-things/v1/off:
+    post:
+      tags:
+      - Disable Things Service
+      operationId: DisableThingsService_SwitchOffDisableThing
+      responses:
+        '200':
+          description: Switched off
+          content:
+            application/json:
+              schema:
+                type: object
+components:
+  schemas:
+    DisableThing:
+      type: object
+      oneOf:
+      - required:
+        - bucket
+        type: object
+      - required:
+        - endpoint
+        type: object
+      - not:
+          anyOf:
+          - required:
+            - bucket
+            type: object
+          - required:
+            - endpoint
+            type: object
+        type: object
+      properties:
+        bucket:
+          allOf:
+          - $ref: '#/components/schemas/DisableThingBucket'
+          description: The bucket.
+        endpoint:
+          allOf:
+          - $ref: '#/components/schemas/DisableThingEndpoint'
+          description: The endpoint.
+        limit:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The limit.
+        disabled:
+          type: boolean
+          description: Whether the thing is off.
+    DisableThingBucket:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 0
+          description: The bucket name.
+        region:
+          type: string
+          minLength: 0
+          description: The region.
+    DisableThingEndpoint:
+      type: object
+      properties:
+        url:
+          type: string
+          minLength: 0
+          description: The URL.
+    GetDisableThingResponse:
+      type: object
+      properties:
+        thing:
+          $ref: '#/components/schemas/DisableThing'
