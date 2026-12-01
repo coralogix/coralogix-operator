@@ -23,7 +23,6 @@ const (
 	V1APIVersion       = "v1"
 
 	AlertKind            = "Alert"
-	AlertSetKind         = "AlertSet"
 	PrometheusRuleKind   = "PrometheusRule"
 	IPAccess             = "IPAccess"
 	CustomEnrichmentKind = "CustomEnrichment"

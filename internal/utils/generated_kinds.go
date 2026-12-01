@@ -22,6 +22,7 @@ const (
 	AICustomEvaluationKind       = "AICustomEvaluation"
 	AIEvaluationKind             = "AIEvaluation"
 	AlertSchedulerKind           = "AlertScheduler"
+	AlertSetKind                 = "AlertSet"
 	ApiKeyKind                   = "ApiKey"
 	ArchiveLogsTargetKind        = "ArchiveLogsTarget"
 	ArchiveMetricsTargetKind     = "ArchiveMetricsTarget"
