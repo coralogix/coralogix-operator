@@ -3,6 +3,7 @@ mode: existing
 validators:
   inferred: true
 # Every hook except delete. The handwritten methods are in the controller package.
+recorder: true
 hooks: [validate, beforeCreate, beforeUpdate, afterCreate, afterUpdate, beforeDelete]
 status:
   externalId: {type: string}

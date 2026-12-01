@@ -19,15 +19,43 @@ const (
 	blockEnd   = "# END generated kinds"
 )
 
-// ownedDirs are the directories that can hold generated files, relative to the operator root.
-// Publish removes a generated file in them that the run does not write: its kind is gone.
+// ownedDirs are the directories that can hold generated files whatever the API versions are,
+// relative to the operator root.
 var ownedDirs = []string{
-	"api/coralogix/v1alpha1",
-	"internal/controller/coralogix/v1alpha1",
 	"internal/utils",
 	"tests/e2e",
-	"config/samples/v1alpha1/generated",
 	"scripts",
+}
+
+// versionedDirs are the directories that hold one directory for each API version, relative to the
+// operator root, and the part below the version directory where the generator writes. A kind can
+// name any API version, so the version directories are read from the tree: the files of a kind that
+// moved to another version, or that is gone, are removed wherever they were written.
+var versionedDirs = []struct{ parent, below string }{
+	{"api/coralogix", ""},
+	{"internal/controller/coralogix", ""},
+	{"config/samples", "generated"},
+}
+
+// cleanupDirs returns every directory that can hold generated files: the fixed ones and the
+// directory of each API version found in the tree.
+func cleanupDirs(root string) ([]string, error) {
+	dirs := append([]string{manifestsDir}, ownedDirs...)
+	for _, v := range versionedDirs {
+		entries, err := os.ReadDir(filepath.Join(root, v.parent))
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return nil, fmt.Errorf("read %s: %w", v.parent, err)
+		}
+		for _, e := range entries {
+			if e.IsDir() && apiVersionPattern.MatchString(e.Name()) {
+				dirs = append(dirs, filepath.Join(v.parent, e.Name(), v.below))
+			}
+		}
+	}
+	return dirs, nil
 }
 
 // output is everything that one run writes.
@@ -140,7 +168,11 @@ func ownedData(data []byte) bool {
 // staleFiles are the generated files in the owned directories that the run does not write.
 func staleFiles(root string, files map[string][]byte) ([]*change, error) {
 	var out []*change
-	for _, dir := range append([]string{manifestsDir}, ownedDirs...) {
+	dirs, err := cleanupDirs(root)
+	if err != nil {
+		return nil, err
+	}
+	for _, dir := range dirs {
 		entries, err := os.ReadDir(filepath.Join(root, dir))
 		if errors.Is(err, os.ErrNotExist) {
 			continue

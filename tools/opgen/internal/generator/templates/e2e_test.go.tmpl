@@ -31,7 +31,7 @@ import (
 	"{{.CxsdkPath}}"
 	{{.SDKAlias}} "{{.SDKPath}}"
 
-	coralogixv1alpha1 "{{.Module}}/api/coralogix/v1alpha1"
+	{{.APIAlias}} "{{.Module}}/api/coralogix/{{.APIVersion}}"
 {{- range .E2E.FixtureVersions}}
 	coralogix{{.}} "{{$.Module}}/api/coralogix/{{.}}"
 {{- end}}
@@ -51,7 +51,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 		fullName    string
 		minimalName string
 		fullID      {{if .IDBits}}{{.IDGoType}}{{else}}string{{end}}
-		full        *coralogixv1alpha1.{{.Kind}}
+		full        *{{.APIAlias}}.{{.Kind}}
 		// createdIDs holds the API id of every {{.Kind}} that a step created, for the backstop in the cleanup.
 		createdIDs []{{if .IDBits}}{{.IDGoType}}{{else}}string{{end}}
 	)
@@ -88,7 +88,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 {{- end}}
 		DeferCleanup(func(ctx context.Context) {
 			for _, name := range []string{fullName, minimalName} {
-				_ = crClient.Delete(ctx, &coralogixv1alpha1.{{.Kind}}{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}})
+				_ = crClient.Delete(ctx, &{{.APIAlias}}.{{.Kind}}{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}})
 			}
 			for _, id := range createdIDs {
 				remove{{.Kind}}Generated(ctx, apiClient, id)
@@ -114,7 +114,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 {{- else}}
 
 	It("updates the {{.Kind}}", func(ctx context.Context) {
-		current := &coralogixv1alpha1.{{.Kind}}{}
+		current := &{{.APIAlias}}.{{.Kind}}{}
 		Expect(crClient.Get(ctx, types.NamespacedName{Name: fullName, Namespace: testNamespace}, current)).To(Succeed())
 		updated := current.DeepCopy()
 {{- with .E2E.Update}}
@@ -287,8 +287,8 @@ func ({{lowerFirst .Kind}}NotInList) Model() interface{} { return nil }
 {{- end}}
 
 // new{{.Kind}}Generated returns a {{.Kind}} with the spec that the JSON holds.
-func new{{.Kind}}Generated(name, spec string) *coralogixv1alpha1.{{.Kind}} {
-	cr := &coralogixv1alpha1.{{.Kind}}{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}}
+func new{{.Kind}}Generated(name, spec string) *{{.APIAlias}}.{{.Kind}} {
+	cr := &{{.APIAlias}}.{{.Kind}}{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}}
 	{{- range .E2E.Substitutions}}
 	spec = strings.ReplaceAll(spec, {{printf "%q" .From}}, {{if .UUID}}strings.ReplaceAll({{end}}strings.ReplaceAll({{printf "%q" .To}}, "@{run}", name){{if .UUID}}, "@{uuid}", uuid.NewString()){{end}})
 	{{- end}}
@@ -334,7 +334,7 @@ func expand{{.Kind}}Env(spec string) string {
 func waitFor{{.Kind}}Generated(ctx context.Context, crClient client.Client, name string) {{if .IDBits}}{{.IDGoType}}{{else}}string{{end}} {
 	var id string
 	Eventually(func(g Gomega) {
-		cr := &coralogixv1alpha1.{{.Kind}}{}
+		cr := &{{.APIAlias}}.{{.Kind}}{}
 		g.Expect(crClient.Get(ctx, types.NamespacedName{Name: name, Namespace: testNamespace}, cr)).To(Succeed())
 		synced := meta.FindStatusCondition(cr.Status.Conditions, utils.ConditionTypeRemoteSynced)
 		g.Expect(synced).NotTo(BeNil(), "{{.Kind}} %s has no RemoteSynced condition yet", name)

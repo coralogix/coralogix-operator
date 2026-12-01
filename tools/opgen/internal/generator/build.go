@@ -47,8 +47,12 @@ type kindData struct {
 	Plural    string // viewfolders
 	Finalizer string
 	Module    string // the operator module path
+	// Version is the API version of the kind. Empty means v1alpha1.
+	Version string
 	// HideBodiesInLogs keeps request and response bodies out of the logs (hideBodiesInLogs).
 	HideBodiesInLogs bool
+	// Recorder gives the reconciler an event recorder (recorder).
+	Recorder bool
 
 	SDKPath, SDKAlias string
 	CxsdkPath         string
@@ -162,6 +166,17 @@ type kindData struct {
 	NoManifest string
 }
 
+// APIVersion returns the API version of the kind: v1alpha1 unless the kind names another.
+func (d *kindData) APIVersion() string {
+	if d.Version == "" {
+		return defaultAPIVersion
+	}
+	return d.Version
+}
+
+// APIAlias is the import name of the API package of the kind in the generated Go files.
+func (d *kindData) APIAlias() string { return "coralogix" + d.APIVersion() }
+
 // maskArm is an update mask path that the mask holds when Check, a Go expression on the CR, is true.
 type maskArm struct {
 	Path, Check string
@@ -211,6 +226,7 @@ type crField struct {
 	refIDType      string // int32 or int64 for a numeric API id; empty for a string id
 	refSibling     string // second CR field of a split reference
 	refLookup      string // Go function that resolves a backend name
+	refStatusField string // the status field of the referenced CR to send, empty for id
 	refIDField     string // Go id field of a handwritten namedBackendOnly type
 	validationPath string // final CR spec path used for inferred validation and defaults
 	synthetic      bool   // a CR field with no API property of its own
@@ -403,12 +419,13 @@ func buildKind(r *model.Resource, refs []sdkcheck.Ref, entry kindEntry, module s
 	b := &builder{kind: entry.Kind, file: file, used: map[overrides.Line]bool{}, usedEnums: map[string]bool{}, ix: ix, alias: sdkAlias(ix.pkg.Name), types: map[string]*crType{},
 		enums: map[string]*enumMap{}, usedGroups: map[string]bool{}, usedExactlyOne: map[string]bool{}, usedIgnored: map[string]bool{}, usedValidators: map[string]bool{}, convs: map[string]string{}}
 	d := &kindData{
-		Kind: entry.Kind, Lower: strings.ToLower(entry.Kind), Plural: plural(entry.Kind),
+		Kind: entry.Kind, Lower: strings.ToLower(entry.Kind), Plural: plural(entry.Kind), Version: entry.Version,
 		Finalizer: kebab(entry.Kind) + ".coralogix.com/finalizer", Module: module,
 		SDKPath: ix.pkg.Pkg, SDKAlias: b.alias, CxsdkPath: ix.cxsdk, Replace: r.Replace,
 	}
 	d.BodyIDInWrapper = r.Policy.RequestWrapper != "" && !updateIDOutsideWrapper
 	d.HideBodiesInLogs = file != nil && file.HideBodiesInLogs
+	d.Recorder = file != nil && file.Recorder
 	if file != nil && file.Finalizer != "" {
 		if file.Finalizer == d.Finalizer {
 			return nil, &shapeError{code: codeOverrideUnused, path: overrides.FileName + ":finalizer", msg: "the value is the generated finalizer"}
