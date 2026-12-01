@@ -1,0 +1,114 @@
+[
+  {
+    "step": "create with retentionDays -1: the API rejects the update",
+    "spec": {
+      "resolutionPolicy": {
+        "fiveMinutesResolution": 1,
+        "oneHourResolution": 1,
+        "rawResolution": 1
+      },
+      "retentionDays": -1,
+      "s3Target": {
+        "bucketName": "cxo-fidelity-metrics",
+        "region": "eu-north-1"
+      }
+    },
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/metrics/data-setup/v1",
+        "body": {
+          "retentionPolicy": {
+            "fiveMinutesResolution": 1,
+            "oneHourResolution": 1,
+            "rawResolution": 1
+          },
+          "s3": {
+            "bucket": "cxo-fidelity-metrics",
+            "region": "eu-north-1"
+          }
+        },
+        "status": 200
+      },
+      {
+        "method": "PUT",
+        "path": "/mgmt/openapi/5/metrics/data-setup/v1",
+        "body": {
+          "retentionDays": -1,
+          "s3": {
+            "bucket": "cxo-fidelity-metrics",
+            "region": "eu-north-1"
+          }
+        },
+        "status": 400
+      }
+    ],
+    "result": {
+      "error": true
+    },
+    "object": {
+      "finalizers": [],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteCreationFailed",
+            "status": "False",
+            "type": "RemoteSynced"
+          }
+        ],
+        "printableStatus": "RemoteUnsynced"
+      }
+    }
+  },
+  {
+    "step": "reconcile again",
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/metrics/data-setup/v1",
+        "body": {
+          "retentionPolicy": {
+            "fiveMinutesResolution": 1,
+            "oneHourResolution": 1,
+            "rawResolution": 1
+          },
+          "s3": {
+            "bucket": "cxo-fidelity-metrics",
+            "region": "eu-north-1"
+          }
+        },
+        "status": 200
+      },
+      {
+        "method": "PUT",
+        "path": "/mgmt/openapi/5/metrics/data-setup/v1",
+        "body": {
+          "retentionDays": -1,
+          "s3": {
+            "bucket": "cxo-fidelity-metrics",
+            "region": "eu-north-1"
+          }
+        },
+        "status": 400
+      }
+    ],
+    "result": {
+      "error": true
+    },
+    "object": {
+      "finalizers": [],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteCreationFailed",
+            "status": "False",
+            "type": "RemoteSynced"
+          }
+        ],
+        "printableStatus": "RemoteUnsynced"
+      }
+    }
+  }
+]
