@@ -1,0 +1,4 @@
+kinds:
+  - kind: BetaThing
+    resource: Thing
+    version: v1beta1

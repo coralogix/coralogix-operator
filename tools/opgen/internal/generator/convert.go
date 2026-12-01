@@ -397,6 +397,15 @@ func (b *builder) requests(r *model.Resource, d *kindData) error {
 			}
 			updatePath = strings.Split(path, ".")
 		}
+		// The shared model sees the requests of an inlined object flat. The renderer nests the field
+		// again, at the path of its requestAs line.
+		if path := b.file.FlattenedRequestPath(r.Name, f.Name); path != nil {
+			if !r.Replace && !b.file.OmitsUpdateMask() {
+				return unsupported("types."+r.Name+".fields."+f.Name, "an inlined object that has a oneOf needs a full-replace Update or an Update without a mask: the update mask paths of its nested fields are not defined")
+			}
+			createPath = path
+			updatePath = path
+		}
 		if folded := b.folds[f.Name]; folded != nil {
 			for _, fold := range folded.folds {
 				attrs := model.Attrs{Required: fold.Required}
@@ -1341,6 +1350,10 @@ func (b *builder) referenceValue(f *crField, src, path string) (string, string) 
 				bits = 32
 			}
 			statements := fmt.Sprintf("var %s *int64\nvar %s *string\nif %s.BackendRef != nil {\n%s = %s.BackendRef.Name\nif %s.BackendRef.ID != nil {\nid := int64(*%s.BackendRef.ID)\n%s = &id\n}\n}\n", backend, name, src, name, src, src, src, backend)
+			if f.refStatusField != "" {
+				statements += fmt.Sprintf("%s, err := ResolveNamedNumericResourceIDField(ctx, namespace, %s, %s, %s.ResourceRef, %q, %q, %q, lookup, %s, %d, %q)\nif err != nil {\nreturn nil, fmt.Errorf(\"%s: %%w\", err)\n}\n", v, backend, name, src, f.ref, f.refVersion, f.refLookup, f.refLookup, bits, f.refStatusField, path)
+				return statements, f.refIDType + "(" + v + ")"
+			}
 			statements += fmt.Sprintf("%s, err := ResolveNamedNumericResourceID(ctx, namespace, %s, %s, %s.ResourceRef, %q, %q, %q, lookup, %s, %d)\nif err != nil {\nreturn nil, fmt.Errorf(\"%s: %%w\", err)\n}\n", v, backend, name, src, f.ref, f.refVersion, f.refLookup, f.refLookup, bits, path)
 			return statements, f.refIDType + "(" + v + ")"
 		}
