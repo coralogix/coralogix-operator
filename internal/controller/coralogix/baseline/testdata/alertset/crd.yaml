@@ -2632,6 +2632,9 @@ spec:
                                   default: "00:00"
                                   pattern: ^(0\d|1\d|2[0-3]):[0-5]\d$
                                   type: string
+                                timeZone:
+                                  pattern: ^[A-Za-z][A-Za-z0-9_+\-]*(/[A-Za-z0-9_+\-]+)*$
+                                  type: string
                               required:
                               - dayOfWeek
                               type: object
