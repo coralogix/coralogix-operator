@@ -23,6 +23,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/go-logr/logr"
 	"k8s.io/utils/ptr"
 	ctrl "sigs.k8s.io/controller-runtime"
 
@@ -43,8 +44,8 @@ import (
 // (alertset_hooks.go). Each hook converts one item of the spec to an item of a bulk request. It runs on
 // every reconcile, so it must set the same value each time:
 //
-//	func (r *AlertSetReconciler) createItem(ctx context.Context, cr *coralogixv1alpha1.AlertSet, item *coralogixv1alpha1.AlertSetItem) (alertdefinitionsservice.AlertDefToCreate, error)
-//	func (r *AlertSetReconciler) replaceItem(ctx context.Context, cr *coralogixv1alpha1.AlertSet, item *coralogixv1alpha1.AlertSetItem, id string) (alertdefinitionsservice.AlertDefToReplace, error)
+//	func (r *AlertSetReconciler) createItem(ctx context.Context, log logr.Logger, cr *coralogixv1alpha1.AlertSet, item *coralogixv1alpha1.AlertSetItem) (alertdefinitionsservice.AlertDefToCreate, error)
+//	func (r *AlertSetReconciler) replaceItem(ctx context.Context, log logr.Logger, cr *coralogixv1alpha1.AlertSet, item *coralogixv1alpha1.AlertSetItem, id string) (alertdefinitionsservice.AlertDefToReplace, error)
 type AlertSetReconciler struct {
 	Client    *alertdefinitionsservice.AlertDefinitionsServiceAPIService
 	ClientSet *cxsdk.ClientSet
@@ -130,7 +131,7 @@ func (b alertsetBackend) BuildCreate(ctx context.Context, cr *coralogixv1alpha1.
 	if err != nil {
 		return alertdefinitionsservice.AlertDefToCreate{}, err
 	}
-	return b.r.createItem(ctx, cr, item)
+	return b.r.createItem(ctx, logr.FromContextOrDiscard(ctx), cr, item)
 }
 
 func (b alertsetBackend) BuildReplace(ctx context.Context, cr *coralogixv1alpha1.AlertSet, key, id string) (alertdefinitionsservice.AlertDefToReplace, error) {
@@ -138,7 +139,7 @@ func (b alertsetBackend) BuildReplace(ctx context.Context, cr *coralogixv1alpha1
 	if err != nil {
 		return alertdefinitionsservice.AlertDefToReplace{}, err
 	}
-	return b.r.replaceItem(ctx, cr, item, id)
+	return b.r.replaceItem(ctx, logr.FromContextOrDiscard(ctx), cr, item, id)
 }
 
 func (b alertsetBackend) SendCreate(ctx context.Context, items []alertdefinitionsservice.AlertDefToCreate) (*bulkcollection.CreateAnswer, *http.Response, error) {

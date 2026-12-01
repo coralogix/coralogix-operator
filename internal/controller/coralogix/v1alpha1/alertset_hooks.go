@@ -17,6 +17,8 @@ package v1alpha1
 import (
 	"context"
 
+	"github.com/go-logr/logr"
+
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
 	alerts "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/alert_definitions_service"
@@ -30,7 +32,7 @@ import (
 // the same value each time.
 
 // createItem converts the item for the bulk Create. An empty access policy is no policy.
-func (r *AlertSetReconciler) createItem(ctx context.Context, cr *coralogixv1alpha1.AlertSet, item *coralogixv1alpha1.AlertSetItem) (alerts.AlertDefToCreate, error) {
+func (r *AlertSetReconciler) createItem(ctx context.Context, _ logr.Logger, cr *coralogixv1alpha1.AlertSet, item *coralogixv1alpha1.AlertSetItem) (alerts.AlertDefToCreate, error) {
 	props, err := r.alertProperties(ctx, cr, item)
 	if err != nil {
 		return alerts.AlertDefToCreate{}, err
@@ -40,7 +42,7 @@ func (r *AlertSetReconciler) createItem(ctx context.Context, cr *coralogixv1alph
 
 // replaceItem converts the item for the bulk Replace of the alert with the id. The access policy
 // action leaves the remote policy as it is when the spec sets none.
-func (r *AlertSetReconciler) replaceItem(ctx context.Context, cr *coralogixv1alpha1.AlertSet, item *coralogixv1alpha1.AlertSetItem, id string) (alerts.AlertDefToReplace, error) {
+func (r *AlertSetReconciler) replaceItem(ctx context.Context, _ logr.Logger, cr *coralogixv1alpha1.AlertSet, item *coralogixv1alpha1.AlertSetItem, id string) (alerts.AlertDefToReplace, error) {
 	props, err := r.alertProperties(ctx, cr, item)
 	if err != nil {
 		return alerts.AlertDefToReplace{}, err
