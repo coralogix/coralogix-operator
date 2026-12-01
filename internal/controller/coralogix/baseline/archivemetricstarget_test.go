@@ -213,8 +213,9 @@ var archiveMetricsTargetScenarios = map[string]func(h *harness){
 	},
 
 	// A CR without a resolution policy has no scenario: the operator reads the policy without a nil
-	// check, so its reconcile panics before any request (see the baseline PR). The admission case
-	// "s3 target only" shows that the CRD accepts such a CR.
+	// check, so its reconcile panics before any request. A panic ends the step before the golden has
+	// it, so TestArchiveMetricsTargetCreateWithoutResolutionPolicy pins it. The admission case "s3
+	// target only" shows that the CRD accepts such a CR.
 
 	"create-without-region": func(h *harness) {
 		h.Create("create without a region: the API cannot place the bucket", archiveMetricsTargetManifest("  s3Target:\n    bucketName: "+archiveMetricsBucket+"\n"+archiveMetricsPolicySpec))
@@ -385,6 +386,19 @@ var archiveMetricsTargetScenarios = map[string]func(h *harness){
 		h.Reconcile("reconcile again")
 	},
 
+	// A CR that the released operator made has the finalizer and the status id that it wrote. The
+	// migration must keep both: the reconcile updates the archive with the status id it finds, the
+	// status id stays, and the delete still disables the archive.
+	"upgrade-from-released": func(h *harness) {
+		h.CreateReleased("the released operator made the target: reconcile the CR", archiveMetricsFull,
+			[]string{"archivemetricstarget.coralogix.com/finalizer"}, map[string]any{"id": "archiveMetricsTarget", "printableStatus": "RemoteSynced"})
+		if got := h.StatusID(); got != "archiveMetricsTarget" {
+			h.t.Fatalf("status.id changed from archiveMetricsTarget to %s", got)
+		}
+		h.Reconcile("reconcile again")
+		h.Delete("delete: disable the archive")
+	},
+
 	// A CR that never synced has no status id: its delete still disables the archive.
 	"delete-after-failed-create": func(h *harness) {
 		archiveMetrics(h).answerNextError(http.MethodPost, archiveMetricsPath, http.StatusInternalServerError, "try again")
@@ -451,5 +465,24 @@ func archiveMetricsTargetAdmission() map[string]string {
 		"no spec":                          "apiVersion: coralogix.com/v1alpha1\nkind: ArchiveMetricsTarget\nmetadata:\n  name: target\n",
 		"unknown field is not an error":    spec(archiveMetricsS3("r", "b") + "  isActive: true\n"),
 		"unknown s3 field is not an error": spec("  s3Target:\n    region: r\n    bucketName: b\n    roleArn: arn\n"),
+	}
+}
+
+// TestArchiveMetricsTargetCreateWithoutResolutionPolicy records a bug of the handwritten
+// controller: it reads the resolution policy without a nil check, so a CR with an s3Target and no
+// resolutionPolicy panics the reconcile before any request. controller-runtime recovers the panic
+// and retries. A scenario cannot show it, because a panic ends the step before the golden has it.
+func TestArchiveMetricsTargetCreateWithoutResolutionPolicy(t *testing.T) {
+	h := newHarness(t, kinds["archivemetricstarget"], "create-without-resolution-policy")
+	recovered := func() (value any) {
+		defer func() { value = recover() }()
+		h.Create("create with an s3Target and no resolutionPolicy", archiveMetricsTargetManifest(archiveMetricsS3(archiveMetricsTeamRegion, archiveMetricsBucket)))
+		return nil
+	}()
+	if recovered == nil {
+		t.Fatal("the reconcile did not panic: the controller now handles a CR without a resolutionPolicy. Record the new behavior in a scenario.")
+	}
+	if requests := h.server.takeRequests(); len(requests) != 0 {
+		t.Fatalf("the reconcile sent %d requests before it panicked, want none", len(requests))
 	}
 }

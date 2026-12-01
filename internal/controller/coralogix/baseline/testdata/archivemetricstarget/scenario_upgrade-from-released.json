@@ -1,0 +1,104 @@
+[
+  {
+    "step": "the released operator made the target: reconcile the CR",
+    "spec": {
+      "resolutionPolicy": {
+        "fiveMinutesResolution": 1,
+        "oneHourResolution": 1,
+        "rawResolution": 1
+      },
+      "retentionDays": 2,
+      "s3Target": {
+        "bucketName": "cxo-fidelity-metrics",
+        "region": "eu-north-1"
+      }
+    },
+    "requests": [
+      {
+        "method": "PUT",
+        "path": "/mgmt/openapi/5/metrics/data-setup/v1",
+        "body": {
+          "retentionDays": 2,
+          "s3": {
+            "bucket": "cxo-fidelity-metrics",
+            "region": "eu-north-1"
+          }
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "archivemetricstarget.coralogix.com/finalizer"
+      ],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "id": "archiveMetricsTarget",
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  },
+  {
+    "step": "reconcile again",
+    "requests": [
+      {
+        "method": "PUT",
+        "path": "/mgmt/openapi/5/metrics/data-setup/v1",
+        "body": {
+          "retentionDays": 2,
+          "s3": {
+            "bucket": "cxo-fidelity-metrics",
+            "region": "eu-north-1"
+          }
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "archivemetricstarget.coralogix.com/finalizer"
+      ],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "id": "archiveMetricsTarget",
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  },
+  {
+    "step": "delete: disable the archive",
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/metrics/data-setup/v1/disable",
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false
+    },
+    "object": null
+  }
+]
