@@ -314,6 +314,9 @@ func inlineResponse(doc, schemas *yaml.Node, resource string, inlined []string, 
 	parents := map[string]overrides.InlineParent{}
 	flat := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
 	var flatRequired []string
+	// hoisted is the oneOf of an inlined object. Its arms name fields that move to the resource, so
+	// the oneOf moves with them.
+	var hoisted *yaml.Node
 	add := func(key, value *yaml.Node, isRequired bool) error {
 		if mapValue(flat, key.Value) != nil {
 			return inlineIssue(resource, "two fields have the name %q", key.Value)
@@ -350,12 +353,20 @@ func inlineResponse(doc, schemas *yaml.Node, resource string, inlined []string, 
 			return nil, inlineIssue(resource, "inline: %s must be a $ref to an object component", name)
 		case objectProps == nil || len(objectProps.Content) == 0:
 			return nil, inlineIssue(resource, "inline: %s must be an object with fields", name)
-		case mapValue(object, "oneOf") != nil || mapValue(object, "allOf") != nil || mapValue(object, "anyOf") != nil:
-			return nil, inlineIssue(resource, "inline: %s must be an object without oneOf, allOf, or anyOf", name)
+		case mapValue(object, "allOf") != nil || mapValue(object, "anyOf") != nil:
+			return nil, inlineIssue(resource, "inline: %s must be an object without allOf or anyOf", name)
+		case mapValue(object, "oneOf") != nil && (mapValue(s, "oneOf") != nil || mapValue(s, "allOf") != nil || mapValue(s, "anyOf") != nil || hoisted != nil):
+			return nil, inlineIssue(resource, "inline: %s has a oneOf, which moves to the resource, so the resource and the other inlined objects must have none", name)
 		case slices.Contains(arms, name):
 			return nil, inlineIssue(resource, "inline: %s is an arm of a oneOf group, so the response does not always have it", name)
 		case !slices.Contains(required, name) && !file.Types[resource].Fields[name].Required:
 			return nil, inlineIssue(resource, "inline: %s must be required, so that its fields are always in the response; when the API always returns it, state that with required: true on the line", name)
+		}
+		if oneOf := mapValue(object, "oneOf"); oneOf != nil {
+			hoisted = oneOf
+			if err := flattenRequests(doc, schemas, resource, name, file); err != nil {
+				return nil, err
+			}
 		}
 		objectRequired := stringList(mapValue(object, "required"))
 		for j := 0; j+1 < len(objectProps.Content); j += 2 {
@@ -367,6 +378,9 @@ func inlineResponse(doc, schemas *yaml.Node, resource string, inlined []string, 
 		}
 	}
 	setMap(s, "properties", flat)
+	if hoisted != nil {
+		setMap(s, "oneOf", hoisted)
+	}
 	if len(flatRequired) == 0 {
 		deleteMap(s, "required")
 	} else {
@@ -386,9 +400,15 @@ func checkRequestsFlat(doc, schemas *yaml.Node, resource string, inlined []strin
 		return inlineIssue(resource, "inline on the resource needs api.operations, which name the requests")
 	}
 	named := map[string]bool{}
-	for _, field := range file.Types[resource].Fields {
+	for name, field := range file.Types[resource].Fields {
 		if field.RequestAs != "" {
 			named[field.RequestAs] = true
+		}
+		// A skipped field is in no request, so the rebuilt object leaves it out on purpose.
+		if field.Skip {
+			for _, object := range inlined {
+				named[object+"."+name] = true
+			}
 		}
 	}
 	for _, id := range []string{ops.Create, ops.Update} {
@@ -399,12 +419,23 @@ func checkRequestsFlat(doc, schemas *yaml.Node, resource string, inlined []strin
 			if held == nil {
 				continue
 			}
-			props := mapValue(mapValue(schemas, refName(held)), "properties")
+			// A $ref with a description of its own is a one-item allOf, as on the resource side.
+			component := refName(held)
+			if all := nodeContent(mapValue(held, "allOf")); component == "" && len(all) == 1 && len(nodeContent(mapValue(held, "properties"))) == 0 {
+				component = refName(all[0])
+			}
+			props := mapValue(mapValue(schemas, component), "properties")
 			if props == nil {
 				props = mapValue(held, "properties")
 			}
 			if props == nil || len(props.Content) == 0 {
 				return inlineIssue(resource, "inline: the request of %s holds %s, which has no fields to name with requestAs", id, name)
+			}
+			// An object with a oneOf is flattened in the requests (flattenRequests). The renderer nests
+			// each field at the object, so no requestAs line is needed, and a new field of the object
+			// reaches the requests with no new line.
+			if mapValue(mapValue(schemas, component), "oneOf") != nil {
+				continue
 			}
 			for i := 0; i+1 < len(props.Content); i += 2 {
 				if path := name + "." + props.Content[i].Value; !named[path] {
@@ -614,4 +645,72 @@ func moveIDToPath(doc *yaml.Node, file *overrides.File) error {
 
 func idQueryIssue(format string, args ...any) error {
 	return &shapeError{code: "ID_QUERY_UNSUPPORTED", path: "behavior-overrides.yaml:api.idInQuery", msg: fmt.Sprintf(format, args...)}
+}
+
+// flattenRequests replaces the property of an inlined object in the Create and Update bodies by the
+// fields of the object, and moves its oneOf to the body. The shared model reads the root oneOf
+// groups of the requests and the resource, and a oneOf inside a nested object is not a root group.
+// The renderer nests the fields again at the object by itself (FlattenedRequestPath), so the fields
+// need no requestAs line, and a requestAs line still wins. Only an object with a oneOf is flattened,
+// so released kinds keep the requests that they have. A field of the object that has the name of
+// another field of the request is an issue: the flat body would have the key twice.
+func flattenRequests(doc, schemas *yaml.Node, resource, name string, file *overrides.File) error {
+	ops := file.API.Operations
+	for _, id := range []string{ops.Create, ops.Update} {
+		_, _, op := findOperation(doc, id)
+		body := bodySchema(schemas, op)
+		props := mapValue(body, "properties")
+		held := mapValue(props, name)
+		if held == nil {
+			continue
+		}
+		component := refName(held)
+		if all := nodeContent(mapValue(held, "allOf")); component == "" && len(all) == 1 && len(nodeContent(mapValue(held, "properties"))) == 0 {
+			component = refName(all[0])
+		}
+		object := mapValue(schemas, component)
+		objectProps := mapValue(object, "properties")
+		if objectProps == nil {
+			return inlineIssue(resource, "inline: the request of %s holds %s, which is not an object with fields", id, name)
+		}
+		if mapValue(body, "oneOf") != nil || mapValue(body, "allOf") != nil || mapValue(body, "anyOf") != nil {
+			return inlineIssue(resource, "inline: the request of %s has a oneOf of its own, so the oneOf of %s cannot move to it", id, name)
+		}
+		for i := 0; i+1 < len(objectProps.Content); i += 2 {
+			if field := objectProps.Content[i].Value; field != name && mapValue(props, field) != nil {
+				return inlineIssue(resource, "inline: the request of %s has the field %q, and so does %s, so the flat request would have two fields with that name", id, field, name)
+			}
+		}
+		flat := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
+		for i := 0; i+1 < len(props.Content); i += 2 {
+			key, value := props.Content[i], props.Content[i+1]
+			if key.Value != name {
+				flat.Content = append(flat.Content, key, value)
+				continue
+			}
+			flat.Content = append(flat.Content, objectProps.Content...)
+		}
+		setMap(body, "properties", flat)
+		setMap(body, "oneOf", mapValue(object, "oneOf"))
+		required := stringList(mapValue(body, "required"))
+		if i := slices.Index(required, name); i >= 0 {
+			required = slices.Delete(required, i, i+1)
+		}
+		for _, field := range stringList(mapValue(object, "required")) {
+			if slices.Contains(required, field) {
+				return inlineIssue(resource, "inline: the request of %s requires %q, and so does %s, so the flat request would list it twice", id, field, name)
+			}
+			required = append(required, field)
+		}
+		if len(required) == 0 {
+			deleteMap(body, "required")
+		} else {
+			setMap(body, "required", stringNode(required))
+		}
+	}
+	if file.FlattenedRequests == nil {
+		file.FlattenedRequests = map[string]bool{}
+	}
+	file.FlattenedRequests[name] = true
+	return nil
 }

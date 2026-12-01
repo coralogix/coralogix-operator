@@ -84,7 +84,7 @@ func buildManifest(r *model.Resource, d *kindData, file *overrides.File) (*manif
 	return &manifest.Manifest{
 		FormatVersion: manifest.FormatVersion,
 		Component:     r.Name,
-		Target:        manifest.Target{Type: manifest.TargetObject, APIVersion: apiGroupVersion, Kind: d.Kind},
+		Target:        manifest.Target{Type: manifest.TargetObject, APIVersion: "coralogix.com/" + d.APIVersion(), Kind: d.Kind},
 		Fields:        b.entries,
 	}, nil
 }

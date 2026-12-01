@@ -1,6 +1,8 @@
 package generator
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -67,5 +69,33 @@ func TestEnumOrderRejectsDuplicateAndEmptyValues(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "enums.ThingPriority.order") {
 			t.Errorf("%s: Parse() error = %v, want an order message", bad, err)
 		}
+	}
+}
+
+// The order can place an accepted zero value, as a released enum has it: the lowest priority comes
+// last, and the zero value of the API is the lowest priority.
+func TestEnumOrderCanPlaceTheZeroValue(t *testing.T) {
+	line := "    zero: unspecified\n    order: [THING_PRIORITY_LOW, THING_PRIORITY_UNSPECIFIED, THING_PRIORITY_PAGER_DUTY_INCIDENTS]\n    names: {THING_PRIORITY_LOW: alerts}\n"
+	files := checkLifecycleFixture(t, "Thing", syntheticContract(t), enumHead+line)
+	types := string(files["api/coralogix/v1alpha1/thing_types.go"])
+	if !strings.Contains(types, "Enum=alerts;unspecified;pagerDutyIncidents") {
+		t.Errorf("the CR enum must put the zero value where the order lists it:\n%s", types)
+	}
+}
+
+// A rejected zero value cannot be placed: it is not in the enum.
+func TestEnumOrderCannotPlaceARejectedZeroValue(t *testing.T) {
+	line := "    zero: unspecified\n    rejectZero: true\n    order: [THING_PRIORITY_LOW, THING_PRIORITY_UNSPECIFIED]\n"
+	dir := t.TempDir()
+	openAPIPath, overridePath := filepath.Join(dir, "openapi.yaml"), filepath.Join(dir, "behavior-overrides.yaml")
+	if err := os.WriteFile(openAPIPath, []byte(syntheticContract(t)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(overridePath, []byte(enumHead+line), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	err := Check(CheckOptions{Resource: "Thing", OpenAPIPath: openAPIPath, OverridesPath: overridePath})
+	if err == nil || !strings.Contains(err.Error(), "is not an accepted API value") {
+		t.Fatalf("Check() error = %v, want the order message", err)
 	}
 }

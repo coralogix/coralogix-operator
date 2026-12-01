@@ -130,6 +130,40 @@ func inlineSDKNames(refs []sdkcheck.Ref, file *overrides.File) []sdkcheck.Ref {
 			sdkcheck.Ref{Path: path, Kind: sdkcheck.KindField, Pkg: pkg, Owner: rootType, Name: goName(parent.Field), Want: "*" + typ, WantValue: typ, Rule: sdkcheck.RuleProperty},
 			sdkcheck.Ref{Path: path, Kind: sdkcheck.KindType, Pkg: pkg, Name: typ, Rule: sdkcheck.RuleComponent})
 	}
+	return flattenedRequestSDKNames(out, file)
+}
+
+// flattenedRequestSDKNames does for the request bodies what inlineSDKNames does for the response, for an
+// object of which the generator flattened the requests (FlattenedRequests). The model read the
+// fields in the body, so their names belong to the request type. They move to the type of the
+// object, and the request type gets the field that holds the object.
+func flattenedRequestSDKNames(refs []sdkcheck.Ref, file *overrides.File) []sdkcheck.Ref {
+	if len(file.FlattenedRequests) == 0 {
+		return refs
+	}
+	out := slices.Clone(refs)
+	for _, body := range []string{"create.body", "update.body"} {
+		root := slices.IndexFunc(out, func(r sdkcheck.Ref) bool { return r.Path == body && r.Kind == sdkcheck.KindType })
+		if root < 0 {
+			continue
+		}
+		rootType, pkg := out[root].Name, out[root].Pkg
+		added := map[string]bool{}
+		for i, ref := range out {
+			name, ok := strings.CutPrefix(ref.Path, body+".")
+			parent, inlined := file.Inlined[name]
+			if !ok || !inlined || !file.FlattenedRequests[parent.Field] || ref.Kind != sdkcheck.KindField || ref.Owner != rootType {
+				continue
+			}
+			typ := model.GoName(parent.Schema)
+			out[i].Owner = typ
+			if added[parent.Field] {
+				continue
+			}
+			added[parent.Field] = true
+			out = append(out, sdkcheck.Ref{Path: body + "." + parent.Field, Kind: sdkcheck.KindField, Pkg: pkg, Owner: rootType, Name: goName(parent.Field), Want: "*" + typ, WantValue: typ, Rule: sdkcheck.RuleProperty})
+		}
+	}
 	return out
 }
 

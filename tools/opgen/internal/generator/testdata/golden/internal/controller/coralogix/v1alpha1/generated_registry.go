@@ -67,6 +67,7 @@ func SetupGeneratedControllers(mgr ctrl.Manager, clientSet *cxsdk.ClientSet, int
 		Client:    clientSet.HookThings(),
 		ClientSet: clientSet,
 		Interval:  intervals[utils.HookThingKind],
+		Recorder:  mgr.GetEventRecorderFor("coralogix-operator"),
 	}).SetupWithManager(mgr); err != nil {
 		return fmt.Errorf("unable to create the controller of %s: %w", utils.HookThingKind, err)
 	}
