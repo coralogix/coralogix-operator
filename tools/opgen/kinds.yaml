@@ -64,3 +64,5 @@ kinds:
     resource: OutRuleGroupSet
   - kind: RuleGroup
     resource: RuleGroup
+  - kind: AlertSet
+    collection: true
