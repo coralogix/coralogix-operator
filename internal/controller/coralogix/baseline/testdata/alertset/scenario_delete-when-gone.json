@@ -148,77 +148,25 @@
           ]
         },
         "status": 200
+      },
+      {
+        "method": "DELETE",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3/<id-2>",
+        "status": 404
       }
     ],
     "result": {
-      "error": true
+      "error": false
     },
-    "object": {
-      "finalizers": [
-        "alertset.coralogix.com/finalizer"
-      ],
-      "status": {
-        "alerts": [
-          {
-            "id": "<id-2>",
-            "key": "second",
-            "message": "bulk delete response omitted alert \"second\" with ID \"<id-2>\"",
-            "state": "Deleting"
-          }
-        ],
-        "conditions": [
-          {
-            "observedGeneration": 2,
-            "reason": "RemoteDeletionFailed",
-            "status": "False",
-            "type": "RemoteSynced"
-          }
-        ],
-        "printableStatus": "RemoteUnsynced"
-      }
-    }
+    "object": null
   },
   {
     "step": "retry",
-    "requests": [
-      {
-        "method": "POST",
-        "path": "/mgmt/openapi/5/alerts/alerts/v3/all/delete",
-        "body": {
-          "ids": [
-            "<id-2>"
-          ]
-        },
-        "status": 200
-      }
-    ],
+    "requests": [],
     "result": {
-      "error": true
+      "error": false
     },
-    "object": {
-      "finalizers": [
-        "alertset.coralogix.com/finalizer"
-      ],
-      "status": {
-        "alerts": [
-          {
-            "id": "<id-2>",
-            "key": "second",
-            "message": "bulk delete response omitted alert \"second\" with ID \"<id-2>\"",
-            "state": "Deleting"
-          }
-        ],
-        "conditions": [
-          {
-            "observedGeneration": 2,
-            "reason": "RemoteDeletionFailed",
-            "status": "False",
-            "type": "RemoteSynced"
-          }
-        ],
-        "printableStatus": "RemoteUnsynced"
-      }
-    }
+    "object": null
   },
   {
     "step": "the remote alerts",
@@ -226,30 +174,7 @@
     "result": {
       "error": false
     },
-    "object": {
-      "finalizers": [
-        "alertset.coralogix.com/finalizer"
-      ],
-      "status": {
-        "alerts": [
-          {
-            "id": "<id-2>",
-            "key": "second",
-            "message": "bulk delete response omitted alert \"second\" with ID \"<id-2>\"",
-            "state": "Deleting"
-          }
-        ],
-        "conditions": [
-          {
-            "observedGeneration": 2,
-            "reason": "RemoteDeletionFailed",
-            "status": "False",
-            "type": "RemoteSynced"
-          }
-        ],
-        "printableStatus": "RemoteUnsynced"
-      }
-    },
+    "object": null,
     "remote": []
   }
 ]
