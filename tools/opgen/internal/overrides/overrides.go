@@ -67,6 +67,10 @@ type File struct {
 	// The logs name the kind and the id only. It is an operator key; the shared iac module does not
 	// know it.
 	HideBodiesInLogs bool `yaml:"hideBodiesInLogs"`
+	// Recorder gives the reconciler an event recorder, so a hook can record an event, such as a
+	// Warning for a setting that the API accepts and that can miss data. The registry sets it from
+	// the manager. It needs a hook. It is an operator key; the shared iac module does not know it.
+	Recorder bool `yaml:"recorder"`
 	// Hooks names the handwritten steps that the generated lifecycle calls. Each hook is an
 	// unexported method of the reconciler, defined in a handwritten file of the same package. Hooks
 	// change the generated body; they never replace it. Mode existing only.
@@ -98,6 +102,10 @@ type File struct {
 	// Inlined is set by the generator when it reshapes the contract: the object of the API
 	// response that holds each field of an inline line on the resource.
 	Inlined map[string]InlineParent `yaml:"-"`
+	// FlattenedRequests is set by the generator: the inlined objects of which the Create and Update
+	// bodies were flattened too, because the object has a oneOf that moved to the resource. The shared
+	// model sees these requests flat, so a requestAs below such an object is for the renderer only.
+	FlattenedRequests map[string]bool `yaml:"-"`
 	// PrunedArms is set by the generator: the skipped arms of the oneOf group of the resource that
 	// it removed from the response, because no request has them.
 	PrunedArms []string `yaml:"-"`
@@ -646,6 +654,10 @@ type Ref struct {
 	Version string `yaml:"version"`
 	// BackendIDType keeps a released numeric backendRef.id type, such as uint32.
 	BackendIDType string `yaml:"backendIdType"`
+	// StatusField is the status field of the referenced custom resource that holds the value to
+	// send, when it is not status.id, such as externalId for the numeric id of an outbound webhook.
+	// It needs a named reference with an integer id.
+	StatusField string `yaml:"statusField"`
 	// Type is NCRef when a released CR uses its one-rule reference validation. Without it,
 	// generated fields use ResourceIDRef and its four rules.
 	Type string `yaml:"type"`
@@ -972,6 +984,9 @@ func (f *File) check() error {
 			if (field.Ref.Form == "named" || field.Ref.Form == "namedBackendOnly") && (!token.IsIdentifier(field.Ref.Lookup) || !token.IsExported(field.Ref.Lookup)) {
 				return fmt.Errorf("%s.ref.lookup: a named reference needs an exported lookup function", line)
 			}
+			if field.Ref.StatusField != "" && (field.Ref.Form != "named" || !token.IsIdentifier(field.Ref.StatusField)) {
+				return fmt.Errorf("%s: ref.statusField needs form: named and a status field name", line)
+			}
 			if field.Ref.Form != "named" && field.Ref.Form != "namedBackendOnly" && field.Ref.Lookup != "" {
 				return fmt.Errorf("%s.ref.lookup: only a named reference uses this key", line)
 			}
@@ -1106,6 +1121,9 @@ func (f *File) checkSingleton() error {
 // checkHooks checks the hooks key. Hooks are for a kind that users already have: a new kind
 // follows the contract alone.
 func (f *File) checkHooks() error {
+	if f.Recorder && (f.Mode != ModeExisting || f.hooksNode == nil) {
+		return errors.New("recorder: needs mode existing and a hook that records the event")
+	}
 	if f.hooksNode == nil {
 		return nil
 	}
@@ -1401,6 +1419,36 @@ func zeroValue(n *yaml.Node) bool {
 	return v == nil || reflect.ValueOf(v).IsZero()
 }
 
+// RequestAsFlattened reports whether the requestAs of a field of the resource names a path below an
+// object whose requests the generator flattened. The shared model does not see such a path.
+func (f *File) RequestAsFlattened(component, field string) bool {
+	if f == nil || component != f.Resource || len(f.FlattenedRequests) == 0 {
+		return false
+	}
+	first, _, _ := strings.Cut(f.Types[component].Fields[field].RequestAs, ".")
+	return f.FlattenedRequests[first]
+}
+
+// FlattenedRequestPath returns the path at which the Create and Update bodies hold a field of the
+// resource, when the generator flattened the requests of the object that the response nests. It is
+// the requestAs line of the field, or the object and the API name of the field: the requests nest the
+// fields of the object as the response does. It is nil for any other field.
+func (f *File) FlattenedRequestPath(component, field string) []string {
+	if f == nil || component != f.Resource || len(f.FlattenedRequests) == 0 {
+		return nil
+	}
+	if f.RequestAsFlattened(component, field) {
+		return strings.Split(f.Types[component].Fields[field].RequestAs, ".")
+	}
+	if f.Types[component].Fields[field].RequestAs != "" {
+		return nil
+	}
+	if parent, ok := f.Inlined[field]; ok && f.FlattenedRequests[parent.Field] {
+		return []string{parent.Field, field}
+	}
+	return nil
+}
+
 // Policy returns the contract rules of the kind: the rules of a released resource with the API keys
 // of the file in mode existing, and the rules of a new resource in mode new.
 func (f *File) Policy() model.Policy {
@@ -1418,6 +1466,9 @@ func (f *File) Policy() model.Policy {
 	}
 	for _, line := range f.Lines() {
 		field := f.Types[line.Component].Fields[line.Field]
+		if f.RequestAsFlattened(line.Component, line.Field) {
+			field.RequestAs = ""
+		}
 		if !field.Skip && !field.ReadOnly && !field.Optional && field.Unwrap == nil && len(field.CreateAs) == 0 && field.RequestAs == "" && field.UpdateAs == "" && field.UpdateDefault == "" && field.ItemName == "" {
 			continue
 		}

@@ -54,7 +54,7 @@ func TestGeneratedKindsBuildInTheOperator(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	writeKinds(t, filepath.Join(sandbox, kindsFile), filepath.Join(root, kindsFile), filepath.Join("testdata", "root", kindsFile))
+	writeKinds(t, filepath.Join(sandbox, kindsFile), filepath.Join(root, kindsFile), filepath.Join("testdata", "root", kindsFile), filepath.Join("testdata", "beta", "kinds.yaml"))
 	overlaySDK(t, pinned.SDKDir, sdk)
 	// The handwritten hooks of the synthetic kinds with hooks. The generator never writes them.
 	for _, name := range []string{"hookthing_hooks.go", "hookdeletething_hooks.go", "contentthing_hooks.go", "disablething_hooks.go"} {
@@ -80,7 +80,7 @@ func TestGeneratedKindsBuildInTheOperator(t *testing.T) {
 	run(t, sandbox, "go", "vet", "./api/...", "./internal/controller/...", "./internal/utils/...", "./cmd/...", "./tests/e2e/")
 
 	golden := filepath.Join("testdata", "crd")
-	for _, name := range []string{"coralogix.com_things.yaml", "coralogix.com_patchthings.yaml", "coralogix.com_refthings.yaml", "coralogix.com_bodyidthings.yaml", "coralogix.com_wrappedthings.yaml", "coralogix.com_hookthings.yaml", "coralogix.com_hookdeletethings.yaml", "coralogix.com_thingpolicies.yaml", "coralogix.com_contentthings.yaml", "coralogix.com_maskthings.yaml", "coralogix.com_settingthings.yaml", "coralogix.com_batchthings.yaml", "coralogix.com_listthings.yaml", "coralogix.com_keythings.yaml", "coralogix.com_armthings.yaml", "coralogix.com_secretthings.yaml", "coralogix.com_ownpaththings.yaml", "coralogix.com_disablethings.yaml"} {
+	for _, name := range []string{"coralogix.com_things.yaml", "coralogix.com_patchthings.yaml", "coralogix.com_refthings.yaml", "coralogix.com_bodyidthings.yaml", "coralogix.com_wrappedthings.yaml", "coralogix.com_hookthings.yaml", "coralogix.com_hookdeletethings.yaml", "coralogix.com_thingpolicies.yaml", "coralogix.com_contentthings.yaml", "coralogix.com_maskthings.yaml", "coralogix.com_settingthings.yaml", "coralogix.com_batchthings.yaml", "coralogix.com_listthings.yaml", "coralogix.com_keythings.yaml", "coralogix.com_armthings.yaml", "coralogix.com_secretthings.yaml", "coralogix.com_ownpaththings.yaml", "coralogix.com_betathings.yaml", "coralogix.com_disablethings.yaml"} {
 		got, err := os.ReadFile(filepath.Join(sandbox, "config", "crd", "bases", name))
 		if err != nil {
 			t.Fatal(err)

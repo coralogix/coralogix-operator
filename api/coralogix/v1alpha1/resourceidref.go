@@ -57,20 +57,30 @@ func ResolveResourceIDVersion(ctx context.Context, namespace string, ref Resourc
 	if ref.ResourceRef == nil {
 		return "", fmt.Errorf("the reference to a %s sets neither backendRef nor resourceRef", kind)
 	}
-	if ref.ResourceRef.Namespace != nil {
-		namespace = *ref.ResourceRef.Namespace
+	return ResolveStatusField(ctx, namespace, ref.ResourceRef, kind, version, "id")
+}
+
+// ResolveStatusField returns the string that status.<field> of the custom resource that ref names
+// holds. A namespace of the ref replaces namespace. The resource must match the selector of the
+// operator. Until the field is populated, the error makes the reconcile retry.
+func ResolveStatusField(ctx context.Context, namespace string, ref *ResourceRef, kind, version, field string) (string, error) {
+	if ref.Namespace != nil {
+		namespace = *ref.Namespace
 	}
 	obj := &unstructured.Unstructured{}
 	obj.SetGroupVersionKind(schema.GroupVersionKind{Group: GroupVersion.Group, Version: version, Kind: kind})
-	if err := config.GetClient().Get(ctx, client.ObjectKey{Name: ref.ResourceRef.Name, Namespace: namespace}, obj); err != nil {
+	if err := config.GetClient().Get(ctx, client.ObjectKey{Name: ref.Name, Namespace: namespace}, obj); err != nil {
 		return "", err
 	}
 	if !config.GetConfig().Selector.Matches(obj.GetLabels(), obj.GetNamespace()) {
 		return "", fmt.Errorf("%s %s does not match selector", kind, obj.GetName())
 	}
-	id, _, err := unstructured.NestedString(obj.Object, "status", "id")
-	if err != nil || id == "" {
-		return "", fmt.Errorf("ID is not populated for %s %s", kind, obj.GetName())
+	value, _, err := unstructured.NestedString(obj.Object, "status", field)
+	if err != nil || value == "" {
+		if field == "id" {
+			return "", fmt.Errorf("ID is not populated for %s %s", kind, obj.GetName())
+		}
+		return "", fmt.Errorf("status.%s is not populated for %s %s", field, kind, obj.GetName())
 	}
-	return id, nil
+	return value, nil
 }

@@ -26,6 +26,12 @@ func topLevelMaskContract(t *testing.T) string {
 // its files.
 func renderKindFixture(t *testing.T, contract, override string) (map[string][]byte, error) {
 	t.Helper()
+	return renderNamedKindFixture(t, "PatchThing", contract, override)
+}
+
+// renderNamedKindFixture is renderKindFixture for the kind of the given name.
+func renderNamedKindFixture(t *testing.T, resource, contract, override string) (map[string][]byte, error) {
+	t.Helper()
 	dir := t.TempDir()
 	openAPIPath, overridePath := filepath.Join(dir, "openapi.yaml"), filepath.Join(dir, "behavior-overrides.yaml")
 	if err := os.WriteFile(openAPIPath, []byte(contract), 0o644); err != nil {
@@ -34,7 +40,6 @@ func renderKindFixture(t *testing.T, contract, override string) (map[string][]by
 	if err := os.WriteFile(overridePath, []byte(override), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	const resource = "PatchThing"
 	if err := Check(CheckOptions{Resource: resource, OpenAPIPath: openAPIPath, OverridesPath: overridePath}); err != nil {
 		return nil, err
 	}

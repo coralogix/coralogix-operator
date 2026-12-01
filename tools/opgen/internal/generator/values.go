@@ -364,7 +364,7 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 		if !apiVersionPattern.MatchString(version) {
 			return nil, nil, nil, &shapeError{code: codeE2EInvalid, path: e2eFileName + ":fixtures", msg: fmt.Sprintf("version %q is not a Kubernetes API version", fixture.Version)}
 		}
-		if version != "v1alpha1" && !slices.Contains(e2e.FixtureVersions, version) {
+		if version != d.APIVersion() && !slices.Contains(e2e.FixtureVersions, version) {
 			e2e.FixtureVersions = append(e2e.FixtureVersions, version)
 		}
 		e2e.Fixtures = append(e2e.Fixtures, fixtureData{fixture.Kind, fixture.Suffix, fixture.StatusField, goString(string(encoded)), "coralogix" + version})

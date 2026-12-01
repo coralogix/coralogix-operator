@@ -264,6 +264,47 @@ func TestPublishRemovesStaleUpgradeScripts(t *testing.T) {
 	}
 }
 
+// A kind can name any API version, so cleanup reads the version directories from the tree: the
+// generated files of a version other than alpha and beta go away with their kind, and the handwritten
+// files next to them stay.
+func TestPublishRemovesStaleFilesOfAnyAPIVersion(t *testing.T) {
+	root := t.TempDir()
+	generated := map[string]string{
+		"api/coralogix/v1beta2/thing_types.go":                      version.GoHeaderLine + "\n",
+		"internal/controller/coralogix/v1beta2/thing_controller.go": version.GoHeaderLine + "\n",
+		"config/samples/v1beta2/generated/thing.yaml":               version.GoHeaderLine + "\n",
+		"api/coralogix/v1/thing_types.go":                           version.GoHeaderLine + "\n",
+	}
+	handwritten := map[string]string{
+		"api/coralogix/v1beta2/groupversion_info.go": "package v1beta2\n",
+		"config/samples/v1beta2/other.yaml":          "kind: Other\n",
+	}
+	for _, files := range []map[string]string{generated, handwritten} {
+		for rel, data := range files {
+			path := filepath.Join(root, rel)
+			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, []byte(data), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if err := publish(root, output{files: map[string][]byte{}}); err != nil {
+		t.Fatal(err)
+	}
+	for rel := range generated {
+		if _, err := os.Stat(filepath.Join(root, rel)); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("stale generated file %s remains: %v", rel, err)
+		}
+	}
+	for rel := range handwritten {
+		if _, err := os.Stat(filepath.Join(root, rel)); err != nil {
+			t.Errorf("handwritten file %s changed: %v", rel, err)
+		}
+	}
+}
+
 func TestReadKindsRejectsUnknownKeysAndDirectories(t *testing.T) {
 	root, _ := syntheticRoot(t)
 	if err := os.WriteFile(filepath.Join(root, kindsFile), []byte("kinds:\n  - {kind: Thing, resource: Thing, extra: 1}\n"), 0o644); err != nil {
