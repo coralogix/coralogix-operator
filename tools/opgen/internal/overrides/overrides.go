@@ -174,6 +174,20 @@ func (f *File) UpsertOperations() model.OperationIDs {
 	return model.OperationIDs{Create: o.Create, Get: o.Get, Update: o.Create + UpsertPutSuffix, Delete: o.Get + UpsertDeleteSuffix}
 }
 
+// ResponseMapFields returns the fields of the resource that responseMap lines name, in name order.
+func (f *File) ResponseMapFields() []string {
+	if f == nil {
+		return nil
+	}
+	var out []string
+	for _, name := range slices.Sorted(maps.Keys(f.Types[f.Resource].Fields)) {
+		if f.Types[f.Resource].Fields[name].ResponseMap {
+			out = append(out, name)
+		}
+	}
+	return out
+}
+
 // InlinedFields returns the fields of the resource that inline lines name, in name order.
 func (f *File) InlinedFields() []string {
 	if f == nil {
@@ -294,6 +308,12 @@ type API struct {
 	// a contract where Get is on the item path of Update, because the generated code calls the
 	// operations by name and never by path.
 	GetAtOwnPath bool `yaml:"getAtOwnPath"`
+	// IDInQuery names the query parameter of Get and Delete that takes the id, such as
+	// GET /things?id=<id>, while Update takes it in the body. opgen gives the shared module a
+	// contract where the id is a path parameter of Get and Delete, and the generated code sets it
+	// with the query setter of the SDK. Mode existing only, with updateIDInBody and customMethods.
+	IDInQuery string `yaml:"idInQuery"`
+
 	// DeleteAtGetPath says that Delete is a call with no id and no body, such as POST /things/disable,
 	// on a path of its own, while Get, Create, and Update are on one path with no id. The API has
 	// one resource per team, and removing it is a call of its own. opgen gives the shared module a
@@ -330,6 +350,17 @@ func (a API) Check() error {
 			return errors.New("api.getAtOwnPath needs api.operations, which name Get and Update")
 		case a.UpdateIDInBody || a.GetByIDs != "" || a.GetFromList != nil || a.Overwrite != nil || a.Operations.Delete == UpsertDelete:
 			return errors.New("api.getAtOwnPath is for a resource with the id in the path of Get and Update; it cannot go with updateIDInBody, getByIDs, getFromList, overwrite, or delete: none")
+		}
+	}
+	if a.IDInQuery != "" {
+		switch {
+		case a.Operations == nil:
+			return errors.New("api.idInQuery needs api.operations, which name Get and Delete")
+		case !a.UpdateIDInBody || !a.CustomMethods:
+			return errors.New("api.idInQuery is for a resource whose Update takes the id in the body: set updateIDInBody and customMethods")
+		// The shared check above requires a delete operation, so an empty one never reaches here.
+		case a.GetAtOwnPath || a.GetByIDs != "" || a.GetFromList != nil || a.Overwrite != nil || a.Operations.Delete == UpsertDelete:
+			return errors.New("api.idInQuery cannot go with getAtOwnPath, getByIDs, getFromList, overwrite, or delete: none")
 		}
 	}
 	if a.DeleteAtGetPath {
@@ -545,6 +576,11 @@ type Field struct {
 	// of the spec, as a released CR does. Create and Update send the value of the arm that the CR
 	// sets. Mode existing only.
 	InArms []string `yaml:"inArms"`
+	// ResponseMap says that the requests send this field of the resource as a list, while the
+	// response holds the same items as a map from an id that the server makes. opgen gives the shared
+	// module a response with a list. The operator never reads the field from a response. Mode
+	// existing only.
+	ResponseMap bool `yaml:"responseMap"`
 	// NumericString shows a string that holds an unsigned decimal number (pattern ^[0-9]+$), such as
 	// a limit that the API sends as text, as an integer, as a released CR does. Create and Update
 	// send the decimal text of the integer. The text limits of the contract do not apply to the
@@ -751,7 +787,7 @@ func (f *File) check() error {
 	}
 	for _, line := range f.Lines() {
 		field := f.Types[line.Component].Fields[line.Field]
-		if !field.Skip && !field.SendNullAsEmpty && len(field.CreateAs) == 0 && field.Ref == nil && !field.ReadOnly && !field.Required && !field.Optional && !field.OmitEmptyInRequest && field.Name == "" && !field.RequireOne && field.Unwrap == nil && len(field.RequestValueBy) == 0 && field.Collection == "" && field.ListMapKey == "" && field.EmptyObject == "" && field.RequestAs == "" && field.UpdateAs == "" && field.UpdateDefault == "" && field.ItemName == "" && !field.Inline && field.JoinedBy == "" && field.Description == "" && !field.Immutable && len(field.IntegerNames) == 0 && !field.SetByHook && !field.SecretRef && len(field.InArms) == 0 && field.ValueFrom == nil && !field.NumericString && field.DropItemWhen == nil {
+		if !field.Skip && !field.SendNullAsEmpty && len(field.CreateAs) == 0 && field.Ref == nil && !field.ReadOnly && !field.Required && !field.Optional && !field.OmitEmptyInRequest && field.Name == "" && !field.RequireOne && field.Unwrap == nil && len(field.RequestValueBy) == 0 && field.Collection == "" && field.ListMapKey == "" && field.EmptyObject == "" && field.RequestAs == "" && field.UpdateAs == "" && field.UpdateDefault == "" && field.ItemName == "" && !field.Inline && field.JoinedBy == "" && field.Description == "" && !field.Immutable && len(field.IntegerNames) == 0 && !field.SetByHook && !field.SecretRef && len(field.InArms) == 0 && field.ValueFrom == nil && !field.NumericString && field.DropItemWhen == nil && !field.ResponseMap {
 			return fmt.Errorf("%s: the line sets no key", line)
 		}
 		if field.DropItemWhen != nil {
@@ -764,7 +800,7 @@ func (f *File) check() error {
 				return fmt.Errorf("%s.dropItemWhen: the line cannot set another key", line)
 			}
 		}
-		if field.Skip && (field.SendNullAsEmpty || len(field.CreateAs) != 0 || field.Ref != nil || field.ReadOnly || field.Required || field.Optional || field.OmitEmptyInRequest || field.Name != "" || field.RequireOne || field.Unwrap != nil || len(field.RequestValueBy) != 0 || field.Collection != "" || field.ListMapKey != "" || field.EmptyObject != "" || field.RequestAs != "" || field.UpdateAs != "" || field.UpdateDefault != "" || field.ItemName != "" || field.Inline || field.JoinedBy != "" || field.Description != "" || field.Immutable || len(field.IntegerNames) != 0 || field.SetByHook || field.SecretRef || len(field.InArms) != 0 || field.ValueFrom != nil || field.NumericString) {
+		if field.Skip && (field.SendNullAsEmpty || len(field.CreateAs) != 0 || field.Ref != nil || field.ReadOnly || field.Required || field.Optional || field.OmitEmptyInRequest || field.Name != "" || field.RequireOne || field.Unwrap != nil || len(field.RequestValueBy) != 0 || field.Collection != "" || field.ListMapKey != "" || field.EmptyObject != "" || field.RequestAs != "" || field.UpdateAs != "" || field.UpdateDefault != "" || field.ItemName != "" || field.Inline || field.JoinedBy != "" || field.Description != "" || field.Immutable || len(field.IntegerNames) != 0 || field.SetByHook || field.SecretRef || len(field.InArms) != 0 || field.ValueFrom != nil || field.NumericString || field.ResponseMap) {
 			return fmt.Errorf("%s.skip: skip cannot change another property of the CR field", line)
 		}
 		if field.SetByHook {
@@ -773,7 +809,7 @@ func (f *File) check() error {
 				return fmt.Errorf("%s.setByHook: a new kind follows the contract", line)
 			case !f.HasHook(HookBeforeCreate) || !f.HasHook(HookBeforeUpdate):
 				return fmt.Errorf("%s.setByHook: declare the beforeCreate and beforeUpdate hooks that set the field", line)
-			case field.SendNullAsEmpty || len(field.CreateAs) != 0 || field.Ref != nil || field.ReadOnly || field.Required || field.Optional || field.OmitEmptyInRequest || field.Name != "" || field.RequireOne || field.Unwrap != nil || len(field.RequestValueBy) != 0 || field.Collection != "" || field.ListMapKey != "" || field.EmptyObject != "" || field.UpdateAs != "" || field.UpdateDefault != "" || field.ItemName != "" || field.Inline || field.JoinedBy != "" || field.Description != "" || field.Immutable || len(field.IntegerNames) != 0 || field.SecretRef || len(field.InArms) != 0 || field.NumericString:
+			case field.SendNullAsEmpty || len(field.CreateAs) != 0 || field.Ref != nil || field.ReadOnly || field.Required || field.Optional || field.OmitEmptyInRequest || field.Name != "" || field.RequireOne || field.Unwrap != nil || len(field.RequestValueBy) != 0 || field.Collection != "" || field.ListMapKey != "" || field.EmptyObject != "" || field.UpdateAs != "" || field.UpdateDefault != "" || field.ItemName != "" || field.Inline || field.JoinedBy != "" || field.Description != "" || field.Immutable || len(field.IntegerNames) != 0 || field.SecretRef || len(field.InArms) != 0 || field.NumericString || field.ResponseMap:
 				return fmt.Errorf("%s.setByHook: the line can set only requestAs", line)
 			}
 		}
@@ -866,6 +902,16 @@ func (f *File) check() error {
 			}
 			if field.Ref != nil || field.ReadOnly || field.SendNullAsEmpty || len(field.RequestValueBy) != 0 || field.Unwrap != nil || field.Collection != "" || field.ListMapKey != "" || field.EmptyObject != "" {
 				return fmt.Errorf("%s.joinedBy: the line cannot set ref, readOnly, sendNullAsEmpty, requestValueBy, unwrap, collection, listMapKey, or emptyObject", line)
+			}
+		}
+		if field.ResponseMap {
+			switch {
+			case f.Mode != ModeExisting:
+				return fmt.Errorf("%s.responseMap: a new kind follows the contract", line)
+			case line.Component != f.Resource:
+				return fmt.Errorf("%s.responseMap: only a top-level field of the resource can be a response map", line)
+			case field.Ref != nil || field.ReadOnly || field.JoinedBy != "" || len(field.IntegerNames) != 0 || len(field.RequestValueBy) != 0 || len(field.CreateAs) != 0 || field.Unwrap != nil || field.EmptyObject != "" || field.SecretRef || len(field.InArms) != 0 || field.ItemName != "" || field.Inline || field.SetByHook || field.ValueFrom != nil || field.NumericString:
+				return fmt.Errorf("%s.responseMap: the line can set only required, optional, name, description, collection, listMapKey, sendNullAsEmpty, omitEmptyInRequest, requestAs, updateAs, and immutable", line)
 			}
 		}
 		if field.NumericString {
@@ -1347,7 +1393,7 @@ func (f *File) checkAPI() error {
 	for i := 0; i < len(f.apiNode.Content); i += 2 {
 		key, value := f.apiNode.Content[i].Value, f.apiNode.Content[i+1]
 		switch key {
-		case "updateIDInBody", "operations", "methods", "customMethods", "serverSetID", "idProperty", "clientSetID", "delete", "updateMaskInBody", "requestWrapper", "requestValues", "overwrite", "createResponseOnlyIDProperty", "updateMask", "getByIDs", "getFromList", "getAtOwnPath", "deleteAtGetPath":
+		case "updateIDInBody", "operations", "methods", "customMethods", "serverSetID", "idProperty", "clientSetID", "delete", "updateMaskInBody", "requestWrapper", "requestValues", "overwrite", "createResponseOnlyIDProperty", "updateMask", "getByIDs", "getFromList", "getAtOwnPath", "deleteAtGetPath", "idInQuery":
 		default:
 			return fmt.Errorf("api.%s: opgen does not support this api key", key)
 		}

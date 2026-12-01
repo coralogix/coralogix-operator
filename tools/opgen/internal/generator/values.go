@@ -57,6 +57,11 @@ type e2eFile struct {
 	SkipValues map[string]e2eSkipValues `yaml:"skipValues"`
 	// SkipChoices lists oneOf arms that no test sends, by component, with the reason.
 	SkipChoices map[string]e2eSkipChoices `yaml:"skipChoices"`
+	// DeleteClears lists the fields of the resource, by CR name, that a Delete clears while the API
+	// keeps the resource, such as the settings of a team: Get still answers 200, with these fields
+	// empty. The live tests read such an answer as a missing resource, and clear the fields before
+	// they start. It needs api.idInQuery, where Delete takes no id.
+	DeleteClears []string `yaml:"deleteClears"`
 	// Env lists environment variables that the live tests read. A substitution, a fixture spec, or
 	// the upgrade spec or the upgrade value names one as @{env.NAME}, for an account value that the public repository
 	// cannot hold, such as a resource that only the test account has. A value cannot: it reaches
@@ -103,6 +108,10 @@ type e2eUpdate struct {
 	// Check is the property of the resource that the update step compares, for a kind with the
 	// content key: the step sets json to Value and reads Check from the JSON of the Get response.
 	Check string `yaml:"check"`
+	// Key names the item field that finds the updated item in the response, for a list that has no
+	// listMapKey: the API may return list items in any order. The field must differ from Field, and
+	// its value must be the same in every item the test could update.
+	Key string `yaml:"key"`
 	// Skip leaves out the update step, with the reason: the API accepts no other value of any
 	// field that the step can change, such as a key whose versions need different parameters.
 	Skip string `yaml:"skip"`
@@ -459,6 +468,12 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 	}
 	if d.Singleton {
 		e2e.Serial = true // every CR writes the one resource of the team
+	}
+	if err := deleteClears(d, ix, file); err != nil {
+		return nil, nil, nil, err
+	}
+	if len(d.GetClearExprs) != 0 {
+		e2e.Serial = true // a Delete clears the settings that the team holds once
 	}
 	candidates := updateCandidates(d.Spec, full)
 	for _, candidate := range candidates {
@@ -1244,6 +1259,9 @@ func updateStep(d *kindData, ix *refIndex, candidates []updateCandidate, file *e
 		if f.Optional {
 			set = "ptr.To(" + value + ")"
 		}
+		if file.Update != nil && file.Update.Key != "" {
+			return nil, &shapeError{code: codeE2EUnused, path: e2eFileName + ":update.key", msg: "update.key finds an item of a list, and update.field is not a field of a list item"}
+		}
 		return &updateData{Field: candidate.goPath, Set: set, Want: value, Got: read, NotNil: notNil}, nil
 	}
 	if file.Update != nil {
@@ -1268,8 +1286,14 @@ func listUpdateStep(d *kindData, ix *refIndex, file *e2eFile, resourceName strin
 			continue
 		}
 		keys := listMapKeys(list)
+		if len(keys) == 0 && file.Update.Key != "" {
+			keys = []string{file.Update.Key}
+		}
 		if len(keys) != 1 {
-			return nil, &shapeError{code: codeE2EInvalid, path: e2eFileName + ":update.field", msg: "a list item update needs one listMapKey"}
+			return nil, &shapeError{code: codeE2EInvalid, path: e2eFileName + ":update.field", msg: "a list item update needs one listMapKey, or update.key for a list that has none"}
+		}
+		if file.Update.Key != "" && keys[0] != file.Update.Key {
+			return nil, &shapeError{code: codeE2EInvalid, path: e2eFileName + ":update.key", msg: "the list has a listMapKey of its own, which finds the item; remove update.key or name that key"}
 		}
 		var target, key *crField
 		for _, f := range list.object.Fields {
@@ -1279,6 +1303,9 @@ func listUpdateStep(d *kindData, ix *refIndex, file *e2eFile, resourceName strin
 			if f.JSON == keys[0] {
 				key = f
 			}
+		}
+		if key == nil && file.Update.Key != "" {
+			return nil, &shapeError{code: codeE2EUnused, path: e2eFileName + ":update.key", msg: "the list item has no field " + file.Update.Key}
 		}
 		if target == nil || key == nil {
 			return nil, nil
@@ -1306,7 +1333,8 @@ func listUpdateStep(d *kindData, ix *refIndex, file *e2eFile, resourceName strin
 		if err != nil {
 			return nil, err
 		}
-		itemType := strings.TrimPrefix(strings.TrimPrefix(listRef.Want, "[]"), "*")
+		// A field that the response holds as a map from an id (responseMap) lists its items as values.
+		itemType := strings.TrimPrefix(strings.TrimPrefix(strings.TrimPrefix(listRef.Want, "[]"), "map[string]"), "*")
 		keyRef, err := ix.field(itemType, key.API)
 		if err != nil {
 			return nil, err
@@ -1332,8 +1360,13 @@ func listUpdateStep(d *kindData, ix *refIndex, file *e2eFile, resourceName strin
 			read += d.GetResponseField + "."
 		}
 		read += listRef.Name
+		// An optional key is a pointer in the CR.
+		specKey := "updated.Spec." + list.GoName + "[0]." + key.GoName
+		if key.Optional {
+			specKey = "ptr.Deref(" + specKey + ", \"\")"
+		}
 		return &updateData{Field: list.GoName + "[0]." + target.GoName, Set: set, Want: value, Got: got,
-			ListGet: read, Match: match + " == updated.Spec." + list.GoName + "[0]." + key.GoName}, nil
+			ListGet: read, Match: match + " == " + specKey}, nil
 	}
 	return nil, nil
 }
@@ -1737,4 +1770,47 @@ func numberEnvPaths(spec map[string]any, fields []*crField, prefix []string) []s
 		}
 	}
 	return out
+}
+
+// deleteClears reads the fields that a Delete clears while the API keeps the resource
+// (e2e.yaml deleteClears), as Go expressions of the Get response.
+func deleteClears(d *kindData, ix *refIndex, file *e2eFile) error {
+	if len(file.DeleteClears) == 0 {
+		return nil
+	}
+	invalid := func(format string, args ...any) error {
+		return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":deleteClears", msg: fmt.Sprintf(format, args...)}
+	}
+	if d.IDQuerySetter == "" {
+		return invalid("deleteClears needs api.idInQuery: the tests then delete the resource of the team without an id")
+	}
+	resource, err := ix.typeRef("fields")
+	if err != nil {
+		return err
+	}
+	response, err := ix.typeRef("get.response")
+	if err != nil {
+		return err
+	}
+	for _, name := range file.DeleteClears {
+		var field *crField
+		for _, f := range d.Spec.Fields {
+			if f.JSON == name {
+				field = f
+			}
+		}
+		if field == nil {
+			return &shapeError{code: codeE2EUnused, path: e2eFileName + ":deleteClears." + name, msg: "the spec has no such field"}
+		}
+		got, err := ix.field(resource.Name, field.API)
+		if err != nil {
+			return err
+		}
+		if !strings.HasPrefix(got.Want, "[]") && !strings.HasPrefix(got.Want, "map[") {
+			return invalid("%s is %s in the response, and the test reads only a list or a map as empty", name, got.Want)
+		}
+		d.GetClearExprs = append(d.GetClearExprs, d.GetItem()+"."+got.Name)
+	}
+	d.GetResponseType = response.Name
+	return nil
 }

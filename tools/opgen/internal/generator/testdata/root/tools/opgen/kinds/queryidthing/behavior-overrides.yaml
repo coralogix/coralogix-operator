@@ -1,0 +1,22 @@
+# QueryIDThing: Get and Delete take the id in an optional query parameter (api.idInQuery), and the
+# response holds the entries as a map from an id that the server makes (responseMap), as the IP
+# access API has it.
+resource: QueryIdThing
+mode: existing
+validators:
+  inferred: true
+api:
+  operations:
+    create: QueryIdThingsService_CreateQueryIdThing
+    get: QueryIdThingsService_GetQueryIdThing
+    update: QueryIdThingsService_ReplaceQueryIdThing
+    delete: QueryIdThingsService_DeleteQueryIdThing
+  serverSetID: true
+  updateIDInBody: true
+  customMethods: true
+  idInQuery: id
+types:
+  QueryIdThing:
+    fields:
+      id: {readOnly: true}
+      entries: {responseMap: true}

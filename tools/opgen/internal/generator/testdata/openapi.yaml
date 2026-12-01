@@ -1207,6 +1207,75 @@ paths:
             application/json:
               schema: {type: object}
 
+# QueryIDThing: a kind that users already have, as the IP access API has it. One resource per team,
+# so Get and Delete take the id in an optional query parameter of the Create path
+# (api.idInQuery). Update takes it in the body. The entries are a list in the requests and a map
+# from an id that the server makes in the response (responseMap).
+  /query-id-things:
+    get:
+      tags: [Query Id Things Service]
+      operationId: QueryIdThingsService_GetQueryIdThing
+      parameters:
+        - {name: id, in: query, required: false, schema: {type: string, x-coralogix-presence: true}}
+      responses:
+        '200':
+          description: Found
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GetQueryIdThingResponse'}
+    post:
+      tags: [Query Id Things Service]
+      operationId: QueryIdThingsService_CreateQueryIdThing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              title: CreateQueryIdThingRequest
+              type: object
+              properties:
+                name: {type: string, x-coralogix-presence: true}
+                entries: {type: array, items: {$ref: '#/components/schemas/QueryIdEntry'}}
+                level: {$ref: '#/components/schemas/QueryIdThingLevel'}
+      responses:
+        '200':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CreateQueryIdThingResponse'}
+    put:
+      tags: [Query Id Things Service]
+      operationId: QueryIdThingsService_ReplaceQueryIdThing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              title: ReplaceQueryIdThingRequest
+              type: object
+              properties:
+                id: {type: string, x-coralogix-presence: true}
+                name: {type: string, x-coralogix-presence: true}
+                entries: {type: array, items: {$ref: '#/components/schemas/QueryIdEntry'}}
+                level: {$ref: '#/components/schemas/QueryIdThingLevel'}
+      responses:
+        '200':
+          description: Replaced
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReplaceQueryIdThingResponse'}
+    delete:
+      tags: [Query Id Things Service]
+      operationId: QueryIdThingsService_DeleteQueryIdThing
+      parameters:
+        - {name: id, in: query, required: false, schema: {type: string, x-coralogix-presence: true}}
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema: {type: object}
+
 components:
   schemas:
     ListThing:
@@ -1717,6 +1786,37 @@ components:
       type: object
       properties:
         thing: {$ref: '#/components/schemas/OwnPathThing'}
+    QueryIdThing:
+      type: object
+      properties:
+        id: {type: string, minLength: 1}
+        name: {type: string, x-coralogix-presence: true, description: The name.}
+        entries:
+          type: object
+          additionalProperties: {$ref: '#/components/schemas/QueryIdEntry'}
+          description: The entries.
+        level: {$ref: '#/components/schemas/QueryIdThingLevel'}
+    QueryIdThingLevel:
+      type: string
+      description: The level.
+      enum: [QUERY_ID_THING_LEVEL_UNSPECIFIED, QUERY_ID_THING_LEVEL_LOW, QUERY_ID_THING_LEVEL_HIGH]
+    QueryIdEntry:
+      type: object
+      properties:
+        address: {type: string, minLength: 1, description: The address.}
+        label: {type: string, x-coralogix-presence: true, description: The label.}
+    GetQueryIdThingResponse:
+      type: object
+      properties:
+        thing: {$ref: '#/components/schemas/QueryIdThing'}
+    CreateQueryIdThingResponse:
+      type: object
+      properties:
+        thing: {$ref: '#/components/schemas/QueryIdThing'}
+    ReplaceQueryIdThingResponse:
+      type: object
+      properties:
+        thing: {$ref: '#/components/schemas/QueryIdThing'}
     DisableThing:
       type: object
       oneOf:

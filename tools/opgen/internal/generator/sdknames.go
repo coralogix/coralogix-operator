@@ -21,7 +21,7 @@ func resolveSDKNames(r *model.Resource, tag, module string, updateIDOutsideWrapp
 	if err != nil {
 		return nil, err
 	}
-	refs = inlineSDKNames(deleteSDKNames(upsertSDKNames(refs, file), file), file)
+	refs = responseMapSDKNames(idQuerySDKNames(inlineSDKNames(deleteSDKNames(upsertSDKNames(refs, file), file), file), file), file)
 	if r.AlwaysExists {
 		refs = slices.DeleteFunc(refs, func(ref sdkcheck.Ref) bool {
 			return ref.Path == "delete" || strings.HasPrefix(ref.Path, "delete.")
@@ -178,6 +178,55 @@ func flattenedRequestSDKNames(refs []sdkcheck.Ref, file *overrides.File) []sdkch
 			}
 			added[parent.Field] = true
 			out = append(out, sdkcheck.Ref{Path: body + "." + parent.Field, Kind: sdkcheck.KindField, Pkg: pkg, Owner: rootType, Name: goName(parent.Field), Want: "*" + typ, WantValue: typ, Rule: sdkcheck.RuleProperty})
+		}
+	}
+	return out
+}
+
+// idQuerySDKNames gives the SDK names of Get and Delete when the id is in a query parameter
+// (api.idInQuery): reshape made it a path parameter, so the model expects the method to take it. The
+// SDK method takes only the context, and the builder has a setter that is named after the
+// parameter.
+func idQuerySDKNames(refs []sdkcheck.Ref, file *overrides.File) []sdkcheck.Ref {
+	if file == nil || file.API.IDInQuery == "" {
+		return refs
+	}
+	out := slices.Clone(refs)
+	param := file.API.IDInQuery
+	for _, ref := range refs {
+		// The method of the client takes the context and the id. The Execute method of the builder
+		// has the same path and rule, and takes nothing.
+		if ref.Kind != sdkcheck.KindMethod || ref.Rule != sdkcheck.RuleOperationID || (ref.Path != "get" && ref.Path != "delete") || !strings.HasPrefix(ref.Want, "func(ctx ") {
+			continue
+		}
+		args, builder, ok := strings.Cut(strings.TrimPrefix(ref.Want, "func("), ") ")
+		if !ok {
+			continue
+		}
+		ctx, _, _ := strings.Cut(args, ", ")
+		for i := range out {
+			if out[i].Path == ref.Path && out[i].Kind == sdkcheck.KindMethod && out[i].Rule == sdkcheck.RuleOperationID && strings.HasPrefix(out[i].Want, "func(ctx ") {
+				out[i].Want = "func(" + ctx + ") " + builder
+			}
+		}
+		out = append(out, sdkcheck.Ref{Path: ref.Path + ".id", Kind: sdkcheck.KindMethod, Pkg: ref.Pkg, Owner: builder, Name: goName(param),
+			Want: "func(" + lowerFirst(goName(param)) + " string) " + builder, Rule: sdkcheck.RuleParameter})
+	}
+	return out
+}
+
+// responseMapSDKNames gives the SDK type of a field that the response holds as a map from an id
+// (responseMap): the model reads a list, because reshape changed the response.
+func responseMapSDKNames(refs []sdkcheck.Ref, file *overrides.File) []sdkcheck.Ref {
+	fields := file.ResponseMapFields()
+	if len(fields) == 0 {
+		return refs
+	}
+	out := slices.Clone(refs)
+	for i, ref := range out {
+		name, ok := strings.CutPrefix(ref.Path, "fields.")
+		if ok && ref.Kind == sdkcheck.KindField && slices.Contains(fields, name) && strings.HasPrefix(ref.Want, "[]") {
+			out[i].Want = "map[string]" + strings.TrimPrefix(ref.Want, "[]")
 		}
 	}
 	return out
