@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/go-logr/logr"
+	"k8s.io/client-go/tools/record"
 	"k8s.io/utils/ptr"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -40,11 +41,14 @@ type HookThingReconciler struct {
 	Client    *hookthingsservice.HookThingsServiceAPIService
 	ClientSet *cxsdk.ClientSet
 	Interval  time.Duration
+	// Recorder records the events of the hooks. It is optional: a nil Recorder records nothing.
+	Recorder record.EventRecorder
 }
 
 // +kubebuilder:rbac:groups=coralogix.com,resources=hookthings,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=coralogix.com,resources=hookthings/status,verbs=get;update;patch
 // +kubebuilder:rbac:groups=coralogix.com,resources=hookthings/finalizers,verbs=update
+// +kubebuilder:rbac:groups="",resources=events,verbs=create;patch
 
 func (r *HookThingReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	return coralogixreconciler.ReconcileResource(ctx, req, &coralogixv1alpha1.HookThing{}, r)

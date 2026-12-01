@@ -2,7 +2,7 @@
 
 {{template "license"}}
 
-package v1alpha1
+package {{.Version}}
 
 import (
 	"fmt"
@@ -25,6 +25,9 @@ func SetupGeneratedControllers(mgr ctrl.Manager, clientSet *cxsdk.ClientSet, int
 		ClientSet: clientSet,
 {{- end}}
 		Interval: intervals[utils.{{.Kind}}Kind],
+{{- if .Recorder}}
+		Recorder: mgr.GetEventRecorderFor("coralogix-operator"),
+{{- end}}
 	}).SetupWithManager(mgr); err != nil {
 		return fmt.Errorf("unable to create the controller of %s: %w", utils.{{.Kind}}Kind, err)
 	}

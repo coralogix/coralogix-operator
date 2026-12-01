@@ -750,8 +750,8 @@ func renderCollection(c *collectionKind) (map[string][]byte, error) {
 	d := c.data
 	files := map[string][]byte{}
 	for _, f := range []struct{ path, tmpl string }{
-		{apiDir + "/" + d.Lower + "_types.go", "collection_types.go.tmpl"},
-		{controllerDir + "/" + d.Lower + "_controller.go", "collection_controller.go.tmpl"},
+		{apiDirOf(collectionAPIVersion) + "/" + d.Lower + "_types.go", "collection_types.go.tmpl"},
+		{controllerDirOf(collectionAPIVersion) + "/" + d.Lower + "_controller.go", "collection_controller.go.tmpl"},
 		{e2eDir + "/" + d.Lower + "_generated_test.go", "collection_e2e_test.go.tmpl"},
 	} {
 		src, err := execute(f.tmpl, d)
@@ -764,7 +764,7 @@ func renderCollection(c *collectionKind) (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	files[samplesDir+"/"+d.Lower+".yaml"] = sample
+	files[samplesDirOf(collectionAPIVersion)+"/"+d.Lower+".yaml"] = sample
 	return files, nil
 }
 

@@ -2,7 +2,7 @@
 
 {{template "license"}}
 
-package v1alpha1
+package {{.APIVersion}}
 
 import (
 	"context"
@@ -17,7 +17,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	coralogixv1alpha1 "{{.Module}}/api/coralogix/v1alpha1"
+	{{.APIAlias}} "{{.Module}}/api/coralogix/{{.APIVersion}}"
 )
 
 // The specs that the generated e2e test sends to the API, one for each step of the coverage sweep.
@@ -72,8 +72,8 @@ var _ = Describe("{{.Kind}} coverage specs (generated)", func() {
 
 // new{{.Kind}}CoverageCR returns a {{.Kind}} with the spec that the JSON holds. It sets the values
 // that the e2e test sets.
-func new{{.Kind}}CoverageCR(name, spec string) *coralogixv1alpha1.{{.Kind}} {
-	cr := &coralogixv1alpha1.{{.Kind}}{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "default"}}
+func new{{.Kind}}CoverageCR(name, spec string) *{{.APIAlias}}.{{.Kind}} {
+	cr := &{{.APIAlias}}.{{.Kind}}{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "default"}}
 	{{- range .E2E.Substitutions}}
 	{{- if .Env}}
 	// {{printf "%q" .From}} keeps the sample value: the test reads no environment.
