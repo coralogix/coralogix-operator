@@ -10104,7 +10104,7 @@ Alert activity schedule. Will be activated all the time if not specified.
         <td><b>timeZone</b></td>
         <td>string</td>
         <td>
-          Time zone.<br/>
+          Time zone, as a UTC offset. It is ignored when activeOn.timeZone is set.<br/>
           <br/>
             <i>Default</i>: UTC+00<br/>
         </td>
@@ -10161,6 +10161,13 @@ Schedule to have the alert active.
           Time of day.<br/>
           <br/>
             <i>Default</i>: 00:00<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>timeZone</b></td>
+        <td>string</td>
+        <td>
+          Time zone of the schedule, as an IANA Time Zone Database name such as `Europe/Berlin`. The days of the week, start time and end time are wall-clock time in this zone, and daylight saving time is applied automatically. The name must be spelled as in the IANA database; fixed UTC offsets such as `+02:00` or `UTC+2` are rejected. When it is set, schedule.timeZone is ignored.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -35196,7 +35203,7 @@ Alert activity schedule. Will be activated all the time if not specified.
         <td><b>timeZone</b></td>
         <td>string</td>
         <td>
-          Time zone.<br/>
+          Time zone, as a UTC offset. It is ignored when activeOn.timeZone is set.<br/>
           <br/>
             <i>Default</i>: UTC+00<br/>
         </td>
@@ -35253,6 +35260,13 @@ Schedule to have the alert active.
           Time of day.<br/>
           <br/>
             <i>Default</i>: 00:00<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>timeZone</b></td>
+        <td>string</td>
+        <td>
+          Time zone of the schedule, as an IANA Time Zone Database name such as `Europe/Berlin`. The days of the week, start time and end time are wall-clock time in this zone, and daylight saving time is applied automatically. The name must be spelled as in the IANA database; fixed UTC offsets such as `+02:00` or `UTC+2` are rejected. When it is set, schedule.timeZone is ignored.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
