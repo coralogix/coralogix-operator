@@ -301,7 +301,7 @@ func alertSampleScenarios() map[string]func(h *harness) {
 						}
 					}
 				}
-				raw, err := yaml.Marshal(doc)
+				raw, err := yaml.Marshal(withMatchingIncidentsNotifyOn(doc))
 				if err != nil {
 					h.t.Fatal(err)
 				}
@@ -311,6 +311,40 @@ func alertSampleScenarios() map[string]func(h *harness) {
 			}
 		}
 	}
+	return out
+}
+
+// withMatchingIncidentsNotifyOn returns a copy of a sample whose incidentsSettings.notifyOn is the
+// notifyOn of its router. The API rejects a router whose notifyOn differs from the one of the
+// incident settings, and the released samples leave the incident settings out, so without this each
+// sample records only a rejected create and never the update and the delete.
+func withMatchingIncidentsNotifyOn(doc map[string]any) map[string]any {
+	out := make(map[string]any, len(doc))
+	for k, v := range doc {
+		out[k] = v
+	}
+	spec, _ := doc["spec"].(map[string]any)
+	group, _ := spec["notificationGroup"].(map[string]any)
+	router, _ := group["router"].(map[string]any)
+	notify, ok := router["notifyOn"].(string)
+	if !ok {
+		return out
+	}
+	newSpec := make(map[string]any, len(spec)+1)
+	for k, v := range spec {
+		newSpec[k] = v
+	}
+	settings := map[string]any{}
+	if existing, ok := spec["incidentsSettings"].(map[string]any); ok {
+		for k, v := range existing {
+			settings[k] = v
+		}
+	}
+	if _, set := settings["notifyOn"]; !set {
+		settings["notifyOn"] = notify
+	}
+	newSpec["incidentsSettings"] = settings
+	out["spec"] = newSpec
 	return out
 }
 

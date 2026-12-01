@@ -41,6 +41,9 @@
         "alert_type": "security",
         "security_severity": "high"
       },
+      "incidentsSettings": {
+        "notifyOn": "triggeredAndResolved"
+      },
       "name": "tracing-immediate alert example",
       "notificationGroup": {
         "router": {
@@ -62,6 +65,9 @@
               "alert_type": "security",
               "security_severity": "high"
             },
+            "incidentsSettings": {
+              "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+            },
             "name": "tracing-immediate alert example",
             "notificationGroup": {
               "router": {
@@ -110,24 +116,28 @@
             "type": "ALERT_DEF_TYPE_TRACING_IMMEDIATE"
           }
         },
-        "status": 400
+        "status": 200
       }
     ],
     "result": {
-      "error": true
+      "error": false,
+      "requeueAfter": "10m0s"
     },
     "object": {
-      "finalizers": [],
+      "finalizers": [
+        "alert.coralogix.com/finalizer"
+      ],
       "status": {
         "conditions": [
           {
-            "observedGeneration": 1,
-            "reason": "RemoteCreationFailed",
-            "status": "False",
+            "observedGeneration": 2,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
             "type": "RemoteSynced"
           }
         ],
-        "printableStatus": "RemoteUnsynced"
+        "id": "<id-1>",
+        "printableStatus": "RemoteSynced"
       }
     }
   },
@@ -135,7 +145,7 @@
     "step": "resync: update sends the whole alert",
     "requests": [
       {
-        "method": "POST",
+        "method": "PUT",
         "path": "/mgmt/openapi/5/alerts/alerts/v3",
         "body": {
           "alertDefProperties": {
@@ -145,6 +155,9 @@
               "alert_type": "security",
               "security_severity": "high"
             },
+            "incidentsSettings": {
+              "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+            },
             "name": "tracing-immediate alert example",
             "notificationGroup": {
               "router": {
@@ -191,32 +204,43 @@
               }
             },
             "type": "ALERT_DEF_TYPE_TRACING_IMMEDIATE"
-          }
+          },
+          "id": "<id-1>"
         },
-        "status": 400
+        "status": 200
       }
     ],
     "result": {
-      "error": true
+      "error": false,
+      "requeueAfter": "10m0s"
     },
     "object": {
-      "finalizers": [],
+      "finalizers": [
+        "alert.coralogix.com/finalizer"
+      ],
       "status": {
         "conditions": [
           {
-            "observedGeneration": 1,
-            "reason": "RemoteCreationFailed",
-            "status": "False",
+            "observedGeneration": 2,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
             "type": "RemoteSynced"
           }
         ],
-        "printableStatus": "RemoteUnsynced"
+        "id": "<id-1>",
+        "printableStatus": "RemoteSynced"
       }
     }
   },
   {
     "step": "delete",
-    "requests": [],
+    "requests": [
+      {
+        "method": "DELETE",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3/<id-1>",
+        "status": 200
+      }
+    ],
     "result": {
       "error": false
     },
