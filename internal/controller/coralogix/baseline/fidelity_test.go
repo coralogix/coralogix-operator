@@ -68,6 +68,10 @@ type fidelityConfig struct {
 	// the fake cannot make and the operator never reads, such as text that the API renders from a
 	// template. It runs on the answers of the fake and of the real API alike.
 	normalize func(resp any) any
+	// prepare rewrites a decoded answer before an id or a starting value is replaced in it, for an
+	// answer that holds a map keyed by an id that the API makes: after the replace, two keys would
+	// be the same placeholder. It runs on the answers of the fake and of the real API alike.
+	prepare func(resp any) any
 	// teamState is set for a kind that has one value per team, such as the archive target. The
 	// recorder reads the value before the first case and writes it back when it ends.
 	teamState *teamState
@@ -460,7 +464,11 @@ func normalizeAnswer(t *testing.T, k kind, s fidelityStep, status int, resp any,
 	// A starting value, such as an application name, is replaced only as the whole value of the
 	// field of its name. A substring replace would rewrite a key that contains it, and two starting
 	// values that are equal would get the same placeholder.
-	resp = replaceFieldVars(roundTrip(t, resp), k.fidelity.fakeVars, vars)
+	resp = roundTrip(t, resp)
+	if k.fidelity.prepare != nil {
+		resp = k.fidelity.prepare(resp)
+	}
+	resp = replaceFieldVars(resp, k.fidelity.fakeVars, vars)
 	if k.fidelity.numericID {
 		resp = maskNumericIDs(resp, vars)
 	}

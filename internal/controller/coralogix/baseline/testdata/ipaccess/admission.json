@@ -1,0 +1,101 @@
+{
+  "empty spec": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueRequired",
+        "field": "spec.enableCoralogixCustomerSupportAccess",
+        "message": "Required value"
+      }
+    ]
+  },
+  "entries empty": {
+    "accepted": true
+  },
+  "entry enabled null": {
+    "accepted": true
+  },
+  "entry name empty": {
+    "accepted": true
+  },
+  "entry range absent": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueRequired",
+        "field": "spec.ipAccess[0].ipRange",
+        "message": "Required value"
+      }
+    ]
+  },
+  "entry range empty": {
+    "accepted": true
+  },
+  "entry range only": {
+    "accepted": true
+  },
+  "entry range text": {
+    "accepted": true
+  },
+  "entry unknown field": {
+    "accepted": true
+  },
+  "sample": {
+    "accepted": true
+  },
+  "support absent": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueRequired",
+        "field": "spec.enableCoralogixCustomerSupportAccess",
+        "message": "Required value"
+      }
+    ]
+  },
+  "support disabled": {
+    "accepted": true
+  },
+  "support empty": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueNotSupported",
+        "field": "spec.enableCoralogixCustomerSupportAccess",
+        "message": "Unsupported value: \"\": supported values: \"unspecified\", \"disabled\", \"enabled\""
+      }
+    ]
+  },
+  "support enabled": {
+    "accepted": true
+  },
+  "support invalid": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueNotSupported",
+        "field": "spec.enableCoralogixCustomerSupportAccess",
+        "message": "Unsupported value: \"maybe\": supported values: \"unspecified\", \"disabled\", \"enabled\""
+      }
+    ]
+  },
+  "support unspecified": {
+    "accepted": true
+  },
+  "support upper case": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueNotSupported",
+        "field": "spec.enableCoralogixCustomerSupportAccess",
+        "message": "Unsupported value: \"ENABLED\": supported values: \"unspecified\", \"disabled\", \"enabled\""
+      }
+    ]
+  },
+  "unknown field": {
+    "accepted": true
+  },
+  "without spec": {
+    "accepted": true
+  }
+}

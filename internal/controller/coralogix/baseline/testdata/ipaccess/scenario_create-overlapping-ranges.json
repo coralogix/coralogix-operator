@@ -1,0 +1,80 @@
+[
+  {
+    "step": "create with two ranges that overlap",
+    "spec": {
+      "enableCoralogixCustomerSupportAccess": "disabled",
+      "ipAccess": [
+        {
+          "ipRange": "198.51.100.0/24",
+          "name": "Wide"
+        },
+        {
+          "ipRange": "198.51.100.0/25",
+          "name": "Narrow"
+        }
+      ]
+    },
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/aaa/team-sec-ip-access/v1",
+        "body": {
+          "enableCoralogixCustomerSupportAccess": "CORALOGIX_CUSTOMER_SUPPORT_ACCESS_DISABLED",
+          "ipAccess": [
+            {
+              "ipRange": "198.51.100.0/24",
+              "name": "Wide"
+            },
+            {
+              "ipRange": "198.51.100.0/25",
+              "name": "Narrow"
+            }
+          ]
+        },
+        "status": 400
+      }
+    ],
+    "result": {
+      "error": true
+    },
+    "object": {
+      "finalizers": [],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteCreationFailed",
+            "status": "False",
+            "type": "RemoteSynced"
+          }
+        ],
+        "printableStatus": "RemoteUnsynced"
+      }
+    }
+  },
+  {
+    "step": "nothing is written",
+    "requests": [],
+    "result": {
+      "error": false
+    },
+    "object": {
+      "finalizers": [],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteCreationFailed",
+            "status": "False",
+            "type": "RemoteSynced"
+          }
+        ],
+        "printableStatus": "RemoteUnsynced"
+      }
+    },
+    "remote": {
+      "enableCoralogixCustomerSupportAccess": "CORALOGIX_CUSTOMER_SUPPORT_ACCESS_DISABLED",
+      "ipAccess": []
+    }
+  }
+]
