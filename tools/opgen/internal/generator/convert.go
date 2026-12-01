@@ -208,7 +208,8 @@ func (b *builder) singletonOperations(r *model.Resource, d *kindData) error {
 	if !d.StatuslessSingleton {
 		d.SingletonID = b.file.SingletonID.Fixed
 	}
-	if !d.StatuslessSingleton && (d.CreateMethod != d.UpdateMethod || d.CreateBody != d.UpdateBody || d.CreateSetter != d.UpdateSetter) {
+	d.SingletonDeletes = b.file.FixedSingleton()
+	if !d.StatuslessSingleton && !d.SingletonDeletes && (d.CreateMethod != d.UpdateMethod || d.CreateBody != d.UpdateBody || d.CreateSetter != d.UpdateSetter) {
 		return unsupported("api.operations", "a singleton uses one POST for Create and Update")
 	}
 	for _, response := range []struct {

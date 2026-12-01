@@ -59,12 +59,11 @@ func (b *builder) hooks(d *kindData) error {
 	if !d.Hooks.Any {
 		return nil
 	}
-	created, err := b.ix.typeRef("create.response")
-	if err != nil {
-		return err
+	// A create or an update with no response fields returns a plain map.
+	d.Hooks.CreateResponse = "map[string]interface{}"
+	if created, err := b.ix.typeRef("create.response"); err == nil {
+		d.Hooks.CreateResponse = "*" + qualify(created.Name, b.alias)
 	}
-	d.Hooks.CreateResponse = "*" + qualify(created.Name, b.alias)
-	// An update with no response fields returns a plain map.
 	d.Hooks.UpdateResponse = "map[string]interface{}"
 	if updated, err := b.ix.typeRef("update.response"); err == nil {
 		d.Hooks.UpdateResponse = "*" + qualify(updated.Name, b.alias)
