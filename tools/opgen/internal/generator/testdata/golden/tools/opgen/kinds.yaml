@@ -35,5 +35,7 @@ kinds:
     resource: QueryIdThing
   - kind: SecretThing
     resource: SecretThing
+  - kind: BulkThing
+    collection: true
   - kind: DisableThing
     resource: DisableThing

@@ -1,0 +1,240 @@
+{{.Header}}
+
+{{template "license"}}
+
+package e2e
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+	"time"
+
+	. "github.com/onsi/ginkgo/v2"
+	. "github.com/onsi/gomega"
+	"k8s.io/apimachinery/pkg/api/meta"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	"{{.CxsdkPath}}"
+	{{.SDKAlias}} "{{.SDKPath}}"
+
+	{{.APIAlias}} "{{.Module}}/api/coralogix/{{.Version}}"
+	"{{.Module}}/internal/utils"
+)
+
+// The items of the spec. @{run} is the name of the run, so that two runs never meet.
+var {{.Lower}}ItemSpecs = []struct{ key, spec string }{
+{{- range .Items}}
+	{{"{"}}{{printf "%q" .Key}}, {{printf "%q" .SpecJSON}}{{"}"}},
+{{- end}}
+}
+
+var _ = Describe("{{.Kind}} (generated)", Ordered, func() {
+	var (
+		crClient  client.Client
+		apiClient *{{.SDKAlias}}.{{.File.SDK.Client}}
+		name      string
+		cr        *{{.APIAlias}}.{{.Kind}}
+		ids       = map[string]string{} // the remote id of each key that the test saw
+	)
+
+	BeforeAll(func() {
+		crClient = ClientsInstance.GetControllerRuntimeClient()
+		apiClient = newOpenAPIClientSet().{{.File.SDK.Accessor}}()
+		name = uniqueName("e2e-{{.Lower}}")
+		DeferCleanup(func(ctx context.Context) {
+			_ = crClient.Delete(ctx, &{{.APIAlias}}.{{.Kind}}{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}})
+			for _, id := range ids {
+				remove{{.Kind}}Remote(ctx, apiClient, id)
+			}
+		})
+	})
+
+	// wait waits until the {{.Kind}} is synced, and returns it with the remote id of each key.
+	wait := func(ctx context.Context, check func(g Gomega, fetched *{{.APIAlias}}.{{.Kind}}, statuses map[string]{{.APIAlias}}.{{.Kind}}ItemStatus)) {
+		Eventually(func(g Gomega) {
+			fetched := &{{.APIAlias}}.{{.Kind}}{}
+			g.Expect(crClient.Get(ctx, types.NamespacedName{Name: name, Namespace: testNamespace}, fetched)).To(Succeed())
+			g.Expect(meta.IsStatusConditionTrue(fetched.Status.Conditions, utils.ConditionTypeRemoteSynced)).To(BeTrue())
+			statuses := map[string]{{.APIAlias}}.{{.Kind}}ItemStatus{}
+			for _, status := range fetched.Status.{{.ItemsField}} {
+				statuses[status.Key] = status
+			}
+			check(g, fetched, statuses)
+			cr = fetched
+		}, time.Minute, time.Second).Should(Succeed())
+	}
+
+	It("creates every {{.Noun}} and stores its id", func(ctx context.Context) {
+		cr = new{{.Kind}}Generated(name)
+		Expect(crClient.Create(ctx, cr)).To(Succeed())
+
+		wait(ctx, func(g Gomega, fetched *{{.APIAlias}}.{{.Kind}}, statuses map[string]{{.APIAlias}}.{{.Kind}}ItemStatus) {
+			g.Expect(statuses).To(HaveLen(len(fetched.Spec.{{.ItemsField}})))
+			for _, item := range fetched.Spec.{{.ItemsField}} {
+				g.Expect(statuses[item.Key].ID).NotTo(BeNil())
+				g.Expect(statuses[item.Key].State).To(Equal({{.APIAlias}}.{{.Kind}}ItemStateSynced))
+				ids[item.Key] = *statuses[item.Key].ID
+			}
+		})
+		for _, item := range cr.Spec.{{.ItemsField}} {
+			expect{{.Kind}}Remote(ctx, apiClient, ids[item.Key], {{.Lower}}FieldOf(item))
+		}
+	})
+
+	It("uses the key as the identity when the items are reordered and one changes", func(ctx context.Context) {
+		updated := cr.DeepCopy()
+		items := updated.Spec.{{.ItemsField}}
+		// Change the first item, and put the first after the last.
+		items[0].Spec.{{.FieldGoName}} = {{.Lower}}Updated(items[0].Spec.{{.FieldGoName}})
+		items[0], items[len(items)-1] = items[len(items)-1], items[0]
+		Expect(crClient.Patch(ctx, updated, client.MergeFrom(cr))).To(Succeed())
+
+		wait(ctx, func(g Gomega, fetched *{{.APIAlias}}.{{.Kind}}, statuses map[string]{{.APIAlias}}.{{.Kind}}ItemStatus) {
+			for key, id := range ids {
+				g.Expect(statuses[key].ID).NotTo(BeNil())
+				g.Expect(*statuses[key].ID).To(Equal(id), "the id of key %s stays", key)
+			}
+		})
+		for _, item := range cr.Spec.{{.ItemsField}} {
+			expect{{.Kind}}Remote(ctx, apiClient, ids[item.Key], {{.Lower}}FieldOf(item))
+		}
+	})
+
+	It("deletes the {{.Noun}} and creates another when its key changes", func(ctx context.Context) {
+		updated := cr.DeepCopy()
+		old := updated.Spec.{{.ItemsField}}[0].Key
+		updated.Spec.{{.ItemsField}}[0].Key = old + "-renamed"
+		Expect(crClient.Patch(ctx, updated, client.MergeFrom(cr))).To(Succeed())
+
+		oldID := ids[old]
+		wait(ctx, func(g Gomega, fetched *{{.APIAlias}}.{{.Kind}}, statuses map[string]{{.APIAlias}}.{{.Kind}}ItemStatus) {
+			g.Expect(statuses).NotTo(HaveKey(old))
+			g.Expect(statuses[old+"-renamed"].ID).NotTo(BeNil())
+			g.Expect(*statuses[old+"-renamed"].ID).NotTo(Equal(oldID))
+			ids[old+"-renamed"] = *statuses[old+"-renamed"].ID
+		})
+		delete(ids, old)
+		expect{{.Kind}}RemoteGone(ctx, apiClient, oldID)
+		expect{{.Kind}}Remote(ctx, apiClient, ids[old+"-renamed"], {{.Lower}}FieldOf(cr.Spec.{{.ItemsField}}[0]))
+	})
+
+	It("removes an item, then deletes the {{.Kind}} and every {{.Noun}} with it", func(ctx context.Context) {
+		updated := cr.DeepCopy()
+		removed := updated.Spec.{{.ItemsField}}[0].Key
+		updated.Spec.{{.ItemsField}} = updated.Spec.{{.ItemsField}}[1:]
+		Expect(crClient.Patch(ctx, updated, client.MergeFrom(cr))).To(Succeed())
+
+		removedID := ids[removed]
+		wait(ctx, func(g Gomega, fetched *{{.APIAlias}}.{{.Kind}}, statuses map[string]{{.APIAlias}}.{{.Kind}}ItemStatus) {
+			g.Expect(statuses).NotTo(HaveKey(removed))
+			g.Expect(statuses).To(HaveLen(len(fetched.Spec.{{.ItemsField}})))
+		})
+		delete(ids, removed)
+		expect{{.Kind}}RemoteGone(ctx, apiClient, removedID)
+
+		Expect(crClient.Delete(ctx, cr)).To(Succeed())
+		Eventually(func() bool {
+			err := crClient.Get(ctx, types.NamespacedName{Name: name, Namespace: testNamespace}, &{{.APIAlias}}.{{.Kind}}{})
+			return client.IgnoreNotFound(err) == nil && err != nil
+		}, time.Minute, time.Second).Should(BeTrue())
+		for _, id := range ids {
+			expect{{.Kind}}RemoteGone(ctx, apiClient, id)
+		}
+	})
+})
+
+// new{{.Kind}}Generated returns a {{.Kind}} with the items of the file. Each spec is decoded
+// strictly, so that a field that the type does not have fails the test.
+func new{{.Kind}}Generated(name string) *{{.APIAlias}}.{{.Kind}} {
+	cr := &{{.APIAlias}}.{{.Kind}}{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}}
+	for _, item := range {{.Lower}}ItemSpecs {
+		decoder := json.NewDecoder(strings.NewReader(strings.ReplaceAll(item.spec, "@{run}", name)))
+		decoder.DisallowUnknownFields()
+		spec := {{.APIAlias}}.{{.Kind}}Item{Key: item.key}
+		Expect(decoder.Decode(&spec.Spec)).To(Succeed())
+		cr.Spec.{{.ItemsField}} = append(cr.Spec.{{.ItemsField}}, spec)
+	}
+	return cr
+}
+
+// {{.Lower}}FieldOf returns the value that the test compares with the remote object.
+func {{.Lower}}FieldOf(item {{.APIAlias}}.{{.Kind}}Item) string {
+	data, err := json.Marshal(item.Spec)
+	Expect(err).NotTo(HaveOccurred())
+	fields := map[string]any{}
+	Expect(json.Unmarshal(data, &fields)).To(Succeed())
+	value, _ := fields[{{printf "%q" .File.E2E.Field}}].(string)
+	return value
+}
+
+// {{.Lower}}Updated is the value that the update step writes.
+func {{.Lower}}Updated(value string) string { return value + " updated" }
+
+// {{.Lower}}RemoteValue reads the remote object. A missing object is found == false.
+func {{.Lower}}RemoteValue(ctx context.Context, apiClient *{{.SDKAlias}}.{{.File.SDK.Client}}, id string) (value string, found bool, err error) {
+	got, httpResp, err := apiClient.{{.RemoteGet}}(ctx, id).Execute()
+	if apiErr := cxsdk.NewAPIError(httpResp, err); apiErr != nil {
+		if cxsdk.IsNotFound(apiErr) {
+			return "", false, nil
+		}
+		return "", false, apiErr
+	}
+	data, err := json.Marshal(got)
+	if err != nil {
+		return "", false, err
+	}
+	var current any
+	if err := json.Unmarshal(data, &current); err != nil {
+		return "", false, err
+	}
+	for _, step := range []string{ {{- range $i, $s := .RemoteSteps}}{{if $i}}, {{end}}{{printf "%q" $s}}{{end -}} } {
+		object, ok := current.(map[string]any)
+		if !ok {
+			return "", true, nil
+		}
+		current = object[step]
+	}
+	value, _ = current.(string)
+	return value, true, nil
+}
+
+// expect{{.Kind}}Remote waits until the remote object has the value.
+func expect{{.Kind}}Remote(ctx context.Context, apiClient *{{.SDKAlias}}.{{.File.SDK.Client}}, id, want string) {
+	Eventually(func(g Gomega) {
+		value, found, err := {{.Lower}}RemoteValue(ctx, apiClient, id)
+		g.Expect(err).NotTo(HaveOccurred())
+		g.Expect(found).To(BeTrue(), "the remote {{.Noun}} %s exists", id)
+		g.Expect(value).To(Equal(want))
+	}, time.Minute, time.Second).Should(Succeed())
+}
+
+// expect{{.Kind}}RemoteGone waits until the API no longer has the remote object.
+func expect{{.Kind}}RemoteGone(ctx context.Context, apiClient *{{.SDKAlias}}.{{.File.SDK.Client}}, id string) {
+	Eventually(func(g Gomega) {
+		_, found, err := {{.Lower}}RemoteValue(ctx, apiClient, id)
+		g.Expect(err).NotTo(HaveOccurred())
+		g.Expect(found).To(BeFalse(), "the remote {{.Noun}} %s is gone", id)
+	}, time.Minute, time.Second).Should(Succeed())
+}
+
+// remove{{.Kind}}Remote is the backstop of a test that fails. It waits until the operator has
+// deleted the remote object. When it has not,{{if .DeleteSingle}} it deletes the object through the API.{{else}} it gives up: the API has no delete of one object.{{end}} A missing
+// object is a success.
+func remove{{.Kind}}Remote(ctx context.Context, apiClient *{{.SDKAlias}}.{{.File.SDK.Client}}, id string) {
+	deadline := time.Now().Add(time.Minute)
+	for time.Now().Before(deadline) {
+		if _, found, err := {{.Lower}}RemoteValue(ctx, apiClient, id); err == nil && !found {
+			return
+		}
+		time.Sleep(time.Second)
+	}
+{{- if .DeleteSingle}}
+	_, httpResp, err := apiClient.{{.DeleteSingle}}(ctx, id).Execute()
+	if apiErr := cxsdk.NewAPIError(httpResp, err); !cxsdk.IsNotFound(apiErr) {
+		Expect(apiErr).To(Succeed())
+	}
+{{- end}}
+}

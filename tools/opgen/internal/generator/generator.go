@@ -125,10 +125,20 @@ func generateFromInput(input source.Input, root, loadDir string) error {
 		return err
 	}
 	var all []*validated
+	var collections []*collectionKind
 	var report issue.Report
 	if len(kinds) != 0 {
 		docs := &documents{raw: input.OpenAPI}
 		for _, entry := range kinds {
+			if entry.Collection {
+				c, err := validateCollection(root, entry, input.SDKModule, input.Module, loadDir)
+				if err != nil {
+					report = append(report, eligibility(entry, err).Report...)
+					continue
+				}
+				collections = append(collections, c)
+				continue
+			}
 			e2e, err := readE2E(filepath.Join(root, entry.dir(), e2eFileName))
 			if err != nil {
 				report = append(report, eligibility(entry, err).Report...)
@@ -164,7 +174,7 @@ func generateFromInput(input source.Input, root, loadDir string) error {
 	if err := checkSDK(all, input, loadDir); err != nil {
 		return err
 	}
-	out, err := renderAll(all, input.SDKModule, input.Module)
+	out, err := renderEverything(all, collections, input.SDKModule, input.Module)
 	if err != nil {
 		return err
 	}
@@ -635,6 +645,11 @@ func sdkIssues(refs []sdkcheck.Ref, loaded map[string]*packages.Package, input s
 
 // renderAll renders every kind and the files that list them.
 func renderAll(all []*validated, sdkModule, module string) (output, error) {
+	return renderEverything(all, nil, sdkModule, module)
+}
+
+// renderEverything renders every kind, the collection kinds too, and the files that list them.
+func renderEverything(all []*validated, collections []*collectionKind, sdkModule, module string) (output, error) {
 	linkPrerequisites(all)
 	out := output{files: map[string][]byte{}}
 	var kinds []*kindData
@@ -653,9 +668,21 @@ func renderAll(all []*validated, sdkModule, module string) (output, error) {
 			out.notes = append(out.notes, fmt.Sprintf("no manifest for %s: %s", d.Kind, d.NoManifest))
 		}
 	}
+	for _, c := range collections {
+		files, err := renderCollection(c)
+		if err != nil {
+			report = append(report, eligibility(c.entry, err).Report...)
+			continue
+		}
+		kinds = append(kinds, c.kindData(sdkModule))
+		for path, data := range files {
+			out.files[path] = data
+		}
+	}
 	if len(report) != 0 {
 		return output{}, &EligibilityError{Report: report.Normalize()}
 	}
+	slices.SortStableFunc(kinds, func(a, b *kindData) int { return strings.Compare(a.Kind, b.Kind) })
 	shared, err := renderShared(module, sdkModule+"/go/openapi/cxsdk", kinds)
 	if err != nil {
 		return output{}, err

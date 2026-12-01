@@ -22,6 +22,7 @@ const (
 	ArmThingKind        = "ArmThing"
 	BatchThingKind      = "BatchThing"
 	BodyIDThingKind     = "BodyIDThing"
+	BulkThingKind       = "BulkThing"
 	ContentThingKind    = "ContentThing"
 	DisableThingKind    = "DisableThing"
 	HookDeleteThingKind = "HookDeleteThing"

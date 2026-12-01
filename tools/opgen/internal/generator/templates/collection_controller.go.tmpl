@@ -1,0 +1,197 @@
+{{.Header}}
+
+{{template "license"}}
+
+package {{.Version}}
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"time"
+
+	"github.com/go-logr/logr"
+	"k8s.io/utils/ptr"
+	ctrl "sigs.k8s.io/controller-runtime"
+
+	"{{.CxsdkPath}}"
+	{{.SDKAlias}} "{{.SDKPath}}"
+
+	{{.APIAlias}} "{{.Module}}/api/coralogix/{{.Version}}"
+	"{{.Module}}/internal/config"
+	"{{.Module}}/internal/controller/coralogix/bulkcollection"
+	"{{.Module}}/internal/utils"
+)
+
+// {{.Kind}}Reconciler reconciles a {{.Kind}} object. The {{.Kind}} holds a set of {{.Noun}}s under
+// stable keys, and the reconciler manages them with the bulk operations of the API. The lifecycle
+// is internal/controller/coralogix/bulkcollection. This file holds what depends on the API.
+//
+// The kind declares two hooks, which a handwritten file of this package must have
+// ({{.Lower}}_hooks.go). Each hook converts one item of the spec to an item of a bulk request. It runs on
+// every reconcile, so it must set the same value each time:
+//
+//	func (r *{{.Kind}}Reconciler) createItem(ctx context.Context, log logr.Logger, cr *{{.APIAlias}}.{{.Kind}}, item *{{.APIAlias}}.{{.Kind}}Item) ({{.SDKAlias}}.{{.File.Create.Item}}, error)
+//	func (r *{{.Kind}}Reconciler) replaceItem(ctx context.Context, log logr.Logger, cr *{{.APIAlias}}.{{.Kind}}, item *{{.APIAlias}}.{{.Kind}}Item, id string) ({{.SDKAlias}}.{{.File.Replace.Item}}, error)
+type {{.Kind}}Reconciler struct {
+	Client    *{{.SDKAlias}}.{{.File.SDK.Client}}
+	ClientSet *cxsdk.ClientSet
+	Interval  time.Duration
+}
+
+// +kubebuilder:rbac:groups=coralogix.com,resources={{.Plural}},verbs=get;list;watch;create;update;patch;delete
+// +kubebuilder:rbac:groups=coralogix.com,resources={{.Plural}}/status,verbs=get;update;patch
+// +kubebuilder:rbac:groups=coralogix.com,resources={{.Plural}}/finalizers,verbs=update
+
+func (r *{{.Kind}}Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	return r.engine().Reconcile(ctx, req)
+}
+
+func (r *{{.Kind}}Reconciler) engine() *bulkcollection.Reconciler[*{{.APIAlias}}.{{.Kind}}, {{.SDKAlias}}.{{.File.Create.Item}}, {{.SDKAlias}}.{{.File.Replace.Item}}] {
+	return bulkcollection.New(bulkcollection.Config[*{{.APIAlias}}.{{.Kind}}, {{.SDKAlias}}.{{.File.Create.Item}}, {{.SDKAlias}}.{{.File.Replace.Item}}]{
+		Kind:      utils.{{.Kind}}Kind,
+		GVK:       {{.APIAlias}}.GroupVersion.WithKind(utils.{{.Kind}}Kind),
+		Noun:      "{{.Noun}}",
+		Finalizer: "{{.Finalizer}}",
+		MinItems:  {{.Min}},
+		MaxItems:  {{.Max}},
+		Interval:  r.Interval,
+		New:       func() *{{.APIAlias}}.{{.Kind}} { return &{{.APIAlias}}.{{.Kind}}{} },
+		Keys: func(cr *{{.APIAlias}}.{{.Kind}}) []string {
+			keys := make([]string, 0, len(cr.Spec.{{.ItemsField}}))
+			for _, item := range cr.Spec.{{.ItemsField}} {
+				keys = append(keys, item.Key)
+			}
+			return keys
+		},
+		Statuses: func(cr *{{.APIAlias}}.{{.Kind}}) []bulkcollection.Item {
+			items := make([]bulkcollection.Item, 0, len(cr.Status.{{.ItemsField}}))
+			for _, status := range cr.Status.{{.ItemsField}} {
+				items = append(items, bulkcollection.Item{
+					Key:     status.Key,
+					ID:      ptr.Deref(status.ID, ""),
+					State:   bulkcollection.State(status.State),
+					Message: status.Message,
+					Carry:   status,
+				})
+			}
+			return items
+		},
+		SetStatuses: func(cr *{{.APIAlias}}.{{.Kind}}, items []bulkcollection.Item) {
+			if items == nil {
+				cr.Status.{{.ItemsField}} = nil
+				return
+			}
+			statuses := make([]{{.APIAlias}}.{{.Kind}}ItemStatus, 0, len(items))
+			for _, item := range items {
+				// An entry that was read keeps the fields that the engine does not know.
+				status, _ := item.Carry.({{.APIAlias}}.{{.Kind}}ItemStatus)
+				status.Key, status.State, status.Message = item.Key, {{.APIAlias}}.{{.Kind}}ItemState(item.State), item.Message
+				status.ID = nil
+				if item.ID != "" {
+					status.ID = ptr.To(item.ID)
+				}
+				statuses = append(statuses, status)
+			}
+			cr.Status.{{.ItemsField}} = statuses
+		},
+		Backend: {{.Lower}}Backend{r: r},
+	})
+}
+
+// {{.Lower}}Backend is what the bulkcollection engine asks the API of the {{.Kind}}.
+type {{.Lower}}Backend struct {
+	r *{{.Kind}}Reconciler
+}
+
+func (b {{.Lower}}Backend) item(cr *{{.APIAlias}}.{{.Kind}}, key string) (*{{.APIAlias}}.{{.Kind}}Item, error) {
+	for i := range cr.Spec.{{.ItemsField}} {
+		if cr.Spec.{{.ItemsField}}[i].Key == key {
+			return &cr.Spec.{{.ItemsField}}[i], nil
+		}
+	}
+	return nil, fmt.Errorf("the spec has no {{.Noun}} with key %q", key)
+}
+
+func (b {{.Lower}}Backend) BuildCreate(ctx context.Context, cr *{{.APIAlias}}.{{.Kind}}, key string) ({{.SDKAlias}}.{{.File.Create.Item}}, error) {
+	item, err := b.item(cr, key)
+	if err != nil {
+		return {{.SDKAlias}}.{{.File.Create.Item}}{}, err
+	}
+	return b.r.createItem(ctx, logr.FromContextOrDiscard(ctx), cr, item)
+}
+
+func (b {{.Lower}}Backend) BuildReplace(ctx context.Context, cr *{{.APIAlias}}.{{.Kind}}, key, id string) ({{.SDKAlias}}.{{.File.Replace.Item}}, error) {
+	item, err := b.item(cr, key)
+	if err != nil {
+		return {{.SDKAlias}}.{{.File.Replace.Item}}{}, err
+	}
+	return b.r.replaceItem(ctx, logr.FromContextOrDiscard(ctx), cr, item, id)
+}
+
+func (b {{.Lower}}Backend) SendCreate(ctx context.Context, items []{{.SDKAlias}}.{{.File.Create.Item}}) (*bulkcollection.CreateAnswer, *http.Response, error) {
+	request := {{.SDKAlias}}.{{.File.Create.Request}}{ {{- .File.Create.Items}}: items}
+	response, httpResponse, err := b.r.Client.{{.File.Create.Operation}}(ctx).{{.File.Create.Request}}(request).Execute()
+	if err != nil || response == nil {
+		return nil, httpResponse, err
+	}
+	answer := &bulkcollection.CreateAnswer{}
+	for _, created := range response.{{.File.Create.Created.List}} {
+		answer.Created = append(answer.Created, bulkcollection.Str(created.{{.File.Create.Created.ID}}))
+	}
+	for _, failed := range response.{{.File.Create.Failed.List}} {
+		answer.Failed = append(answer.Failed, bulkcollection.CreateFailure{
+			Index:  bulkcollection.Int(failed.{{.File.Create.Failed.Index}}),
+			Reason: bulkcollection.Str(failed.{{.File.Create.Failed.Reason}}),
+		})
+	}
+	return answer, httpResponse, nil
+}
+
+func (b {{.Lower}}Backend) SendReplace(ctx context.Context, items []{{.SDKAlias}}.{{.File.Replace.Item}}) (*bulkcollection.ReplaceAnswer, *http.Response, error) {
+	request := {{.SDKAlias}}.{{.File.Replace.Request}}{ {{- .File.Replace.Items}}: items}
+	response, httpResponse, err := b.r.Client.{{.File.Replace.Operation}}(ctx).{{.File.Replace.Request}}(request).Execute()
+	if err != nil || response == nil {
+		return nil, httpResponse, err
+	}
+	answer := &bulkcollection.ReplaceAnswer{
+		Skipped:  response.{{.File.Replace.Skipped}},
+		NotFound: response.{{.File.Replace.NotFound}},
+	}
+	for _, replaced := range response.{{.File.Replace.Replaced.List}} {
+		answer.Replaced = append(answer.Replaced, bulkcollection.Str(replaced.{{.File.Replace.Replaced.ID}}))
+	}
+	for _, failed := range response.{{.File.Replace.Failed.List}} {
+		answer.Failed = append(answer.Failed, bulkcollection.ReplaceFailure{
+			ID:     bulkcollection.Str(failed.{{.File.Replace.Failed.ID}}),
+			Reason: bulkcollection.Str(failed.{{.File.Replace.Failed.Reason}}),
+		})
+	}
+	return answer, httpResponse, nil
+}
+
+func (b {{.Lower}}Backend) SendDelete(ctx context.Context, ids []string) (*bulkcollection.DeleteAnswer, *http.Response, error) {
+	request := {{.SDKAlias}}.{{.File.Delete.Request}}{ {{- .File.Delete.IDs}}: ids}
+	response, httpResponse, err := b.r.Client.{{.File.Delete.Operation}}(ctx).{{.File.Delete.Request}}(request).Execute()
+	if err != nil || response == nil {
+		return nil, httpResponse, err
+	}
+	return &bulkcollection.DeleteAnswer{Deleted: response.{{.File.Delete.Deleted}}, NotFound: response.{{.File.Delete.NotFound}}}, httpResponse, nil
+}
+
+func (b {{.Lower}}Backend) DeleteOne(ctx context.Context, id string) (*http.Response, error) {
+{{- if .DeleteSingle}}
+	_, httpResponse, err := b.r.Client.{{.DeleteSingle}}(ctx, id).Execute()
+	return httpResponse, err
+{{- else}}
+	return nil, bulkcollection.ErrNoSingleDelete
+{{- end}}
+}
+
+// SetupWithManager sets up the controller with the Manager.
+func (r *{{.Kind}}Reconciler) SetupWithManager(mgr ctrl.Manager) error {
+	return ctrl.NewControllerManagedBy(mgr).
+		For(&{{.APIAlias}}.{{.Kind}}{}).
+		WithEventFilter(config.GetConfig().Selector.Predicate()).
+		Complete(r)
+}
