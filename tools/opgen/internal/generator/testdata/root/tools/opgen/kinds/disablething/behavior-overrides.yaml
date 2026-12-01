@@ -1,7 +1,7 @@
 # DisableThing: the team has one resource and no call takes an id. Get, Create, and Update are on one
 # path. Delete is a POST with no body on a path of its own (api.deleteAtGetPath), and the status id is
 # fixed (singletonID.fixed). The requests write their oneOf inline, so unsupportedArms removes the
-# endpoint arm from them too. Only Update takes the days, so the line skips it and a hook sends it.
+# endpoint arm from them too. Only Update takes the days, so the line skips it.
 resource: DisableThing
 mode: existing
 validators:

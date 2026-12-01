@@ -150,7 +150,6 @@ func TestDeleteAtGetPathAndFixedSingletonAreRejectedWhereTheyDoNotApply(t *testi
 		"own path get":          {head + "singletonID: {fixed: t}\napi:\n  operations: {create: C, get: G, update: U, delete: D}\n  deleteAtGetPath: true\n  getAtOwnPath: true\n", "cannot go with"},
 		"id in the body":        {head + "singletonID: {fixed: t}\napi:\n  operations: {create: C, get: G, update: U, delete: D}\n  deleteAtGetPath: true\n  updateIDInBody: true\n", "cannot go with"},
 		"a new kind":            {"resource: T\nmode: new\napi:\n  deleteAtGetPath: true\n", "mode new sets no api key"},
-		"fixed without key":     {head + "singletonID: {fixed: t}\napi:\n  operations: {create: C, get: G, update: U, delete: D}\n", "needs api.deleteAtGetPath"},
 		"fixed and none":        {head + "singletonID: {fixed: t, none: true}\napi:\n  operations: {create: C, get: G, update: U, delete: D}\n  deleteAtGetPath: true\n", "not both"},
 		"fixed in a new kind":   {"resource: T\nmode: new\nsingletonID: {fixed: t}\n", "needs an existing kind"},
 		"a key that is not set": {head + "api:\n  operations: {create: C, get: G, update: U, delete: D}\n  deleteAtGetPath: false\n", ""},
@@ -248,5 +247,40 @@ func TestDeleteAtGetPathGeneratesCallsByName(t *testing.T) {
 	// The hooks of a kind whose Create and Update answer an empty object get a plain map.
 	if !strings.Contains(controller, "r.afterCreate(ctx, log, cr, resp)") {
 		t.Error("the controller does not call afterCreate")
+	}
+}
+
+// A fixed singleton whose Delete is a DELETE on the path of Get needs no key: the shared module
+// accepts it as it is. The generated Delete calls the operation the same way.
+func TestFixedSingletonWithADeleteOnThePathOfGet(t *testing.T) {
+	root, input := editedRoot(t, func(api string) string {
+		const off = "  /disable-things/v1/off:\n    post:\n"
+		if !strings.Contains(api, off) {
+			t.Fatal("the contract has no POST /disable-things/v1/off")
+		}
+		return strings.Replace(api, off, "    delete:\n", 1)
+	}, "", nil)
+	file := filepath.Join(root, kindsDir, "disablething", "behavior-overrides.yaml")
+	raw, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(raw), "  deleteAtGetPath: true\n") {
+		t.Fatal("the fixture no longer sets api.deleteAtGetPath")
+	}
+	if err := os.WriteFile(file, []byte(strings.Replace(string(raw), "  deleteAtGetPath: true\n", "", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := generateFromInput(input, root, root); err != nil {
+		t.Fatal(err)
+	}
+	controller := readGenerated(t, root, controllerDir+"/disablething_controller.go")
+	for _, want := range []string{
+		"r.Client.DisableThingsServiceSwitchOffDisableThing(ctx).Execute()",
+		"func (r *DisableThingReconciler) DeletesWithoutStatusID() bool",
+	} {
+		if !strings.Contains(controller, want) {
+			t.Errorf("the controller lacks %q:\n%s", want, controller)
+		}
 	}
 }

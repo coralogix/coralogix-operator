@@ -128,7 +128,7 @@ type kindData struct {
 	SingletonID         string
 	StatuslessSingleton bool
 	// SingletonDeletes: the singleton has a Create, an Update, and a Delete call of its own, and
-	// the status id is fixed (singletonID.fixed with api.deleteAtGetPath). The generated Delete
+	// the status id is fixed (singletonID.fixed). The generated Delete
 	// calls the Delete operation.
 	SingletonDeletes bool
 	// AlwaysExists: the API has one resource per team that it cannot create or remove. It has Get
@@ -589,7 +589,7 @@ func checkLifecycle(r *model.Resource, file *overrides.File) error {
 	case r.Singleton && (r.AlwaysExists || file.Upserts() || file.StatuslessSingleton() || file.FixedSingleton()):
 		return nil // the status id is fixed, and no call takes an id
 	case r.Singleton:
-		return unsupported("resource", "a singleton is supported only when one POST sets it (api.operations with delete: none), when it has a fixed status id (singletonID.fixed with api.deleteAtGetPath), or when it has no status id (singletonID.none)")
+		return unsupported("resource", "a singleton is supported only when one POST sets it (api.operations with delete: none), when it has a fixed status id (singletonID.fixed), or when it has no status id (singletonID.none)")
 	case r.IDType == nil:
 		return unsupported("resource", "the id has no type")
 	case r.IDType.Kind == model.Integer && r.IDType.Format != "int32" && r.IDType.Format != "int64":

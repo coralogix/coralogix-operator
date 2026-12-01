@@ -1077,12 +1077,10 @@ func (f *File) checkSingleton() error {
 				return errors.New("singletonID: set fixed or none, not both")
 			case f.Mode != ModeExisting || f.API.Operations == nil || f.API.Overwrite != nil:
 				return errors.New("singletonID.fixed: a singleton with its own Create, Get, Update, and Delete operations needs an existing kind with api.operations; for a singleton that one POST sets, use delete: none")
-			case !f.API.DeleteAtGetPath:
-				return errors.New("singletonID.fixed: needs api.deleteAtGetPath, which states that the singleton takes no id in any call")
 			}
 			return nil
 		}
-		if !f.SingletonID.None || f.SingletonID.Fixed != "" || f.Mode != ModeExisting || f.API.Operations == nil || f.API.Operations.Delete == UpsertDelete || f.API.Overwrite != nil {
+		if !f.SingletonID.None || f.Mode != ModeExisting || f.API.Operations == nil || f.API.Operations.Delete == UpsertDelete || f.API.Overwrite != nil {
 			return errors.New("singletonID.none: an existing singleton with separate Create, Get, Update, and Delete operations is required")
 		}
 		return nil
