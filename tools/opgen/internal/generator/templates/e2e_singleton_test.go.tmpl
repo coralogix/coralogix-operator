@@ -84,7 +84,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered, Serial, func() {
 {{- end}}
 		DeferCleanup(func(ctx context.Context) {
 			for _, name := range []string{fullName, minimalName} {
-				remove{{.Kind}}Generated(ctx, crClient, name)
+				remove{{.Kind}}Generated(ctx, crClient{{if .SingletonDeletes}}, apiClient{{end}}, name)
 			}
 		})
 	})
@@ -164,7 +164,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered, Serial, func() {
 	// of the same account expect.
 	It("leaves the {{.Kind}} in the full configuration", func(ctx context.Context) {
 		restored := new{{.Kind}}Generated(fullName+"-restored", {{lowerFirst .Kind}}FullSpec)
-		DeferCleanup(func(ctx context.Context) { remove{{.Kind}}Generated(ctx, crClient, restored.Name) })
+		DeferCleanup(func(ctx context.Context) { remove{{.Kind}}Generated(ctx, crClient{{if .SingletonDeletes}}, apiClient{{end}}, restored.Name) })
 		Expect(crClient.Create(ctx, restored)).To(Succeed())
 		waitFor{{.Kind}}Generated(ctx, crClient, restored.Name)
 
@@ -174,8 +174,30 @@ var _ = Describe("{{.Kind}} (generated)", Ordered, Serial, func() {
 {{- end}}
 })
 
-// remove{{.Kind}}Generated is the backstop of a test that fails. It deletes the CR and waits until
-{{if or .StatuslessSingleton .SingletonDeletes}}// the operator has removed its finalizer.
+{{if .SingletonDeletes}}// remove{{.Kind}}Generated is the backstop of a test that fails. It deletes the CR and waits until
+// the operator has removed its finalizer. When the operator does not, it calls the Delete operation
+// of the API, so the {{.Kind}} of the team does not stay configured. A {{.Kind}} that is already
+// gone is a success.
+func remove{{.Kind}}Generated(ctx context.Context, crClient client.Client, apiClient *{{.SDKAlias}}.{{.Client}}, name string) {
+	cr := &coralogixv1alpha1.{{.Kind}}{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}}
+	if err := crClient.Delete(ctx, cr); apierrors.IsNotFound(err) {
+		return
+	}
+	deadline := time.Now().Add(time.Minute)
+	for time.Now().Before(deadline) {
+		err := crClient.Get(ctx, types.NamespacedName{Name: name, Namespace: testNamespace}, &coralogixv1alpha1.{{.Kind}}{})
+		if apierrors.IsNotFound(err) {
+			return
+		}
+		time.Sleep(time.Second)
+	}
+	_, httpResp, err := apiClient.{{.DeleteMethod}}(ctx).Execute()
+	if apiErr := cxsdk.NewAPIError(httpResp, err); !cxsdk.IsNotFound(apiErr) {
+		Expect(apiErr).To(Succeed())
+	}
+}
+{{else}}// remove{{.Kind}}Generated is the backstop of a test that fails. It deletes the CR and waits until
+{{if .StatuslessSingleton}}// the operator has removed its finalizer.
 {{else}}// the operator has removed its finalizer. The API cannot remove the {{.Kind}}, so nothing remote is
 // left to delete.
 {{end}}func remove{{.Kind}}Generated(ctx context.Context, crClient client.Client, name string) {
@@ -185,7 +207,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered, Serial, func() {
 	}
 	waitFor{{.Kind}}GoneGenerated(ctx, crClient, name)
 }
-
+{{end}}
 // new{{.Kind}}Generated returns a {{.Kind}} with the spec that the JSON holds.
 func new{{.Kind}}Generated(name, spec string) *coralogixv1alpha1.{{.Kind}} {
 	cr := &coralogixv1alpha1.{{.Kind}}{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}}
@@ -303,7 +325,7 @@ var _ = Describe("{{.Kind}} (coverage)", Ordered, Serial, Label("coverage"), fun
 {{- end}}
 				cr := new{{.Kind}}Generated(name, spec)
 				Expect(crClient.Create(ctx, cr)).To(Succeed())
-				DeferCleanup(func(ctx context.Context) { remove{{.Kind}}Generated(ctx, crClient, name) })
+				DeferCleanup(func(ctx context.Context) { remove{{.Kind}}Generated(ctx, crClient{{if .SingletonDeletes}}, apiClient{{end}}, name) })
 
 				By(fmt.Sprintf("Waiting until copy %d is synced and the API returns it", j+1))
 				waitFor{{.Kind}}Generated(ctx, crClient, name)

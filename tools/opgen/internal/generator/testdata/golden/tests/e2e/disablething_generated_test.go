@@ -70,7 +70,7 @@ var _ = Describe("DisableThing (generated)", Ordered, Serial, func() {
 		minimalName = uniqueName("e2e-disablething-min")
 		DeferCleanup(func(ctx context.Context) {
 			for _, name := range []string{fullName, minimalName} {
-				removeDisableThingGenerated(ctx, crClient, name)
+				removeDisableThingGenerated(ctx, crClient, apiClient, name)
 			}
 		})
 	})
@@ -105,13 +105,26 @@ var _ = Describe("DisableThing (generated)", Ordered, Serial, func() {
 })
 
 // removeDisableThingGenerated is the backstop of a test that fails. It deletes the CR and waits until
-// the operator has removed its finalizer.
-func removeDisableThingGenerated(ctx context.Context, crClient client.Client, name string) {
+// the operator has removed its finalizer. When the operator does not, it calls the Delete operation
+// of the API, so the DisableThing of the team does not stay configured. A DisableThing that is already
+// gone is a success.
+func removeDisableThingGenerated(ctx context.Context, crClient client.Client, apiClient *disablethingsservice.DisableThingsServiceAPIService, name string) {
 	cr := &coralogixv1alpha1.DisableThing{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}}
 	if err := crClient.Delete(ctx, cr); apierrors.IsNotFound(err) {
 		return
 	}
-	waitForDisableThingGoneGenerated(ctx, crClient, name)
+	deadline := time.Now().Add(time.Minute)
+	for time.Now().Before(deadline) {
+		err := crClient.Get(ctx, types.NamespacedName{Name: name, Namespace: testNamespace}, &coralogixv1alpha1.DisableThing{})
+		if apierrors.IsNotFound(err) {
+			return
+		}
+		time.Sleep(time.Second)
+	}
+	_, httpResp, err := apiClient.DisableThingsServiceSwitchOffDisableThing(ctx).Execute()
+	if apiErr := cxsdk.NewAPIError(httpResp, err); !cxsdk.IsNotFound(apiErr) {
+		Expect(apiErr).To(Succeed())
+	}
 }
 
 // newDisableThingGenerated returns a DisableThing with the spec that the JSON holds.

@@ -234,6 +234,17 @@ func TestDeleteAtGetPathGeneratesCallsByName(t *testing.T) {
 	if strings.Contains(e2e, `It("updates the DisableThing"`) || !strings.Contains(e2e, "// No update step: ") {
 		t.Errorf("the e2e test must skip the update step:\n%s", e2e)
 	}
+	// The cleanup of a failed test calls the real Delete operation when the operator does not
+	// remove the CR, and reads a 404 as success.
+	for _, want := range []string{
+		"func removeDisableThingGenerated(ctx context.Context, crClient client.Client, apiClient *",
+		"apiClient.DisableThingsServiceSwitchOffDisableThing(ctx).Execute()",
+		"!cxsdk.IsNotFound(apiErr)",
+	} {
+		if !strings.Contains(e2e, want) {
+			t.Errorf("the e2e cleanup lacks %q:\n%s", want, e2e)
+		}
+	}
 	// The hooks of a kind whose Create and Update answer an empty object get a plain map.
 	if !strings.Contains(controller, "r.afterCreate(ctx, log, cr, resp)") {
 		t.Error("the controller does not call afterCreate")
