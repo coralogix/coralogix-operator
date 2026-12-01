@@ -1,0 +1,24 @@
+# DisableThing: the team has one resource and no call takes an id. Get, Create, and Update are on one
+# path. Delete is a POST with no body on a path of its own (api.deleteAtGetPath), and the status id is
+# fixed (singletonID.fixed). The requests write their oneOf inline, so unsupportedArms removes the
+# endpoint arm from them too. Only Update takes the days, so the line skips it.
+resource: DisableThing
+mode: existing
+validators:
+  inferred: true
+singletonID: {fixed: disableThing}
+api:
+  deleteAtGetPath: true
+  operations:
+    create: DisableThingsService_ConfigureDisableThing
+    get: DisableThingsService_GetDisableThing
+    update: DisableThingsService_UpdateDisableThing
+    delete: DisableThingsService_SwitchOffDisableThing
+# Create and Update answer an empty object, so the hooks get a plain map.
+hooks: [afterCreate, afterUpdate]
+types:
+  DisableThing:
+    fields:
+      days: {skip: true}
+    unsupportedArms:
+      - {arm: endpoint, reason: the released CR never had an endpoint}

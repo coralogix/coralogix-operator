@@ -35,3 +35,5 @@ kinds:
     resource: QueryIdThing
   - kind: SecretThing
     resource: SecretThing
+  - kind: DisableThing
+    resource: DisableThing

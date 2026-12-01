@@ -20,7 +20,6 @@ func TestStatuslessSingletonNeedsAnExistingLifecycle(t *testing.T) {
 		t.Fatalf("the released singleton lifecycle must be supported: %v", err)
 	}
 	for name, text := range map[string]string{
-		"fixed id":         head + "singletonID: {fixed: rules}\n" + operations,
 		"new kind":         strings.Replace(head, "existing", "new", 1) + "singletonID: {none: true}\n" + operations,
 		"no delete":        head + "singletonID: {none: true}\n" + strings.Replace(operations, "Rules_Delete", "none", 1),
 		"ambiguous choice": head + "singletonID: {none: true, fixed: rules}\n" + operations,
