@@ -8,6 +8,7 @@ import (
 	disablethings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/disable_things_service"
 	listthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/list_things_service"
 	ownpaththings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/own_path_things_service"
+	queryidthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/query_id_things_service"
 	"net/http"
 
 	armthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/arm_things_service"
@@ -132,6 +133,10 @@ func (c *ClientSet) ThingPolicies() *thingpolicies.ThingPoliciesServiceAPIServic
 
 func (c *ClientSet) OwnPathThings() *ownpaththings.OwnPathThingsServiceAPIService {
 	return ownpaththings.NewOwnPathThingsServiceAPIService()
+}
+
+func (c *ClientSet) QueryIdThings() *queryidthings.QueryIdThingsServiceAPIService {
+	return queryidthings.NewQueryIdThingsServiceAPIService()
 }
 
 func (c *ClientSet) DisableThings() *disablethings.DisableThingsServiceAPIService {

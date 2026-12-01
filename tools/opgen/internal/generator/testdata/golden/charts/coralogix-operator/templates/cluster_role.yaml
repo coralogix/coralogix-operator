@@ -27,6 +27,7 @@ rules:
       - maskthings
       - ownpaththings
       - patchthings
+      - queryidthings
       - refthings
       - secretthings
       - settingthings
@@ -57,6 +58,7 @@ rules:
       - maskthings/finalizers
       - ownpaththings/finalizers
       - patchthings/finalizers
+      - queryidthings/finalizers
       - refthings/finalizers
       - secretthings/finalizers
       - settingthings/finalizers
@@ -81,6 +83,7 @@ rules:
       - maskthings/status
       - ownpaththings/status
       - patchthings/status
+      - queryidthings/status
       - refthings/status
       - secretthings/status
       - settingthings/status

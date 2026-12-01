@@ -1,0 +1,11 @@
+# The team holds one QueryIDThing, and a delete clears its entries.
+serial: true
+values:
+  name: sample
+  entries.address: 198.51.100.0/24
+  entries.label: Office
+update:
+  field: entries.label
+  value: Office updated
+  key: address
+deleteClears: [entries]

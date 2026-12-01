@@ -101,7 +101,7 @@ func TestPublishRemovesManifestsOfRemovedKinds(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, kindsFile), []byte("kinds:\n  - {kind: PatchThing, resource: PatchThing}\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	for _, dir := range []string{"thing", "refthing", "bodyidthing", "wrappedthing", "hookthing", "hookdeletething", "thingpolicies", "contentthing", "maskthing", "settingthing", "batchthing", "listthing", "keything", "armthing", "secretthing", "ownpaththing", "disablething", "bulkthing"} {
+	for _, dir := range []string{"thing", "refthing", "bodyidthing", "wrappedthing", "hookthing", "hookdeletething", "thingpolicies", "contentthing", "maskthing", "settingthing", "batchthing", "listthing", "keything", "armthing", "secretthing", "ownpaththing", "disablething", "queryidthing", "bulkthing"} {
 		if err := os.RemoveAll(filepath.Join(root, kindsDir, dir)); err != nil {
 			t.Fatal(err)
 		}
@@ -127,7 +127,7 @@ func TestKindWithAShapeThatTheFormatCannotHoldGetsNoManifest(t *testing.T) {
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
 	}
-	for _, kind := range []string{"RefThing", "ContentThing", "KeyThing", "ThingPolicies"} {
+	for _, kind := range []string{"RefThing", "ContentThing", "KeyThing", "ThingPolicies", "QueryIDThing"} {
 		if _, err := os.Stat(filepath.Join(root, manifestPath(kind))); !errors.Is(err, os.ErrNotExist) {
 			t.Errorf("%s has a manifest: %v", kind, err)
 		}

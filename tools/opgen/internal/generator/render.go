@@ -296,8 +296,12 @@ func (d *kindData) GetCall(id string) string {
 	switch {
 	case d.GetFromList:
 		return fmt.Sprintf("%sGetFromList{ctx: ctx, apiClient: apiClient, id: %s}", lowerFirst(d.Kind), id)
+	case len(d.GetClearExprs) != 0:
+		return fmt.Sprintf("%sGetKept{ctx: ctx, apiClient: apiClient, id: %s}", lowerFirst(d.Kind), id)
 	case d.GetByIDs != "":
 		return fmt.Sprintf("apiClient.%s(ctx).%s([]string{%s})", d.GetMethod, d.GetByIDs, id)
+	case d.IDQuerySetter != "":
+		return fmt.Sprintf("apiClient.%s(ctx).%s(%s)", d.GetMethod, d.IDQuerySetter, id)
 	}
 	return fmt.Sprintf("apiClient.%s(ctx, %s)", d.GetMethod, id)
 }
@@ -312,4 +316,14 @@ func (d *kindData) GetItem() string {
 		return "got." + d.GetResponseField
 	}
 	return "got"
+}
+
+// DeleteCall is the Go expression that builds the Delete request of the resource with the id on the
+// client expression. With api.idInQuery the method takes only the context, and the id goes in the
+// query setter of the builder.
+func (d *kindData) DeleteCall(client, id string) string {
+	if d.IDQuerySetter != "" {
+		return fmt.Sprintf("%s.%s(ctx).%s(%s)", client, d.DeleteMethod, d.IDQuerySetter, id)
+	}
+	return fmt.Sprintf("%s.%s(ctx, %s)", client, d.DeleteMethod, id)
 }

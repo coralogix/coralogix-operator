@@ -385,7 +385,7 @@ func (r *{{.Kind}}Reconciler) HandleDeletion(ctx context.Context, log logr.Logge
 	backendID := {{.IDGoType}}(parsedID)
 {{- end}}
 	log.Info("Deleting remote {{.Kind}}", "id", id)
-	_, httpResp, err := r.Client.{{.DeleteMethod}}(ctx, {{if .IDBits}}backendID{{else}}id{{end}}).Execute()
+	_, httpResp, err := {{if .IDBits}}{{.DeleteCall "r.Client" "backendID"}}{{else}}{{.DeleteCall "r.Client" "id"}}{{end}}.Execute()
 	if err != nil {
 		// A confirmed missing resource is deleted. A 404 of a missing route is an error.
 		if apiErr := cxsdk.NewAPIError(httpResp, err); !cxsdk.IsNotFound(apiErr) {

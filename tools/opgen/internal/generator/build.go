@@ -91,6 +91,14 @@ type kindData struct {
 	// GetByIDs is the setter of the Get query parameter that takes a list of ids (api.getByIDs).
 	// Get then has no id in its path, and GetResponseField is the slice of resources it returns.
 	GetByIDs string
+	// IDQuerySetter is the builder method of Get and Delete that sets the id in a query parameter
+	// (api.idInQuery). The methods take only the context.
+	IDQuerySetter string
+	// GetClearExprs are the Go expressions of the fields that a Delete clears while the API keeps
+	// the resource (e2e.yaml deleteClears), in a Get response named got. Get then reads a resource
+	// with all of them empty as missing. GetResponseType is the SDK type of the Get response.
+	GetClearExprs   []string
+	GetResponseType string
 	// GetFromList: no operation reads one resource by its id, and Get is the List (api.getFromList).
 	// The e2e test reads the List and selects the item whose id is the status id. GetListField is
 	// the slice of the List response, and GetItemType the SDK type of an item.
@@ -491,6 +499,11 @@ func buildKind(r *model.Resource, refs []sdkcheck.Ref, entry kindEntry, module s
 		}
 		if file.Field(line.Component, line.Field).DropItemWhen != nil {
 			// The manifest builder applies the line, and reports a line that it did not apply.
+			b.used[line] = true
+		}
+		if file.Field(line.Component, line.Field).ResponseMap {
+			// reshape checked that the response holds a map and the requests a list, and changed
+			// the response to a list.
 			b.used[line] = true
 		}
 		if file.Field(line.Component, line.Field).Immutable {
