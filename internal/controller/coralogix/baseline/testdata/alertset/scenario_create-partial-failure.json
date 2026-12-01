@@ -1,0 +1,513 @@
+[
+  {
+    "step": "create: the first run adds the finalizer",
+    "spec": {
+      "alerts": [
+        {
+          "key": "first",
+          "spec": {
+            "alertType": {
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "applicationName:first"
+                  }
+                }
+              }
+            },
+            "enabled": true,
+            "name": "baseline first",
+            "phantomMode": false,
+            "priority": "p5"
+          }
+        },
+        {
+          "key": "second",
+          "spec": {
+            "alertType": {
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "applicationName:second"
+                  }
+                }
+              }
+            },
+            "enabled": true,
+            "name": "baseline second",
+            "notificationGroup": {
+              "destinations": [
+                {
+                  "connector": {
+                    "backendRef": {
+                      "id": "baseline-missing-connector"
+                    }
+                  },
+                  "notifyOn": "triggeredOnly",
+                  "triggeredRoutingOverrides": {}
+                }
+              ]
+            },
+            "phantomMode": false,
+            "priority": "p5"
+          }
+        }
+      ]
+    },
+    "requests": [],
+    "result": {
+      "error": false,
+      "requeue": true
+    },
+    "object": {
+      "finalizers": [
+        "alertset.coralogix.com/finalizer"
+      ],
+      "status": null
+    }
+  },
+  {
+    "step": "the API creates the first alert and refuses the second: the bulk create answers 200 with a failed index",
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3/all/create",
+        "body": {
+          "alertDefsToCreate": [
+            {
+              "alertDefProperties": {
+                "description": "",
+                "enabled": true,
+                "logsImmediate": {
+                  "logsFilter": {
+                    "simpleFilter": {
+                      "luceneQuery": "applicationName:first"
+                    }
+                  }
+                },
+                "name": "baseline first",
+                "notificationGroupExcess": [],
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              }
+            },
+            {
+              "alertDefProperties": {
+                "description": "",
+                "enabled": true,
+                "logsImmediate": {
+                  "logsFilter": {
+                    "simpleFilter": {
+                      "luceneQuery": "applicationName:second"
+                    }
+                  }
+                },
+                "name": "baseline second",
+                "notificationGroup": {
+                  "destinations": [
+                    {
+                      "connectorId": "baseline-missing-connector",
+                      "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED",
+                      "resolvedRouteOverrides": {},
+                      "triggeredRoutingOverrides": {}
+                    }
+                  ],
+                  "webhooks": []
+                },
+                "notificationGroupExcess": [],
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              }
+            }
+          ]
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": true
+    },
+    "object": {
+      "finalizers": [
+        "alertset.coralogix.com/finalizer"
+      ],
+      "status": {
+        "alerts": [
+          {
+            "id": "<id-1>",
+            "key": "first",
+            "state": "Synced"
+          },
+          {
+            "key": "second",
+            "message": "alert reconciliation failed",
+            "state": "Failed"
+          }
+        ],
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "PartialFailure",
+            "status": "False",
+            "type": "RemoteSynced"
+          }
+        ],
+        "printableStatus": "RemoteUnsynced"
+      }
+    }
+  },
+  {
+    "step": "retry: the first alert is replaced and the second create fails again",
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3/all/create",
+        "body": {
+          "alertDefsToCreate": [
+            {
+              "alertDefProperties": {
+                "description": "",
+                "enabled": true,
+                "logsImmediate": {
+                  "logsFilter": {
+                    "simpleFilter": {
+                      "luceneQuery": "applicationName:second"
+                    }
+                  }
+                },
+                "name": "baseline second",
+                "notificationGroup": {
+                  "destinations": [
+                    {
+                      "connectorId": "baseline-missing-connector",
+                      "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED",
+                      "resolvedRouteOverrides": {},
+                      "triggeredRoutingOverrides": {}
+                    }
+                  ],
+                  "webhooks": []
+                },
+                "notificationGroupExcess": [],
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              }
+            }
+          ]
+        },
+        "status": 200
+      },
+      {
+        "method": "PUT",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3/all/replace",
+        "body": {
+          "alertDefsToReplace": [
+            {
+              "alertDefProperties": {
+                "description": "",
+                "enabled": true,
+                "logsImmediate": {
+                  "logsFilter": {
+                    "simpleFilter": {
+                      "luceneQuery": "applicationName:first"
+                    }
+                  }
+                },
+                "name": "baseline first",
+                "notificationGroupExcess": [],
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "id": "<id-1>"
+            }
+          ]
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": true
+    },
+    "object": {
+      "finalizers": [
+        "alertset.coralogix.com/finalizer"
+      ],
+      "status": {
+        "alerts": [
+          {
+            "id": "<id-1>",
+            "key": "first",
+            "state": "Synced"
+          },
+          {
+            "key": "second",
+            "message": "alert reconciliation failed",
+            "state": "Failed"
+          }
+        ],
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "PartialFailure",
+            "status": "False",
+            "type": "RemoteSynced"
+          }
+        ],
+        "printableStatus": "RemoteUnsynced"
+      }
+    }
+  },
+  {
+    "step": "give the second alert a connector that exists: not possible without a connector, so remove the second alert",
+    "spec": {
+      "alerts": [
+        {
+          "key": "first",
+          "spec": {
+            "alertType": {
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "applicationName:first"
+                  }
+                }
+              }
+            },
+            "name": "baseline first"
+          }
+        }
+      ]
+    },
+    "requests": [
+      {
+        "method": "PUT",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3/all/replace",
+        "body": {
+          "alertDefsToReplace": [
+            {
+              "alertDefProperties": {
+                "description": "",
+                "enabled": true,
+                "logsImmediate": {
+                  "logsFilter": {
+                    "simpleFilter": {
+                      "luceneQuery": "applicationName:first"
+                    }
+                  }
+                },
+                "name": "baseline first",
+                "notificationGroupExcess": [],
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "id": "<id-1>"
+            }
+          ]
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "alertset.coralogix.com/finalizer"
+      ],
+      "status": {
+        "alerts": [
+          {
+            "id": "<id-1>",
+            "key": "first",
+            "state": "Synced"
+          }
+        ],
+        "conditions": [
+          {
+            "observedGeneration": 2,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  },
+  {
+    "step": "add the second alert without the connector",
+    "spec": {
+      "alerts": [
+        {
+          "key": "first",
+          "spec": {
+            "alertType": {
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "applicationName:first"
+                  }
+                }
+              }
+            },
+            "name": "baseline first"
+          }
+        },
+        {
+          "key": "second",
+          "spec": {
+            "alertType": {
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "applicationName:second"
+                  }
+                }
+              }
+            },
+            "name": "baseline second"
+          }
+        }
+      ]
+    },
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3/all/create",
+        "body": {
+          "alertDefsToCreate": [
+            {
+              "alertDefProperties": {
+                "description": "",
+                "enabled": true,
+                "logsImmediate": {
+                  "logsFilter": {
+                    "simpleFilter": {
+                      "luceneQuery": "applicationName:second"
+                    }
+                  }
+                },
+                "name": "baseline second",
+                "notificationGroupExcess": [],
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              }
+            }
+          ]
+        },
+        "status": 200
+      },
+      {
+        "method": "PUT",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3/all/replace",
+        "body": {
+          "alertDefsToReplace": [
+            {
+              "alertDefProperties": {
+                "description": "",
+                "enabled": true,
+                "logsImmediate": {
+                  "logsFilter": {
+                    "simpleFilter": {
+                      "luceneQuery": "applicationName:first"
+                    }
+                  }
+                },
+                "name": "baseline first",
+                "notificationGroupExcess": [],
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "id": "<id-1>"
+            }
+          ]
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "alertset.coralogix.com/finalizer"
+      ],
+      "status": {
+        "alerts": [
+          {
+            "id": "<id-1>",
+            "key": "first",
+            "state": "Synced"
+          },
+          {
+            "id": "<id-2>",
+            "key": "second",
+            "state": "Synced"
+          }
+        ],
+        "conditions": [
+          {
+            "observedGeneration": 3,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  },
+  {
+    "step": "the remote alerts",
+    "requests": [],
+    "result": {
+      "error": false
+    },
+    "object": {
+      "finalizers": [
+        "alertset.coralogix.com/finalizer"
+      ],
+      "status": {
+        "alerts": [
+          {
+            "id": "<id-1>",
+            "key": "first",
+            "state": "Synced"
+          },
+          {
+            "id": "<id-2>",
+            "key": "second",
+            "state": "Synced"
+          }
+        ],
+        "conditions": [
+          {
+            "observedGeneration": 3,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "printableStatus": "RemoteSynced"
+      }
+    },
+    "remote": [
+      {
+        "id": "<id-1>",
+        "name": "baseline first"
+      },
+      {
+        "id": "<id-2>",
+        "name": "baseline second"
+      }
+    ]
+  }
+]

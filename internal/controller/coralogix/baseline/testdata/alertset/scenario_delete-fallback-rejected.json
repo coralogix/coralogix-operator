@@ -1,0 +1,210 @@
+[
+  {
+    "step": "create: the first run adds the finalizer",
+    "spec": {
+      "alerts": [
+        {
+          "key": "first",
+          "spec": {
+            "alertType": {
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "applicationName:first"
+                  }
+                }
+              }
+            },
+            "enabled": true,
+            "name": "baseline first",
+            "phantomMode": false,
+            "priority": "p5"
+          }
+        },
+        {
+          "key": "second",
+          "spec": {
+            "alertType": {
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "applicationName:second"
+                  }
+                }
+              }
+            },
+            "enabled": true,
+            "name": "baseline second",
+            "phantomMode": false,
+            "priority": "p5"
+          }
+        }
+      ]
+    },
+    "requests": [],
+    "result": {
+      "error": false,
+      "requeue": true
+    },
+    "object": {
+      "finalizers": [
+        "alertset.coralogix.com/finalizer"
+      ],
+      "status": null
+    }
+  },
+  {
+    "step": "the second run creates the alerts",
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3/all/create",
+        "body": {
+          "alertDefsToCreate": [
+            {
+              "alertDefProperties": {
+                "description": "",
+                "enabled": true,
+                "logsImmediate": {
+                  "logsFilter": {
+                    "simpleFilter": {
+                      "luceneQuery": "applicationName:first"
+                    }
+                  }
+                },
+                "name": "baseline first",
+                "notificationGroupExcess": [],
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              }
+            },
+            {
+              "alertDefProperties": {
+                "description": "",
+                "enabled": true,
+                "logsImmediate": {
+                  "logsFilter": {
+                    "simpleFilter": {
+                      "luceneQuery": "applicationName:second"
+                    }
+                  }
+                },
+                "name": "baseline second",
+                "notificationGroupExcess": [],
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              }
+            }
+          ]
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "alertset.coralogix.com/finalizer"
+      ],
+      "status": {
+        "alerts": [
+          {
+            "id": "<id-1>",
+            "key": "first",
+            "state": "Synced"
+          },
+          {
+            "id": "<id-2>",
+            "key": "second",
+            "state": "Synced"
+          }
+        ],
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  },
+  {
+    "step": "the single delete of one alert fails",
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3/all/delete",
+        "body": {
+          "ids": [
+            "<id-1>",
+            "<id-2>"
+          ]
+        },
+        "status": 400
+      },
+      {
+        "method": "DELETE",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3/<id-1>",
+        "status": 500
+      },
+      {
+        "method": "DELETE",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3/<id-2>",
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": true
+    },
+    "object": {
+      "finalizers": [
+        "alertset.coralogix.com/finalizer"
+      ],
+      "status": {
+        "alerts": [
+          {
+            "id": "<id-1>",
+            "key": "first",
+            "message": "alert reconciliation failed",
+            "state": "Deleting"
+          }
+        ],
+        "conditions": [
+          {
+            "observedGeneration": 2,
+            "reason": "RemoteDeletionFailed",
+            "status": "False",
+            "type": "RemoteSynced"
+          }
+        ],
+        "printableStatus": "RemoteUnsynced"
+      }
+    }
+  },
+  {
+    "step": "retry",
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3/all/delete",
+        "body": {
+          "ids": [
+            "<id-1>"
+          ]
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false
+    },
+    "object": null
+  }
+]

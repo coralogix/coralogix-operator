@@ -1,0 +1,517 @@
+{
+  "cases": [
+    {
+      "name": "bulk create with a refused alert, get, bulk replace, bulk delete, and delete of one alert",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3/all/create",
+          "body": {
+            "alertDefsToCreate": [
+              {
+                "alertDefProperties": {
+                  "description": "",
+                  "enabled": true,
+                  "logsImmediate": {
+                    "logsFilter": {
+                      "simpleFilter": {
+                        "luceneQuery": "applicationName:cxo-fidelity"
+                      }
+                    }
+                  },
+                  "name": "cxo-fidelity-aset-a-{{run}}",
+                  "notificationGroupExcess": [],
+                  "phantomMode": false,
+                  "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                  "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+                }
+              },
+              {
+                "alertDefProperties": {
+                  "description": "",
+                  "enabled": true,
+                  "logsImmediate": {
+                    "logsFilter": {
+                      "simpleFilter": {
+                        "luceneQuery": "applicationName:cxo-fidelity"
+                      }
+                    }
+                  },
+                  "name": "cxo-fidelity-aset-b-{{run}}",
+                  "notificationGroupExcess": [],
+                  "phantomMode": false,
+                  "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                  "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+                }
+              },
+              {
+                "alertDefProperties": {
+                  "description": "",
+                  "enabled": true,
+                  "logsImmediate": {
+                    "logsFilter": {
+                      "simpleFilter": {
+                        "luceneQuery": "applicationName:cxo-fidelity"
+                      }
+                    }
+                  },
+                  "name": "cxo-fidelity-aset-c-{{run}}",
+                  "notificationGroupExcess": [],
+                  "phantomMode": false,
+                  "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                  "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED",
+                  "notificationGroup": {
+                    "destinations": [
+                      {
+                        "connectorId": "cxo-fidelity-missing-connector",
+                        "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED",
+                        "resolvedRouteOverrides": {},
+                        "triggeredRoutingOverrides": {}
+                      }
+                    ],
+                    "webhooks": []
+                  }
+                }
+              }
+            ]
+          },
+          "captureFields": {
+            "a": "alertDefs[alertDefProperties.name=cxo-fidelity-aset-a-{{run}}].id",
+            "b": "alertDefs[alertDefProperties.name=cxo-fidelity-aset-b-{{run}}].id"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{a}}"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3/all/replace",
+          "body": {
+            "alertDefsToReplace": [
+              {
+                "id": "{{a}}",
+                "alertDefProperties": {
+                  "description": "",
+                  "enabled": true,
+                  "logsImmediate": {
+                    "logsFilter": {
+                      "simpleFilter": {
+                        "luceneQuery": "applicationName:cxo-fidelity"
+                      }
+                    }
+                  },
+                  "name": "cxo-fidelity-aset-a2-{{run}}",
+                  "notificationGroupExcess": [],
+                  "phantomMode": false,
+                  "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                  "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+                }
+              },
+              {
+                "id": "{{b}}",
+                "alertDefProperties": {
+                  "description": "",
+                  "enabled": true,
+                  "logsImmediate": {
+                    "logsFilter": {
+                      "simpleFilter": {
+                        "luceneQuery": "applicationName:cxo-fidelity"
+                      }
+                    }
+                  },
+                  "name": "cxo-fidelity-aset-b-{{run}}",
+                  "notificationGroupExcess": [],
+                  "phantomMode": false,
+                  "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                  "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+                }
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "alertDefProperties": {
+                  "description": "",
+                  "enabled": true,
+                  "logsImmediate": {
+                    "logsFilter": {
+                      "simpleFilter": {
+                        "luceneQuery": "applicationName:cxo-fidelity"
+                      }
+                    }
+                  },
+                  "name": "cxo-fidelity-aset-x-{{run}}",
+                  "notificationGroupExcess": [],
+                  "phantomMode": false,
+                  "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                  "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3/all/replace",
+          "body": {
+            "alertDefsToReplace": [
+              {
+                "id": "{{a}}",
+                "alertDefProperties": {
+                  "description": "",
+                  "enabled": true,
+                  "logsImmediate": {
+                    "logsFilter": {
+                      "simpleFilter": {
+                        "luceneQuery": "applicationName:cxo-fidelity"
+                      }
+                    }
+                  },
+                  "name": "cxo-fidelity-aset-a2-{{run}}",
+                  "notificationGroupExcess": [],
+                  "phantomMode": false,
+                  "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                  "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED",
+                  "notificationGroup": {
+                    "destinations": [
+                      {
+                        "connectorId": "cxo-fidelity-missing-connector",
+                        "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED",
+                        "resolvedRouteOverrides": {},
+                        "triggeredRoutingOverrides": {}
+                      }
+                    ],
+                    "webhooks": []
+                  }
+                }
+              },
+              {
+                "id": "{{b}}",
+                "alertDefProperties": {
+                  "description": "",
+                  "enabled": true,
+                  "logsImmediate": {
+                    "logsFilter": {
+                      "simpleFilter": {
+                        "luceneQuery": "applicationName:cxo-fidelity"
+                      }
+                    }
+                  },
+                  "name": "cxo-fidelity-aset-b2-{{run}}",
+                  "notificationGroupExcess": [],
+                  "phantomMode": false,
+                  "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                  "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{a}}"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3/all/replace",
+          "body": {
+            "alertDefsToReplace": [
+              {
+                "id": "{{a}}",
+                "alertDefProperties": {
+                  "description": "",
+                  "enabled": true,
+                  "logsImmediate": {
+                    "logsFilter": {
+                      "simpleFilter": {
+                        "luceneQuery": "applicationName:cxo-fidelity"
+                      }
+                    }
+                  },
+                  "name": "cxo-fidelity-aset-a3-{{run}}",
+                  "notificationGroupExcess": [],
+                  "phantomMode": false,
+                  "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                  "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+                }
+              },
+              {
+                "id": "{{a}}",
+                "alertDefProperties": {
+                  "description": "",
+                  "enabled": true,
+                  "logsImmediate": {
+                    "logsFilter": {
+                      "simpleFilter": {
+                        "luceneQuery": "applicationName:cxo-fidelity"
+                      }
+                    }
+                  },
+                  "name": "cxo-fidelity-aset-a4-{{run}}",
+                  "notificationGroupExcess": [],
+                  "phantomMode": false,
+                  "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                  "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3/all/replace",
+          "body": {
+            "alertDefsToReplace": []
+          }
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3/all/replace",
+          "body": {
+            "alertDefsToReplace": [
+              {
+                "id": "not-an-id",
+                "alertDefProperties": {
+                  "description": "",
+                  "enabled": true,
+                  "logsImmediate": {
+                    "logsFilter": {
+                      "simpleFilter": {
+                        "luceneQuery": "applicationName:cxo-fidelity"
+                      }
+                    }
+                  },
+                  "name": "cxo-fidelity-aset-x-{{run}}",
+                  "notificationGroupExcess": [],
+                  "phantomMode": false,
+                  "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                  "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3/all/delete",
+          "body": {
+            "ids": [
+              "{{a}}",
+              "00000000-0000-4000-8000-000000000001"
+            ]
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3/all/delete",
+          "body": {
+            "ids": [
+              "{{a}}"
+            ]
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3/all/delete",
+          "body": {
+            "ids": [
+              "not-an-id"
+            ]
+          }
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/{{b}}"
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/{{b}}"
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{b}}"
+        }
+      ]
+    },
+    {
+      "name": "requests that the API refuses",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3/all/create",
+          "body": {
+            "alertDefsToCreate": []
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3/all/create",
+          "body": {
+            "alertDefsToCreate": [
+              {
+                "alertDefProperties": {
+                  "description": "",
+                  "enabled": true,
+                  "logsImmediate": {
+                    "logsFilter": {
+                      "simpleFilter": {
+                        "luceneQuery": "applicationName:cxo-fidelity"
+                      }
+                    }
+                  },
+                  "name": "",
+                  "notificationGroupExcess": [],
+                  "phantomMode": false,
+                  "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                  "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3/all/create",
+          "body": {
+            "alertDefsToCreate": [
+              {
+                "alertDefProperties": {
+                  "description": "",
+                  "enabled": true,
+                  "logsImmediate": {
+                    "logsFilter": {
+                      "simpleFilter": {
+                        "luceneQuery": "applicationName:cxo-fidelity"
+                      }
+                    }
+                  },
+                  "name": "cxo-fidelity-aset-e-{{run}}",
+                  "notificationGroupExcess": [],
+                  "phantomMode": false,
+                  "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                  "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+                }
+              },
+              {
+                "alertDefProperties": {
+                  "description": "",
+                  "enabled": true,
+                  "logsImmediate": {
+                    "logsFilter": {
+                      "simpleFilter": {
+                        "luceneQuery": "applicationName:cxo-fidelity"
+                      }
+                    }
+                  },
+                  "name": "",
+                  "notificationGroupExcess": [],
+                  "phantomMode": false,
+                  "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                  "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3/all/create",
+          "body": {
+            "alertDefsToCreate": [
+              {}
+            ]
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3/all/create",
+          "body": {
+            "alertDefsToCreate": [
+              {
+                "alertDefProperties": {
+                  "description": "",
+                  "enabled": true,
+                  "logsImmediate": {
+                    "logsFilter": {
+                      "simpleFilter": {
+                        "luceneQuery": "applicationName:cxo-fidelity"
+                      }
+                    }
+                  },
+                  "name": "cxo-fidelity-aset-e-{{run}}",
+                  "notificationGroupExcess": [],
+                  "phantomMode": false,
+                  "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                  "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED",
+                  "notificationGroup": {
+                    "destinations": [
+                      {
+                        "connectorId": "cxo-fidelity-missing-connector",
+                        "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED",
+                        "resolvedRouteOverrides": {},
+                        "triggeredRoutingOverrides": {}
+                      }
+                    ],
+                    "webhooks": []
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3/all/replace",
+          "body": {
+            "alertDefsToReplace": [
+              {
+                "id": "00000000-0000-4000-8000-000000000001"
+              }
+            ]
+          }
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3/all/replace",
+          "body": {
+            "alertDefsToReplace": [
+              {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "alertDefProperties": {
+                  "description": "",
+                  "enabled": true,
+                  "logsImmediate": {
+                    "logsFilter": {
+                      "simpleFilter": {
+                        "luceneQuery": "applicationName:cxo-fidelity"
+                      }
+                    }
+                  },
+                  "name": "",
+                  "notificationGroupExcess": [],
+                  "phantomMode": false,
+                  "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                  "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3/all/delete",
+          "body": {
+            "ids": []
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/00000000-0000-4000-8000-000000000001"
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/00000000-0000-4000-8000-000000000001"
+        }
+      ]
+    }
+  ]
+}

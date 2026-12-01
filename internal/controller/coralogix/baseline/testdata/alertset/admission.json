@@ -1,0 +1,190 @@
+{
+  "alerts empty": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueInvalid",
+        "field": "spec.alerts",
+        "message": "Invalid value: 0: spec.alerts in body should have at least 1 items"
+      }
+    ]
+  },
+  "alerts null": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueRequired",
+        "field": "spec.alerts",
+        "message": "Required value"
+      }
+    ]
+  },
+  "duplicate keys": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueDuplicate",
+        "field": "spec.alerts[1]",
+        "message": "Duplicate value: map[string]interface {}{\"key\":\"first\"}"
+      }
+    ]
+  },
+  "empty spec": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueRequired",
+        "field": "spec.alerts",
+        "message": "Required value"
+      }
+    ]
+  },
+  "item without spec": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueRequired",
+        "field": "spec.alerts[0].spec",
+        "message": "Required value"
+      }
+    ]
+  },
+  "key empty": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueInvalid",
+        "field": "spec.alerts[0].key",
+        "message": "Invalid value: \"\": spec.alerts[0].key in body should be at least 1 chars long"
+      }
+    ]
+  },
+  "key ends with dash": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueInvalid",
+        "field": "spec.alerts[0].key",
+        "message": "Invalid value: \"first-\": spec.alerts[0].key in body should match '^[a-z0-9]([-a-z0-9]*[a-z0-9])?$'"
+      }
+    ]
+  },
+  "key of 63 characters": {
+    "accepted": true
+  },
+  "key of 64 characters": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueTooLong",
+        "field": "spec.alerts[0].key",
+        "message": "Too long: may not be longer than 63"
+      }
+    ]
+  },
+  "key starts with dash": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueInvalid",
+        "field": "spec.alerts[0].key",
+        "message": "Invalid value: \"-first\": spec.alerts[0].key in body should match '^[a-z0-9]([-a-z0-9]*[a-z0-9])?$'"
+      }
+    ]
+  },
+  "key uppercase": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueInvalid",
+        "field": "spec.alerts[0].key",
+        "message": "Invalid value: \"First\": spec.alerts[0].key in body should match '^[a-z0-9]([-a-z0-9]*[a-z0-9])?$'"
+      }
+    ]
+  },
+  "key with underscore": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueInvalid",
+        "field": "spec.alerts[0].key",
+        "message": "Invalid value: \"first_alert\": spec.alerts[0].key in body should match '^[a-z0-9]([-a-z0-9]*[a-z0-9])?$'"
+      }
+    ]
+  },
+  "key without value": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueRequired",
+        "field": "spec.alerts[0].key",
+        "message": "Required value"
+      }
+    ]
+  },
+  "one hundred alerts": {
+    "accepted": true
+  },
+  "one hundred and one alerts": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueTooMany",
+        "field": "spec.alerts",
+        "message": "Too many: 101: must have at most 100 items"
+      }
+    ]
+  },
+  "sample": {
+    "accepted": true
+  },
+  "spec with empty type": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueInvalid",
+        "field": "spec.alerts[0].spec.alertType",
+        "message": "Invalid value: \"object\": Exactly one of logsImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, tracingImmediate, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold must be set"
+      }
+    ]
+  },
+  "spec without alert type": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueRequired",
+        "field": "spec.alerts[0].spec.alertType",
+        "message": "Required value"
+      }
+    ]
+  },
+  "spec without name": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueRequired",
+        "field": "spec.alerts[0].spec.name",
+        "message": "Required value"
+      }
+    ]
+  },
+  "unknown field of AlertSet spec": {
+    "accepted": true
+  },
+  "unknown field of item": {
+    "accepted": true
+  },
+  "unknown field of spec": {
+    "accepted": true
+  },
+  "without spec": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueRequired",
+        "field": "spec",
+        "message": "Required value"
+      }
+    ]
+  }
+}

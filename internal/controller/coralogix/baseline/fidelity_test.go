@@ -53,6 +53,10 @@ type fidelityConfig struct {
 	// deletePath returns the path that deletes a resource. The recorder calls it for each
 	// captured id when it ends, so a failed run leaves nothing behind.
 	deletePath func(id string) string
+	// captureFieldsAreIDs is true when each value that a step reads with CaptureFields is the id of a
+	// resource. The recorder then deletes it when it ends, as for a captured id, so a bulk create
+	// that returns many ids leaves nothing behind after a failed run.
+	captureFieldsAreIDs bool
 	// numericID is true when Create returns an integer id. The recorder stores the integer as a
 	// path variable and masks it in response bodies.
 	numericID bool
@@ -304,6 +308,18 @@ func TestRecordFidelity(t *testing.T) {
 					created = append(created, id)
 				}
 			}
+			if k.fidelity.captureFieldsAreIDs && succeeded(status) {
+				names := make([]string, 0, len(s.CaptureFields))
+				for name := range s.CaptureFields {
+					names = append(names, name)
+				}
+				sort.Strings(names)
+				for _, name := range names {
+					if id := stringAt(resp, substString(s.CaptureFields[name], vars)); id != "" {
+						created = append(created, id)
+					}
+				}
+			}
 			normalized := normalizeAnswer(t, k, s, status, resp, vars)
 			if name := leakedStartingValue(normalized, substJSON(t, s.Body, vars), initial); name != "" {
 				t.Fatalf("%s: %s %s: the answer holds the value of {{%s}} outside its field, for example in an error text; nothing was written. The value can be private: choose another one", c.Name, s.Method, s.Path, name)
@@ -449,13 +465,67 @@ func stringAt(resp any, path string) string {
 	return value
 }
 
+// valueAt reads the value at a dotted path of a response. A number reads an item of a list
+// ("alertDefs.0.id"). A selector in brackets reads the item of a list whose field has a value:
+// "alertDefs[alertDefProperties.name=first].id". Use a selector when the API does not promise the
+// order of the list, so that a capture follows the identity of an item, not its position.
 func valueAt(resp any, path string) any {
 	current := resp
-	for _, key := range strings.Split(path, ".") {
+	for _, key := range pathKeys(path) {
+		if list, ok := current.([]any); ok {
+			if field, want, selector := strings.Cut(strings.Trim(key, "[]"), "="); selector && strings.HasPrefix(key, "[") {
+				current = nil
+				for _, item := range list {
+					if got, _ := valueAt(item, field).(string); got == want {
+						current = item
+						break
+					}
+				}
+				continue
+			}
+			index, err := strconv.Atoi(key)
+			if err != nil || index < 0 || index >= len(list) {
+				return nil
+			}
+			current = list[index]
+			continue
+		}
 		m, _ := current.(map[string]any)
 		current = m[key]
 	}
 	return current
+}
+
+// pathKeys splits a path at its dots. A selector keeps its own dots: "a[b.c=d].e" is "a", "[b.c=d]",
+// "e".
+func pathKeys(path string) []string {
+	var keys []string
+	var current strings.Builder
+	flush := func() {
+		if current.Len() != 0 {
+			keys = append(keys, current.String())
+			current.Reset()
+		}
+	}
+	depth := 0
+	for _, r := range path {
+		switch {
+		case r == '[' && depth == 0:
+			flush()
+			depth++
+			current.WriteRune(r)
+		case r == ']' && depth > 0:
+			depth--
+			current.WriteRune(r)
+			flush()
+		case r == '.' && depth == 0:
+			flush()
+		default:
+			current.WriteRune(r)
+		}
+	}
+	flush()
+	return keys
 }
 
 // normalizeAnswer stores a captured id under its name, then writes {{name}} for each captured
@@ -467,7 +537,7 @@ func normalizeAnswer(t *testing.T, k kind, s fidelityStep, status int, resp any,
 	}
 	if succeeded(status) {
 		for name, path := range s.CaptureFields {
-			vars[name] = stringAt(resp, path)
+			vars[name] = stringAt(resp, substString(path, vars))
 		}
 	}
 	// A starting value, such as an application name, is replaced only as the whole value of the
@@ -1047,5 +1117,29 @@ func TestRunTokenIsNeverPartOfAUUID(t *testing.T) {
 	}
 	if strings.Trim(fakeRunToken, "0123456789abcdef") == "" || !strings.ContainsAny(fakeRunToken, "ghijklmnopqrstuvwxyz") {
 		t.Fatalf("fakeRunToken %q must hold a letter that is not a hex digit", fakeRunToken)
+	}
+}
+
+// A selector reads an item of a list by the value of a field, not by its position, so a capture
+// stays right when the API returns the list in another order.
+func TestValueAtSelectsAListItemByIdentity(t *testing.T) {
+	resp := map[string]any{"alertDefs": []any{
+		map[string]any{"id": "id-b", "alertDefProperties": map[string]any{"name": "b"}},
+		map[string]any{"id": "id-a", "alertDefProperties": map[string]any{"name": "a"}},
+	}}
+	if got := stringAt(resp, "alertDefs[alertDefProperties.name=a].id"); got != "id-a" {
+		t.Errorf("selector a = %q, want id-a", got)
+	}
+	if got := stringAt(resp, "alertDefs[alertDefProperties.name=b].id"); got != "id-b" {
+		t.Errorf("selector b = %q, want id-b", got)
+	}
+	if got := stringAt(resp, "alertDefs[alertDefProperties.name=missing].id"); got != "" {
+		t.Errorf("a missing item = %q, want nothing", got)
+	}
+	if got := stringAt(resp, "alertDefs.0.id"); got != "id-b" {
+		t.Errorf("a position still reads its item, got %q", got)
+	}
+	if got := pathKeys("a[b.c=d.e].f.g"); strings.Join(got, "|") != "a|[b.c=d.e]|f|g" {
+		t.Errorf("pathKeys = %q", got)
 	}
 }
