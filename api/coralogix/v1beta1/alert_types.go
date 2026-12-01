@@ -2913,12 +2913,16 @@ func convertTimeFramesToGMT(start, end *alerts.TimeOfDay, daysOfWeek []alerts.Da
 	return start, end, daysOfWeek
 }
 
+// daysOfWeekOffsetToGMT returns the number of days that the start time moves when it goes from the UTC
+// offset to UTC: -1 when it falls on the previous day, 1 on the next day. The division rounds down, because
+// Go integer division rounds toward zero and would give 0 for a start time that moves back past midnight.
 func daysOfWeekOffsetToGMT(start *alerts.TimeOfDay, utc int32) int32 {
-	daysOfWeekOffset := (*start.Hours - utc) / 24
-	if daysOfWeekOffset < 0 {
-		daysOfWeekOffset += 7
+	hours := start.GetHours() - utc
+	days := hours / 24
+	if hours%24 != 0 && hours < 0 {
+		days--
 	}
-	return daysOfWeekOffset
+	return days
 }
 
 func convertUtcToGmt(hours, utc int32) int32 {

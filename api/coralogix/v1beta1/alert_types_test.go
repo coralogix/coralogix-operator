@@ -485,6 +485,40 @@ func TestExtractAlertDefPropertiesCaseSettingsForEveryAlertType(t *testing.T) {
 	}
 }
 
+// The days of the week move with the day that the start time falls on in UTC.
+func TestExpandAlertScheduleDayShift(t *testing.T) {
+	tests := []struct {
+		name      string
+		offset    TimeZone
+		days      []DayOfWeek
+		start     TimeOfDay
+		wantDays  []alerts.DayOfWeek
+		wantStart int32
+	}{
+		{name: "same day", offset: "UTC+02", days: []DayOfWeek{DayOfWeekMonday}, start: "08:30",
+			wantDays: []alerts.DayOfWeek{alerts.DAYOFWEEK_DAY_OF_WEEK_MONDAY_OR_UNSPECIFIED}, wantStart: 6},
+		{name: "previous day", offset: "UTC+02", days: []DayOfWeek{DayOfWeekMonday, DayOfWeekFriday}, start: "01:30",
+			wantDays: []alerts.DayOfWeek{alerts.DAYOFWEEK_DAY_OF_WEEK_SUNDAY, alerts.DAYOFWEEK_DAY_OF_WEEK_THURSDAY}, wantStart: 23},
+		{name: "previous day at midnight", offset: "UTC+02", days: []DayOfWeek{DayOfWeekMonday}, start: "00:00",
+			wantDays: []alerts.DayOfWeek{alerts.DAYOFWEEK_DAY_OF_WEEK_SUNDAY}, wantStart: 22},
+		{name: "next day", offset: "UTC-05", days: []DayOfWeek{DayOfWeekSunday, DayOfWeekFriday}, start: "22:00",
+			wantDays: []alerts.DayOfWeek{alerts.DAYOFWEEK_DAY_OF_WEEK_MONDAY_OR_UNSPECIFIED, alerts.DAYOFWEEK_DAY_OF_WEEK_SATURDAY}, wantStart: 3},
+		{name: "UTC midnight stays on the day", offset: "UTC+02", days: []DayOfWeek{DayOfWeekMonday}, start: "02:00",
+			wantDays: []alerts.DayOfWeek{alerts.DAYOFWEEK_DAY_OF_WEEK_MONDAY_OR_UNSPECIFIED}, wantStart: 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := expandAlertSchedule(&AlertSchedule{
+				TimeZone: tt.offset,
+				ActiveOn: &ActiveOn{DayOfWeek: tt.days, StartTime: ptr.To(tt.start), EndTime: ptr.To(TimeOfDay("23:59"))},
+			})
+			require.Equal(t, tt.wantDays, got.DayOfWeek)
+			require.Equal(t, tt.wantStart, got.StartTime.GetHours())
+		})
+	}
+}
+
 func TestExpandNotificationGroupRouterMode(t *testing.T) {
 	tests := []struct {
 		name   string
