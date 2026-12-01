@@ -105,6 +105,16 @@ func missingConnector(spec map[string]any) {
 	}}}
 }
 
+// unresolvableConnector gives the alert a connector reference to a Connector CR that does not
+// exist: the operator cannot convert the alert, so it sends none.
+func unresolvableConnector(spec map[string]any) {
+	spec["notificationGroup"] = map[string]any{"destinations": []any{map[string]any{
+		"connector":                 map[string]any{"resourceRef": map[string]any{"name": "no-such-connector"}},
+		"notifyOn":                  "triggeredOnly",
+		"triggeredRoutingOverrides": map[string]any{},
+	}}}
+}
+
 // createSynced creates the CR. The first reconcile only adds the finalizer, so a second one makes
 // the alerts.
 func createSynced(h *harness, manifest string) {
@@ -263,6 +273,14 @@ var alertSetScenarios = map[string]func(h *harness){
 		h.SetSpec("the API fails to replace one alert and gives no reason",
 			alertSetSpecMap(alertSetItem("first", "baseline first changed"), alertSetItemWith("second", "baseline second", missingConnector)))
 		h.SetSpec("fix it", alertSetSpecMap(alertSetItem("first", "baseline first changed"), alertSetItem("second", "baseline second changed")))
+		h.RecordRemote("the remote alerts", alertSets(h).snapshot())
+	},
+	"update-unresolvable-reference": func(h *harness) {
+		createSynced(h, alertSetTwo)
+		h.SetSpec("change both alerts, and let the second one reference a Connector that does not exist: only the first alert is replaced and the second one is marked Failed",
+			alertSetSpecMap(alertSetItem("first", "baseline first changed"), alertSetItemWith("second", "baseline second changed", unresolvableConnector)))
+		h.Reconcile("retry: the second alert still cannot be converted")
+		h.SetSpec("fix the reference: the second alert is replaced", alertSetSpecMap(alertSetItem("first", "baseline first changed"), alertSetItem("second", "baseline second changed")))
 		h.RecordRemote("the remote alerts", alertSets(h).snapshot())
 	},
 	"update-when-gone": func(h *harness) {
