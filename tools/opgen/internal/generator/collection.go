@@ -344,7 +344,7 @@ type sdkShape struct {
 	problem []string
 }
 
-func (s *sdkShape) fail(format string, args ...any) {
+func (s *sdkShape) failf(format string, args ...any) {
 	s.problem = append(s.problem, fmt.Sprintf(format, args...))
 }
 
@@ -352,12 +352,12 @@ func (s *sdkShape) fail(format string, args ...any) {
 func (s *sdkShape) named(name string) *types.Named {
 	object, ok := s.pkg.Types.Scope().Lookup(name).(*types.TypeName)
 	if !ok {
-		s.fail("the SDK package %s has no type %s", s.pkg.Name, name)
+		s.failf("the SDK package %s has no type %s", s.pkg.Name, name)
 		return nil
 	}
 	named, ok := object.Type().(*types.Named)
 	if !ok {
-		s.fail("%s is not a defined type", name)
+		s.failf("%s is not a defined type", name)
 		return nil
 	}
 	return named
@@ -370,7 +370,7 @@ func (s *sdkShape) field(owner *types.Named, name string) types.Type {
 	}
 	st, ok := owner.Underlying().(*types.Struct)
 	if !ok {
-		s.fail("%s is not a struct", owner.Obj().Name())
+		s.failf("%s is not a struct", owner.Obj().Name())
 		return nil
 	}
 	for f := range st.Fields() {
@@ -378,7 +378,7 @@ func (s *sdkShape) field(owner *types.Named, name string) types.Type {
 			return f.Type()
 		}
 	}
-	s.fail("%s has no field %s", owner.Obj().Name(), name)
+	s.failf("%s has no field %s", owner.Obj().Name(), name)
 	return nil
 }
 
@@ -392,7 +392,7 @@ func (s *sdkShape) stringField(owner *types.Named, name string) {
 		t = p.Elem()
 	}
 	if b, ok := t.Underlying().(*types.Basic); !ok || b.Kind() != types.String {
-		s.fail("%s.%s is %s, want a string", owner.Obj().Name(), name, t)
+		s.failf("%s.%s is %s, want a string", owner.Obj().Name(), name, t)
 	}
 }
 
@@ -406,7 +406,7 @@ func (s *sdkShape) intField(owner *types.Named, name string) {
 		t = p.Elem()
 	}
 	if b, ok := t.(*types.Basic); !ok || (b.Kind() != types.Int && b.Kind() != types.Int32 && b.Kind() != types.Int64) {
-		s.fail("%s.%s is %s, want an int, int32 or int64", owner.Obj().Name(), name, t)
+		s.failf("%s.%s is %s, want an int, int32 or int64", owner.Obj().Name(), name, t)
 	}
 }
 
@@ -417,7 +417,7 @@ func (s *sdkShape) stringList(owner *types.Named, name string) {
 		return
 	}
 	if sl, ok := t.(*types.Slice); !ok || !isString(sl.Elem()) {
-		s.fail("%s.%s is %s, want []string", owner.Obj().Name(), name, t)
+		s.failf("%s.%s is %s, want []string", owner.Obj().Name(), name, t)
 	}
 }
 
@@ -434,12 +434,12 @@ func (s *sdkShape) structList(owner *types.Named, name string) *types.Named {
 	}
 	sl, ok := t.(*types.Slice)
 	if !ok {
-		s.fail("%s.%s is %s, want a list of structs", owner.Obj().Name(), name, t)
+		s.failf("%s.%s is %s, want a list of structs", owner.Obj().Name(), name, t)
 		return nil
 	}
 	elem, ok := sl.Elem().(*types.Named)
 	if !ok {
-		s.fail("%s.%s is %s, want a list of values of a defined struct type", owner.Obj().Name(), name, t)
+		s.failf("%s.%s is %s, want a list of values of a defined struct type", owner.Obj().Name(), name, t)
 		return nil
 	}
 	return elem
@@ -452,7 +452,7 @@ func (s *sdkShape) method(owner *types.Named, name string) *types.Func {
 	}
 	sel := types.NewMethodSet(types.NewPointer(owner)).Lookup(s.pkg.Types, name)
 	if sel == nil {
-		s.fail("%s has no method %s", owner.Obj().Name(), name)
+		s.failf("%s has no method %s", owner.Obj().Name(), name)
 		return nil
 	}
 	fn, _ := sel.Obj().(*types.Func)
@@ -467,12 +467,12 @@ func (s *sdkShape) builder(client *types.Named, operation string) *types.Named {
 	}
 	sig := fn.Type().(*types.Signature)
 	if sig.Results().Len() != 1 {
-		s.fail("%s does not return one request builder", operation)
+		s.failf("%s does not return one request builder", operation)
 		return nil
 	}
 	named, ok := sig.Results().At(0).Type().(*types.Named)
 	if !ok {
-		s.fail("%s does not return a request builder type", operation)
+		s.failf("%s does not return a request builder type", operation)
 		return nil
 	}
 	return named
@@ -485,22 +485,22 @@ func (s *sdkShape) answer(builder *types.Named) *types.Named {
 	}
 	sel := types.NewMethodSet(types.NewPointer(builder)).Lookup(s.pkg.Types, "Execute")
 	if sel == nil {
-		s.fail("%s has no method Execute", builder.Obj().Name())
+		s.failf("%s has no method Execute", builder.Obj().Name())
 		return nil
 	}
 	sig := sel.Obj().(*types.Func).Type().(*types.Signature)
 	if sig.Results().Len() != 3 {
-		s.fail("Execute of %s does not return a response, an HTTP response, and an error", builder.Obj().Name())
+		s.failf("Execute of %s does not return a response, an HTTP response, and an error", builder.Obj().Name())
 		return nil
 	}
 	p, ok := sig.Results().At(0).Type().(*types.Pointer)
 	if !ok {
-		s.fail("Execute of %s does not return a pointer to a response type", builder.Obj().Name())
+		s.failf("Execute of %s does not return a pointer to a response type", builder.Obj().Name())
 		return nil
 	}
 	named, ok := p.Elem().(*types.Named)
 	if !ok {
-		s.fail("Execute of %s does not return a defined response type", builder.Obj().Name())
+		s.failf("Execute of %s does not return a defined response type", builder.Obj().Name())
 		return nil
 	}
 	return named
@@ -513,12 +513,12 @@ func (s *sdkShape) setter(builder *types.Named, request string) {
 		return
 	}
 	if types.NewMethodSet(types.NewPointer(builder)).Lookup(s.pkg.Types, request) == nil {
-		s.fail("%s has no method %s that takes the request", builder.Obj().Name(), request)
+		s.failf("%s has no method %s that takes the request", builder.Obj().Name(), request)
 	}
 }
 
 // checkCollectionSDK loads the SDK packages and checks every name of the file against them.
-func checkCollectionSDK(entry kindEntry, f *collectionFile, sdkModule, loadDir string) error {
+func checkCollectionSDK(f *collectionFile, sdkModule, loadDir string) error {
 	pkgPath := sdkModule + "/go/openapi/gen/" + f.SDK.Package
 	cxsdkPath := sdkModule + "/go/openapi/cxsdk"
 	loaded, err := sdkcheck.Load([]sdkcheck.Ref{{Pkg: pkgPath}, {Pkg: cxsdkPath}}, loadDir)
@@ -534,12 +534,12 @@ func checkCollectionSDK(entry kindEntry, f *collectionFile, sdkModule, loadDir s
 	// The client set returns the client.
 	set, ok := s.cxsdk.Types.Scope().Lookup("ClientSet").(*types.TypeName)
 	if !ok {
-		s.fail("the cxsdk package has no ClientSet")
+		s.failf("the cxsdk package has no ClientSet")
 	} else if sel := types.NewMethodSet(types.NewPointer(set.Type())).Lookup(s.cxsdk.Types, f.SDK.Accessor); sel == nil {
-		s.fail("ClientSet has no method %s", f.SDK.Accessor)
+		s.failf("ClientSet has no method %s", f.SDK.Accessor)
 	} else if results := sel.Obj().(*types.Func).Type().(*types.Signature).Results(); results.Len() != 1 ||
 		types.TypeString(results.At(0).Type(), func(p *types.Package) string { return p.Path() }) != "*"+pkgPath+"."+f.SDK.Client {
-		s.fail("ClientSet.%s does not return *%s", f.SDK.Accessor, f.SDK.Client)
+		s.failf("ClientSet.%s does not return *%s", f.SDK.Accessor, f.SDK.Client)
 	}
 
 	// Create.
@@ -548,7 +548,7 @@ func checkCollectionSDK(entry kindEntry, f *collectionFile, sdkModule, loadDir s
 	s.setter(builder, create.Request)
 	request := s.named(create.Request)
 	if item := s.structList(request, create.Items); item != nil && item.Obj().Name() != create.Item {
-		s.fail("%s.%s holds %s, not %s", create.Request, create.Items, item.Obj().Name(), create.Item)
+		s.failf("%s.%s holds %s, not %s", create.Request, create.Items, item.Obj().Name(), create.Item)
 	}
 	response := s.answer(builder)
 	if created := s.structList(response, create.Created.List); created != nil {
@@ -565,7 +565,7 @@ func checkCollectionSDK(entry kindEntry, f *collectionFile, sdkModule, loadDir s
 	s.setter(builder, replace.Request)
 	request = s.named(replace.Request)
 	if item := s.structList(request, replace.Items); item != nil && item.Obj().Name() != replace.Item {
-		s.fail("%s.%s holds %s, not %s", replace.Request, replace.Items, item.Obj().Name(), replace.Item)
+		s.failf("%s.%s holds %s, not %s", replace.Request, replace.Items, item.Obj().Name(), replace.Item)
 	}
 	response = s.answer(builder)
 	if replaced := s.structList(response, replace.Replaced.List); replaced != nil {
@@ -621,7 +621,7 @@ func (s *sdkShape) checkOneObjectOperation(client *types.Named, operation, path 
 	}
 	sel := types.NewMethodSet(types.NewPointer(builder)).Lookup(s.pkg.Types, "Execute")
 	if sel == nil || sel.Obj().(*types.Func).Type().(*types.Signature).Results().Len() != 3 {
-		s.fail("%s: Execute of %s does not return a response, an HTTP response, and an error", path, builder.Obj().Name())
+		s.failf("%s: Execute of %s does not return a response, an HTTP response, and an error", path, builder.Obj().Name())
 	}
 }
 
@@ -681,7 +681,7 @@ func validateCollection(root string, entry kindEntry, sdkModule, module, loadDir
 	if err := checkCollectionFile(entry, f); err != nil {
 		return nil, collectionEligibility(entry, err)
 	}
-	if err := checkCollectionSDK(entry, f, sdkModule, loadDir); err != nil {
+	if err := checkCollectionSDK(f, sdkModule, loadDir); err != nil {
 		return nil, collectionEligibility(entry, err)
 	}
 	d, err := buildCollection(entry, f, sdkModule, module)
