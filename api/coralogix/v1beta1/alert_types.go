@@ -429,7 +429,7 @@ type TimeZone string
 // The schedule for when the alert is active.
 type AlertSchedule struct {
 	//+kubebuilder:default=UTC+00
-	// Time zone.
+	// Time zone, as a UTC offset. It is ignored when activeOn.timeZone is set.
 	TimeZone TimeZone `json:"timeZone"`
 
 	// Schedule to have the alert active.
@@ -843,7 +843,14 @@ type ActiveOn struct {
 	StartTime *TimeOfDay `json:"startTime,omitempty"`
 	// +kubebuilder:default="23:59"
 	EndTime *TimeOfDay `json:"endTime,omitempty"`
+	// Time zone of the schedule, as an IANA Time Zone Database name such as `Europe/Berlin`. The days of the week, start time and end time are wall-clock time in this zone, and daylight saving time is applied automatically. The name must be spelled as in the IANA database; fixed UTC offsets such as `+02:00` or `UTC+2` are rejected. When it is set, schedule.timeZone is ignored.
+	// +optional
+	TimeZone *IANATimeZone `json:"timeZone,omitempty"`
 }
+
+// +kubebuilder:validation:Pattern=`^[A-Za-z][A-Za-z0-9_+\-]*(/[A-Za-z0-9_+\-]+)*$`
+// An IANA Time Zone Database name, such as Europe/Berlin.
+type IANATimeZone string
 
 // +kubebuilder:validation:Pattern=`^(0\d|1\d|2[0-3]):[0-5]\d$`
 // Time of day.
@@ -2838,11 +2845,21 @@ func expandAlertSchedule(alertSchedule *AlertSchedule) *alerts.ActivitySchedule 
 		return nil
 	}
 
-	utc := extractUTC(alertSchedule.TimeZone)
 	daysOfWeek := expandDaysOfWeek(alertSchedule.ActiveOn.DayOfWeek)
 	start := expandTime(alertSchedule.ActiveOn.StartTime)
 	end := expandTime(alertSchedule.ActiveOn.EndTime)
 
+	// With an IANA time zone, the API applies the zone, so the window is sent as it is.
+	if zone := alertSchedule.ActiveOn.TimeZone; zone != nil {
+		return &alerts.ActivitySchedule{
+			DayOfWeek: daysOfWeek,
+			StartTime: start,
+			EndTime:   end,
+			TimeZone:  alerts.PtrString(string(*zone)),
+		}
+	}
+
+	utc := extractUTC(alertSchedule.TimeZone)
 	start, end, daysOfWeek = convertTimeFramesToGMT(start, end, daysOfWeek, utc)
 
 	return &alerts.ActivitySchedule{

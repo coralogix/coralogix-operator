@@ -485,6 +485,37 @@ func TestExtractAlertDefPropertiesCaseSettingsForEveryAlertType(t *testing.T) {
 	}
 }
 
+func TestExpandAlertScheduleTimeZone(t *testing.T) {
+	schedule := func(zone *IANATimeZone) *AlertSchedule {
+		return &AlertSchedule{
+			TimeZone: "UTC+02",
+			ActiveOn: &ActiveOn{
+				DayOfWeek: []DayOfWeek{DayOfWeekMonday},
+				StartTime: ptr.To(TimeOfDay("08:30")),
+				EndTime:   ptr.To(TimeOfDay("20:30")),
+				TimeZone:  zone,
+			},
+		}
+	}
+
+	t.Run("an IANA time zone sends the window as it is and ignores the UTC offset", func(t *testing.T) {
+		got := expandAlertSchedule(schedule(ptr.To(IANATimeZone("Europe/Berlin"))))
+		require.Equal(t, "Europe/Berlin", got.GetTimeZone())
+		require.Equal(t, []alerts.DayOfWeek{alerts.DAYOFWEEK_DAY_OF_WEEK_MONDAY_OR_UNSPECIFIED}, got.DayOfWeek)
+		require.Equal(t, int32(8), got.StartTime.GetHours())
+		require.Equal(t, int32(30), got.StartTime.GetMinutes())
+		require.Equal(t, int32(20), got.EndTime.GetHours())
+	})
+
+	t.Run("without an IANA time zone the window moves from the UTC offset to UTC", func(t *testing.T) {
+		got := expandAlertSchedule(schedule(nil))
+		require.Nil(t, got.TimeZone)
+		require.Equal(t, []alerts.DayOfWeek{alerts.DAYOFWEEK_DAY_OF_WEEK_MONDAY_OR_UNSPECIFIED}, got.DayOfWeek)
+		require.Equal(t, int32(6), got.StartTime.GetHours())
+		require.Equal(t, int32(18), got.EndTime.GetHours())
+	})
+}
+
 // The days of the week move with the day that the start time falls on in UTC.
 func TestExpandAlertScheduleDayShift(t *testing.T) {
 	tests := []struct {
