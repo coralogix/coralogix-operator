@@ -21,7 +21,7 @@ func resolveSDKNames(r *model.Resource, tag, module string, updateIDOutsideWrapp
 	if err != nil {
 		return nil, err
 	}
-	refs = inlineSDKNames(upsertSDKNames(refs, file), file)
+	refs = inlineSDKNames(deleteSDKNames(upsertSDKNames(refs, file), file), file)
 	if r.AlwaysExists {
 		refs = slices.DeleteFunc(refs, func(ref sdkcheck.Ref) bool {
 			return ref.Path == "delete" || strings.HasPrefix(ref.Path, "delete.")
@@ -89,6 +89,22 @@ func upsertSDKNames(refs []sdkcheck.Ref, file *overrides.File) []sdkcheck.Ref {
 	names := strings.NewReplacer(
 		goName(ops.Create+overrides.UpsertPutSuffix), goName(ops.Create),
 		goName(ops.Get+overrides.UpsertDeleteSuffix), goName(ops.Get))
+	out := slices.Clone(refs)
+	for i := range out {
+		out[i].Name, out[i].Owner = names.Replace(out[i].Name), names.Replace(out[i].Owner)
+		out[i].Want, out[i].WantValue = names.Replace(out[i].Want), names.Replace(out[i].WantValue)
+	}
+	return out
+}
+
+// deleteSDKNames gives the SDK names of the DELETE that reshape added for api.deleteAtGetPath the
+// names of the real call: the SDK has only that one.
+func deleteSDKNames(refs []sdkcheck.Ref, file *overrides.File) []sdkcheck.Ref {
+	if file == nil || !file.API.DeleteAtGetPath {
+		return refs
+	}
+	id := file.API.Operations.Delete
+	names := strings.NewReplacer(goName(id+overrides.DeleteAtGetPathSuffix), goName(id))
 	out := slices.Clone(refs)
 	for i := range out {
 		out[i].Name, out[i].Owner = names.Replace(out[i].Name), names.Replace(out[i].Owner)

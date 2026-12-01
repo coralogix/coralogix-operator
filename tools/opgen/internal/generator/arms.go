@@ -36,8 +36,40 @@ func withoutUnsupportedArms(raw []byte, file *overrides.File) ([]byte, error) {
 		if countArms(mapValue(schema, "oneOf")) == 0 {
 			return nil, &shapeError{code: codeOverrideInvalid, path: path, msg: "the oneOf has no arm left"}
 		}
+		if component == file.Resource {
+			if err := removeRequestArms(&root, arms[component], file, path); err != nil {
+				return nil, err
+			}
+		}
 	}
 	return yaml.Marshal(&root)
+}
+
+// removeRequestArms removes the arms of the resource component from the Create and Update bodies
+// that the contract writes inline, as it does when the API has no component for a request. A body
+// that is a reference to a component was edited with the component.
+func removeRequestArms(root *yaml.Node, arms []string, file *overrides.File, path string) error {
+	if file.API.Operations == nil || len(root.Content) == 0 {
+		return nil
+	}
+	doc := root.Content[0]
+	schemas := mappingPath(root, "components", "schemas")
+	for _, id := range []string{file.API.Operations.Create, file.API.Operations.Update} {
+		_, _, op := findOperation(doc, id)
+		if op == nil {
+			continue // the later checks report a missing operation
+		}
+		body := bodySchema(schemas, op)
+		for _, arm := range arms {
+			if properties := mapValue(body, "properties"); properties == nil || mapValue(properties, arm) == nil {
+				continue
+			}
+			if err := removeArm(body, arm, path); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // removeArm removes the property arm and its oneOf alternative from the component schema.

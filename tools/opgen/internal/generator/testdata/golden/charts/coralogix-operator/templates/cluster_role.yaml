@@ -19,6 +19,7 @@ rules:
       - bodyidthings
       - bulkthings
       - contentthings
+      - disablethings
       - hookdeletethings
       - hookthings
       - keythings
@@ -48,6 +49,7 @@ rules:
       - bodyidthings/finalizers
       - bulkthings/finalizers
       - contentthings/finalizers
+      - disablethings/finalizers
       - hookdeletethings/finalizers
       - hookthings/finalizers
       - keythings/finalizers
@@ -71,6 +73,7 @@ rules:
       - bodyidthings/status
       - bulkthings/status
       - contentthings/status
+      - disablethings/status
       - hookdeletethings/status
       - hookthings/status
       - keythings/status

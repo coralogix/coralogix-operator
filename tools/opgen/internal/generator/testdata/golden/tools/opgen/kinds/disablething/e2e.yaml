@@ -1,0 +1,3 @@
+# The e2e values of DisableThing that the contract cannot state.
+update:
+  skip: The thing has one bucket, and Update sends nothing else that the test can change.

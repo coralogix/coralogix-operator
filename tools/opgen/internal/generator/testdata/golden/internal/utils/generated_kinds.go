@@ -24,6 +24,7 @@ const (
 	BodyIDThingKind     = "BodyIDThing"
 	BulkThingKind       = "BulkThing"
 	ContentThingKind    = "ContentThing"
+	DisableThingKind    = "DisableThing"
 	HookDeleteThingKind = "HookDeleteThing"
 	HookThingKind       = "HookThing"
 	KeyThingKind        = "KeyThing"

@@ -28,6 +28,10 @@ import (
 //     group exists only in the response, where it names what the server can return. The arm and,
 //     when one arm is left, the group go away, so the groups of the response and the requests agree.
 
+//   - api.deleteAtGetPath: Delete is a call with no id and no body on a path of its own, such as
+//     POST /things/disable, while Get, Create, and Update share one path with no id. The path of Get
+//     gets a DELETE that is a copy of that call. The generated code calls the real operation by
+//     its SDK name; deleteSDKNames maps the name of the added one back.
 //   - api.getAtOwnPath: Get is on a path of its own, such as /things/id/{id}, while Update and Delete
 //     are on /things/{id}. The Get operation moves to the path of Update, so the shared module sees
 //     one item path. The generated code calls each operation by its SDK name, never by its path.
@@ -59,6 +63,11 @@ func reshape(raw []byte, resource string, file *overrides.File) ([]byte, map[str
 			return nil, nil, err
 		}
 	}
+	if file.API.DeleteAtGetPath {
+		if err := deleteOnGetPath(doc, file.API.Operations.Get, file.API.Operations.Delete); err != nil {
+			return nil, nil, err
+		}
+	}
 	if err := pruneSkippedArms(doc, schemas, resource, file); err != nil {
 		return nil, nil, err
 	}
@@ -85,7 +94,7 @@ func needsReshape(file *overrides.File) bool {
 	if file == nil {
 		return false
 	}
-	if file.Upserts() || file.API.GetAtOwnPath || len(file.InlinedFields()) != 0 {
+	if file.Upserts() || file.API.GetAtOwnPath || file.API.DeleteAtGetPath || len(file.InlinedFields()) != 0 {
 		return true
 	}
 	if file.API.Operations == nil {
@@ -181,6 +190,40 @@ func upsertOperations(doc *yaml.Node, getID, setID string) error {
 	}
 	setMap(item, "delete", del)
 	return nil
+}
+
+// deleteOnGetPath checks the call that removes a singleton, a POST with no path parameters and no
+// body on a path of its own, and adds a DELETE that is a copy of it on the path of Get. Get must have
+// no path parameters, and the path of Get must have no DELETE already.
+func deleteOnGetPath(doc *yaml.Node, getID, deleteID string) error {
+	getPath, getMethod, get := findOperation(doc, getID)
+	deletePath, deleteMethod, del := findOperation(doc, deleteID)
+	switch {
+	case get == nil:
+		return deleteOnGetPathIssue("the contract has no operation %s", getID)
+	case del == nil:
+		return deleteOnGetPathIssue("the contract has no operation %s", deleteID)
+	case getMethod != "get" || strings.Contains(getPath, "{"):
+		return deleteOnGetPathIssue("%s is %s %s; the singleton has a GET with no path parameters", getID, strings.ToUpper(getMethod), getPath)
+	case deleteMethod != "post" || strings.Contains(deletePath, "{"):
+		return deleteOnGetPathIssue("%s is %s %s; the call that removes the singleton is a POST with no path parameters", deleteID, strings.ToUpper(deleteMethod), deletePath)
+	case deletePath == getPath:
+		return deleteOnGetPathIssue("%s and %s are on the same path %s; the key is not needed", getID, deleteID, getPath)
+	case mapValue(del, "requestBody") != nil:
+		return deleteOnGetPathIssue("%s has a request body; the call that removes the singleton takes none", deleteID)
+	}
+	item := mappingPath(doc, "paths", getPath)
+	if mapValue(item, "delete") != nil {
+		return deleteOnGetPathIssue("%s already has a DELETE operation, so the key is not needed", getPath)
+	}
+	added := cloneMapping(del)
+	setMap(added, "operationId", scalar(deleteID+overrides.DeleteAtGetPathSuffix))
+	setMap(item, "delete", added)
+	return nil
+}
+
+func deleteOnGetPathIssue(format string, args ...any) error {
+	return &shapeError{code: "DELETE_PATH_UNSUPPORTED", path: "behavior-overrides.yaml:api.deleteAtGetPath", msg: fmt.Sprintf(format, args...)}
 }
 
 // moveGetToItemPath moves the Get operation to the path of Update, so that Get, Update, and Delete

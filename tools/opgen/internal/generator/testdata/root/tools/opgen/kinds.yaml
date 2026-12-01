@@ -35,3 +35,5 @@ kinds:
     resource: SecretThing
   - kind: BulkThing
     collection: true
+  - kind: DisableThing
+    resource: DisableThing

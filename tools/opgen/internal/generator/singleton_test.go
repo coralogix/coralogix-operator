@@ -74,7 +74,6 @@ func TestSingletonKeysAreChecked(t *testing.T) {
 	const head = "resource: S\nmode: existing\nvalidators: {inferred: true}\n"
 	const ops = "api:\n  operations: {create: S_Set, get: S_Get, update: S_Set, delete: none}\n"
 	for name, tc := range map[string]string{
-		"singletonID without delete none":    head + "singletonID: {fixed: s}\napi:\n  operations: {create: C, get: G, update: U, delete: D}\n",
 		"delete none without singletonID":    head + ops,
 		"delete none with an empty id":       head + "singletonID: {fixed: \"\"}\n" + ops,
 		"create and update differ":           head + "singletonID: {fixed: s}\napi:\n  operations: {create: S_Set, get: S_Get, update: S_Put, delete: none}\n",
