@@ -328,6 +328,16 @@ func checkCollectionFile(entry kindEntry, f *collectionFile) error {
 	if len(f.E2E.Items) < 2 {
 		bad("e2e.items", "the live test needs at least two items, got %d", len(f.E2E.Items))
 	}
+	// The sample holds every item, and the live test removes one of them, so the list must stay
+	// inside the bounds of the CRD before and after the removal.
+	if f.Items.Min >= 1 && f.Items.Max >= f.Items.Min {
+		if len(f.E2E.Items) > f.Items.Max {
+			bad("e2e.items", "the fixture has %d items, and items.max is %d", len(f.E2E.Items), f.Items.Max)
+		}
+		if len(f.E2E.Items)-1 < f.Items.Min {
+			bad("e2e.items", "the live test removes one item, so the fixture needs at least %d items for items.min %d, got %d", f.Items.Min+1, f.Items.Min, len(f.E2E.Items))
+		}
+	}
 	keys := map[string]bool{}
 	for i, item := range f.E2E.Items {
 		path := fmt.Sprintf("e2e.items[%d]", i)

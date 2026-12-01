@@ -166,14 +166,20 @@ func TestCollectionFileErrors(t *testing.T) {
 	}{
 		"noun with a space": {func(s string) string { return strings.Replace(s, "noun: thing", "noun: big thing", 1) }, codeCollectionInvalid, "one lower-case word"},
 		"items bounds":      {func(s string) string { return strings.Replace(s, "max: 20", "max: 0", 1) }, codeCollectionInvalid, "1 <= min <= max"},
-		"item version":      {func(s string) string { return strings.Replace(s, "kind: Thing, version: v1alpha1}", "kind: Thing, version: one}", 1) }, codeCollectionInvalid, "not a Kubernetes API version"},
+		"item version": {func(s string) string {
+			return strings.Replace(s, "kind: Thing, version: v1alpha1}", "kind: Thing, version: one}", 1)
+		}, codeCollectionInvalid, "not a Kubernetes API version"},
 		"field name": {func(s string) string { return strings.Replace(s, "field: things", "field: Things", 1) }, codeCollectionInvalid,
 			"not a lower camel case name"},
 		"ignored field twice": {func(s string) string { return strings.Replace(s, "  managedByOldOperator:", "  state:", 1) }, codeCollectionInvalid, "already has state"},
 		"ignored without doc": {func(s string) string {
 			return strings.Replace(s, "    doc: |\n      Deprecated: no longer set or read. An old operator set it, and a stored object may still\n      hold it. It has no effect.\n", "    doc: \"\"\n", 1)
 		}, codeCollectionInvalid, "say why the field has no effect"},
-		"missing operation": {func(s string) string { return strings.Replace(s, "  operation: BulkThingsServiceBulkCreateThings\n", "", 1) }, codeCollectionInvalid, "create.operation: a value is required"},
+		"fixture above max":   {func(s string) string { return strings.Replace(s, "max: 20", "max: 1", 1) }, codeCollectionInvalid, "items.max is 1"},
+		"no room for removal": {func(s string) string { return strings.Replace(s, "min: 1", "min: 2", 1) }, codeCollectionInvalid, "removes one item"},
+		"missing operation": {func(s string) string {
+			return strings.Replace(s, "  operation: BulkThingsServiceBulkCreateThings\n", "", 1)
+		}, codeCollectionInvalid, "create.operation: a value is required"},
 		"too few items": {func(s string) string {
 			return strings.Replace(s, "    - key: second-thing\n      spec: {name: \"@{run}-second\", kind: advanced, description: the second thing}\n", "", 1)
 		}, codeCollectionInvalid, "at least two items"},
@@ -226,7 +232,7 @@ func TestCollectionEntryHasNoResource(t *testing.T) {
 	root, _ := syntheticRoot(t)
 	for list, want := range map[string]string{
 		"kinds:\n  - {kind: BulkThing, collection: true, resource: Thing}\n": "has no resource of the contract",
-		"kinds:\n  - {kind: Thing}\n":                                       "has no resource",
+		"kinds:\n  - {kind: Thing}\n":                                        "has no resource",
 	} {
 		if err := os.WriteFile(filepath.Join(root, kindsFile), []byte(list), 0o644); err != nil {
 			t.Fatal(err)
