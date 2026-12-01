@@ -1,0 +1,2360 @@
+{
+  "cases": [
+    {
+      "name": "create, get, replace, delete, and the missing alert",
+      "steps": [
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-life-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-life-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "changed",
+                "enabled": false,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-life2-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P1",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "changed",
+                "enabled": false,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-life2-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P1",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {}
+        },
+        {
+          "status": 404,
+          "response": {
+            "code": 404,
+            "message": "Not Found: The requested Alert was not found"
+          }
+        },
+        {
+          "status": 404,
+          "response": {
+            "code": 404,
+            "message": "Not Found: The requested Alert was not found"
+          }
+        },
+        {
+          "status": 404,
+          "response": {
+            "code": 404,
+            "message": "Not Found: The requested Alert was not found"
+          }
+        }
+      ]
+    },
+    {
+      "name": "create and replace with every field",
+      "steps": [
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "Baseline alert",
+                "enabled": false,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 30,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-all-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P1",
+                "type": "ALERT_DEF_TYPE_LOGS_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "Baseline alert",
+                "enabled": false,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 30,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-all-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P1",
+                "type": "ALERT_DEF_TYPE_LOGS_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-all-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-all-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {}
+        }
+      ]
+    },
+    {
+      "name": "create with an access policy",
+      "steps": [
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-pol-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "access": {
+              "accessPolicy": "\u003crestricted policy\u003e",
+              "permissions": {
+                "canManage": true,
+                "canRead": true,
+                "canReadAccessPolicy": true,
+                "canUpdateAccessPolicy": true
+              }
+            },
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-pol-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {}
+        }
+      ]
+    },
+    {
+      "name": "replace keeps, upserts, and deletes the access policy",
+      "steps": [
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-pol2-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "access": {
+              "accessPolicy": "\u003cgrants everything\u003e",
+              "permissions": {
+                "canManage": true,
+                "canRead": true,
+                "canReadAccessPolicy": true,
+                "canUpdateAccessPolicy": true
+              }
+            },
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-pol2-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-pol2-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "access": {
+              "accessPolicy": "\u003crestricted policy\u003e",
+              "permissions": {
+                "canManage": true,
+                "canRead": true,
+                "canReadAccessPolicy": true,
+                "canUpdateAccessPolicy": true
+              }
+            },
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-pol2-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-pol2-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "access": {
+              "accessPolicy": "\u003crestricted policy\u003e",
+              "permissions": {
+                "canManage": true,
+                "canRead": true,
+                "canReadAccessPolicy": true,
+                "canUpdateAccessPolicy": true
+              }
+            },
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-pol2-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-pol2-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "access": {
+              "accessPolicy": "\u003crestricted policy\u003e",
+              "permissions": {
+                "canManage": true,
+                "canRead": true,
+                "canReadAccessPolicy": true,
+                "canUpdateAccessPolicy": true
+              }
+            },
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-pol2-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-pol2-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "access": {
+              "permissions": {
+                "canManage": true,
+                "canRead": true,
+                "canReadAccessPolicy": true,
+                "canUpdateAccessPolicy": true
+              }
+            },
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-pol2-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {}
+        }
+      ]
+    },
+    {
+      "name": "create without a name",
+      "steps": [
+        {
+          "status": 400,
+          "response": {
+            "code": 400,
+            "message": "Bad Request: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"string\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"alertDefProperties\",\n      \"name\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
+          }
+        }
+      ]
+    },
+    {
+      "name": "create with an empty name",
+      "steps": [
+        {
+          "status": 400,
+          "response": {
+            "code": 400,
+            "message": "Bad Request: [\n  {\n    \"code\": \"too_small\",\n    \"minimum\": 1,\n    \"type\": \"string\",\n    \"inclusive\": true,\n    \"exact\": false,\n    \"message\": \"String must contain at least 1 character(s)\",\n    \"path\": [\n      \"alertDefProperties\",\n      \"name\"\n    ]\n  }\n]"
+          }
+        }
+      ]
+    },
+    {
+      "name": "create without properties",
+      "steps": [
+        {
+          "status": 400,
+          "response": {
+            "code": 400,
+            "message": "Bad Request: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"object\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"alertDefProperties\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
+          }
+        }
+      ]
+    },
+    {
+      "name": "create with empty properties",
+      "steps": [
+        {
+          "status": 400,
+          "response": {
+            "code": 400,
+            "message": "Bad Request: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"string\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"alertDefProperties\",\n      \"name\"\n    ],\n    \"message\": \"Required\"\n  },\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"object\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"alertDefProperties\",\n      \"typeDefinition\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
+          }
+        }
+      ]
+    },
+    {
+      "name": "create with a type that does not match the properties",
+      "steps": [
+        {
+          "status": 400,
+          "response": {
+            "code": 400,
+            "message": "Bad Request: [\n  {\n    \"code\": \"custom\",\n    \"message\": \"alertDefType is not aligned with alert def properties payload\",\n    \"path\": [\n      \"alertDefProperties\"\n    ]\n  }\n]"
+          }
+        }
+      ]
+    },
+    {
+      "name": "create without a type",
+      "steps": [
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-notype-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "create with an unknown priority",
+      "steps": [
+        {
+          "status": 400,
+          "response": {
+            "code": 400,
+            "message": "Bad Request: proto: (line N:N): invalid value for enum field priority: \"ALERT_DEF_PRIORITY_P9\""
+          }
+        }
+      ]
+    },
+    {
+      "name": "create with two alert types",
+      "steps": [
+        {
+          "status": 400,
+          "response": {
+            "code": 400,
+            "message": "Bad Request: proto: (line N:N): error parsing \"logsThreshold\", oneof com.coralogixapis.alerts.v3.AlertDefProperties.type_definition is already set"
+          }
+        }
+      ]
+    },
+    {
+      "name": "create with a phantom alert that has a notification group",
+      "steps": [
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-phantom-{{run}}",
+                "phantomMode": true,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "create with an access policy that is not JSON",
+      "steps": [
+        {
+          "status": 400,
+          "response": {
+            "code": 400,
+            "message": "Bad Request: Access policy rejected: Invalid argument: Provided access_policy_raw_json is not a valid JSON: expected ident at line 1 column 2"
+          }
+        }
+      ]
+    },
+    {
+      "name": "create with an access policy without a version",
+      "steps": [
+        {
+          "status": 400,
+          "response": {
+            "code": 400,
+            "message": "Bad Request: Access policy rejected: Invalid argument: JSON Schema validation error: \"version\" is a required property"
+          }
+        }
+      ]
+    },
+    {
+      "name": "create with a router that differs from the incident settings",
+      "steps": [
+        {
+          "status": 400,
+          "response": {
+            "code": 400,
+            "message": "Bad Request: [\n  {\n    \"code\": \"custom\",\n    \"message\": \"notificationGroup.router.notifyOn must match incidentsSettings.notifyOn (omit it to inherit incidentsSettings.notifyOn)\",\n    \"path\": [\n      \"alertDefProperties\"\n    ]\n  }\n]"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the missing alert and an invalid id",
+      "steps": [
+        {
+          "status": 404,
+          "response": {
+            "code": 404,
+            "message": "Not Found: The requested Alert was not found"
+          }
+        },
+        {
+          "status": 404,
+          "response": {
+            "code": 404,
+            "message": "Not Found: The requested Alert was not found"
+          }
+        },
+        {
+          "status": 404,
+          "response": {
+            "code": 404,
+            "message": "Not Found: The requested Alert was not found"
+          }
+        },
+        {
+          "status": 404,
+          "response": {
+            "code": 404,
+            "message": "Not Found: The requested Alert was not found"
+          }
+        },
+        {
+          "status": 404,
+          "response": {
+            "code": 404,
+            "message": "Not Found: The requested Alert was not found"
+          }
+        },
+        {
+          "status": 400,
+          "response": {
+            "code": 400,
+            "message": "Bad Request: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"string\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"id\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
+          }
+        }
+      ]
+    },
+    {
+      "name": "type from sample analytics-result-count",
+      "steps": [
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-analytics-result-count-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_ANALYTICS_RESULT_COUNT"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-analytics-result-count-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_ANALYTICS_RESULT_COUNT"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-analytics-result-count-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_ANALYTICS_RESULT_COUNT"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {}
+        }
+      ]
+    },
+    {
+      "name": "type from sample analytics-threshold",
+      "steps": [
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-analytics-threshold-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_ANALYTICS_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-analytics-threshold-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_ANALYTICS_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-analytics-threshold-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_ANALYTICS_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {}
+        }
+      ]
+    },
+    {
+      "name": "type from sample logs-anomaly",
+      "steps": [
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-logs-anomaly-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P1",
+                "type": "ALERT_DEF_TYPE_LOGS_ANOMALY"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-logs-anomaly-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P1",
+                "type": "ALERT_DEF_TYPE_LOGS_ANOMALY"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-logs-anomaly-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P1",
+                "type": "ALERT_DEF_TYPE_LOGS_ANOMALY"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {}
+        }
+      ]
+    },
+    {
+      "name": "type from sample logs-immediate-access-policy",
+      "steps": [
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-logs-immediate-access-policy-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P2",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-logs-immediate-access-policy-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P2",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-logs-immediate-access-policy-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P2",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {}
+        }
+      ]
+    },
+    {
+      "name": "type from sample logs-immediate",
+      "steps": [
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-logs-immediate-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P2",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-logs-immediate-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P2",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-logs-immediate-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P2",
+                "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {}
+        }
+      ]
+    },
+    {
+      "name": "type from sample logs-new-value",
+      "steps": [
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-logs-new-value-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_LOGS_NEW_VALUE"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-logs-new-value-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_LOGS_NEW_VALUE"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-logs-new-value-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_LOGS_NEW_VALUE"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {}
+        }
+      ]
+    },
+    {
+      "name": "type from sample logs-ratio-threshold",
+      "steps": [
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-logs-ratio-threshold-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_LOGS_RATIO_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-logs-ratio-threshold-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_LOGS_RATIO_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-logs-ratio-threshold-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_LOGS_RATIO_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {}
+        }
+      ]
+    },
+    {
+      "name": "type from sample logs-threshold-equals",
+      "steps": [
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-logs-threshold-equals-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_LOGS_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-logs-threshold-equals-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_LOGS_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-logs-threshold-equals-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_LOGS_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {}
+        }
+      ]
+    },
+    {
+      "name": "type from sample logs-threshold",
+      "steps": [
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-logs-threshold-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_LOGS_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-logs-threshold-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_LOGS_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-logs-threshold-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_LOGS_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {}
+        }
+      ]
+    },
+    {
+      "name": "type from sample logs-time-relative-threshold",
+      "steps": [
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-logs-time-relative-threshold-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_LOGS_TIME_RELATIVE_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-logs-time-relative-threshold-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_LOGS_TIME_RELATIVE_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-logs-time-relative-threshold-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_LOGS_TIME_RELATIVE_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {}
+        }
+      ]
+    },
+    {
+      "name": "type from sample logs-unique-count",
+      "steps": [
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-logs-unique-count-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P2",
+                "type": "ALERT_DEF_TYPE_LOGS_UNIQUE_COUNT"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-logs-unique-count-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P2",
+                "type": "ALERT_DEF_TYPE_LOGS_UNIQUE_COUNT"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-logs-unique-count-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P2",
+                "type": "ALERT_DEF_TYPE_LOGS_UNIQUE_COUNT"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {}
+        }
+      ]
+    },
+    {
+      "name": "type from sample metric-anomaly",
+      "steps": [
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-metric-anomaly-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_METRIC_ANOMALY"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-metric-anomaly-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_METRIC_ANOMALY"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-metric-anomaly-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P3",
+                "type": "ALERT_DEF_TYPE_METRIC_ANOMALY"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {}
+        }
+      ]
+    },
+    {
+      "name": "type from sample metric-threshold-not-equals",
+      "steps": [
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-metric-threshold-not-equals-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_METRIC_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-metric-threshold-not-equals-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_METRIC_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {},
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                },
+                "name": "cxo-fidelity-metric-threshold-not-equals-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_METRIC_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {}
+        }
+      ]
+    },
+    {
+      "name": "type from sample metric-threshold",
+      "steps": [
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-metric-threshold-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_METRIC_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-metric-threshold-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_METRIC_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-metric-threshold-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_METRIC_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {}
+        }
+      ]
+    },
+    {
+      "name": "type from sample tracing-immediate",
+      "steps": [
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-tracing-immediate-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_TRACING_IMMEDIATE"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-tracing-immediate-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_TRACING_IMMEDIATE"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-tracing-immediate-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+                "type": "ALERT_DEF_TYPE_TRACING_IMMEDIATE"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {}
+        }
+      ]
+    },
+    {
+      "name": "type from sample tracing-threshold",
+      "steps": [
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-tracing-threshold-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P2",
+                "type": "ALERT_DEF_TYPE_TRACING_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-tracing-threshold-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P2",
+                "type": "ALERT_DEF_TYPE_TRACING_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "alertDef": {
+              "alertDefProperties": {
+                "deleted": false,
+                "description": "alert from k8s operator",
+                "enabled": true,
+                "entityLabels": {
+                  "alert_type": "security",
+                  "security_severity": "high"
+                },
+                "incidentsSettings": {
+                  "minutes": 10,
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "name": "cxo-fidelity-tracing-threshold-{{run}}",
+                "phantomMode": false,
+                "priority": "ALERT_DEF_PRIORITY_P2",
+                "type": "ALERT_DEF_TYPE_TRACING_THRESHOLD"
+              },
+              "alertVersionId": "\u003cid\u003e",
+              "createdTime": "\u003ctime\u003e",
+              "id": "{{alert}}",
+              "status": "ALERT_DEF_STATUS_UNSPECIFIED",
+              "updatedTime": "\u003ctime\u003e"
+            }
+          }
+        },
+        {
+          "status": 200,
+          "response": {}
+        }
+      ]
+    }
+  ]
+}

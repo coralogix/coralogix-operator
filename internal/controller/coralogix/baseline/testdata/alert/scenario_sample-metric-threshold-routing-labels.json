@@ -1,0 +1,221 @@
+[
+  {
+    "step": "create the released sample",
+    "spec": {
+      "alertType": {
+        "metricThreshold": {
+          "metricFilter": {
+            "promql": "sum(rate(http_requests_total{job=\"api-server\"}[5m])) by (status)\n"
+          },
+          "missingValues": {
+            "minNonNullValuesPct": 60,
+            "replaceWithZero": false
+          },
+          "rules": [
+            {
+              "condition": {
+                "conditionType": "moreThan",
+                "forOverPct": 100,
+                "ofTheLast": {
+                  "dynamicDuration": "5m"
+                },
+                "threshold": "100"
+              },
+              "override": {
+                "priority": "p3"
+              }
+            }
+          ]
+        }
+      },
+      "description": "alert from k8s operator, delivered by the Global Routers matching its routing labels",
+      "enabled": true,
+      "entityLabels": {
+        "routing.environment": "production",
+        "routing.team": "payments"
+      },
+      "incidentsSettings": {
+        "notifyOn": "triggeredAndResolved"
+      },
+      "name": "metric-threshold alert routed by routing labels",
+      "notificationGroup": {
+        "router": {
+          "mode": "routingLabels",
+          "notifyOn": "triggeredAndResolved"
+        }
+      },
+      "phantomMode": false,
+      "priority": "p5"
+    },
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3",
+        "body": {
+          "alertDefProperties": {
+            "description": "alert from k8s operator, delivered by the Global Routers matching its routing labels",
+            "enabled": true,
+            "entityLabels": {
+              "routing.environment": "production",
+              "routing.team": "payments"
+            },
+            "incidentsSettings": {
+              "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+            },
+            "metricThreshold": {
+              "metricFilter": {
+                "promql": "sum(rate(http_requests_total{job=\"api-server\"}[5m])) by (status)\n"
+              },
+              "missingValues": {
+                "minNonNullValuesPct": 60
+              },
+              "rules": [
+                {
+                  "condition": {
+                    "conditionType": "METRIC_THRESHOLD_CONDITION_TYPE_MORE_THAN_OR_UNSPECIFIED",
+                    "forOverPct": 100,
+                    "ofTheLast": {
+                      "metricTimeWindowDynamicDuration": "5m"
+                    },
+                    "threshold": 100
+                  },
+                  "override": {
+                    "priority": "ALERT_DEF_PRIORITY_P3"
+                  }
+                }
+              ]
+            },
+            "name": "metric-threshold alert routed by routing labels",
+            "notificationGroup": {
+              "router": {
+                "id": "",
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              },
+              "webhooks": []
+            },
+            "notificationGroupExcess": [],
+            "phantomMode": false,
+            "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+            "type": "ALERT_DEF_TYPE_METRIC_THRESHOLD"
+          }
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "alert.coralogix.com/finalizer"
+      ],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 2,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "id": "<id-1>",
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  },
+  {
+    "step": "resync: update sends the whole alert",
+    "requests": [
+      {
+        "method": "PUT",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3",
+        "body": {
+          "alertDefProperties": {
+            "description": "alert from k8s operator, delivered by the Global Routers matching its routing labels",
+            "enabled": true,
+            "entityLabels": {
+              "routing.environment": "production",
+              "routing.team": "payments"
+            },
+            "incidentsSettings": {
+              "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+            },
+            "metricThreshold": {
+              "metricFilter": {
+                "promql": "sum(rate(http_requests_total{job=\"api-server\"}[5m])) by (status)\n"
+              },
+              "missingValues": {
+                "minNonNullValuesPct": 60
+              },
+              "rules": [
+                {
+                  "condition": {
+                    "conditionType": "METRIC_THRESHOLD_CONDITION_TYPE_MORE_THAN_OR_UNSPECIFIED",
+                    "forOverPct": 100,
+                    "ofTheLast": {
+                      "metricTimeWindowDynamicDuration": "5m"
+                    },
+                    "threshold": 100
+                  },
+                  "override": {
+                    "priority": "ALERT_DEF_PRIORITY_P3"
+                  }
+                }
+              ]
+            },
+            "name": "metric-threshold alert routed by routing labels",
+            "notificationGroup": {
+              "router": {
+                "id": "",
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              },
+              "webhooks": []
+            },
+            "notificationGroupExcess": [],
+            "phantomMode": false,
+            "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+            "type": "ALERT_DEF_TYPE_METRIC_THRESHOLD"
+          },
+          "id": "<id-1>"
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "alert.coralogix.com/finalizer"
+      ],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 2,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "id": "<id-1>",
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  },
+  {
+    "step": "delete",
+    "requests": [
+      {
+        "method": "DELETE",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3/<id-1>",
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false
+    },
+    "object": null
+  }
+]

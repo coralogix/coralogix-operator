@@ -1,0 +1,294 @@
+[
+  {
+    "step": "create the released sample",
+    "spec": {
+      "alertType": {
+        "logsAnomaly": {
+          "anomalyAlertSettings": {
+            "percentageOfDeviation": "10"
+          },
+          "evaluationDelayMs": 30000,
+          "logsFilter": {
+            "simpleFilter": {
+              "labelFilters": {
+                "applicationName": [
+                  {
+                    "operation": "includes",
+                    "value": "nginx"
+                  },
+                  {
+                    "operation": "endsWith",
+                    "value": "1.29"
+                  }
+                ],
+                "severity": [
+                  "warning",
+                  "info"
+                ],
+                "subsystemName": [
+                  {
+                    "operation": "is",
+                    "value": "warning"
+                  },
+                  {
+                    "operation": "endsWith",
+                    "value": "info"
+                  }
+                ]
+              },
+              "luceneQuery": "remote_addr_enriched:/.*/"
+            }
+          },
+          "rules": [
+            {
+              "condition": {
+                "conditionType": "moreThanUsual",
+                "minimumThreshold": 100,
+                "timeWindow": {
+                  "specificValue": "5m"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "description": "alert from k8s operator",
+      "enabled": true,
+      "entityLabels": {
+        "alert_type": "security",
+        "security_severity": "high"
+      },
+      "incidentsSettings": {
+        "notifyOn": "triggeredAndResolved"
+      },
+      "name": "logs-anomaly alert example",
+      "notificationGroup": {
+        "router": {
+          "notifyOn": "triggeredAndResolved"
+        }
+      },
+      "phantomMode": false,
+      "priority": "p1"
+    },
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3",
+        "body": {
+          "alertDefProperties": {
+            "description": "alert from k8s operator",
+            "enabled": true,
+            "entityLabels": {
+              "alert_type": "security",
+              "security_severity": "high"
+            },
+            "incidentsSettings": {
+              "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+            },
+            "logsAnomaly": {
+              "anomalyAlertSettings": {
+                "percentageOfDeviation": 10
+              },
+              "evaluationDelayMs": 30000,
+              "logsFilter": {
+                "simpleFilter": {
+                  "labelFilters": {
+                    "applicationName": [
+                      {
+                        "operation": "LOG_FILTER_OPERATION_TYPE_INCLUDES",
+                        "value": "nginx"
+                      },
+                      {
+                        "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                        "value": "1.29"
+                      }
+                    ],
+                    "severities": [
+                      "LOG_SEVERITY_WARNING",
+                      "LOG_SEVERITY_INFO"
+                    ],
+                    "subsystemName": [
+                      {
+                        "operation": "LOG_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                        "value": "warning"
+                      },
+                      {
+                        "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                        "value": "info"
+                      }
+                    ]
+                  },
+                  "luceneQuery": "remote_addr_enriched:/.*/"
+                }
+              },
+              "rules": [
+                {
+                  "condition": {
+                    "conditionType": "LOGS_ANOMALY_CONDITION_TYPE_MORE_THAN_USUAL_OR_UNSPECIFIED",
+                    "minimumThreshold": 100,
+                    "timeWindow": {
+                      "logsTimeWindowSpecificValue": "LOGS_TIME_WINDOW_VALUE_MINUTES_5_OR_UNSPECIFIED"
+                    }
+                  }
+                }
+              ]
+            },
+            "name": "logs-anomaly alert example",
+            "notificationGroup": {
+              "router": {
+                "id": "router_default",
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              },
+              "webhooks": []
+            },
+            "notificationGroupExcess": [],
+            "phantomMode": false,
+            "priority": "ALERT_DEF_PRIORITY_P1",
+            "type": "ALERT_DEF_TYPE_LOGS_ANOMALY"
+          }
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "alert.coralogix.com/finalizer"
+      ],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 2,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "id": "<id-1>",
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  },
+  {
+    "step": "resync: update sends the whole alert",
+    "requests": [
+      {
+        "method": "PUT",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3",
+        "body": {
+          "alertDefProperties": {
+            "description": "alert from k8s operator",
+            "enabled": true,
+            "entityLabels": {
+              "alert_type": "security",
+              "security_severity": "high"
+            },
+            "incidentsSettings": {
+              "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+            },
+            "logsAnomaly": {
+              "anomalyAlertSettings": {
+                "percentageOfDeviation": 10
+              },
+              "evaluationDelayMs": 30000,
+              "logsFilter": {
+                "simpleFilter": {
+                  "labelFilters": {
+                    "applicationName": [
+                      {
+                        "operation": "LOG_FILTER_OPERATION_TYPE_INCLUDES",
+                        "value": "nginx"
+                      },
+                      {
+                        "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                        "value": "1.29"
+                      }
+                    ],
+                    "severities": [
+                      "LOG_SEVERITY_WARNING",
+                      "LOG_SEVERITY_INFO"
+                    ],
+                    "subsystemName": [
+                      {
+                        "operation": "LOG_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                        "value": "warning"
+                      },
+                      {
+                        "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                        "value": "info"
+                      }
+                    ]
+                  },
+                  "luceneQuery": "remote_addr_enriched:/.*/"
+                }
+              },
+              "rules": [
+                {
+                  "condition": {
+                    "conditionType": "LOGS_ANOMALY_CONDITION_TYPE_MORE_THAN_USUAL_OR_UNSPECIFIED",
+                    "minimumThreshold": 100,
+                    "timeWindow": {
+                      "logsTimeWindowSpecificValue": "LOGS_TIME_WINDOW_VALUE_MINUTES_5_OR_UNSPECIFIED"
+                    }
+                  }
+                }
+              ]
+            },
+            "name": "logs-anomaly alert example",
+            "notificationGroup": {
+              "router": {
+                "id": "router_default",
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              },
+              "webhooks": []
+            },
+            "notificationGroupExcess": [],
+            "phantomMode": false,
+            "priority": "ALERT_DEF_PRIORITY_P1",
+            "type": "ALERT_DEF_TYPE_LOGS_ANOMALY"
+          },
+          "id": "<id-1>"
+        },
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false,
+      "requeueAfter": "10m0s"
+    },
+    "object": {
+      "finalizers": [
+        "alert.coralogix.com/finalizer"
+      ],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 2,
+            "reason": "RemoteSyncedSuccessfully",
+            "status": "True",
+            "type": "RemoteSynced"
+          }
+        ],
+        "id": "<id-1>",
+        "printableStatus": "RemoteSynced"
+      }
+    }
+  },
+  {
+    "step": "delete",
+    "requests": [
+      {
+        "method": "DELETE",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3/<id-1>",
+        "status": 200
+      }
+    ],
+    "result": {
+      "error": false
+    },
+    "object": null
+  }
+]

@@ -1,0 +1,3294 @@
+{
+  "cases": [
+    {
+      "name": "create, get, replace, delete, and the missing alert",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "description": "",
+              "enabled": true,
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "level:error"
+                  }
+                }
+              },
+              "name": "cxo-fidelity-life-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+            }
+          },
+          "capture": "alert"
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "id": "{{alert}}",
+            "alertDefProperties": {
+              "description": "changed",
+              "enabled": false,
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "level:error"
+                  }
+                }
+              },
+              "name": "cxo-fidelity-life2-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P1",
+              "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "id": "{{alert}}",
+            "alertDefProperties": {
+              "description": "",
+              "enabled": true,
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "level:error"
+                  }
+                }
+              },
+              "name": "cxo-fidelity-gone-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+            }
+          }
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        }
+      ]
+    },
+    {
+      "name": "create and replace with every field",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "activeOn": {
+                "dayOfWeek": [
+                  "DAY_OF_WEEK_MONDAY_OR_UNSPECIFIED",
+                  "DAY_OF_WEEK_FRIDAY"
+                ],
+                "endTime": {
+                  "hours": 18,
+                  "minutes": 30
+                },
+                "startTime": {
+                  "hours": 6,
+                  "minutes": 30
+                }
+              },
+              "dataSources": [
+                {
+                  "dataSet": "logs",
+                  "dataSpace": "default"
+                }
+              ],
+              "description": "Baseline alert",
+              "enabled": false,
+              "entityLabels": {
+                "alert_type": "security",
+                "security_severity": "high"
+              },
+              "groupByKeys": [
+                "coralogix.metadata.applicationName",
+                "coralogix.metadata.subsystemName",
+                "coralogix.metadata.severity"
+              ],
+              "incidentsSettings": {
+                "minutes": 30,
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              },
+              "logsThreshold": {
+                "evaluationDelayMs": 30000,
+                "logsFilter": {
+                  "simpleFilter": {
+                    "labelFilters": {
+                      "applicationName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                          "value": "shop"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_STARTS_WITH",
+                          "value": "web"
+                        }
+                      ],
+                      "severities": [
+                        "LOG_SEVERITY_DEBUG",
+                        "LOG_SEVERITY_INFO",
+                        "LOG_SEVERITY_WARNING",
+                        "LOG_SEVERITY_ERROR",
+                        "LOG_SEVERITY_CRITICAL",
+                        "LOG_SEVERITY_VERBOSE_UNSPECIFIED"
+                      ],
+                      "subsystemName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "payments"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_INCLUDES",
+                          "value": "checkout"
+                        }
+                      ]
+                    },
+                    "luceneQuery": "level:error"
+                  }
+                },
+                "noDataPolicy": {
+                  "autoRetireSeconds": 1800,
+                  "state": "NO_DATA_POLICY_STATE_ALERTING"
+                },
+                "notificationPayloadFilter": [
+                  "coralogix.metadata.sdkId"
+                ],
+                "rules": [
+                  {
+                    "condition": {
+                      "conditionType": "LOGS_THRESHOLD_CONDITION_TYPE_LESS_THAN",
+                      "threshold": 10,
+                      "timeWindow": {
+                        "logsTimeWindowSpecificValue": "LOGS_TIME_WINDOW_VALUE_MINUTES_10"
+                      }
+                    },
+                    "override": {
+                      "priority": "ALERT_DEF_PRIORITY_P3"
+                    }
+                  }
+                ],
+                "undetectedValuesManagement": {
+                  "autoRetireTimeframe": "AUTO_RETIRE_TIMEFRAME_HOUR_1",
+                  "triggerUndetectedValues": true
+                }
+              },
+              "name": "cxo-fidelity-all-{{run}}",
+              "notificationGroup": {
+                "groupByKeys": [
+                  "coralogix.metadata.subsystemName"
+                ],
+                "webhooks": [
+                  {
+                    "integration": {
+                      "recipients": {
+                        "emails": [
+                          "oncall@example.com"
+                        ]
+                      }
+                    },
+                    "minutes": 15,
+                    "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                  }
+                ]
+              },
+              "notificationGroupExcess": [
+                {
+                  "groupByKeys": [
+                    "coralogix.metadata.severity"
+                  ],
+                  "webhooks": [
+                    {
+                      "integration": {
+                        "recipients": {
+                          "emails": [
+                            "other@example.com"
+                          ]
+                        }
+                      },
+                      "minutes": 5,
+                      "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                    }
+                  ]
+                }
+              ],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P1",
+              "type": "ALERT_DEF_TYPE_LOGS_THRESHOLD"
+            }
+          },
+          "capture": "alert"
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "id": "{{alert}}",
+            "alertDefProperties": {
+              "description": "",
+              "enabled": true,
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "level:error"
+                  }
+                }
+              },
+              "name": "cxo-fidelity-all-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        }
+      ]
+    },
+    {
+      "name": "create with an access policy",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "description": "",
+              "enabled": true,
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "level:error"
+                  }
+                }
+              },
+              "name": "cxo-fidelity-pol-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+            },
+            "accessPolicy": "{\"version\":\"2025-01-01\",\"default\":{\"permissions\":{\"alerts:ReadConfig\":\"grant\",\"alerts:UpdateConfig\":\"grant\",\"alerts:LogsReadConfig\":\"grant\",\"alerts:LogsUpdateConfig\":\"grant\",\"alerts:ReadAccessPolicy\":\"grant\",\"alerts:UpdateAccessPolicy\":\"grant\"}},\"rules\":[]}"
+          },
+          "capture": "alert"
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}?include_access_permissions=true"
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        }
+      ]
+    },
+    {
+      "name": "replace keeps, upserts, and deletes the access policy",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "description": "",
+              "enabled": true,
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "level:error"
+                  }
+                }
+              },
+              "name": "cxo-fidelity-pol2-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+            }
+          },
+          "capture": "alert"
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}?include_access_permissions=true"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "id": "{{alert}}",
+            "alertDefProperties": {
+              "description": "",
+              "enabled": true,
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "level:error"
+                  }
+                }
+              },
+              "name": "cxo-fidelity-pol2-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+            },
+            "accessPolicy": {
+              "upsert": "{\"version\":\"2025-01-01\",\"default\":{\"permissions\":{\"alerts:ReadConfig\":\"grant\",\"alerts:UpdateConfig\":\"grant\",\"alerts:LogsReadConfig\":\"grant\",\"alerts:LogsUpdateConfig\":\"grant\",\"alerts:ReadAccessPolicy\":\"grant\",\"alerts:UpdateAccessPolicy\":\"grant\"}},\"rules\":[]}"
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}?include_access_permissions=true"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "id": "{{alert}}",
+            "alertDefProperties": {
+              "description": "",
+              "enabled": true,
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "level:error"
+                  }
+                }
+              },
+              "name": "cxo-fidelity-pol2-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}?include_access_permissions=true"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "id": "{{alert}}",
+            "alertDefProperties": {
+              "description": "",
+              "enabled": true,
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "level:error"
+                  }
+                }
+              },
+              "name": "cxo-fidelity-pol2-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+            },
+            "accessPolicy": {
+              "upsert": "{\"version\":\"2025-01-01\",\"default\":{\"permissions\":{\"alerts:ReadConfig\":\"grant\",\"alerts:UpdateConfig\":\"grant\",\"alerts:LogsReadConfig\":\"grant\",\"alerts:LogsUpdateConfig\":\"grant\",\"alerts:ReadAccessPolicy\":\"grant\",\"alerts:UpdateAccessPolicy\":\"grant\",\"alerts:MetricsReadConfig\":\"grant\"}},\"rules\":[]}"
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}?include_access_permissions=true"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "id": "{{alert}}",
+            "alertDefProperties": {
+              "description": "",
+              "enabled": true,
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "level:error"
+                  }
+                }
+              },
+              "name": "cxo-fidelity-pol2-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+            },
+            "accessPolicy": {
+              "delete": {}
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}?include_access_permissions=true"
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        }
+      ]
+    },
+    {
+      "name": "create without a name",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "description": "",
+              "enabled": true,
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "level:error"
+                  }
+                }
+              },
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+            }
+          },
+          "capture": "alert"
+        }
+      ]
+    },
+    {
+      "name": "create with an empty name",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "description": "",
+              "enabled": true,
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "level:error"
+                  }
+                }
+              },
+              "name": "",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+            }
+          },
+          "capture": "alert"
+        }
+      ]
+    },
+    {
+      "name": "create without properties",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {},
+          "capture": "alert"
+        }
+      ]
+    },
+    {
+      "name": "create with empty properties",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {}
+          },
+          "capture": "alert"
+        }
+      ]
+    },
+    {
+      "name": "create with a type that does not match the properties",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "description": "",
+              "enabled": true,
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "level:error"
+                  }
+                }
+              },
+              "name": "cxo-fidelity-mismatch-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_LOGS_THRESHOLD"
+            }
+          },
+          "capture": "alert"
+        }
+      ]
+    },
+    {
+      "name": "create without a type",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "description": "",
+              "enabled": true,
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "level:error"
+                  }
+                }
+              },
+              "name": "cxo-fidelity-notype-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3"
+            }
+          },
+          "capture": "alert"
+        }
+      ]
+    },
+    {
+      "name": "create with an unknown priority",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "description": "",
+              "enabled": true,
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "level:error"
+                  }
+                }
+              },
+              "name": "cxo-fidelity-prio-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P9",
+              "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+            }
+          },
+          "capture": "alert"
+        }
+      ]
+    },
+    {
+      "name": "create with two alert types",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "description": "",
+              "enabled": true,
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "level:error"
+                  }
+                }
+              },
+              "name": "cxo-fidelity-two-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED",
+              "logsThreshold": {
+                "evaluationDelayMs": 30000,
+                "logsFilter": {
+                  "simpleFilter": {
+                    "labelFilters": {
+                      "applicationName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                          "value": "shop"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_STARTS_WITH",
+                          "value": "web"
+                        }
+                      ],
+                      "severities": [
+                        "LOG_SEVERITY_DEBUG",
+                        "LOG_SEVERITY_INFO",
+                        "LOG_SEVERITY_WARNING",
+                        "LOG_SEVERITY_ERROR",
+                        "LOG_SEVERITY_CRITICAL",
+                        "LOG_SEVERITY_VERBOSE_UNSPECIFIED"
+                      ],
+                      "subsystemName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "payments"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_INCLUDES",
+                          "value": "checkout"
+                        }
+                      ]
+                    },
+                    "luceneQuery": "level:error"
+                  }
+                },
+                "noDataPolicy": {
+                  "autoRetireSeconds": 1800,
+                  "state": "NO_DATA_POLICY_STATE_ALERTING"
+                },
+                "notificationPayloadFilter": [
+                  "coralogix.metadata.sdkId"
+                ],
+                "rules": [
+                  {
+                    "condition": {
+                      "conditionType": "LOGS_THRESHOLD_CONDITION_TYPE_LESS_THAN",
+                      "threshold": 10,
+                      "timeWindow": {
+                        "logsTimeWindowSpecificValue": "LOGS_TIME_WINDOW_VALUE_MINUTES_10"
+                      }
+                    },
+                    "override": {
+                      "priority": "ALERT_DEF_PRIORITY_P3"
+                    }
+                  }
+                ],
+                "undetectedValuesManagement": {
+                  "autoRetireTimeframe": "AUTO_RETIRE_TIMEFRAME_HOUR_1",
+                  "triggerUndetectedValues": true
+                }
+              }
+            }
+          },
+          "capture": "alert"
+        }
+      ]
+    },
+    {
+      "name": "create with a phantom alert that has a notification group",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "description": "",
+              "enabled": true,
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "level:error"
+                  }
+                }
+              },
+              "name": "cxo-fidelity-phantom-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": true,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED",
+              "notificationGroup": {
+                "router": {
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_ONLY_UNSPECIFIED"
+                }
+              }
+            }
+          },
+          "capture": "alert"
+        }
+      ]
+    },
+    {
+      "name": "create with an access policy that is not JSON",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "description": "",
+              "enabled": true,
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "level:error"
+                  }
+                }
+              },
+              "name": "cxo-fidelity-badpol-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+            },
+            "accessPolicy": "not json"
+          },
+          "capture": "alert"
+        }
+      ]
+    },
+    {
+      "name": "create with an access policy without a version",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "description": "",
+              "enabled": true,
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "level:error"
+                  }
+                }
+              },
+              "name": "cxo-fidelity-badpol2-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+            },
+            "accessPolicy": "{\"rules\":[]}"
+          },
+          "capture": "alert"
+        }
+      ]
+    },
+    {
+      "name": "create with a router that differs from the incident settings",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "description": "",
+              "enabled": true,
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "level:error"
+                  }
+                }
+              },
+              "name": "cxo-fidelity-router-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED",
+              "notificationGroup": {
+                "router": {
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                }
+              }
+            }
+          },
+          "capture": "alert"
+        }
+      ]
+    },
+    {
+      "name": "the missing alert and an invalid id",
+      "steps": [
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/00000000-0000-4000-8000-000000000000"
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/not-a-uuid"
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/not-a-uuid"
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/00000000-0000-4000-8000-000000000000"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "id": "not-a-uuid",
+            "alertDefProperties": {
+              "description": "",
+              "enabled": true,
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "level:error"
+                  }
+                }
+              },
+              "name": "cxo-fidelity-x-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+            }
+          }
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "description": "",
+              "enabled": true,
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "level:error"
+                  }
+                }
+              },
+              "name": "cxo-fidelity-x-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "type from sample analytics-result-count",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "analyticsResultCount": {
+                "dataprimeQuery": {
+                  "query": "source logs | filter $m.severity == Severity.ERROR | groupby $l.applicationname aggregate count() as errors"
+                },
+                "evaluationDelayMs": 60000,
+                "evaluationPeriodMinutes": 5,
+                "noDataPolicy": {
+                  "autoRetireSeconds": 3600,
+                  "state": "NO_DATA_POLICY_STATE_ALERTING"
+                },
+                "operator": "ANALYTICS_THRESHOLD_OPERATOR_MORE_THAN_OR_EQUALS",
+                "rules": [
+                  {
+                    "condition": {
+                      "countThreshold": 3,
+                      "expression": "errors > 100"
+                    },
+                    "override": {
+                      "priority": "ALERT_DEF_PRIORITY_P1"
+                    }
+                  },
+                  {
+                    "condition": {
+                      "countThreshold": 10
+                    },
+                    "override": {
+                      "priority": "ALERT_DEF_PRIORITY_P3"
+                    }
+                  }
+                ],
+                "timeframeMinutes": 15
+              },
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "name": "cxo-fidelity-analytics-result-count-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_ANALYTICS_RESULT_COUNT"
+            }
+          },
+          "capture": "alert"
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "id": "{{alert}}",
+            "alertDefProperties": {
+              "analyticsResultCount": {
+                "dataprimeQuery": {
+                  "query": "source logs | filter $m.severity == Severity.ERROR | groupby $l.applicationname aggregate count() as errors"
+                },
+                "evaluationDelayMs": 60000,
+                "evaluationPeriodMinutes": 5,
+                "noDataPolicy": {
+                  "autoRetireSeconds": 3600,
+                  "state": "NO_DATA_POLICY_STATE_ALERTING"
+                },
+                "operator": "ANALYTICS_THRESHOLD_OPERATOR_MORE_THAN_OR_EQUALS",
+                "rules": [
+                  {
+                    "condition": {
+                      "countThreshold": 3,
+                      "expression": "errors > 100"
+                    },
+                    "override": {
+                      "priority": "ALERT_DEF_PRIORITY_P1"
+                    }
+                  },
+                  {
+                    "condition": {
+                      "countThreshold": 10
+                    },
+                    "override": {
+                      "priority": "ALERT_DEF_PRIORITY_P3"
+                    }
+                  }
+                ],
+                "timeframeMinutes": 15
+              },
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "name": "cxo-fidelity-analytics-result-count-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_ANALYTICS_RESULT_COUNT"
+            }
+          }
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        }
+      ]
+    },
+    {
+      "name": "type from sample analytics-threshold",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "analyticsThreshold": {
+                "dataprimeQuery": {
+                  "query": "source logs | filter $m.severity == Severity.ERROR | groupby $l.applicationname aggregate count() as errors"
+                },
+                "evaluationPeriodMinutes": 5,
+                "operator": "ANALYTICS_THRESHOLD_OPERATOR_MORE_THAN_OR_UNSPECIFIED",
+                "rules": [
+                  {
+                    "condition": {
+                      "threshold": 100
+                    },
+                    "override": {
+                      "priority": "ALERT_DEF_PRIORITY_P1"
+                    }
+                  },
+                  {
+                    "condition": {
+                      "threshold": 50
+                    },
+                    "override": {
+                      "priority": "ALERT_DEF_PRIORITY_P2"
+                    }
+                  },
+                  {
+                    "condition": {
+                      "threshold": 10.5
+                    },
+                    "override": {
+                      "priority": "ALERT_DEF_PRIORITY_P3"
+                    }
+                  }
+                ],
+                "targetColumn": "errors",
+                "timeframeMinutes": 30
+              },
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "groupByKeys": [
+                "applicationname"
+              ],
+              "name": "cxo-fidelity-analytics-threshold-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_ANALYTICS_THRESHOLD"
+            }
+          },
+          "capture": "alert"
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "id": "{{alert}}",
+            "alertDefProperties": {
+              "analyticsThreshold": {
+                "dataprimeQuery": {
+                  "query": "source logs | filter $m.severity == Severity.ERROR | groupby $l.applicationname aggregate count() as errors"
+                },
+                "evaluationPeriodMinutes": 5,
+                "operator": "ANALYTICS_THRESHOLD_OPERATOR_MORE_THAN_OR_UNSPECIFIED",
+                "rules": [
+                  {
+                    "condition": {
+                      "threshold": 100
+                    },
+                    "override": {
+                      "priority": "ALERT_DEF_PRIORITY_P1"
+                    }
+                  },
+                  {
+                    "condition": {
+                      "threshold": 50
+                    },
+                    "override": {
+                      "priority": "ALERT_DEF_PRIORITY_P2"
+                    }
+                  },
+                  {
+                    "condition": {
+                      "threshold": 10.5
+                    },
+                    "override": {
+                      "priority": "ALERT_DEF_PRIORITY_P3"
+                    }
+                  }
+                ],
+                "targetColumn": "errors",
+                "timeframeMinutes": 30
+              },
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "groupByKeys": [
+                "applicationname"
+              ],
+              "name": "cxo-fidelity-analytics-threshold-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_ANALYTICS_THRESHOLD"
+            }
+          }
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        }
+      ]
+    },
+    {
+      "name": "type from sample logs-anomaly",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "entityLabels": {
+                "alert_type": "security",
+                "security_severity": "high"
+              },
+              "logsAnomaly": {
+                "anomalyAlertSettings": {
+                  "percentageOfDeviation": 10
+                },
+                "evaluationDelayMs": 30000,
+                "logsFilter": {
+                  "simpleFilter": {
+                    "labelFilters": {
+                      "applicationName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_INCLUDES",
+                          "value": "nginx"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "1.29"
+                        }
+                      ],
+                      "severities": [
+                        "LOG_SEVERITY_WARNING",
+                        "LOG_SEVERITY_INFO"
+                      ],
+                      "subsystemName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                          "value": "warning"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "info"
+                        }
+                      ]
+                    },
+                    "luceneQuery": "remote_addr_enriched:/.*/"
+                  }
+                },
+                "rules": [
+                  {
+                    "condition": {
+                      "conditionType": "LOGS_ANOMALY_CONDITION_TYPE_MORE_THAN_USUAL_OR_UNSPECIFIED",
+                      "minimumThreshold": 100,
+                      "timeWindow": {
+                        "logsTimeWindowSpecificValue": "LOGS_TIME_WINDOW_VALUE_MINUTES_5_OR_UNSPECIFIED"
+                      }
+                    }
+                  }
+                ]
+              },
+              "name": "cxo-fidelity-logs-anomaly-{{run}}",
+              "notificationGroup": {
+                "router": {
+                  "id": "router_default",
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "webhooks": []
+              },
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P1",
+              "type": "ALERT_DEF_TYPE_LOGS_ANOMALY",
+              "incidentsSettings": {
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              }
+            }
+          },
+          "capture": "alert"
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "id": "{{alert}}",
+            "alertDefProperties": {
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "entityLabels": {
+                "alert_type": "security",
+                "security_severity": "high"
+              },
+              "logsAnomaly": {
+                "anomalyAlertSettings": {
+                  "percentageOfDeviation": 10
+                },
+                "evaluationDelayMs": 30000,
+                "logsFilter": {
+                  "simpleFilter": {
+                    "labelFilters": {
+                      "applicationName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_INCLUDES",
+                          "value": "nginx"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "1.29"
+                        }
+                      ],
+                      "severities": [
+                        "LOG_SEVERITY_WARNING",
+                        "LOG_SEVERITY_INFO"
+                      ],
+                      "subsystemName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                          "value": "warning"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "info"
+                        }
+                      ]
+                    },
+                    "luceneQuery": "remote_addr_enriched:/.*/"
+                  }
+                },
+                "rules": [
+                  {
+                    "condition": {
+                      "conditionType": "LOGS_ANOMALY_CONDITION_TYPE_MORE_THAN_USUAL_OR_UNSPECIFIED",
+                      "minimumThreshold": 100,
+                      "timeWindow": {
+                        "logsTimeWindowSpecificValue": "LOGS_TIME_WINDOW_VALUE_MINUTES_5_OR_UNSPECIFIED"
+                      }
+                    }
+                  }
+                ]
+              },
+              "name": "cxo-fidelity-logs-anomaly-{{run}}",
+              "notificationGroup": {
+                "router": {
+                  "id": "router_default",
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "webhooks": []
+              },
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P1",
+              "type": "ALERT_DEF_TYPE_LOGS_ANOMALY",
+              "incidentsSettings": {
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              }
+            }
+          }
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        }
+      ]
+    },
+    {
+      "name": "type from sample logs-immediate-access-policy",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "activeOn": {
+                "dayOfWeek": [
+                  "DAY_OF_WEEK_WEDNESDAY",
+                  "DAY_OF_WEEK_THURSDAY"
+                ],
+                "endTime": {
+                  "hours": 18,
+                  "minutes": 30
+                },
+                "startTime": {
+                  "hours": 6,
+                  "minutes": 30
+                }
+              },
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "entityLabels": {
+                "alert_type": "security",
+                "security_severity": "high"
+              },
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "labelFilters": {
+                      "applicationName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_INCLUDES",
+                          "value": "nginx"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "1.29"
+                        }
+                      ],
+                      "severities": [
+                        "LOG_SEVERITY_WARNING",
+                        "LOG_SEVERITY_INFO"
+                      ],
+                      "subsystemName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                          "value": "warning"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "info"
+                        }
+                      ]
+                    },
+                    "luceneQuery": "remote_addr_enriched:/.*/"
+                  }
+                }
+              },
+              "name": "cxo-fidelity-logs-immediate-access-policy-{{run}}",
+              "notificationGroup": {
+                "router": {
+                  "id": "router_default",
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "webhooks": []
+              },
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P2",
+              "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED",
+              "incidentsSettings": {
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              }
+            }
+          },
+          "capture": "alert"
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "id": "{{alert}}",
+            "alertDefProperties": {
+              "activeOn": {
+                "dayOfWeek": [
+                  "DAY_OF_WEEK_WEDNESDAY",
+                  "DAY_OF_WEEK_THURSDAY"
+                ],
+                "endTime": {
+                  "hours": 18,
+                  "minutes": 30
+                },
+                "startTime": {
+                  "hours": 6,
+                  "minutes": 30
+                }
+              },
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "entityLabels": {
+                "alert_type": "security",
+                "security_severity": "high"
+              },
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "labelFilters": {
+                      "applicationName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_INCLUDES",
+                          "value": "nginx"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "1.29"
+                        }
+                      ],
+                      "severities": [
+                        "LOG_SEVERITY_WARNING",
+                        "LOG_SEVERITY_INFO"
+                      ],
+                      "subsystemName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                          "value": "warning"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "info"
+                        }
+                      ]
+                    },
+                    "luceneQuery": "remote_addr_enriched:/.*/"
+                  }
+                }
+              },
+              "name": "cxo-fidelity-logs-immediate-access-policy-{{run}}",
+              "notificationGroup": {
+                "router": {
+                  "id": "router_default",
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "webhooks": []
+              },
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P2",
+              "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED",
+              "incidentsSettings": {
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              }
+            }
+          }
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        }
+      ]
+    },
+    {
+      "name": "type from sample logs-immediate",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "activeOn": {
+                "dayOfWeek": [
+                  "DAY_OF_WEEK_WEDNESDAY",
+                  "DAY_OF_WEEK_THURSDAY"
+                ],
+                "endTime": {
+                  "hours": 18,
+                  "minutes": 30
+                },
+                "startTime": {
+                  "hours": 6,
+                  "minutes": 30
+                }
+              },
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "entityLabels": {
+                "alert_type": "security",
+                "security_severity": "high"
+              },
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "labelFilters": {
+                      "applicationName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_INCLUDES",
+                          "value": "nginx"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "1.29"
+                        }
+                      ],
+                      "severities": [
+                        "LOG_SEVERITY_WARNING",
+                        "LOG_SEVERITY_INFO"
+                      ],
+                      "subsystemName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                          "value": "warning"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "info"
+                        }
+                      ]
+                    },
+                    "luceneQuery": "remote_addr_enriched:/.*/"
+                  }
+                }
+              },
+              "name": "cxo-fidelity-logs-immediate-{{run}}",
+              "notificationGroup": {
+                "router": {
+                  "id": "router_default",
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "webhooks": []
+              },
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P2",
+              "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED",
+              "incidentsSettings": {
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              }
+            }
+          },
+          "capture": "alert"
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "id": "{{alert}}",
+            "alertDefProperties": {
+              "activeOn": {
+                "dayOfWeek": [
+                  "DAY_OF_WEEK_WEDNESDAY",
+                  "DAY_OF_WEEK_THURSDAY"
+                ],
+                "endTime": {
+                  "hours": 18,
+                  "minutes": 30
+                },
+                "startTime": {
+                  "hours": 6,
+                  "minutes": 30
+                }
+              },
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "entityLabels": {
+                "alert_type": "security",
+                "security_severity": "high"
+              },
+              "logsImmediate": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "labelFilters": {
+                      "applicationName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_INCLUDES",
+                          "value": "nginx"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "1.29"
+                        }
+                      ],
+                      "severities": [
+                        "LOG_SEVERITY_WARNING",
+                        "LOG_SEVERITY_INFO"
+                      ],
+                      "subsystemName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                          "value": "warning"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "info"
+                        }
+                      ]
+                    },
+                    "luceneQuery": "remote_addr_enriched:/.*/"
+                  }
+                }
+              },
+              "name": "cxo-fidelity-logs-immediate-{{run}}",
+              "notificationGroup": {
+                "router": {
+                  "id": "router_default",
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "webhooks": []
+              },
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P2",
+              "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED",
+              "incidentsSettings": {
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              }
+            }
+          }
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        }
+      ]
+    },
+    {
+      "name": "type from sample logs-new-value",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "entityLabels": {
+                "alert_type": "security",
+                "security_severity": "high"
+              },
+              "logsNewValue": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "labelFilters": {
+                      "applicationName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_INCLUDES",
+                          "value": "nginx"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "1.29"
+                        }
+                      ],
+                      "severities": [
+                        "LOG_SEVERITY_WARNING",
+                        "LOG_SEVERITY_INFO"
+                      ],
+                      "subsystemName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                          "value": "webapp"
+                        }
+                      ]
+                    },
+                    "luceneQuery": "remote_addr_enriched:/.*/"
+                  }
+                },
+                "notificationPayloadFilter": [
+                  "coralogix.metadata.sdkId"
+                ],
+                "rules": [
+                  {
+                    "condition": {
+                      "keypathToTrack": "response_time",
+                      "timeWindow": {
+                        "logsNewValueTimeWindowSpecificValue": "LOGS_NEW_VALUE_TIME_WINDOW_VALUE_HOURS_12_OR_UNSPECIFIED"
+                      }
+                    }
+                  }
+                ]
+              },
+              "name": "cxo-fidelity-logs-new-value-{{run}}",
+              "notificationGroup": {
+                "router": {
+                  "id": "router_default",
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "webhooks": []
+              },
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_LOGS_NEW_VALUE",
+              "incidentsSettings": {
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              }
+            }
+          },
+          "capture": "alert"
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "id": "{{alert}}",
+            "alertDefProperties": {
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "entityLabels": {
+                "alert_type": "security",
+                "security_severity": "high"
+              },
+              "logsNewValue": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "labelFilters": {
+                      "applicationName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_INCLUDES",
+                          "value": "nginx"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "1.29"
+                        }
+                      ],
+                      "severities": [
+                        "LOG_SEVERITY_WARNING",
+                        "LOG_SEVERITY_INFO"
+                      ],
+                      "subsystemName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                          "value": "webapp"
+                        }
+                      ]
+                    },
+                    "luceneQuery": "remote_addr_enriched:/.*/"
+                  }
+                },
+                "notificationPayloadFilter": [
+                  "coralogix.metadata.sdkId"
+                ],
+                "rules": [
+                  {
+                    "condition": {
+                      "keypathToTrack": "response_time",
+                      "timeWindow": {
+                        "logsNewValueTimeWindowSpecificValue": "LOGS_NEW_VALUE_TIME_WINDOW_VALUE_HOURS_12_OR_UNSPECIFIED"
+                      }
+                    }
+                  }
+                ]
+              },
+              "name": "cxo-fidelity-logs-new-value-{{run}}",
+              "notificationGroup": {
+                "router": {
+                  "id": "router_default",
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "webhooks": []
+              },
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_LOGS_NEW_VALUE",
+              "incidentsSettings": {
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              }
+            }
+          }
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        }
+      ]
+    },
+    {
+      "name": "type from sample logs-ratio-threshold",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "entityLabels": {
+                "alert_type": "security",
+                "security_severity": "high"
+              },
+              "groupByKeys": [
+                "coralogix.metadata.applicationName"
+              ],
+              "logsRatioThreshold": {
+                "denominator": {
+                  "simpleFilter": {
+                    "labelFilters": {
+                      "applicationName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_INCLUDES",
+                          "value": "nginx"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "1.29"
+                        }
+                      ],
+                      "severities": [
+                        "LOG_SEVERITY_WARNING",
+                        "LOG_SEVERITY_INFO"
+                      ],
+                      "subsystemName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                          "value": "webapp2"
+                        }
+                      ]
+                    },
+                    "luceneQuery": "mod_date:[20020101 TO 20030101]"
+                  }
+                },
+                "denominatorAlias": "denominator",
+                "evaluationDelayMs": 30000,
+                "groupByFor": "LOGS_RATIO_GROUP_BY_FOR_NUMERATOR_ONLY",
+                "ignoreInfinity": true,
+                "notificationPayloadFilter": [
+                  "obj.field"
+                ],
+                "numerator": {
+                  "simpleFilter": {
+                    "labelFilters": {
+                      "applicationName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_INCLUDES",
+                          "value": "nginx"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "1.29"
+                        }
+                      ],
+                      "severities": [
+                        "LOG_SEVERITY_WARNING",
+                        "LOG_SEVERITY_INFO"
+                      ],
+                      "subsystemName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                          "value": "webapp"
+                        }
+                      ]
+                    },
+                    "luceneQuery": "mod_date:[20030101 TO 20040101]"
+                  }
+                },
+                "numeratorAlias": "numerator",
+                "rules": [
+                  {
+                    "condition": {
+                      "conditionType": "LOGS_RATIO_CONDITION_TYPE_LESS_THAN",
+                      "threshold": 100.4,
+                      "timeWindow": {
+                        "logsRatioTimeWindowSpecificValue": "LOGS_RATIO_TIME_WINDOW_VALUE_MINUTES_5_OR_UNSPECIFIED"
+                      }
+                    },
+                    "override": {
+                      "priority": "ALERT_DEF_PRIORITY_P2"
+                    }
+                  }
+                ],
+                "undetectedValuesManagement": {
+                  "autoRetireTimeframe": "AUTO_RETIRE_TIMEFRAME_MINUTES_5",
+                  "triggerUndetectedValues": true
+                }
+              },
+              "name": "cxo-fidelity-logs-ratio-threshold-{{run}}",
+              "notificationGroup": {
+                "router": {
+                  "id": "router_default",
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "webhooks": []
+              },
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+              "type": "ALERT_DEF_TYPE_LOGS_RATIO_THRESHOLD",
+              "incidentsSettings": {
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              }
+            }
+          },
+          "capture": "alert"
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "id": "{{alert}}",
+            "alertDefProperties": {
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "entityLabels": {
+                "alert_type": "security",
+                "security_severity": "high"
+              },
+              "groupByKeys": [
+                "coralogix.metadata.applicationName"
+              ],
+              "logsRatioThreshold": {
+                "denominator": {
+                  "simpleFilter": {
+                    "labelFilters": {
+                      "applicationName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_INCLUDES",
+                          "value": "nginx"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "1.29"
+                        }
+                      ],
+                      "severities": [
+                        "LOG_SEVERITY_WARNING",
+                        "LOG_SEVERITY_INFO"
+                      ],
+                      "subsystemName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                          "value": "webapp2"
+                        }
+                      ]
+                    },
+                    "luceneQuery": "mod_date:[20020101 TO 20030101]"
+                  }
+                },
+                "denominatorAlias": "denominator",
+                "evaluationDelayMs": 30000,
+                "groupByFor": "LOGS_RATIO_GROUP_BY_FOR_NUMERATOR_ONLY",
+                "ignoreInfinity": true,
+                "notificationPayloadFilter": [
+                  "obj.field"
+                ],
+                "numerator": {
+                  "simpleFilter": {
+                    "labelFilters": {
+                      "applicationName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_INCLUDES",
+                          "value": "nginx"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "1.29"
+                        }
+                      ],
+                      "severities": [
+                        "LOG_SEVERITY_WARNING",
+                        "LOG_SEVERITY_INFO"
+                      ],
+                      "subsystemName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                          "value": "webapp"
+                        }
+                      ]
+                    },
+                    "luceneQuery": "mod_date:[20030101 TO 20040101]"
+                  }
+                },
+                "numeratorAlias": "numerator",
+                "rules": [
+                  {
+                    "condition": {
+                      "conditionType": "LOGS_RATIO_CONDITION_TYPE_LESS_THAN",
+                      "threshold": 100.4,
+                      "timeWindow": {
+                        "logsRatioTimeWindowSpecificValue": "LOGS_RATIO_TIME_WINDOW_VALUE_MINUTES_5_OR_UNSPECIFIED"
+                      }
+                    },
+                    "override": {
+                      "priority": "ALERT_DEF_PRIORITY_P2"
+                    }
+                  }
+                ],
+                "undetectedValuesManagement": {
+                  "autoRetireTimeframe": "AUTO_RETIRE_TIMEFRAME_MINUTES_5",
+                  "triggerUndetectedValues": true
+                }
+              },
+              "name": "cxo-fidelity-logs-ratio-threshold-{{run}}",
+              "notificationGroup": {
+                "router": {
+                  "id": "router_default",
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "webhooks": []
+              },
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+              "type": "ALERT_DEF_TYPE_LOGS_RATIO_THRESHOLD",
+              "incidentsSettings": {
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              }
+            }
+          }
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        }
+      ]
+    },
+    {
+      "name": "type from sample logs-threshold-equals",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "logsThreshold": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "level:ERROR"
+                  }
+                },
+                "rules": [
+                  {
+                    "condition": {
+                      "conditionType": "LOGS_THRESHOLD_CONDITION_TYPE_EQUALS",
+                      "threshold": 100,
+                      "timeWindow": {
+                        "logsTimeWindowSpecificValue": "LOGS_TIME_WINDOW_VALUE_MINUTES_10"
+                      }
+                    },
+                    "override": {
+                      "priority": "ALERT_DEF_PRIORITY_P2"
+                    }
+                  }
+                ]
+              },
+              "name": "cxo-fidelity-logs-threshold-equals-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+              "type": "ALERT_DEF_TYPE_LOGS_THRESHOLD"
+            }
+          },
+          "capture": "alert"
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "id": "{{alert}}",
+            "alertDefProperties": {
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "logsThreshold": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "luceneQuery": "level:ERROR"
+                  }
+                },
+                "rules": [
+                  {
+                    "condition": {
+                      "conditionType": "LOGS_THRESHOLD_CONDITION_TYPE_EQUALS",
+                      "threshold": 100,
+                      "timeWindow": {
+                        "logsTimeWindowSpecificValue": "LOGS_TIME_WINDOW_VALUE_MINUTES_10"
+                      }
+                    },
+                    "override": {
+                      "priority": "ALERT_DEF_PRIORITY_P2"
+                    }
+                  }
+                ]
+              },
+              "name": "cxo-fidelity-logs-threshold-equals-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+              "type": "ALERT_DEF_TYPE_LOGS_THRESHOLD"
+            }
+          }
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        }
+      ]
+    },
+    {
+      "name": "type from sample logs-threshold",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "dataSources": [
+                {
+                  "dataSet": "logs",
+                  "dataSpace": "default"
+                }
+              ],
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "entityLabels": {
+                "alert_type": "security",
+                "security_severity": "high"
+              },
+              "logsThreshold": {
+                "evaluationDelayMs": 30000,
+                "logsFilter": {
+                  "simpleFilter": {
+                    "labelFilters": {
+                      "applicationName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_INCLUDES",
+                          "value": "nginx"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "1.29"
+                        }
+                      ],
+                      "severities": [
+                        "LOG_SEVERITY_WARNING",
+                        "LOG_SEVERITY_INFO"
+                      ],
+                      "subsystemName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                          "value": "webapp"
+                        }
+                      ]
+                    },
+                    "luceneQuery": "remote_addr_enriched:/.*/"
+                  }
+                },
+                "noDataPolicy": {
+                  "autoRetireSeconds": 1800,
+                  "state": "NO_DATA_POLICY_STATE_ALERTING"
+                },
+                "notificationPayloadFilter": [
+                  "coralogix.metadata.sdkId"
+                ],
+                "rules": [
+                  {
+                    "condition": {
+                      "conditionType": "LOGS_THRESHOLD_CONDITION_TYPE_MORE_THAN_OR_UNSPECIFIED",
+                      "threshold": 100.4,
+                      "timeWindow": {
+                        "logsTimeWindowSpecificValue": "LOGS_TIME_WINDOW_VALUE_MINUTES_5_OR_UNSPECIFIED"
+                      }
+                    },
+                    "override": {
+                      "priority": "ALERT_DEF_PRIORITY_P3"
+                    }
+                  }
+                ]
+              },
+              "name": "cxo-fidelity-logs-threshold-{{run}}",
+              "notificationGroup": {
+                "router": {
+                  "id": "router_default",
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "webhooks": []
+              },
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+              "type": "ALERT_DEF_TYPE_LOGS_THRESHOLD",
+              "incidentsSettings": {
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              }
+            }
+          },
+          "capture": "alert"
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "id": "{{alert}}",
+            "alertDefProperties": {
+              "dataSources": [
+                {
+                  "dataSet": "logs",
+                  "dataSpace": "default"
+                }
+              ],
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "entityLabels": {
+                "alert_type": "security",
+                "security_severity": "high"
+              },
+              "logsThreshold": {
+                "evaluationDelayMs": 30000,
+                "logsFilter": {
+                  "simpleFilter": {
+                    "labelFilters": {
+                      "applicationName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_INCLUDES",
+                          "value": "nginx"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "1.29"
+                        }
+                      ],
+                      "severities": [
+                        "LOG_SEVERITY_WARNING",
+                        "LOG_SEVERITY_INFO"
+                      ],
+                      "subsystemName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                          "value": "webapp"
+                        }
+                      ]
+                    },
+                    "luceneQuery": "remote_addr_enriched:/.*/"
+                  }
+                },
+                "noDataPolicy": {
+                  "autoRetireSeconds": 1800,
+                  "state": "NO_DATA_POLICY_STATE_ALERTING"
+                },
+                "notificationPayloadFilter": [
+                  "coralogix.metadata.sdkId"
+                ],
+                "rules": [
+                  {
+                    "condition": {
+                      "conditionType": "LOGS_THRESHOLD_CONDITION_TYPE_MORE_THAN_OR_UNSPECIFIED",
+                      "threshold": 100.4,
+                      "timeWindow": {
+                        "logsTimeWindowSpecificValue": "LOGS_TIME_WINDOW_VALUE_MINUTES_5_OR_UNSPECIFIED"
+                      }
+                    },
+                    "override": {
+                      "priority": "ALERT_DEF_PRIORITY_P3"
+                    }
+                  }
+                ]
+              },
+              "name": "cxo-fidelity-logs-threshold-{{run}}",
+              "notificationGroup": {
+                "router": {
+                  "id": "router_default",
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "webhooks": []
+              },
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+              "type": "ALERT_DEF_TYPE_LOGS_THRESHOLD",
+              "incidentsSettings": {
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              }
+            }
+          }
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        }
+      ]
+    },
+    {
+      "name": "type from sample logs-time-relative-threshold",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "entityLabels": {
+                "alert_type": "security",
+                "security_severity": "high"
+              },
+              "logsTimeRelativeThreshold": {
+                "evaluationDelayMs": 30000,
+                "ignoreInfinity": false,
+                "logsFilter": {
+                  "simpleFilter": {
+                    "labelFilters": {
+                      "applicationName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_INCLUDES",
+                          "value": "nginx"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "1.29"
+                        }
+                      ],
+                      "severities": [
+                        "LOG_SEVERITY_WARNING",
+                        "LOG_SEVERITY_INFO"
+                      ],
+                      "subsystemName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                          "value": "webapp"
+                        }
+                      ]
+                    },
+                    "luceneQuery": "remote_addr_enriched:/.*/"
+                  }
+                },
+                "rules": [
+                  {
+                    "condition": {
+                      "comparedTo": "LOGS_TIME_RELATIVE_COMPARED_TO_PREVIOUS_HOUR_OR_UNSPECIFIED",
+                      "conditionType": "LOGS_TIME_RELATIVE_CONDITION_TYPE_MORE_THAN_OR_UNSPECIFIED",
+                      "threshold": 100.4
+                    },
+                    "override": {
+                      "priority": "ALERT_DEF_PRIORITY_P1"
+                    }
+                  }
+                ]
+              },
+              "name": "cxo-fidelity-logs-time-relative-threshold-{{run}}",
+              "notificationGroup": {
+                "router": {
+                  "id": "router_default",
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "webhooks": []
+              },
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+              "type": "ALERT_DEF_TYPE_LOGS_TIME_RELATIVE_THRESHOLD",
+              "incidentsSettings": {
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              }
+            }
+          },
+          "capture": "alert"
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "id": "{{alert}}",
+            "alertDefProperties": {
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "entityLabels": {
+                "alert_type": "security",
+                "security_severity": "high"
+              },
+              "logsTimeRelativeThreshold": {
+                "evaluationDelayMs": 30000,
+                "ignoreInfinity": false,
+                "logsFilter": {
+                  "simpleFilter": {
+                    "labelFilters": {
+                      "applicationName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_INCLUDES",
+                          "value": "nginx"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "1.29"
+                        }
+                      ],
+                      "severities": [
+                        "LOG_SEVERITY_WARNING",
+                        "LOG_SEVERITY_INFO"
+                      ],
+                      "subsystemName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                          "value": "webapp"
+                        }
+                      ]
+                    },
+                    "luceneQuery": "remote_addr_enriched:/.*/"
+                  }
+                },
+                "rules": [
+                  {
+                    "condition": {
+                      "comparedTo": "LOGS_TIME_RELATIVE_COMPARED_TO_PREVIOUS_HOUR_OR_UNSPECIFIED",
+                      "conditionType": "LOGS_TIME_RELATIVE_CONDITION_TYPE_MORE_THAN_OR_UNSPECIFIED",
+                      "threshold": 100.4
+                    },
+                    "override": {
+                      "priority": "ALERT_DEF_PRIORITY_P1"
+                    }
+                  }
+                ]
+              },
+              "name": "cxo-fidelity-logs-time-relative-threshold-{{run}}",
+              "notificationGroup": {
+                "router": {
+                  "id": "router_default",
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "webhooks": []
+              },
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+              "type": "ALERT_DEF_TYPE_LOGS_TIME_RELATIVE_THRESHOLD",
+              "incidentsSettings": {
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              }
+            }
+          }
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        }
+      ]
+    },
+    {
+      "name": "type from sample logs-unique-count",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "groupByKeys": [
+                "http_status"
+              ],
+              "logsUniqueCount": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "labelFilters": {
+                      "applicationName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_INCLUDES",
+                          "value": "nginx"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "1.29"
+                        }
+                      ],
+                      "severities": [
+                        "LOG_SEVERITY_WARNING",
+                        "LOG_SEVERITY_INFO"
+                      ],
+                      "subsystemName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                          "value": "warning"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "info"
+                        }
+                      ]
+                    },
+                    "luceneQuery": "remote_addr_enriched:/.*/"
+                  }
+                },
+                "maxUniqueCountPerGroupByKey": "100",
+                "notificationPayloadFilter": [
+                  "coralogix.metadata.sdkId"
+                ],
+                "rules": [
+                  {
+                    "condition": {
+                      "maxUniqueCount": "100",
+                      "timeWindow": {
+                        "logsUniqueValueTimeWindowSpecificValue": "LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_MINUTES_5"
+                      }
+                    }
+                  }
+                ],
+                "uniqueCountKeypath": "http_status"
+              },
+              "name": "cxo-fidelity-logs-unique-count-{{run}}",
+              "notificationGroup": {
+                "router": {
+                  "id": "router_default",
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "webhooks": []
+              },
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P2",
+              "type": "ALERT_DEF_TYPE_LOGS_UNIQUE_COUNT",
+              "incidentsSettings": {
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              }
+            }
+          },
+          "capture": "alert"
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "id": "{{alert}}",
+            "alertDefProperties": {
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "groupByKeys": [
+                "http_status"
+              ],
+              "logsUniqueCount": {
+                "logsFilter": {
+                  "simpleFilter": {
+                    "labelFilters": {
+                      "applicationName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_INCLUDES",
+                          "value": "nginx"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "1.29"
+                        }
+                      ],
+                      "severities": [
+                        "LOG_SEVERITY_WARNING",
+                        "LOG_SEVERITY_INFO"
+                      ],
+                      "subsystemName": [
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                          "value": "warning"
+                        },
+                        {
+                          "operation": "LOG_FILTER_OPERATION_TYPE_ENDS_WITH",
+                          "value": "info"
+                        }
+                      ]
+                    },
+                    "luceneQuery": "remote_addr_enriched:/.*/"
+                  }
+                },
+                "maxUniqueCountPerGroupByKey": "100",
+                "notificationPayloadFilter": [
+                  "coralogix.metadata.sdkId"
+                ],
+                "rules": [
+                  {
+                    "condition": {
+                      "maxUniqueCount": "100",
+                      "timeWindow": {
+                        "logsUniqueValueTimeWindowSpecificValue": "LOGS_UNIQUE_VALUE_TIME_WINDOW_VALUE_MINUTES_5"
+                      }
+                    }
+                  }
+                ],
+                "uniqueCountKeypath": "http_status"
+              },
+              "name": "cxo-fidelity-logs-unique-count-{{run}}",
+              "notificationGroup": {
+                "router": {
+                  "id": "router_default",
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "webhooks": []
+              },
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P2",
+              "type": "ALERT_DEF_TYPE_LOGS_UNIQUE_COUNT",
+              "incidentsSettings": {
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              }
+            }
+          }
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        }
+      ]
+    },
+    {
+      "name": "type from sample metric-anomaly",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "entityLabels": {
+                "alert_type": "security",
+                "security_severity": "high"
+              },
+              "metricAnomaly": {
+                "anomalyAlertSettings": {
+                  "percentageOfDeviation": 10
+                },
+                "evaluationDelayMs": 60000,
+                "metricFilter": {
+                  "promql": "sum(rate(http_requests_total{job=\"api-server\"}[5m])) by (status)\n"
+                },
+                "rules": [
+                  {
+                    "condition": {
+                      "conditionType": "METRIC_ANOMALY_CONDITION_TYPE_MORE_THAN_USUAL_OR_UNSPECIFIED",
+                      "forOverPct": 20,
+                      "minNonNullValuesPct": 60,
+                      "ofTheLast": {
+                        "metricTimeWindowSpecificValue": "METRIC_TIME_WINDOW_VALUE_MINUTES_15"
+                      },
+                      "threshold": 100.4
+                    }
+                  }
+                ]
+              },
+              "name": "cxo-fidelity-metric-anomaly-{{run}}",
+              "notificationGroup": {
+                "router": {
+                  "id": "router_default",
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "webhooks": []
+              },
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_METRIC_ANOMALY",
+              "incidentsSettings": {
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              }
+            }
+          },
+          "capture": "alert"
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "id": "{{alert}}",
+            "alertDefProperties": {
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "entityLabels": {
+                "alert_type": "security",
+                "security_severity": "high"
+              },
+              "metricAnomaly": {
+                "anomalyAlertSettings": {
+                  "percentageOfDeviation": 10
+                },
+                "evaluationDelayMs": 60000,
+                "metricFilter": {
+                  "promql": "sum(rate(http_requests_total{job=\"api-server\"}[5m])) by (status)\n"
+                },
+                "rules": [
+                  {
+                    "condition": {
+                      "conditionType": "METRIC_ANOMALY_CONDITION_TYPE_MORE_THAN_USUAL_OR_UNSPECIFIED",
+                      "forOverPct": 20,
+                      "minNonNullValuesPct": 60,
+                      "ofTheLast": {
+                        "metricTimeWindowSpecificValue": "METRIC_TIME_WINDOW_VALUE_MINUTES_15"
+                      },
+                      "threshold": 100.4
+                    }
+                  }
+                ]
+              },
+              "name": "cxo-fidelity-metric-anomaly-{{run}}",
+              "notificationGroup": {
+                "router": {
+                  "id": "router_default",
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "webhooks": []
+              },
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P3",
+              "type": "ALERT_DEF_TYPE_METRIC_ANOMALY",
+              "incidentsSettings": {
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              }
+            }
+          }
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        }
+      ]
+    },
+    {
+      "name": "type from sample metric-threshold-not-equals",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "metricThreshold": {
+                "metricFilter": {
+                  "promql": "sum(rate(http_requests_total[5m]))"
+                },
+                "missingValues": {
+                  "replaceWithZero": true
+                },
+                "rules": [
+                  {
+                    "condition": {
+                      "conditionType": "METRIC_THRESHOLD_CONDITION_TYPE_NOT_EQUALS",
+                      "forOverPct": 100,
+                      "ofTheLast": {
+                        "metricTimeWindowSpecificValue": "METRIC_TIME_WINDOW_VALUE_MINUTES_5"
+                      },
+                      "threshold": 0
+                    },
+                    "override": {
+                      "priority": "ALERT_DEF_PRIORITY_P3"
+                    }
+                  }
+                ]
+              },
+              "name": "cxo-fidelity-metric-threshold-not-equals-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+              "type": "ALERT_DEF_TYPE_METRIC_THRESHOLD"
+            }
+          },
+          "capture": "alert"
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "id": "{{alert}}",
+            "alertDefProperties": {
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "metricThreshold": {
+                "metricFilter": {
+                  "promql": "sum(rate(http_requests_total[5m]))"
+                },
+                "missingValues": {
+                  "replaceWithZero": true
+                },
+                "rules": [
+                  {
+                    "condition": {
+                      "conditionType": "METRIC_THRESHOLD_CONDITION_TYPE_NOT_EQUALS",
+                      "forOverPct": 100,
+                      "ofTheLast": {
+                        "metricTimeWindowSpecificValue": "METRIC_TIME_WINDOW_VALUE_MINUTES_5"
+                      },
+                      "threshold": 0
+                    },
+                    "override": {
+                      "priority": "ALERT_DEF_PRIORITY_P3"
+                    }
+                  }
+                ]
+              },
+              "name": "cxo-fidelity-metric-threshold-not-equals-{{run}}",
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+              "type": "ALERT_DEF_TYPE_METRIC_THRESHOLD"
+            }
+          }
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        }
+      ]
+    },
+    {
+      "name": "type from sample metric-threshold",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "entityLabels": {
+                "alert_type": "security",
+                "security_severity": "high"
+              },
+              "metricThreshold": {
+                "evaluationDelayMs": 60000,
+                "metricFilter": {
+                  "promql": "sum(rate(http_requests_total{job=\"api-server\"}[5m])) by (status)\n"
+                },
+                "missingValues": {
+                  "minNonNullValuesPct": 60
+                },
+                "noDataPolicy": {
+                  "autoRetireSeconds": 3600,
+                  "state": "NO_DATA_POLICY_STATE_OK"
+                },
+                "rules": [
+                  {
+                    "condition": {
+                      "conditionType": "METRIC_THRESHOLD_CONDITION_TYPE_MORE_THAN_OR_UNSPECIFIED",
+                      "forOverPct": 20,
+                      "ofTheLast": {
+                        "metricTimeWindowDynamicDuration": "1h15m"
+                      },
+                      "threshold": 100.4
+                    },
+                    "override": {
+                      "priority": "ALERT_DEF_PRIORITY_P4"
+                    }
+                  }
+                ]
+              },
+              "name": "cxo-fidelity-metric-threshold-{{run}}",
+              "notificationGroup": {
+                "router": {
+                  "id": "router_default",
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "webhooks": []
+              },
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+              "type": "ALERT_DEF_TYPE_METRIC_THRESHOLD",
+              "incidentsSettings": {
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              }
+            }
+          },
+          "capture": "alert"
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "id": "{{alert}}",
+            "alertDefProperties": {
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "entityLabels": {
+                "alert_type": "security",
+                "security_severity": "high"
+              },
+              "metricThreshold": {
+                "evaluationDelayMs": 60000,
+                "metricFilter": {
+                  "promql": "sum(rate(http_requests_total{job=\"api-server\"}[5m])) by (status)\n"
+                },
+                "missingValues": {
+                  "minNonNullValuesPct": 60
+                },
+                "noDataPolicy": {
+                  "autoRetireSeconds": 3600,
+                  "state": "NO_DATA_POLICY_STATE_OK"
+                },
+                "rules": [
+                  {
+                    "condition": {
+                      "conditionType": "METRIC_THRESHOLD_CONDITION_TYPE_MORE_THAN_OR_UNSPECIFIED",
+                      "forOverPct": 20,
+                      "ofTheLast": {
+                        "metricTimeWindowDynamicDuration": "1h15m"
+                      },
+                      "threshold": 100.4
+                    },
+                    "override": {
+                      "priority": "ALERT_DEF_PRIORITY_P4"
+                    }
+                  }
+                ]
+              },
+              "name": "cxo-fidelity-metric-threshold-{{run}}",
+              "notificationGroup": {
+                "router": {
+                  "id": "router_default",
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "webhooks": []
+              },
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+              "type": "ALERT_DEF_TYPE_METRIC_THRESHOLD",
+              "incidentsSettings": {
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              }
+            }
+          }
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        }
+      ]
+    },
+    {
+      "name": "type from sample tracing-immediate",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "entityLabels": {
+                "alert_type": "security",
+                "security_severity": "high"
+              },
+              "name": "cxo-fidelity-tracing-immediate-{{run}}",
+              "notificationGroup": {
+                "router": {
+                  "id": "router_default",
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "webhooks": []
+              },
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+              "tracingImmediate": {
+                "tracingFilter": {
+                  "simpleFilter": {
+                    "latencyThresholdMs": "30",
+                    "tracingLabelFilters": {
+                      "applicationName": [
+                        {
+                          "operation": "TRACING_FILTER_OPERATION_TYPE_INCLUDES",
+                          "values": [
+                            "nginx"
+                          ]
+                        },
+                        {
+                          "operation": "TRACING_FILTER_OPERATION_TYPE_STARTS_WITH",
+                          "values": [
+                            "subsystem-name"
+                          ]
+                        }
+                      ],
+                      "operationName": [],
+                      "serviceName": [],
+                      "spanFields": [],
+                      "subsystemName": [
+                        {
+                          "operation": "TRACING_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                          "values": [
+                            "webapp"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              "type": "ALERT_DEF_TYPE_TRACING_IMMEDIATE",
+              "incidentsSettings": {
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              }
+            }
+          },
+          "capture": "alert"
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "id": "{{alert}}",
+            "alertDefProperties": {
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "entityLabels": {
+                "alert_type": "security",
+                "security_severity": "high"
+              },
+              "name": "cxo-fidelity-tracing-immediate-{{run}}",
+              "notificationGroup": {
+                "router": {
+                  "id": "router_default",
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "webhooks": []
+              },
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
+              "tracingImmediate": {
+                "tracingFilter": {
+                  "simpleFilter": {
+                    "latencyThresholdMs": "30",
+                    "tracingLabelFilters": {
+                      "applicationName": [
+                        {
+                          "operation": "TRACING_FILTER_OPERATION_TYPE_INCLUDES",
+                          "values": [
+                            "nginx"
+                          ]
+                        },
+                        {
+                          "operation": "TRACING_FILTER_OPERATION_TYPE_STARTS_WITH",
+                          "values": [
+                            "subsystem-name"
+                          ]
+                        }
+                      ],
+                      "operationName": [],
+                      "serviceName": [],
+                      "spanFields": [],
+                      "subsystemName": [
+                        {
+                          "operation": "TRACING_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                          "values": [
+                            "webapp"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              "type": "ALERT_DEF_TYPE_TRACING_IMMEDIATE",
+              "incidentsSettings": {
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              }
+            }
+          }
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        }
+      ]
+    },
+    {
+      "name": "type from sample tracing-threshold",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "alertDefProperties": {
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "entityLabels": {
+                "alert_type": "security",
+                "security_severity": "high"
+              },
+              "name": "cxo-fidelity-tracing-threshold-{{run}}",
+              "notificationGroup": {
+                "router": {
+                  "id": "router_default",
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "webhooks": []
+              },
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P2",
+              "tracingThreshold": {
+                "rules": [
+                  {
+                    "condition": {
+                      "conditionType": "TRACING_THRESHOLD_CONDITION_TYPE_MORE_THAN_OR_UNSPECIFIED",
+                      "spanAmount": 100,
+                      "timeWindow": {
+                        "tracingTimeWindowValue": "TRACING_TIME_WINDOW_VALUE_MINUTES_5_OR_UNSPECIFIED"
+                      }
+                    }
+                  }
+                ],
+                "tracingFilter": {
+                  "simpleFilter": {
+                    "latencyThresholdMs": "30",
+                    "tracingLabelFilters": {
+                      "applicationName": [
+                        {
+                          "operation": "TRACING_FILTER_OPERATION_TYPE_INCLUDES",
+                          "values": [
+                            "nginx"
+                          ]
+                        },
+                        {
+                          "operation": "TRACING_FILTER_OPERATION_TYPE_STARTS_WITH",
+                          "values": [
+                            "subsystem-name"
+                          ]
+                        }
+                      ],
+                      "operationName": [],
+                      "serviceName": [],
+                      "spanFields": [],
+                      "subsystemName": [
+                        {
+                          "operation": "TRACING_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                          "values": [
+                            "webapp"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              "type": "ALERT_DEF_TYPE_TRACING_THRESHOLD",
+              "incidentsSettings": {
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              }
+            }
+          },
+          "capture": "alert"
+        },
+        {
+          "method": "GET",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        },
+        {
+          "method": "PUT",
+          "path": "/alerts/alerts/v3",
+          "body": {
+            "id": "{{alert}}",
+            "alertDefProperties": {
+              "description": "alert from k8s operator",
+              "enabled": true,
+              "entityLabels": {
+                "alert_type": "security",
+                "security_severity": "high"
+              },
+              "name": "cxo-fidelity-tracing-threshold-{{run}}",
+              "notificationGroup": {
+                "router": {
+                  "id": "router_default",
+                  "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+                },
+                "webhooks": []
+              },
+              "notificationGroupExcess": [],
+              "phantomMode": false,
+              "priority": "ALERT_DEF_PRIORITY_P2",
+              "tracingThreshold": {
+                "rules": [
+                  {
+                    "condition": {
+                      "conditionType": "TRACING_THRESHOLD_CONDITION_TYPE_MORE_THAN_OR_UNSPECIFIED",
+                      "spanAmount": 100,
+                      "timeWindow": {
+                        "tracingTimeWindowValue": "TRACING_TIME_WINDOW_VALUE_MINUTES_5_OR_UNSPECIFIED"
+                      }
+                    }
+                  }
+                ],
+                "tracingFilter": {
+                  "simpleFilter": {
+                    "latencyThresholdMs": "30",
+                    "tracingLabelFilters": {
+                      "applicationName": [
+                        {
+                          "operation": "TRACING_FILTER_OPERATION_TYPE_INCLUDES",
+                          "values": [
+                            "nginx"
+                          ]
+                        },
+                        {
+                          "operation": "TRACING_FILTER_OPERATION_TYPE_STARTS_WITH",
+                          "values": [
+                            "subsystem-name"
+                          ]
+                        }
+                      ],
+                      "operationName": [],
+                      "serviceName": [],
+                      "spanFields": [],
+                      "subsystemName": [
+                        {
+                          "operation": "TRACING_FILTER_OPERATION_TYPE_IS_OR_UNSPECIFIED",
+                          "values": [
+                            "webapp"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              "type": "ALERT_DEF_TYPE_TRACING_THRESHOLD",
+              "incidentsSettings": {
+                "notifyOn": "NOTIFY_ON_TRIGGERED_AND_RESOLVED"
+              }
+            }
+          }
+        },
+        {
+          "method": "DELETE",
+          "path": "/alerts/alerts/v3/{{alert}}"
+        }
+      ]
+    }
+  ]
+}
