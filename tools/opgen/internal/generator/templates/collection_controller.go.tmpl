@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/go-logr/logr"
 	"k8s.io/utils/ptr"
 	ctrl "sigs.k8s.io/controller-runtime"
 
@@ -30,8 +31,8 @@ import (
 // ({{.Lower}}_hooks.go). Each hook converts one item of the spec to an item of a bulk request. It runs on
 // every reconcile, so it must set the same value each time:
 //
-//	func (r *{{.Kind}}Reconciler) createItem(ctx context.Context, cr *{{.APIAlias}}.{{.Kind}}, item *{{.APIAlias}}.{{.Kind}}Item) ({{.SDKAlias}}.{{.File.Create.Item}}, error)
-//	func (r *{{.Kind}}Reconciler) replaceItem(ctx context.Context, cr *{{.APIAlias}}.{{.Kind}}, item *{{.APIAlias}}.{{.Kind}}Item, id string) ({{.SDKAlias}}.{{.File.Replace.Item}}, error)
+//	func (r *{{.Kind}}Reconciler) createItem(ctx context.Context, log logr.Logger, cr *{{.APIAlias}}.{{.Kind}}, item *{{.APIAlias}}.{{.Kind}}Item) ({{.SDKAlias}}.{{.File.Create.Item}}, error)
+//	func (r *{{.Kind}}Reconciler) replaceItem(ctx context.Context, log logr.Logger, cr *{{.APIAlias}}.{{.Kind}}, item *{{.APIAlias}}.{{.Kind}}Item, id string) ({{.SDKAlias}}.{{.File.Replace.Item}}, error)
 type {{.Kind}}Reconciler struct {
 	Client    *{{.SDKAlias}}.{{.File.SDK.Client}}
 	ClientSet *cxsdk.ClientSet
@@ -117,7 +118,7 @@ func (b {{.Lower}}Backend) BuildCreate(ctx context.Context, cr *{{.APIAlias}}.{{
 	if err != nil {
 		return {{.SDKAlias}}.{{.File.Create.Item}}{}, err
 	}
-	return b.r.createItem(ctx, cr, item)
+	return b.r.createItem(ctx, logr.FromContextOrDiscard(ctx), cr, item)
 }
 
 func (b {{.Lower}}Backend) BuildReplace(ctx context.Context, cr *{{.APIAlias}}.{{.Kind}}, key, id string) ({{.SDKAlias}}.{{.File.Replace.Item}}, error) {
@@ -125,7 +126,7 @@ func (b {{.Lower}}Backend) BuildReplace(ctx context.Context, cr *{{.APIAlias}}.{
 	if err != nil {
 		return {{.SDKAlias}}.{{.File.Replace.Item}}{}, err
 	}
-	return b.r.replaceItem(ctx, cr, item, id)
+	return b.r.replaceItem(ctx, logr.FromContextOrDiscard(ctx), cr, item, id)
 }
 
 func (b {{.Lower}}Backend) SendCreate(ctx context.Context, items []{{.SDKAlias}}.{{.File.Create.Item}}) (*bulkcollection.CreateAnswer, *http.Response, error) {

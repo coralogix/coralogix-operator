@@ -62,8 +62,8 @@ func TestCollectionRendersTheTypesTheControllerAndTheSample(t *testing.T) {
 		"bulkcollection.Int(failed.Index)",
 		"Skipped:  response.SkippedIds",
 		"b.r.Client.BulkThingsServiceDeleteBulkThing(ctx, id).Execute()",
-		"return b.r.createItem(ctx, cr, item)",
-		"return b.r.replaceItem(ctx, cr, item, id)",
+		"return b.r.createItem(ctx, logr.FromContextOrDiscard(ctx), cr, item)",
+		"return b.r.replaceItem(ctx, logr.FromContextOrDiscard(ctx), cr, item, id)",
 	} {
 		if !strings.Contains(controller, want) {
 			t.Errorf("the controller lacks %q", want)
@@ -145,7 +145,7 @@ func TestCollectionImportsTheItemSpecOfAnotherVersion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(collectionPath(root), []byte(strings.Replace(string(data), "spec: {version: v1alpha1, type: ThingSpec}", "spec: {version: v1beta1, type: BetaThingSpec}", 1)), 0o644); err != nil {
+	if err := os.WriteFile(collectionPath(root), []byte(strings.Replace(string(data), "spec: {kind: Thing, version: v1alpha1}", "spec: {kind: Thing, version: v1beta1}", 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	// The generator checks the file and the SDK; the type of the other package is the build's to check.
@@ -153,7 +153,7 @@ func TestCollectionImportsTheItemSpecOfAnotherVersion(t *testing.T) {
 		t.Fatal(err)
 	}
 	types := readGenerated(t, root, "api/coralogix/v1alpha1/bulkthing_types.go")
-	if !strings.Contains(types, `coralogixv1beta1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1beta1"`) || !strings.Contains(types, "Spec coralogixv1beta1.BetaThingSpec `json:\"spec\"`") {
+	if !strings.Contains(types, `coralogixv1beta1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1beta1"`) || !strings.Contains(types, "Spec coralogixv1beta1.ThingSpec `json:\"spec\"`") {
 		t.Errorf("the types do not import the item spec:\n%s", types)
 	}
 }
@@ -166,12 +166,12 @@ func TestCollectionFileErrors(t *testing.T) {
 	}{
 		"noun with a space": {func(s string) string { return strings.Replace(s, "noun: thing", "noun: big thing", 1) }, codeCollectionInvalid, "one lower-case word"},
 		"items bounds":      {func(s string) string { return strings.Replace(s, "max: 20", "max: 0", 1) }, codeCollectionInvalid, "1 <= min <= max"},
-		"item version":      {func(s string) string { return strings.Replace(s, "version: v1alpha1, type", "version: one, type", 1) }, codeCollectionInvalid, "not a Kubernetes API version"},
+		"item version":      {func(s string) string { return strings.Replace(s, "kind: Thing, version: v1alpha1}", "kind: Thing, version: one}", 1) }, codeCollectionInvalid, "not a Kubernetes API version"},
 		"field name": {func(s string) string { return strings.Replace(s, "field: things", "field: Things", 1) }, codeCollectionInvalid,
 			"not a lower camel case name"},
-		"legacy field twice": {func(s string) string { return strings.Replace(s, "name: managedByOldOperator", "name: state", 1) }, codeCollectionInvalid, "already has state"},
-		"legacy without doc": {func(s string) string {
-			return strings.Replace(s, "    doc:\n      - \"Deprecated: no longer set or read. An old operator set it, and a stored object may still\"\n      - \"hold it. It has no effect.\"\n", "", 1)
+		"ignored field twice": {func(s string) string { return strings.Replace(s, "  managedByOldOperator:", "  state:", 1) }, codeCollectionInvalid, "already has state"},
+		"ignored without doc": {func(s string) string {
+			return strings.Replace(s, "    doc: |\n      Deprecated: no longer set or read. An old operator set it, and a stored object may still\n      hold it. It has no effect.\n", "    doc: \"\"\n", 1)
 		}, codeCollectionInvalid, "say why the field has no effect"},
 		"missing operation": {func(s string) string { return strings.Replace(s, "  operation: BulkThingsServiceBulkCreateThings\n", "", 1) }, codeCollectionInvalid, "create.operation: a value is required"},
 		"too few items": {func(s string) string {

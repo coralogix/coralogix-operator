@@ -17,6 +17,8 @@ package v1alpha1
 import (
 	"context"
 
+	"github.com/go-logr/logr"
+
 	bulkthingsservice "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/bulk_things_service"
 
 	coralogixv1alpha1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1alpha1"
@@ -28,11 +30,11 @@ import (
 // each time.
 
 //nolint:unparam // the generated controller fixes the signature of a hook
-func (r *BulkThingReconciler) createItem(_ context.Context, _ *coralogixv1alpha1.BulkThing, item *coralogixv1alpha1.BulkThingItem) (bulkthingsservice.ThingToCreate, error) {
+func (r *BulkThingReconciler) createItem(_ context.Context, _ logr.Logger, _ *coralogixv1alpha1.BulkThing, item *coralogixv1alpha1.BulkThingItem) (bulkthingsservice.ThingToCreate, error) {
 	return bulkthingsservice.ThingToCreate{Name: item.Spec.Name, Kind: item.Spec.Kind}, nil
 }
 
 //nolint:unparam // the generated controller fixes the signature of a hook
-func (r *BulkThingReconciler) replaceItem(_ context.Context, _ *coralogixv1alpha1.BulkThing, item *coralogixv1alpha1.BulkThingItem, id string) (bulkthingsservice.ThingToReplace, error) {
+func (r *BulkThingReconciler) replaceItem(_ context.Context, _ logr.Logger, _ *coralogixv1alpha1.BulkThing, item *coralogixv1alpha1.BulkThingItem, id string) (bulkthingsservice.ThingToReplace, error) {
 	return bulkthingsservice.ThingToReplace{Id: &id, Name: item.Spec.Name, Kind: item.Spec.Kind}, nil
 }

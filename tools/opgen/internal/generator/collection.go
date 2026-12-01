@@ -8,6 +8,7 @@ import (
 	"go/token"
 	"go/types"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -53,14 +54,16 @@ type collectionFile struct {
 	// Finalizer keeps the released finalizer of the kind when it is not the generated one.
 	Finalizer string          `yaml:"finalizer"`
 	Items     collectionItems `yaml:"items"`
-	// LegacyStatus lists fields of the status of an item that released operators wrote and this one
-	// no longer sets. The CR keeps them, so that stored objects stay valid.
-	LegacyStatus []legacyStatusField `yaml:"legacyStatus"`
-	SDK          collectionSDK       `yaml:"sdk"`
-	Create       collectionCreate    `yaml:"create"`
-	Replace      collectionReplace   `yaml:"replace"`
-	Delete       collectionDelete    `yaml:"delete"`
-	E2E          collectionE2E       `yaml:"e2e"`
+	// Ignored keeps released fields of the status of an item that the API does not have and this
+	// operator no longer sets, as types.<Component>.ignored of a behavior-overrides.yaml does for a
+	// field of the spec: each has a type and a doc that says why it has no effect. The CR keeps them,
+	// so that stored objects stay valid.
+	Ignored map[string]ignoredStatusField `yaml:"ignored"`
+	SDK     collectionSDK                 `yaml:"sdk"`
+	Create  collectionCreate              `yaml:"create"`
+	Replace collectionReplace             `yaml:"replace"`
+	Delete  collectionDelete              `yaml:"delete"`
+	E2E     collectionE2E                 `yaml:"e2e"`
 }
 
 // collectionItems describes the list of the spec.
@@ -74,21 +77,32 @@ type collectionItems struct {
 	Spec itemSpecType `yaml:"spec"`
 }
 
-// itemSpecType names a Go type of the API packages of the operator.
+// itemSpecType names the kind whose spec is the value of an item, as {kind, version} does in a ref
+// and in the fixtures of an e2e.yaml. The Go type is the <Kind>Spec of the API package of the version.
 type itemSpecType struct {
-	// Version is the API version of the package, such as v1beta1.
+	// Kind is the kind of the custom resource, such as Alert.
+	Kind string `yaml:"kind"`
+	// Version is the API version of the kind, such as v1beta1.
 	Version string `yaml:"version"`
-	// Type is the name of the type, such as AlertSpec.
-	Type string `yaml:"type"`
 }
 
-// legacyStatusField is a status field of an item that the operator keeps for released objects.
-type legacyStatusField struct {
-	Name string `yaml:"name"`
+// Type is the name of the Go type of the spec, such as AlertSpec.
+func (t itemSpecType) Type() string { return t.Kind + "Spec" }
+
+// ignoredStatusField is a released status field of an item that the operator keeps. It has the shape
+// of an ignored field of a spec.
+type ignoredStatusField struct {
 	// Type is bool or string.
 	Type string `yaml:"type"`
-	// Doc is the doc of the field, one line per entry. It says why the field has no effect.
-	Doc []string `yaml:"doc"`
+	// Doc is the doc of the field. It says why the field has no effect. Each line of it is a line of
+	// the Go doc.
+	Doc string `yaml:"doc"`
+}
+
+// legacyStatusField is an ignored status field, as the template of the types writes it.
+type legacyStatusField struct {
+	Name, Type string
+	Doc        []string
 }
 
 // collectionSDK names the client of the SDK.
@@ -265,22 +279,23 @@ func checkCollectionFile(entry kindEntry, f *collectionFile) error {
 	if !apiVersionPattern.MatchString(f.Items.Spec.Version) {
 		bad("items.spec.version", "%q is not a Kubernetes API version", f.Items.Spec.Version)
 	}
-	ident("items.spec.type", f.Items.Spec.Type)
+	ident("items.spec.kind", f.Items.Spec.Kind)
 	if f.Finalizer != "" && f.Finalizer == kebab(entry.Kind)+".coralogix.com/finalizer" {
 		bad("finalizer", "the value is the generated finalizer")
 	}
 	seen := map[string]bool{"key": true, "id": true, "state": true, "message": true}
-	for i, field := range f.LegacyStatus {
-		path := fmt.Sprintf("legacyStatus[%d]", i)
-		jsonName(path+".name", field.Name)
-		if seen[field.Name] {
-			bad(path+".name", "the status of an item already has %s", field.Name)
+	for _, name := range slices.Sorted(maps.Keys(f.Ignored)) {
+		field := f.Ignored[name]
+		path := "ignored." + name
+		jsonName(path, name)
+		if seen[name] {
+			bad(path, "the status of an item already has %s", name)
 		}
-		seen[field.Name] = true
+		seen[name] = true
 		if field.Type != "bool" && field.Type != "string" {
 			bad(path+".type", "the type must be bool or string")
 		}
-		if len(field.Doc) == 0 {
+		if strings.TrimSpace(field.Doc) == "" {
 			bad(path+".doc", "say why the field has no effect")
 		}
 	}
@@ -632,7 +647,7 @@ func buildCollection(entry kindEntry, f *collectionFile, sdkModule, module strin
 		Module: module, Finalizer: kebab(entry.Kind) + ".coralogix.com/finalizer", Noun: f.Noun,
 		Version: collectionAPIVersion, File: f, Min: f.Items.Min, Max: f.Items.Max,
 		ItemsField: goName(f.Items.Field), ItemsJSON: f.Items.Field,
-		Legacy: f.LegacyStatus, FirstKey: f.E2E.Items[0].Key, RemoteGet: f.E2E.Get,
+		Legacy: legacyStatusFields(f.Ignored), FirstKey: f.E2E.Items[0].Key, RemoteGet: f.E2E.Get,
 		RemoteSteps: strings.Split(f.E2E.Remote, "."), FieldGoName: goName(f.E2E.Field),
 		DeleteSingle: f.Delete.Single, SDKPath: sdkModule + "/go/openapi/gen/" + f.SDK.Package,
 		SDKAlias: sdkAlias(f.SDK.Package), CxsdkPath: sdkModule + "/go/openapi/cxsdk",
@@ -646,11 +661,11 @@ func buildCollection(entry kindEntry, f *collectionFile, sdkModule, module strin
 		d.Article = "an"
 	}
 	if f.Items.Spec.Version == d.Version {
-		d.ItemSpecType = f.Items.Spec.Type
+		d.ItemSpecType = f.Items.Spec.Type()
 	} else {
 		d.ItemSpecAlias = "coralogix" + f.Items.Spec.Version
 		d.ItemSpecImport = module + "/api/coralogix/" + f.Items.Spec.Version
-		d.ItemSpecType = d.ItemSpecAlias + "." + f.Items.Spec.Type
+		d.ItemSpecType = d.ItemSpecAlias + "." + f.Items.Spec.Type()
 	}
 	for _, item := range f.E2E.Items {
 		data, err := json.Marshal(item.Spec)
@@ -660,6 +675,16 @@ func buildCollection(entry kindEntry, f *collectionFile, sdkModule, module strin
 		d.Items = append(d.Items, collectionItemData{Key: item.Key, SpecJSON: string(data)})
 	}
 	return d, nil
+}
+
+// legacyStatusFields lists the ignored status fields by name, each with the lines of its doc.
+func legacyStatusFields(ignored map[string]ignoredStatusField) []legacyStatusField {
+	var out []legacyStatusField
+	for _, name := range slices.Sorted(maps.Keys(ignored)) {
+		field := ignored[name]
+		out = append(out, legacyStatusField{Name: name, Type: field.Type, Doc: strings.Split(strings.TrimSpace(field.Doc), "\n")})
+	}
+	return out
 }
 
 // kindData gives the files that list every kind what they need of a collection kind.

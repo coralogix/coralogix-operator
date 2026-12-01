@@ -5,13 +5,13 @@ items:
   field: things
   min: 1
   max: 20
-  spec: {version: v1alpha1, type: ThingSpec}
-legacyStatus:
-  - name: managedByOldOperator
+  spec: {kind: Thing, version: v1alpha1}
+ignored:
+  managedByOldOperator:
     type: bool
-    doc:
-      - "Deprecated: no longer set or read. An old operator set it, and a stored object may still"
-      - "hold it. It has no effect."
+    doc: |
+      Deprecated: no longer set or read. An old operator set it, and a stored object may still
+      hold it. It has no effect.
 sdk:
   package: bulk_things_service
   client: BulkThingsServiceAPIService

@@ -23,6 +23,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/go-logr/logr"
 	"k8s.io/utils/ptr"
 	ctrl "sigs.k8s.io/controller-runtime"
 
@@ -43,8 +44,8 @@ import (
 // (bulkthing_hooks.go). Each hook converts one item of the spec to an item of a bulk request. It runs on
 // every reconcile, so it must set the same value each time:
 //
-//	func (r *BulkThingReconciler) createItem(ctx context.Context, cr *coralogixv1alpha1.BulkThing, item *coralogixv1alpha1.BulkThingItem) (bulkthingsservice.ThingToCreate, error)
-//	func (r *BulkThingReconciler) replaceItem(ctx context.Context, cr *coralogixv1alpha1.BulkThing, item *coralogixv1alpha1.BulkThingItem, id string) (bulkthingsservice.ThingToReplace, error)
+//	func (r *BulkThingReconciler) createItem(ctx context.Context, log logr.Logger, cr *coralogixv1alpha1.BulkThing, item *coralogixv1alpha1.BulkThingItem) (bulkthingsservice.ThingToCreate, error)
+//	func (r *BulkThingReconciler) replaceItem(ctx context.Context, log logr.Logger, cr *coralogixv1alpha1.BulkThing, item *coralogixv1alpha1.BulkThingItem, id string) (bulkthingsservice.ThingToReplace, error)
 type BulkThingReconciler struct {
 	Client    *bulkthingsservice.BulkThingsServiceAPIService
 	ClientSet *cxsdk.ClientSet
@@ -130,7 +131,7 @@ func (b bulkthingBackend) BuildCreate(ctx context.Context, cr *coralogixv1alpha1
 	if err != nil {
 		return bulkthingsservice.ThingToCreate{}, err
 	}
-	return b.r.createItem(ctx, cr, item)
+	return b.r.createItem(ctx, logr.FromContextOrDiscard(ctx), cr, item)
 }
 
 func (b bulkthingBackend) BuildReplace(ctx context.Context, cr *coralogixv1alpha1.BulkThing, key, id string) (bulkthingsservice.ThingToReplace, error) {
@@ -138,7 +139,7 @@ func (b bulkthingBackend) BuildReplace(ctx context.Context, cr *coralogixv1alpha
 	if err != nil {
 		return bulkthingsservice.ThingToReplace{}, err
 	}
-	return b.r.replaceItem(ctx, cr, item, id)
+	return b.r.replaceItem(ctx, logr.FromContextOrDiscard(ctx), cr, item, id)
 }
 
 func (b bulkthingBackend) SendCreate(ctx context.Context, items []bulkthingsservice.ThingToCreate) (*bulkcollection.CreateAnswer, *http.Response, error) {
