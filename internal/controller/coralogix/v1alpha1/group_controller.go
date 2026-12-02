@@ -61,6 +61,13 @@ func (r *GroupReconciler) FinalizerName() string {
 
 func (r *GroupReconciler) HandleCreation(ctx context.Context, log logr.Logger, obj client.Object) error {
 	cr := obj.(*coralogixv1alpha1.Group)
+	// validate runs before any API call. An error stops the Create with reason ValidationFailed.
+	// A hook can run many times: it must be safe to repeat. Make a state true (get, then create or
+	// update); do not add or create blindly. Do not append to a field that the generated code
+	// filled. See AGENTS.md "Hooks".
+	if err := r.validate(ctx, log, cr); err != nil {
+		return coralogixreconciler.NewValidationError(fmt.Errorf("validation of Group failed: %w", err))
+	}
 	body, err := cr.CreateRequest(ctx)
 	if err != nil {
 		return fmt.Errorf("error on building the create request of Group: %w", err)
@@ -93,6 +100,13 @@ func (r *GroupReconciler) HandleCreation(ctx context.Context, log logr.Logger, o
 
 func (r *GroupReconciler) HandleUpdate(ctx context.Context, log logr.Logger, obj client.Object) error {
 	cr := obj.(*coralogixv1alpha1.Group)
+	// validate runs before any API call. An error stops the Update with reason ValidationFailed.
+	// A hook can run many times: it must be safe to repeat. Make a state true (get, then create or
+	// update); do not add or create blindly. Do not append to a field that the generated code
+	// filled. See AGENTS.md "Hooks".
+	if err := r.validate(ctx, log, cr); err != nil {
+		return coralogixreconciler.NewValidationError(fmt.Errorf("validation of Group failed: %w", err))
+	}
 	id := ptr.Deref(cr.Status.ID, "")
 	parsedID, err := strconv.ParseInt(id, 10, 64)
 	if err != nil {

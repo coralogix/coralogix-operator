@@ -31,6 +31,24 @@ import (
 // Members of the group.
 type GroupMembers []Member
 
+// GroupMembersPolicy says who owns the member list of the remote group.
+// +kubebuilder:validation:Enum=managed;unmanaged
+type GroupMembersPolicy string
+
+const (
+	// GroupMembersManaged makes spec.members the complete member list. The operator replaces the
+	// remote members with it, so an omitted list removes every member. This is the default.
+	GroupMembersManaged GroupMembersPolicy = "managed"
+	// GroupMembersUnmanaged leaves the remote members alone, for a group whose members are kept in
+	// the Coralogix UI or by another tool. spec.members must be empty.
+	GroupMembersUnmanaged GroupMembersPolicy = "unmanaged"
+)
+
+// MembersUnmanaged reports whether the Group leaves its remote members alone.
+func (g *Group) MembersUnmanaged() bool {
+	return g.Spec.MembersPolicy != nil && *g.Spec.MembersPolicy == GroupMembersUnmanaged
+}
+
 // Deprecated: use customRole. Kept so Groups created against Helm chart 1.0
 // (spec.customRoles) keep their role after CRD upgrade. The operator uses
 // customRole when set, otherwise the first customRoles entry.
