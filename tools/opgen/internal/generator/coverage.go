@@ -386,11 +386,11 @@ func (c *coverage) openInStruct(t *crType, seen map[*crType]bool) int {
 
 // pickArm returns the API property of the arm that a copy sets. An open arm always wins. Then the
 // arm with the most open values below it wins, so no branch starves. A tie takes the first arm.
-func (c *coverage) pickArm(t *crType, g model.OneOfGroup) string {
+func (c *coverage) pickArm(t *crType, g model.OneOfGroup, allowed func(arm string) bool) string {
 	best, bestScore := "", -1
 	for _, arm := range g.Arms {
 		key := coverageKey{"arm", c.owner[t], arm}
-		if c.skipped[key] {
+		if c.skipped[key] || (allowed != nil && !allowed(arm)) {
 			continue
 		}
 		score := 0
