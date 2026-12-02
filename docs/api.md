@@ -15585,6 +15585,8 @@ Group is the Schema for the groups API.
         <td>object</td>
         <td>
           GroupSpec defines the desired state of a Group.<br/>
+          <br/>
+            <i>Validations</i>:<li>!has(self.membersPolicy) || self.membersPolicy != 'unmanaged' || !has(self.members) || size(self.members) == 0: spec.members must be empty when spec.membersPolicy is unmanaged</li>
         </td>
         <td>false</td>
       </tr><tr>

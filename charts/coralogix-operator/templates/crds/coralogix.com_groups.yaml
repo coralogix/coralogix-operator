@@ -146,6 +146,10 @@ spec:
             required:
             - name
             type: object
+            x-kubernetes-validations:
+            - message: spec.members must be empty when spec.membersPolicy is unmanaged
+              rule: '!has(self.membersPolicy) || self.membersPolicy != ''unmanaged''
+                || !has(self.members) || size(self.members) == 0'
           status:
             description: GroupStatus defines the observed state of a Group.
             properties:

@@ -2,6 +2,11 @@ resource: TeamGroup
 mode: existing
 validators:
   inferred: true
+  fields:
+    # An unmanaged group leaves the remote members alone, so a member list has no meaning. The
+    # validate hook keeps the same check for objects that skip admission.
+    spec:
+      add: ['+kubebuilder:validation:XValidation:rule="!has(self.membersPolicy) || self.membersPolicy != ''unmanaged'' || !has(self.members) || size(self.members) == 0",message="spec.members must be empty when spec.membersPolicy is unmanaged"']
 api:
   # Get is on /team-groups/v2/id/{id}, Update and Delete are on /team-groups/v2/{id}.
   operations:

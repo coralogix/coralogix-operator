@@ -22,6 +22,7 @@ import (
 )
 
 // GroupSpec defines the desired state of a Group.
+// +kubebuilder:validation:XValidation:rule="!has(self.membersPolicy) || self.membersPolicy != 'unmanaged' || !has(self.members) || size(self.members) == 0",message="spec.members must be empty when spec.membersPolicy is unmanaged"
 type GroupSpec struct {
 	// Description of the group.
 	// +optional

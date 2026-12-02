@@ -1,4 +1,12 @@
 # Reviewed changes to rules on released CRD fields. opgen check-schema compares each kind with the
 # PR base commit and fails on a change that is not listed here with its exact hashes. An entry is
 # for one PR: remove it after the PR merges, because the base then already has the change.
-changes: []
+changes:
+  - kind: Group
+    path: spec.versions.v1alpha1.schema.openAPIV3Schema.properties.spec
+    before: fdc9a30bdf830c8a
+    after: c255b40eae587996
+    reason: >-
+      The new spec.membersPolicy field adds a rule to the spec: spec.members must be empty when
+      membersPolicy is unmanaged. Released objects have no membersPolicy, so the rule never
+      applies to them.

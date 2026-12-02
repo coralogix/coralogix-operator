@@ -101,6 +101,35 @@
   "members empty": {
     "accepted": true
   },
+  "members policy managed with members": {
+    "accepted": true
+  },
+  "members policy unknown": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueNotSupported",
+        "field": "spec.membersPolicy",
+        "message": "Unsupported value: \"shared\": supported values: \"managed\", \"unmanaged\""
+      }
+    ]
+  },
+  "members policy unmanaged": {
+    "accepted": true
+  },
+  "members policy unmanaged empty members": {
+    "accepted": true
+  },
+  "members policy unmanaged with members": {
+    "accepted": false,
+    "causes": [
+      {
+        "type": "FieldValueInvalid",
+        "field": "spec",
+        "message": "Invalid value: \"object\": spec.members must be empty when spec.membersPolicy is unmanaged"
+      }
+    ]
+  },
   "name absent": {
     "accepted": false,
     "causes": [
