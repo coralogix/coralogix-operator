@@ -121,6 +121,12 @@ jobs:
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
         run: bash scripts/upgrade-check-archivelogstarget.sh before
+      # Chart 0.5 has no ArchiveMetricsTarget.
+      - name: Create an ArchiveMetricsTarget with the released operator
+        if: inputs.operator_version != '0.5'
+        env:
+          NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
+        run: bash scripts/upgrade-check-archivemetricstarget.sh before
       - name: Create an AlertScheduler with the released operator
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
@@ -286,6 +292,18 @@ jobs:
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
         run: bash scripts/upgrade-check-ipaccess.sh cleanup
+      # The team has one metrics archive, and the e2e tests of ArchiveMetricsTarget set the same
+      # archive. This check ends before the e2e tests, so its CR does not exist while they run.
+      - name: Check the ArchiveMetricsTarget of the released operator
+        if: inputs.operator_version != '0.5'
+        env:
+          NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
+        run: bash scripts/upgrade-check-archivemetricstarget.sh after
+      - name: Delete the ArchiveMetricsTarget of the upgrade check
+        if: always() && inputs.operator_version != '0.5'
+        env:
+          NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
+        run: bash scripts/upgrade-check-archivemetricstarget.sh cleanup
       - name: Run e2e Tests
         env:
           # The generated AIEvaluation tests use the last AI application of the CI preparation.

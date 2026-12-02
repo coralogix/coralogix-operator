@@ -26,6 +26,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cxsdk "github.com/coralogix/coralogix-management-sdk/go"
@@ -34,7 +35,7 @@ import (
 	"github.com/coralogix/coralogix-operator/v2/internal/utils"
 )
 
-var _ = Describe("ArchiveMetricsTarget", Ordered, func() {
+var _ = Describe("ArchiveMetricsTarget", Ordered, Serial, func() {
 	var (
 		crClient             client.Client
 		archiveMetricsClient *cxsdk.ArchiveMetricsClient
@@ -55,16 +56,16 @@ var _ = Describe("ArchiveMetricsTarget", Ordered, func() {
 				Namespace: testNamespace,
 			},
 			Spec: coralogixv1alpha1.ArchiveMetricsTargetSpec{
-				S3Target: &coralogixv1alpha1.S3MetricsTarget{
+				S3Target: &coralogixv1alpha1.ArchiveMetricsTargetS3Config{
 					Region:     archivemetrics.PtrString(awsRegion),
 					BucketName: archivemetrics.PtrString(metricsBucket),
 				},
-				ResolutionPolicy: &coralogixv1alpha1.ResolutionPolicy{
+				ResolutionPolicy: &coralogixv1alpha1.ArchiveMetricsTargetRetentionPolicyRequest{
 					RawResolution:         archivemetrics.PtrInt64(1),
 					FiveMinutesResolution: archivemetrics.PtrInt64(1),
 					OneHourResolution:     archivemetrics.PtrInt64(1),
 				},
-				RetentionDays: archivemetrics.PtrInt64(2),
+				RetentionDays: ptr.To(coralogixv1alpha1.ArchiveMetricsRetentionDays(2)),
 			},
 		}
 	})

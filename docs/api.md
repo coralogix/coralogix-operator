@@ -10964,10 +10964,7 @@ with respect to the current state of the instance.<br/>
 
 
 
-ArchiveLogsTarget is the Schema for the archive logs targets API.
-See also https://coralogix.com/docs/archive-s3-bucket-forever
-
-**Added in v0.5.0**
+ArchiveMetricsTarget is the Schema for the archivemetricstargets API.
 
 <table>
     <thead>
@@ -10999,14 +10996,14 @@ See also https://coralogix.com/docs/archive-s3-bucket-forever
         <td><b><a href="#archivemetricstargetspec">spec</a></b></td>
         <td>object</td>
         <td>
-          ArchiveMetricsTargetSpec defines the desired state of a Coralogix archive logs target.<br/>
+          ArchiveMetricsTargetSpec defines the desired state of a ArchiveMetricsTarget.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#archivemetricstargetstatus">status</a></b></td>
         <td>object</td>
         <td>
-          <br/>
+          ArchiveMetricsTargetStatus defines the observed state of a ArchiveMetricsTarget.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -11018,7 +11015,7 @@ See also https://coralogix.com/docs/archive-s3-bucket-forever
 
 
 
-ArchiveMetricsTargetSpec defines the desired state of a Coralogix archive logs target.
+ArchiveMetricsTargetSpec defines the desired state of a ArchiveMetricsTarget.
 
 <table>
     <thead>
@@ -11033,7 +11030,7 @@ ArchiveMetricsTargetSpec defines the desired state of a Coralogix archive logs t
         <td><b><a href="#archivemetricstargetspecresolutionpolicy">resolutionPolicy</a></b></td>
         <td>object</td>
         <td>
-          The resolution policy for the metrics.<br/>
+          This data structure is used to set the retention policy for a tenant.<br/>
         </td>
         <td>false</td>
       </tr><tr>
@@ -11049,7 +11046,7 @@ ArchiveMetricsTargetSpec defines the desired state of a Coralogix archive logs t
         <td><b><a href="#archivemetricstargetspecs3target">s3Target</a></b></td>
         <td>object</td>
         <td>
-          The S3 target configuration.<br/>
+          AWS S3 storage configuration.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -11061,7 +11058,7 @@ ArchiveMetricsTargetSpec defines the desired state of a Coralogix archive logs t
 
 
 
-The resolution policy for the metrics.
+This data structure is used to set the retention policy for a tenant.
 
 <table>
     <thead>
@@ -11076,7 +11073,7 @@ The resolution policy for the metrics.
         <td><b>fiveMinutesResolution</b></td>
         <td>integer</td>
         <td>
-          <br/>
+          The five minutes resolution.<br/>
           <br/>
             <i>Format</i>: int64<br/>
         </td>
@@ -11085,7 +11082,7 @@ The resolution policy for the metrics.
         <td><b>oneHourResolution</b></td>
         <td>integer</td>
         <td>
-          <br/>
+          The one hour resolution.<br/>
           <br/>
             <i>Format</i>: int64<br/>
         </td>
@@ -11094,7 +11091,7 @@ The resolution policy for the metrics.
         <td><b>rawResolution</b></td>
         <td>integer</td>
         <td>
-          <br/>
+          The raw resolution.<br/>
           <br/>
             <i>Format</i>: int64<br/>
         </td>
@@ -11108,7 +11105,7 @@ The resolution policy for the metrics.
 
 
 
-The S3 target configuration.
+AWS S3 storage configuration.
 
 <table>
     <thead>
@@ -11123,14 +11120,14 @@ The S3 target configuration.
         <td><b>bucketName</b></td>
         <td>string</td>
         <td>
-          <br/>
+          Bucket name.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>region</b></td>
         <td>string</td>
         <td>
-          The region of the S3 bucket.<br/>
+          Region.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -11142,7 +11139,7 @@ The S3 target configuration.
 
 
 
-
+ArchiveMetricsTargetStatus defines the observed state of a ArchiveMetricsTarget.
 
 <table>
     <thead>
@@ -11164,7 +11161,7 @@ The S3 target configuration.
         <td><b>id</b></td>
         <td>string</td>
         <td>
-          ID is the identifier of the archive metrics target.<br/>
+          <br/>
         </td>
         <td>false</td>
       </tr><tr>
