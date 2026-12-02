@@ -28,6 +28,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/intstr"
+	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cxsdk "github.com/coralogix/coralogix-management-sdk/go"
@@ -124,7 +125,7 @@ var _ = Describe("PrometheusRule", Ordered, func() {
 	It("Should not overwrite advanced Alert fields when updating PrometheusRule", func(ctx context.Context) {
 		By("Using an advanced Alert field - NotificationGroups")
 		modifiedAlert := fetchedAlert.DeepCopy()
-		modifiedAlert.Spec.NotificationGroup = &coralogixv1beta1.NotificationGroup{
+		modifiedAlert.Spec.NotificationGroup = &coralogixv1beta1.AlertDefNotificationGroup{
 			GroupByKeys: []string{"coralogix.metadata.sdkId"},
 		}
 		Expect(crClient.Patch(ctx, modifiedAlert, client.MergeFrom(fetchedAlert))).To(Succeed())
@@ -140,7 +141,7 @@ var _ = Describe("PrometheusRule", Ordered, func() {
 			Expect(crClient.Get(ctx,
 				types.NamespacedName{Name: newAlertResourceName, Namespace: testNamespace},
 				fetchedAlert)).To(Succeed())
-			return fetchedAlert.Spec.Description
+			return ptr.Deref(fetchedAlert.Spec.Description, "")
 		}, time.Minute, time.Second).Should(Equal("updated"))
 
 		By("Verifying underlying Alert NotificationGroups were not overwritten")
@@ -177,7 +178,7 @@ var _ = Describe("PrometheusRule", Ordered, func() {
 					"routing.environment":                    "e2e",
 				},
 				Annotations: map[string]string{
-					utils.PrometheusRuleAlertRouterNotifyOnAnnotationKey: string(coralogixv1beta1.NotifyOnTriggeredAndResolved),
+					utils.PrometheusRuleAlertRouterNotifyOnAnnotationKey: "triggeredAndResolved",
 				},
 			},
 			Spec: prometheus.PrometheusRuleSpec{

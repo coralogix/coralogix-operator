@@ -36,12 +36,12 @@ func evaluationPeriodWarning(spec *coralogixv1beta1.AlertSpec) (string, bool) {
 	var timeframe int32
 	var period *int32
 	switch {
-	case spec.TypeDefinition.AnalyticsResultCount != nil:
-		timeframe = spec.TypeDefinition.AnalyticsResultCount.TimeframeMinutes
-		period = spec.TypeDefinition.AnalyticsResultCount.EvaluationPeriodMinutes
-	case spec.TypeDefinition.AnalyticsThreshold != nil:
-		timeframe = spec.TypeDefinition.AnalyticsThreshold.TimeframeMinutes
-		period = spec.TypeDefinition.AnalyticsThreshold.EvaluationPeriodMinutes
+	case spec.AlertType.AnalyticsResultCount != nil:
+		timeframe = spec.AlertType.AnalyticsResultCount.TimeframeMinutes
+		period = spec.AlertType.AnalyticsResultCount.EvaluationPeriodMinutes
+	case spec.AlertType.AnalyticsThreshold != nil:
+		timeframe = spec.AlertType.AnalyticsThreshold.TimeframeMinutes
+		period = spec.AlertType.AnalyticsThreshold.EvaluationPeriodMinutes
 	default:
 		return "", false
 	}

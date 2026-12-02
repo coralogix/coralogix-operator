@@ -137,14 +137,6 @@ func main() {
 
 	config.InitClient(mgr.GetClient())
 
-	if err = (&v1beta1controllers.AlertReconciler{
-		ClientSet: oapiClientSet,
-		Interval:  cfg.ReconcileIntervals[utils.AlertKind],
-		Recorder:  mgr.GetEventRecorderFor("coralogix-operator"),
-	}).SetupWithManager(mgr); err != nil {
-		setupLog.Error(err, "unable to create controller", "controller", "Alert")
-		os.Exit(1)
-	}
 	if err = (&v1alpha1controllers.CustomEnrichmentReconciler{
 		CustomEnrichmentsClient: oapiClientSet.CustomEnrichments(),
 		Interval:                cfg.ReconcileIntervals[utils.CustomEnrichmentKind],
@@ -157,6 +149,10 @@ func main() {
 		Interval:          cfg.ReconcileIntervals[utils.EnrichmentKind],
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "Enrichment")
+		os.Exit(1)
+	}
+	if err = v1beta1controllers.SetupGeneratedControllers(mgr, oapiClientSet, cfg.ReconcileIntervals); err != nil {
+		setupLog.Error(err, "unable to create the generated controllers of v1beta1")
 		os.Exit(1)
 	}
 	if err = v1alpha1controllers.SetupGeneratedControllers(mgr, oapiClientSet, cfg.ReconcileIntervals); err != nil {
