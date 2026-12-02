@@ -36,10 +36,17 @@ types:
 # The released spec fields that the hooks read (group_fields.go).
 spec:
   members: {type: GroupMembers, value: true}
+  membersPolicy:
+    type: GroupMembersPolicy
+    description: >-
+      Who owns the member list. managed (the default) makes spec.members the complete list, so an
+      omitted list removes every member. unmanaged leaves the remote members alone, for a group
+      whose members are kept in the Coralogix UI or by another tool; spec.members must then be
+      empty.
   customRole: {type: GroupCustomRole}
   customRoles: {type: GroupCustomRoles, value: true}
   scope: {type: GroupScope}
-hooks: [beforeCreate, beforeUpdate]
+hooks: [validate, beforeCreate, beforeUpdate]
 enums:
   GroupType:
     # The released CRD accepts unspecified. The API stores it as open.

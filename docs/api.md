@@ -15680,6 +15680,15 @@ customRole when set, otherwise the first customRoles entry.<br/>
         </td>
         <td>false</td>
       </tr><tr>
+        <td><b>membersPolicy</b></td>
+        <td>enum</td>
+        <td>
+          Who owns the member list. managed (the default) makes spec.members the complete list, so an omitted list removes every member. unmanaged leaves the remote members alone, for a group whose members are kept in the Coralogix UI or by another tool; spec.members must then be empty.<br/>
+          <br/>
+            <i>Enum</i>: managed, unmanaged<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
         <td><b><a href="#groupspecscope">scope</a></b></td>
         <td>object</td>
         <td>

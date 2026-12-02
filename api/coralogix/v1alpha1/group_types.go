@@ -44,6 +44,10 @@ type GroupSpec struct {
 	// +optional
 	Members GroupMembers `json:"members,omitempty"`
 
+	// Who owns the member list. managed (the default) makes spec.members the complete list, so an omitted list removes every member. unmanaged leaves the remote members alone, for a group whose members are kept in the Coralogix UI or by another tool; spec.members must then be empty.
+	// +optional
+	MembersPolicy *GroupMembersPolicy `json:"membersPolicy,omitempty"`
+
 	// +optional
 	Scope *GroupScope `json:"scope,omitempty"`
 }

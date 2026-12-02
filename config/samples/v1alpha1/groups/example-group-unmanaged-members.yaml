@@ -1,0 +1,22 @@
+apiVersion: coralogix.com/v1alpha1
+kind: Group
+metadata:
+  labels:
+    app.kubernetes.io/name: coralogix-operator
+    app.kubernetes.io/instance: group-unmanaged-members-sample
+    app.kubernetes.io/part-of: coralogix-operator
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/created-by: coralogix-operator
+  name: group-unmanaged-members-sample
+spec:
+  name: group-unmanaged-members-sample
+  description: "The members of this group are kept in the Coralogix UI or by another tool"
+  groupType: open
+  # The operator leaves the remote members alone. spec.members must be empty.
+  membersPolicy: unmanaged
+  scope:
+    resourceRef:
+      name: scope-sample
+  customRole:
+    resourceRef:
+      name: custom-role-sample

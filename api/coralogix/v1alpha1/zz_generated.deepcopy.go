@@ -3690,6 +3690,11 @@ func (in *GroupSpec) DeepCopyInto(out *GroupSpec) {
 		*out = make(GroupMembers, len(*in))
 		copy(*out, *in)
 	}
+	if in.MembersPolicy != nil {
+		in, out := &in.MembersPolicy, &out.MembersPolicy
+		*out = new(GroupMembersPolicy)
+		**out = **in
+	}
 	if in.Scope != nil {
 		in, out := &in.Scope, &out.Scope
 		*out = new(GroupScope)
