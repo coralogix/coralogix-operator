@@ -62,5 +62,7 @@ kinds:
     resource: OutRuleGroupSet
   - kind: RuleGroup
     resource: RuleGroup
+  - kind: ArchiveMetricsTarget
+    resource: TenantConfigV2
   - kind: AlertSet
     collection: true

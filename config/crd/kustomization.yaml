@@ -3,7 +3,6 @@
 # It should be run by config/default
 resources:
   - bases/coralogix.com_alerts.yaml
-  - bases/coralogix.com_archivemetricstargets.yaml
   - bases/coralogix.com_ipaccesses.yaml
   - bases/coralogix.com_customenrichments.yaml
   - bases/coralogix.com_enrichments.yaml
@@ -14,6 +13,7 @@ resources:
   - bases/coralogix.com_alertsets.yaml
   - bases/coralogix.com_apikeys.yaml
   - bases/coralogix.com_archivelogstargets.yaml
+  - bases/coralogix.com_archivemetricstargets.yaml
   - bases/coralogix.com_configurationgroups.yaml
   - bases/coralogix.com_connectors.yaml
   - bases/coralogix.com_customroles.yaml

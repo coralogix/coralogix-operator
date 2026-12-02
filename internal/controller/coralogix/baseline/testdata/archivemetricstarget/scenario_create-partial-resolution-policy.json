@@ -24,17 +24,6 @@
           }
         },
         "status": 200
-      },
-      {
-        "method": "PUT",
-        "path": "/mgmt/openapi/5/metrics/data-setup/v1",
-        "body": {
-          "s3": {
-            "bucket": "cxo-fidelity-metrics",
-            "region": "eu-north-1"
-          }
-        },
-        "status": 200
       }
     ],
     "result": {

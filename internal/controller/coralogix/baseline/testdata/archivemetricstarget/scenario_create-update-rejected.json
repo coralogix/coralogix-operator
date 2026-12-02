@@ -28,66 +28,6 @@
           }
         },
         "status": 200
-      },
-      {
-        "method": "PUT",
-        "path": "/mgmt/openapi/5/metrics/data-setup/v1",
-        "body": {
-          "s3": {
-            "bucket": "cxo-fidelity-metrics",
-            "region": "eu-north-1"
-          }
-        },
-        "status": 500
-      }
-    ],
-    "result": {
-      "error": true
-    },
-    "object": {
-      "finalizers": [],
-      "status": {
-        "conditions": [
-          {
-            "observedGeneration": 1,
-            "reason": "RemoteCreationFailed",
-            "status": "False",
-            "type": "RemoteSynced"
-          }
-        ],
-        "printableStatus": "RemoteUnsynced"
-      }
-    }
-  },
-  {
-    "step": "reconcile again: configure and update again",
-    "requests": [
-      {
-        "method": "POST",
-        "path": "/mgmt/openapi/5/metrics/data-setup/v1",
-        "body": {
-          "retentionPolicy": {
-            "fiveMinutesResolution": 1,
-            "oneHourResolution": 1,
-            "rawResolution": 1
-          },
-          "s3": {
-            "bucket": "cxo-fidelity-metrics",
-            "region": "eu-north-1"
-          }
-        },
-        "status": 200
-      },
-      {
-        "method": "PUT",
-        "path": "/mgmt/openapi/5/metrics/data-setup/v1",
-        "body": {
-          "s3": {
-            "bucket": "cxo-fidelity-metrics",
-            "region": "eu-north-1"
-          }
-        },
-        "status": 200
       }
     ],
     "result": {
@@ -109,6 +49,42 @@
         ],
         "id": "archiveMetricsTarget",
         "printableStatus": "RemoteSynced"
+      }
+    }
+  },
+  {
+    "step": "reconcile again: configure and update again",
+    "requests": [
+      {
+        "method": "PUT",
+        "path": "/mgmt/openapi/5/metrics/data-setup/v1",
+        "body": {
+          "s3": {
+            "bucket": "cxo-fidelity-metrics",
+            "region": "eu-north-1"
+          }
+        },
+        "status": 500
+      }
+    ],
+    "result": {
+      "error": true
+    },
+    "object": {
+      "finalizers": [
+        "archivemetricstarget.coralogix.com/finalizer"
+      ],
+      "status": {
+        "conditions": [
+          {
+            "observedGeneration": 1,
+            "reason": "RemoteUpdateFailed",
+            "status": "False",
+            "type": "RemoteSynced"
+          }
+        ],
+        "id": "archiveMetricsTarget",
+        "printableStatus": "RemoteUnsynced"
       }
     }
   },
