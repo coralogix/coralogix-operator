@@ -100,8 +100,16 @@ jobs:
             # The release commit is the final commit of the PR that set the version, its merge
             # commit, not the first commit that changed it: a rebase merge of a PR with several
             # commits puts each of them on main, and only the last has the whole release.
-            merge=$(gh api "repos/$GH_REPO/commits/$first/pulls" \
-              --jq '[.[] | select(.merged_at != null and .base.ref == "main")][0] // empty | "\(.number) \(.merge_commit_sha)"')
+            pick='[.[] | select(.merged_at != null and .base.ref == "main")][0] // empty | "\(.number) \(.merge_commit_sha)"'
+            merge=$(gh api "repos/$GH_REPO/commits/$first/pulls" --jq "$pick")
+            # GitHub links a commit to its PR some time after the merge. It usually takes seconds,
+            # but a run that starts right after the merge can find no link, and the link can take
+            # much longer. A release PR comes from the branch prepare-<tag> of this repository
+            # (scripts/release-pr.sh), so find the PR by that branch then. The checks below still
+            # hold the PR's merge commit to main and to this version.
+            if [[ -z "$merge" ]]; then
+              merge=$(gh api "repos/$GH_REPO/pulls?state=closed&base=main&head=${GH_REPO%%/*}:prepare-$tag" --jq "$pick")
+            fi
             if [[ -z "$merge" ]]; then
               echo "::error::$first set version $version but is not part of a merged PR; releases come from 'make bump' PRs"
               exit 1
