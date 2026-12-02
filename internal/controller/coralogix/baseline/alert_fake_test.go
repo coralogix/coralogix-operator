@@ -25,7 +25,7 @@ import (
 )
 
 const (
-	alertV3Path   = "/alerts/alerts/v3"
+	alertV3Path     = "/alerts/alerts/v3"
 	webhooksPath    = "/integrations/webhooks/v1"
 	alertSLOsPath   = "/slo/slos/v1"
 	alertFakeTime   = "2026-01-02T03:04:05.000Z"

@@ -1988,23 +1988,23 @@ Spec defines the alert.
         <td><b><a href="#alertsetspecalertsindexspecalerttype">alertType</a></b></td>
         <td>object</td>
         <td>
-          Type of alert.<br/>
+          AlertSpecAlertType holds the alertType fields of the released CR.<br/>
           <br/>
-            <i>Validations</i>:<li>(has(self.logsImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) == 1: Exactly one of logsImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, tracingImmediate, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold must be set</li>
+            <i>Validations</i>:<li>(has(self.logsImmediate) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) <= 1: At most one of logsImmediate, tracingImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold can be set</li><li>(has(self.logsImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) == 1: Exactly one of logsImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, tracingImmediate, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold must be set</li>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the alert<br/>
+          The name of the alert definition<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>priority</b></td>
         <td>enum</td>
         <td>
-          Priority of the alert.<br/>
+          The priority level of the alert<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
             <i>Default</i>: p5<br/>
@@ -2014,44 +2014,35 @@ Spec defines the alert.
         <td><b>accessPolicy</b></td>
         <td>string</td>
         <td>
-          JSON string representing the access policy for this alert. Defines granular permissions for users and groups.
-When set, the operator owns the policy and re-applies it on every reconcile, reverting changes made elsewhere.
-Set to "" to keep the alert without a policy; a policy added elsewhere is removed on the next reconcile.
-When omitted, the policy is not managed and is left unchanged.
-Setting the policy requires the alerts:UpdateAccessPolicy permission on the operator's API key.
-Permissions the policy leaves out are denied. The policy must keep granting the operator's API key alerts:ReadConfig,
-alerts:UpdateConfig and the read/update pair for the alert's type (for example alerts:LogsReadConfig and
-alerts:LogsUpdateConfig for logs alerts). Otherwise the API denies the operator's requests for the alert
-and the Alert stays RemoteSynced=False until the policy grants them again.<br/>
+          JSON string representing the access policy for this alert. When omitted, the policy is not managed and is left unchanged. Set to "" to keep the alert without a policy.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspeccasesettings">caseSettings</a></b></td>
         <td>object</td>
         <td>
-          Settings for the cases opened by the alert (preview).
-When omitted, case settings are reset to the defaults: auto-resolve enabled, no enrichment query and no case destinations.<br/>
+          Settings controlling how the alert interacts with cases. When omitted on create, defaults apply (case auto-resolve enabled, no enrichment queries, no case destinations). Replace is a full overwrite: omitting this field on replace resets any previously configured case settings to those defaults. In read responses, this field is absent when no case settings were configured, meaning those same defaults are in effect.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecdatasourcesindex">dataSources</a></b></td>
         <td>[]object</td>
         <td>
-          Data sources to run the alert on.<br/>
+          The sources from which to sample logs<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>description</b></td>
         <td>string</td>
         <td>
-          Description of the alert<br/>
+          A detailed description of what the alert monitors and when it triggers<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>enabled</b></td>
         <td>boolean</td>
         <td>
-          Enable/disable the alert.<br/>
+          Whether the alert is currently active and monitoring<br/>
           <br/>
             <i>Default</i>: true<br/>
         </td>
@@ -2060,28 +2051,28 @@ When omitted, case settings are reset to the defaults: auto-resolve enabled, no 
         <td><b>entityLabels</b></td>
         <td>map[string]string</td>
         <td>
-          Labels attached to the alert.<br/>
+          Labels used to identify and categorize the alert entity<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>groupByKeys</b></td>
         <td>[]string</td>
         <td>
-          Grouping fields for multiple alerts.<br/>
+          Keys used to group and aggregate alert data<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecincidentssettings">incidentsSettings</a></b></td>
         <td>object</td>
         <td>
-          Settings for the attached incidents.<br/>
+          Incident creation and management settings<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroup">notificationGroup</a></b></td>
         <td>object</td>
         <td>
-          Where notifications should be sent to.<br/>
+          Primary notification group for alert events<br/>
           <br/>
             <i>Validations</i>:<li>!(has(self.destinations) && has(self.router)): At most one of Destinations or Router can be set.</li>
         </td>
@@ -2090,15 +2081,14 @@ When omitted, case settings are reset to the defaults: auto-resolve enabled, no 
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupexcessindex">notificationGroupExcess</a></b></td>
         <td>[]object</td>
         <td>
-          Do not use.
-Deprecated: Legacy field for when multiple notification groups were attached.<br/>
+          Additional notification groups for alerts (deprecated)<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>phantomMode</b></td>
         <td>boolean</td>
         <td>
-          <br/>
+          Whether the alert is in phantom mode (creating incidents or not)<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -2119,7 +2109,7 @@ Deprecated: Legacy field for when multiple notification groups were attached.<br
 
 
 
-Type of alert.
+AlertSpecAlertType holds the alertType fields of the released CR.
 
 <table>
     <thead>
@@ -2134,49 +2124,49 @@ Type of alert.
         <td><b><a href="#alertsetspecalertsindexspecalerttypeanalyticsresultcount">analyticsResultCount</a></b></td>
         <td>object</td>
         <td>
-          Alerts on the number of rows a DataPrime query returns (preview).<br/>
+          Configuration for analytics result count alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypeanalyticsthreshold">analyticsThreshold</a></b></td>
         <td>object</td>
         <td>
-          Alerts for when a DataPrime query result column crosses a threshold (preview).<br/>
+          Configuration for analytics threshold alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypeflow">flow</a></b></td>
         <td>object</td>
         <td>
-          Flow alerts chaining multiple alerts together.<br/>
+          Configuration for flow-based alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsanomaly">logsAnomaly</a></b></td>
         <td>object</td>
         <td>
-          Anomaly alerts for logs.<br/>
+          Configuration for log-based anomaly detection alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsimmediate">logsImmediate</a></b></td>
         <td>object</td>
         <td>
-          Immediate alerts for logs.<br/>
+          Configuration for immediate log-based alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsnewvalue">logsNewValue</a></b></td>
         <td>object</td>
         <td>
-          Alerts when a new log value appears.<br/>
+          Configuration for alerts triggered by new log values<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsratiothreshold">logsRatioThreshold</a></b></td>
         <td>object</td>
         <td>
-          Alerts for when a log exceeds a defined ratio.<br/>
+          Configuration for log-based ratio threshold alerts<br/>
           <br/>
             <i>Validations</i>:<li>!has(self.undetectedValuesManagement) || self.rules.exists(r, r.condition.conditionType == 'lessThan'): undetectedValuesManagement requires at least one rule with a lessThan condition</li>
         </td>
@@ -2185,58 +2175,58 @@ Type of alert.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsthreshold">logsThreshold</a></b></td>
         <td>object</td>
         <td>
-          Alerts for when a log crosses a threshold.<br/>
+          Configuration for log-based threshold alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogstimerelativethreshold">logsTimeRelativeThreshold</a></b></td>
         <td>object</td>
         <td>
-          Alerts are sent when the number of logs matching a filter is more than or less than a threshold over a specific time window.<br/>
+          Configuration for time-relative log threshold alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsuniquecount">logsUniqueCount</a></b></td>
         <td>object</td>
         <td>
-          Alerts for unique count changes.<br/>
+          Configuration for alerts based on unique log value counts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypemetricanomaly">metricAnomaly</a></b></td>
         <td>object</td>
         <td>
-          Anomaly alerts for metrics.<br/>
+          Configuration for metric-based anomaly detection alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypemetricthreshold">metricThreshold</a></b></td>
         <td>object</td>
         <td>
-          Alerts for when a metric crosses a threshold.<br/>
+          Configuration for metric-based threshold alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypeslothreshold">sloThreshold</a></b></td>
         <td>object</td>
         <td>
-          Alerts for SLO thresholds.<br/>
+          Configuration for SLO-based alerts<br/>
           <br/>
-            <i>Validations</i>:<li>has(self.errorBudget) != has(self.burnRate): Exactly one of errorBudget or burnRate is required</li>
+            <i>Validations</i>:<li>(has(self.errorBudget) ? 1 : 0) + (has(self.burnRate) ? 1 : 0) == 1: Exactly one of errorBudget, burnRate must be set</li>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypetracingimmediate">tracingImmediate</a></b></td>
         <td>object</td>
         <td>
-          Immediate alerts for traces.<br/>
+          Configuration for immediate tracing-based alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypetracingthreshold">tracingThreshold</a></b></td>
         <td>object</td>
         <td>
-          Alerts for when traces crosses a threshold.<br/>
+          Configuration for tracing-based threshold alerts<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -2248,7 +2238,7 @@ Type of alert.
 
 
 
-Alerts on the number of rows a DataPrime query returns (preview).
+Configuration for analytics result count alerts
 
 <table>
     <thead>
@@ -2263,14 +2253,14 @@ Alerts on the number of rows a DataPrime query returns (preview).
         <td><b><a href="#alertsetspecalertsindexspecalerttypeanalyticsresultcountdataprimequery">dataprimeQuery</a></b></td>
         <td>object</td>
         <td>
-          DataPrime query that triggers the alert when it returns results.<br/>
+          The DataPrime query to evaluate<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>timeframeMinutes</b></td>
         <td>integer</td>
         <td>
-          Time frame in minutes the query is evaluated over.<br/>
+          The evaluation window duration in minutes<br/>
           <br/>
             <i>Format</i>: int32<br/>
             <i>Minimum</i>: 1<br/>
@@ -2280,7 +2270,7 @@ Alerts on the number of rows a DataPrime query returns (preview).
         <td><b>evaluationDelayMs</b></td>
         <td>integer</td>
         <td>
-          Evaluation delay in milliseconds.<br/>
+          The delay in milliseconds before evaluating the alert condition<br/>
           <br/>
             <i>Format</i>: int32<br/>
             <i>Minimum</i>: 0<br/>
@@ -2291,9 +2281,7 @@ Alerts on the number of rows a DataPrime query returns (preview).
         <td><b>evaluationPeriodMinutes</b></td>
         <td>integer</td>
         <td>
-          How often the alert is evaluated, in minutes. Each evaluation runs the query over the last timeframeMinutes.
-When unset, the API uses the smaller of 10 and timeframeMinutes; removing the field resets the period to that default.
-The API checks the range (1-1440). May exceed timeframeMinutes, in which case data between evaluations is not covered by any evaluation.<br/>
+          How often the alert is evaluated, in minutes. Optional: when omitted on create or replace, the value is min(10, timeframeMinutes). May exceed timeframeMinutes, in which case data between evaluations is not covered by any evaluation.<br/>
           <br/>
             <i>Format</i>: int32<br/>
         </td>
@@ -2302,14 +2290,14 @@ The API checks the range (1-1440). May exceed timeframeMinutes, in which case da
         <td><b><a href="#alertsetspecalertsindexspecalerttypeanalyticsresultcountnodatapolicy">noDataPolicy</a></b></td>
         <td>object</td>
         <td>
-          Policy for handling missing data.<br/>
+          Configuration for how to treat and what state to give to an alert with no data<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>operator</b></td>
         <td>enum</td>
         <td>
-          Comparison operator applied to the row count of every rule. When unset, moreThan.<br/>
+          The comparison operator applied to the row count of every rule. With grouping, rows are counted per group.<br/>
           <br/>
             <i>Enum</i>: moreThan, lessThan, moreThanOrEquals, lessThanOrEquals, equals, notEquals<br/>
         </td>
@@ -2318,8 +2306,7 @@ The API checks the range (1-1440). May exceed timeframeMinutes, in which case da
         <td><b><a href="#alertsetspecalertsindexspecalerttypeanalyticsresultcountrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Per-priority trigger rules. Each rule compares the number of result rows that meet its condition to its count threshold;
-when several rules hold, the highest priority wins. When unset, the alert fires at its own priority on any result row.<br/>
+          The per-priority trigger rules. Each rule compares the number of result rows meeting its condition to its count threshold. When several rules hold for the same result, the highest priority wins. When omitted or empty, the alert has one rule at its own priority with a count threshold of 0.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -2331,7 +2318,7 @@ when several rules hold, the highest priority wins. When unset, the alert fires 
 
 
 
-DataPrime query that triggers the alert when it returns results.
+The DataPrime query to evaluate
 
 <table>
     <thead>
@@ -2346,7 +2333,7 @@ DataPrime query that triggers the alert when it returns results.
         <td><b>query</b></td>
         <td>string</td>
         <td>
-          DataPrime query text, e.g. `source logs | filter $m.severity == Severity.ERROR | count`.<br/>
+          The DataPrime query string<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -2358,7 +2345,7 @@ DataPrime query that triggers the alert when it returns results.
 
 
 
-Policy for handling missing data.
+Configuration for how to treat and what state to give to an alert with no data
 
 <table>
     <thead>
@@ -2373,7 +2360,7 @@ Policy for handling missing data.
         <td><b>state</b></td>
         <td>enum</td>
         <td>
-          State to use when no data is present.<br/>
+          The state to which the alert falls back to when theres no data (replaces UndetectedValuesManagement - this feature is being released gradually and might not be available for all customers yet)<br/>
           <br/>
             <i>Enum</i>: ok, alerting, keepLast, noData<br/>
         </td>
@@ -2382,8 +2369,7 @@ Policy for handling missing data.
         <td><b>autoRetireSeconds</b></td>
         <td>integer</td>
         <td>
-          The timeframe in seconds for auto retiring values that were detected as no-data.
-Must be a multiple of 60 seconds.<br/>
+          The timeframe in seconds for auto retiring values that were detected as no-data. accepts only multiples of 60 seconds<br/>
           <br/>
             <i>Format</i>: int32<br/>
         </td>
@@ -2397,7 +2383,7 @@ Must be a multiple of 60 seconds.<br/>
 
 
 
-A per-priority trigger rule of an analyticsResultCount alert.
+AlertAnalyticsResultCountRule is the AnalyticsResultCountRule object of the API.
 
 <table>
     <thead>
@@ -2412,14 +2398,14 @@ A per-priority trigger rule of an analyticsResultCount alert.
         <td><b><a href="#alertsetspecalertsindexspecalerttypeanalyticsresultcountrulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          Which result rows the rule counts and the count it is compared against. When unset, every row counts against 0.<br/>
+          Which result rows the rule counts and the count it is compared against. When omitted, every result row counts and the count threshold is 0.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypeanalyticsresultcountrulesindexoverride">override</a></b></td>
         <td>object</td>
         <td>
-          Alert property overrides. Defaults to the alert priority when unset.<br/>
+          The priority the alert triggers at when the rule holds. A rule that sets no priority triggers at P5, the lowest.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -2431,7 +2417,7 @@ A per-priority trigger rule of an analyticsResultCount alert.
 
 
 
-Which result rows the rule counts and the count it is compared against. When unset, every row counts against 0.
+Which result rows the rule counts and the count it is compared against. When omitted, every result row counts and the count threshold is 0.
 
 <table>
     <thead>
@@ -2446,7 +2432,7 @@ Which result rows the rule counts and the count it is compared against. When uns
         <td><b>countThreshold</b></td>
         <td>integer</td>
         <td>
-          Number of matching result rows the operator compares against. When unset, 0.<br/>
+          The number of result rows meeting the rule that the alert's operator compares against. With the default operator the rule triggers when more rows than this meet it. When omitted, 0.<br/>
           <br/>
             <i>Format</i>: int64<br/>
         </td>
@@ -2455,8 +2441,7 @@ Which result rows the rule counts and the count it is compared against. When uns
         <td><b>expression</b></td>
         <td>string</td>
         <td>
-          DataPrime boolean expression over the columns of the query result. Only rows it holds for are counted.
-When unset, every result row counts.<br/>
+          A DataPrime boolean expression over the columns of the query result. Only rows it holds for are counted. When omitted or empty, every result row counts.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -2468,7 +2453,7 @@ When unset, every result row counts.<br/>
 
 
 
-Alert property overrides. Defaults to the alert priority when unset.
+The priority the alert triggers at when the rule holds. A rule that sets no priority triggers at P5, the lowest.
 
 <table>
     <thead>
@@ -2483,7 +2468,7 @@ Alert property overrides. Defaults to the alert priority when unset.
         <td><b>priority</b></td>
         <td>enum</td>
         <td>
-          Priority to override it<br/>
+          The priority of the alert definition<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -2497,7 +2482,7 @@ Alert property overrides. Defaults to the alert priority when unset.
 
 
 
-Alerts for when a DataPrime query result column crosses a threshold (preview).
+Configuration for analytics threshold alerts
 
 <table>
     <thead>
@@ -2512,21 +2497,21 @@ Alerts for when a DataPrime query result column crosses a threshold (preview).
         <td><b><a href="#alertsetspecalertsindexspecalerttypeanalyticsthresholddataprimequery">dataprimeQuery</a></b></td>
         <td>object</td>
         <td>
-          DataPrime query whose results are evaluated against the rules.<br/>
+          The DataPrime query to evaluate<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypeanalyticsthresholdrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Rules that match the alert to the data. Each rule must have a different priority.<br/>
+          The per-priority threshold rules<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>timeframeMinutes</b></td>
         <td>integer</td>
         <td>
-          Time frame in minutes the query is evaluated over.<br/>
+          The evaluation window duration in minutes<br/>
           <br/>
             <i>Format</i>: int32<br/>
             <i>Minimum</i>: 1<br/>
@@ -2536,7 +2521,7 @@ Alerts for when a DataPrime query result column crosses a threshold (preview).
         <td><b>evaluationDelayMs</b></td>
         <td>integer</td>
         <td>
-          Evaluation delay in milliseconds.<br/>
+          The delay in milliseconds before evaluating the alert condition<br/>
           <br/>
             <i>Format</i>: int32<br/>
             <i>Minimum</i>: 0<br/>
@@ -2547,9 +2532,7 @@ Alerts for when a DataPrime query result column crosses a threshold (preview).
         <td><b>evaluationPeriodMinutes</b></td>
         <td>integer</td>
         <td>
-          How often the alert is evaluated, in minutes. Each evaluation runs the query over the last timeframeMinutes.
-When unset, the API uses the smaller of 10 and timeframeMinutes; removing the field resets the period to that default.
-The API checks the range (1-1440). May exceed timeframeMinutes, in which case data between evaluations is not covered by any evaluation.<br/>
+          How often the alert is evaluated, in minutes. Optional: when omitted on create or replace, the value is min(10, timeframeMinutes). May exceed timeframeMinutes, in which case data between evaluations is not covered by any evaluation.<br/>
           <br/>
             <i>Format</i>: int32<br/>
         </td>
@@ -2558,14 +2541,14 @@ The API checks the range (1-1440). May exceed timeframeMinutes, in which case da
         <td><b><a href="#alertsetspecalertsindexspecalerttypeanalyticsthresholdnodatapolicy">noDataPolicy</a></b></td>
         <td>object</td>
         <td>
-          Policy for handling missing data.<br/>
+          Configuration for how to treat and what state to give to an alert with no data<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>operator</b></td>
         <td>enum</td>
         <td>
-          Comparison operator applied to the rule thresholds. Defaults to moreThan when unset.<br/>
+          The comparison operator applied to all threshold rules<br/>
           <br/>
             <i>Enum</i>: moreThan, lessThan, moreThanOrEquals, lessThanOrEquals, equals, notEquals<br/>
         </td>
@@ -2574,16 +2557,14 @@ The API checks the range (1-1440). May exceed timeframeMinutes, in which case da
         <td><b>targetColumn</b></td>
         <td>string</td>
         <td>
-          Numeric column of the query result to compare against the thresholds.<br/>
+          The name of the numeric result column to compare<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>useRowsAsPermutations</b></td>
         <td>boolean</td>
         <td>
-          Deprecated: leave this field out. The operator ignores it and does not send it to the API.
-The field stays so that stored objects and manifests that set it stay valid.
-The API derives the value from the DataPrime query: true when the query has group-by keys.<br/>
+          Deprecated: the service derives this value from the DataPrime query. Whether each result row is treated as a separate permutation. When omitted, it is true when the query has group-by keys (for example `groupby`) and false otherwise. A sent value that disagrees with the query is rejected.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -2595,7 +2576,7 @@ The API derives the value from the DataPrime query: true when the query has grou
 
 
 
-DataPrime query whose results are evaluated against the rules.
+The DataPrime query to evaluate
 
 <table>
     <thead>
@@ -2610,7 +2591,7 @@ DataPrime query whose results are evaluated against the rules.
         <td><b>query</b></td>
         <td>string</td>
         <td>
-          DataPrime query text, e.g. `source logs | filter $m.severity == Severity.ERROR | count`.<br/>
+          The DataPrime query string<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -2622,7 +2603,7 @@ DataPrime query whose results are evaluated against the rules.
 
 
 
-Rules that match the alert to the data.
+AlertAnalyticsThresholdRule is the AnalyticsThresholdRule object of the API.
 
 <table>
     <thead>
@@ -2637,14 +2618,14 @@ Rules that match the alert to the data.
         <td><b><a href="#alertsetspecalertsindexspecalerttypeanalyticsthresholdrulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          Conditions to match for the rule.<br/>
+          The condition for the threshold rule<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypeanalyticsthresholdrulesindexoverride">override</a></b></td>
         <td>object</td>
         <td>
-          Alert property overrides. Defaults to the alert priority when unset.<br/>
+          The override settings for the alert<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -2656,7 +2637,7 @@ Rules that match the alert to the data.
 
 
 
-Conditions to match for the rule.
+The condition for the threshold rule
 
 <table>
     <thead>
@@ -2671,7 +2652,7 @@ Conditions to match for the rule.
         <td><b>threshold</b></td>
         <td>int or string</td>
         <td>
-          Threshold to compare the target column against.<br/>
+          The threshold value to compare against<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -2683,7 +2664,7 @@ Conditions to match for the rule.
 
 
 
-Alert property overrides. Defaults to the alert priority when unset.
+The override settings for the alert
 
 <table>
     <thead>
@@ -2698,7 +2679,7 @@ Alert property overrides. Defaults to the alert priority when unset.
         <td><b>priority</b></td>
         <td>enum</td>
         <td>
-          Priority to override it<br/>
+          The priority of the alert definition<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -2712,7 +2693,7 @@ Alert property overrides. Defaults to the alert priority when unset.
 
 
 
-Policy for handling missing data.
+Configuration for how to treat and what state to give to an alert with no data
 
 <table>
     <thead>
@@ -2727,7 +2708,7 @@ Policy for handling missing data.
         <td><b>state</b></td>
         <td>enum</td>
         <td>
-          State to use when no data is present.<br/>
+          The state to which the alert falls back to when theres no data (replaces UndetectedValuesManagement - this feature is being released gradually and might not be available for all customers yet)<br/>
           <br/>
             <i>Enum</i>: ok, alerting, keepLast, noData<br/>
         </td>
@@ -2736,8 +2717,7 @@ Policy for handling missing data.
         <td><b>autoRetireSeconds</b></td>
         <td>integer</td>
         <td>
-          The timeframe in seconds for auto retiring values that were detected as no-data.
-Must be a multiple of 60 seconds.<br/>
+          The timeframe in seconds for auto retiring values that were detected as no-data. accepts only multiples of 60 seconds<br/>
           <br/>
             <i>Format</i>: int32<br/>
         </td>
@@ -2751,7 +2731,7 @@ Must be a multiple of 60 seconds.<br/>
 
 
 
-Flow alerts chaining multiple alerts together.
+Configuration for flow-based alerts
 
 <table>
     <thead>
@@ -2766,7 +2746,7 @@ Flow alerts chaining multiple alerts together.
         <td><b>enforceSuppression</b></td>
         <td>boolean</td>
         <td>
-          <br/>
+          The enforce suppression.<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -2775,7 +2755,7 @@ Flow alerts chaining multiple alerts together.
         <td><b><a href="#alertsetspecalertsindexspecalerttypeflowstagesindex">stages</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          The stages of the flow alert.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -2787,7 +2767,7 @@ Flow alerts chaining multiple alerts together.
 
 
 
-Stages to go through.
+AlertFlowStages is the FlowStages object of the API.
 
 <table>
     <thead>
@@ -2802,14 +2782,14 @@ Stages to go through.
         <td><b><a href="#alertsetspecalertsindexspecalerttypeflowstagesindexflowstagestype">flowStagesType</a></b></td>
         <td>object</td>
         <td>
-          Type of stage.<br/>
+          The flow stages groups.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>timeframeMs</b></td>
         <td>integer</td>
         <td>
-          <br/>
+          The timeframe ms.<br/>
           <br/>
             <i>Format</i>: int64<br/>
         </td>
@@ -2818,7 +2798,7 @@ Stages to go through.
         <td><b>timeframeType</b></td>
         <td>enum</td>
         <td>
-          Type of timeframe.<br/>
+          The type of timeframe for the flow alert.<br/>
           <br/>
             <i>Enum</i>: unspecified, upTo<br/>
         </td>
@@ -2832,7 +2812,7 @@ Stages to go through.
 
 
 
-Type of stage.
+The flow stages groups.
 
 <table>
     <thead>
@@ -2847,7 +2827,7 @@ Type of stage.
         <td><b><a href="#alertsetspecalertsindexspecalerttypeflowstagesindexflowstagestypegroupsindex">groups</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          List of groups.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -2859,7 +2839,7 @@ Type of stage.
 
 
 
-Flow stage grouping.
+AlertFlowStagesGroup is the FlowStagesGroup object of the API.
 
 <table>
     <thead>
@@ -2874,14 +2854,14 @@ Flow stage grouping.
         <td><b><a href="#alertsetspecalertsindexspecalerttypeflowstagesindexflowstagestypegroupsindexalertdefsindex">alertDefs</a></b></td>
         <td>[]object</td>
         <td>
-          Alerts to group.<br/>
+          The alert definitions for the flow stage group.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>alertsOp</b></td>
         <td>enum</td>
         <td>
-          Operation for the alert.<br/>
+          The logical operation to apply to the alerts in the group.<br/>
           <br/>
             <i>Enum</i>: and, or<br/>
         </td>
@@ -2890,7 +2870,7 @@ Flow stage grouping.
         <td><b>nextOp</b></td>
         <td>enum</td>
         <td>
-          Link to the next alert.<br/>
+          The logical operation to apply to the next stage.<br/>
           <br/>
             <i>Enum</i>: and, or<br/>
         </td>
@@ -2904,7 +2884,7 @@ Flow stage grouping.
 
 
 
-Alert references.
+AlertFlowStagesGroupsAlertDefs is the FlowStagesGroupsAlertDefs object of the API.
 
 <table>
     <thead>
@@ -2919,7 +2899,8 @@ Alert references.
         <td><b><a href="#alertsetspecalertsindexspecalerttypeflowstagesindexflowstagestypegroupsindexalertdefsindexalertref">alertRef</a></b></td>
         <td>object</td>
         <td>
-          Reference for an alert, backend or Kubernetes resource<br/>
+          The alert definition ID
+It refers to a Alert by backend id, backend name, or custom resource.<br/>
           <br/>
             <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
         </td>
@@ -2928,7 +2909,7 @@ Alert references.
         <td><b>not</b></td>
         <td>boolean</td>
         <td>
-          Inversion.<br/>
+          Whether to negate the alert definition or not.<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -2942,7 +2923,8 @@ Alert references.
 
 
 
-Reference for an alert, backend or Kubernetes resource
+The alert definition ID
+It refers to a Alert by backend id, backend name, or custom resource.
 
 <table>
     <thead>
@@ -2957,7 +2939,7 @@ Reference for an alert, backend or Kubernetes resource
         <td><b><a href="#alertsetspecalertsindexspecalerttypeflowstagesindexflowstagestypegroupsindexalertdefsindexalertrefbackendref">backendRef</a></b></td>
         <td>object</td>
         <td>
-          Coralogix id reference.<br/>
+          <br/>
           <br/>
             <i>Validations</i>:<li>has(self.id) != has(self.name): One of id or name is required</li>
         </td>
@@ -2966,7 +2948,7 @@ Reference for an alert, backend or Kubernetes resource
         <td><b><a href="#alertsetspecalertsindexspecalerttypeflowstagesindexflowstagestypegroupsindexalertdefsindexalertrefresourceref">resourceRef</a></b></td>
         <td>object</td>
         <td>
-          Kubernetes resource reference.<br/>
+          Reference to a Coralogix resource within the cluster.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -2978,7 +2960,7 @@ Reference for an alert, backend or Kubernetes resource
 
 
 
-Coralogix id reference.
+
 
 <table>
     <thead>
@@ -2993,14 +2975,14 @@ Coralogix id reference.
         <td><b>id</b></td>
         <td>string</td>
         <td>
-          Alert ID.<br/>
+          <br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the alert.<br/>
+          <br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -3012,7 +2994,7 @@ Coralogix id reference.
 
 
 
-Kubernetes resource reference.
+Reference to a Coralogix resource within the cluster.
 
 <table>
     <thead>
@@ -3027,7 +3009,7 @@ Kubernetes resource reference.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the resource.<br/>
+          Name of the resource (not id).<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -3046,7 +3028,7 @@ Kubernetes resource reference.
 
 
 
-Anomaly alerts for logs.
+Configuration for log-based anomaly detection alerts
 
 <table>
     <thead>
@@ -3061,21 +3043,21 @@ Anomaly alerts for logs.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsanomalyrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Rules that match the alert to the data.<br/>
+          The rules for the log anomaly alert<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsanomalyanomalyalertsettings">anomalyAlertSettings</a></b></td>
         <td>object</td>
         <td>
-          Settings for anomaly alerts.<br/>
+          Anomaly alert settings configuration<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>evaluationDelayMs</b></td>
         <td>integer</td>
         <td>
-          Evaluation delay in milliseconds.<br/>
+          The delay in milliseconds before evaluating the alert condition<br/>
           <br/>
             <i>Format</i>: int32<br/>
         </td>
@@ -3084,14 +3066,14 @@ Anomaly alerts for logs.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsanomalylogsfilter">logsFilter</a></b></td>
         <td>object</td>
         <td>
-          Filter to filter the logs with.<br/>
+          Filter configuration for log-based alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>notificationPayloadFilter</b></td>
         <td>[]string</td>
         <td>
-          Filter for the notification payload.<br/>
+          The filter to specify which fields to include in the notification payload<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -3103,7 +3085,7 @@ Anomaly alerts for logs.
 
 
 
-The rule to match the alert's conditions.
+AlertLogsAnomalyRule is the LogsAnomalyRule object of the API.
 
 <table>
     <thead>
@@ -3118,7 +3100,7 @@ The rule to match the alert's conditions.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsanomalyrulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          Condition to match to.<br/>
+          The condition for the threshold alert<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -3130,7 +3112,7 @@ The rule to match the alert's conditions.
 
 
 
-Condition to match to.
+The condition for the threshold alert
 
 <table>
     <thead>
@@ -3145,7 +3127,7 @@ Condition to match to.
         <td><b>minimumThreshold</b></td>
         <td>int or string</td>
         <td>
-          Minimum value<br/>
+          The threshold value for the alert condition<br/>
           <br/>
             <i>Default</i>: 0<br/>
         </td>
@@ -3154,14 +3136,14 @@ Condition to match to.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsanomalyrulesindexconditiontimewindow">timeWindow</a></b></td>
         <td>object</td>
         <td>
-          Time window to evaluate.<br/>
+          The time window for the alert condition<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>conditionType</b></td>
         <td>enum</td>
         <td>
-          Condition type.<br/>
+          The type of condition for the alert<br/>
           <br/>
             <i>Enum</i>: moreThanUsual<br/>
             <i>Default</i>: moreThanUsual<br/>
@@ -3176,7 +3158,7 @@ Condition to match to.
 
 
 
-Time window to evaluate.
+The time window for the alert condition
 
 <table>
     <thead>
@@ -3191,7 +3173,7 @@ Time window to evaluate.
         <td><b>specificValue</b></td>
         <td>enum</td>
         <td>
-          Logs time window type<br/>
+          A time window defined by a specific value<br/>
           <br/>
             <i>Enum</i>: 5m, 10m, 15m, 20m, 30m, 1h, 2h, 4h, 6h, 12h, 24h, 36h<br/>
         </td>
@@ -3205,7 +3187,7 @@ Time window to evaluate.
 
 
 
-Settings for anomaly alerts.
+Anomaly alert settings configuration
 
 <table>
     <thead>
@@ -3232,7 +3214,7 @@ Settings for anomaly alerts.
 
 
 
-Filter to filter the logs with.
+Filter configuration for log-based alerts
 
 <table>
     <thead>
@@ -3247,7 +3229,7 @@ Filter to filter the logs with.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsanomalylogsfiltersimplefilter">simpleFilter</a></b></td>
         <td>object</td>
         <td>
-          Simple lucene filter.<br/>
+          A simple filter that uses a Lucene query and label filters<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -3259,7 +3241,7 @@ Filter to filter the logs with.
 
 
 
-Simple lucene filter.
+A simple filter that uses a Lucene query and label filters
 
 <table>
     <thead>
@@ -3274,14 +3256,14 @@ Simple lucene filter.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsanomalylogsfiltersimplefilterlabelfilters">labelFilters</a></b></td>
         <td>object</td>
         <td>
-          Filter for labels.<br/>
+          Filters for application name, subsystem name, and log severities<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>luceneQuery</b></td>
         <td>string</td>
         <td>
-          The query.<br/>
+          The lucene query.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -3293,7 +3275,7 @@ Simple lucene filter.
 
 
 
-Filter for labels.
+Filters for application name, subsystem name, and log severities
 
 <table>
     <thead>
@@ -3308,14 +3290,14 @@ Filter for labels.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsanomalylogsfiltersimplefilterlabelfiltersapplicationnameindex">applicationName</a></b></td>
         <td>[]object</td>
         <td>
-          Application name to filter for.<br/>
+          The application name.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>severity</b></td>
         <td>[]enum</td>
         <td>
-          Severity to filter for.<br/>
+          The severities.<br/>
           <br/>
             <i>Enum</i>: debug, info, warning, error, critical, verbose<br/>
         </td>
@@ -3324,7 +3306,7 @@ Filter for labels.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsanomalylogsfiltersimplefilterlabelfilterssubsystemnameindex">subsystemName</a></b></td>
         <td>[]object</td>
         <td>
-          Subsystem name to filter for.<br/>
+          The subsystem name.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -3336,7 +3318,7 @@ Filter for labels.
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -3351,7 +3333,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -3361,7 +3343,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -3373,7 +3355,7 @@ Label filter specifications
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -3388,7 +3370,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -3398,7 +3380,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -3410,7 +3392,7 @@ Label filter specifications
 
 
 
-Immediate alerts for logs.
+Configuration for immediate log-based alerts
 
 <table>
     <thead>
@@ -3425,14 +3407,14 @@ Immediate alerts for logs.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsimmediatelogsfilter">logsFilter</a></b></td>
         <td>object</td>
         <td>
-          Filter to filter the logs with.<br/>
+          The filter to match log entries for immediate alerts.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>notificationPayloadFilter</b></td>
         <td>[]string</td>
         <td>
-          Filter for the notification payload.<br/>
+          The notification payload filter.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -3444,7 +3426,7 @@ Immediate alerts for logs.
 
 
 
-Filter to filter the logs with.
+The filter to match log entries for immediate alerts.
 
 <table>
     <thead>
@@ -3459,7 +3441,7 @@ Filter to filter the logs with.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsimmediatelogsfiltersimplefilter">simpleFilter</a></b></td>
         <td>object</td>
         <td>
-          Simple lucene filter.<br/>
+          A simple filter that uses a Lucene query and label filters<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -3471,7 +3453,7 @@ Filter to filter the logs with.
 
 
 
-Simple lucene filter.
+A simple filter that uses a Lucene query and label filters
 
 <table>
     <thead>
@@ -3486,14 +3468,14 @@ Simple lucene filter.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsimmediatelogsfiltersimplefilterlabelfilters">labelFilters</a></b></td>
         <td>object</td>
         <td>
-          Filter for labels.<br/>
+          Filters for application name, subsystem name, and log severities<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>luceneQuery</b></td>
         <td>string</td>
         <td>
-          The query.<br/>
+          The lucene query.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -3505,7 +3487,7 @@ Simple lucene filter.
 
 
 
-Filter for labels.
+Filters for application name, subsystem name, and log severities
 
 <table>
     <thead>
@@ -3520,14 +3502,14 @@ Filter for labels.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsimmediatelogsfiltersimplefilterlabelfiltersapplicationnameindex">applicationName</a></b></td>
         <td>[]object</td>
         <td>
-          Application name to filter for.<br/>
+          The application name.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>severity</b></td>
         <td>[]enum</td>
         <td>
-          Severity to filter for.<br/>
+          The severities.<br/>
           <br/>
             <i>Enum</i>: debug, info, warning, error, critical, verbose<br/>
         </td>
@@ -3536,7 +3518,7 @@ Filter for labels.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsimmediatelogsfiltersimplefilterlabelfilterssubsystemnameindex">subsystemName</a></b></td>
         <td>[]object</td>
         <td>
-          Subsystem name to filter for.<br/>
+          The subsystem name.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -3548,7 +3530,7 @@ Filter for labels.
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -3563,7 +3545,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -3573,7 +3555,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -3585,7 +3567,7 @@ Label filter specifications
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -3600,7 +3582,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -3610,7 +3592,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -3622,7 +3604,7 @@ Label filter specifications
 
 
 
-Alerts when a new log value appears.
+Configuration for alerts triggered by new log values
 
 <table>
     <thead>
@@ -3637,21 +3619,21 @@ Alerts when a new log value appears.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsnewvaluelogsfilter">logsFilter</a></b></td>
         <td>object</td>
         <td>
-          Filter to filter the logs with.<br/>
+          The filter to match log entries for the alert.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsnewvaluerulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Rules that match the alert to the data.<br/>
+          The rules for the log new value alert.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>notificationPayloadFilter</b></td>
         <td>[]string</td>
         <td>
-          Filter for the notification payload.<br/>
+          The filter to specify which fields to include in the notification payload.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -3663,7 +3645,7 @@ Alerts when a new log value appears.
 
 
 
-Filter to filter the logs with.
+The filter to match log entries for the alert.
 
 <table>
     <thead>
@@ -3678,7 +3660,7 @@ Filter to filter the logs with.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsnewvaluelogsfiltersimplefilter">simpleFilter</a></b></td>
         <td>object</td>
         <td>
-          Simple lucene filter.<br/>
+          A simple filter that uses a Lucene query and label filters<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -3690,7 +3672,7 @@ Filter to filter the logs with.
 
 
 
-Simple lucene filter.
+A simple filter that uses a Lucene query and label filters
 
 <table>
     <thead>
@@ -3705,14 +3687,14 @@ Simple lucene filter.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsnewvaluelogsfiltersimplefilterlabelfilters">labelFilters</a></b></td>
         <td>object</td>
         <td>
-          Filter for labels.<br/>
+          Filters for application name, subsystem name, and log severities<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>luceneQuery</b></td>
         <td>string</td>
         <td>
-          The query.<br/>
+          The lucene query.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -3724,7 +3706,7 @@ Simple lucene filter.
 
 
 
-Filter for labels.
+Filters for application name, subsystem name, and log severities
 
 <table>
     <thead>
@@ -3739,14 +3721,14 @@ Filter for labels.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsnewvaluelogsfiltersimplefilterlabelfiltersapplicationnameindex">applicationName</a></b></td>
         <td>[]object</td>
         <td>
-          Application name to filter for.<br/>
+          The application name.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>severity</b></td>
         <td>[]enum</td>
         <td>
-          Severity to filter for.<br/>
+          The severities.<br/>
           <br/>
             <i>Enum</i>: debug, info, warning, error, critical, verbose<br/>
         </td>
@@ -3755,7 +3737,7 @@ Filter for labels.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsnewvaluelogsfiltersimplefilterlabelfilterssubsystemnameindex">subsystemName</a></b></td>
         <td>[]object</td>
         <td>
-          Subsystem name to filter for.<br/>
+          The subsystem name.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -3767,7 +3749,7 @@ Filter for labels.
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -3782,7 +3764,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -3792,7 +3774,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -3804,7 +3786,7 @@ Label filter specifications
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -3819,7 +3801,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -3829,7 +3811,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -3841,7 +3823,7 @@ Label filter specifications
 
 
 
-The rule to match the alert's conditions.
+AlertLogsNewValueRule is the LogsNewValueRule object of the API.
 
 <table>
     <thead>
@@ -3856,7 +3838,7 @@ The rule to match the alert's conditions.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsnewvaluerulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          Condition to match to<br/>
+          The condition for detecting new values in logs.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -3868,7 +3850,7 @@ The rule to match the alert's conditions.
 
 
 
-Condition to match to
+The condition for detecting new values in logs.
 
 <table>
     <thead>
@@ -3883,14 +3865,14 @@ Condition to match to
         <td><b>keypathToTrack</b></td>
         <td>string</td>
         <td>
-          Where to look<br/>
+          The keypath to track for new values<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsnewvaluerulesindexconditiontimewindow">timeWindow</a></b></td>
         <td>object</td>
         <td>
-          Which time window.<br/>
+          The time window for detecting new values<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -3902,7 +3884,7 @@ Condition to match to
 
 
 
-Which time window.
+The time window for detecting new values
 
 <table>
     <thead>
@@ -3917,7 +3899,7 @@ Which time window.
         <td><b>specificValue</b></td>
         <td>enum</td>
         <td>
-          Time windows.<br/>
+          A time window defined by a specific value<br/>
           <br/>
             <i>Enum</i>: 12h, 24h, 48h, 72h, 1w, 1mo, 2mo, 3mo<br/>
         </td>
@@ -3931,7 +3913,7 @@ Which time window.
 
 
 
-Alerts for when a log exceeds a defined ratio.
+Configuration for log-based ratio threshold alerts
 
 <table>
     <thead>
@@ -3946,42 +3928,42 @@ Alerts for when a log exceeds a defined ratio.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsratiothresholddenominator">denominator</a></b></td>
         <td>object</td>
         <td>
-          A filter for logs.<br/>
+          The filter to match log entries for the denominator of the ratio<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>denominatorAlias</b></td>
         <td>string</td>
         <td>
-          <br/>
+          The alias for the denominator filter, used for display purposes<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsratiothresholdnumerator">numerator</a></b></td>
         <td>object</td>
         <td>
-          A filter for logs.<br/>
+          The filter to match log entries for the numerator of the ratio<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>numeratorAlias</b></td>
         <td>string</td>
         <td>
-          <br/>
+          The alias for the numerator filter, used for display purposes<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsratiothresholdrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Rules that match the alert to the data.<br/>
+          The rules for the ratio alert<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>evaluationDelayMs</b></td>
         <td>integer</td>
         <td>
-          Evaluation delay in milliseconds.<br/>
+          The delay in milliseconds before evaluating the alert condition<br/>
           <br/>
             <i>Format</i>: int32<br/>
         </td>
@@ -3990,7 +3972,7 @@ Alerts for when a log exceeds a defined ratio.
         <td><b>groupByFor</b></td>
         <td>enum</td>
         <td>
-          Which side of the ratio the group-by keys are applied to.<br/>
+          The group by settings for the numerator and denominator filters<br/>
           <br/>
             <i>Enum</i>: both, numeratorOnly, denominatorOnly<br/>
         </td>
@@ -3999,7 +3981,7 @@ Alerts for when a log exceeds a defined ratio.
         <td><b>ignoreInfinity</b></td>
         <td>boolean</td>
         <td>
-          Ignore infinity on the threshold value.<br/>
+          The configuration for ignoring infinity values in the ratio<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -4008,14 +3990,14 @@ Alerts for when a log exceeds a defined ratio.
         <td><b>notificationPayloadFilter</b></td>
         <td>[]string</td>
         <td>
-          Filter for the notification payload.<br/>
+          The notification payload filter.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsratiothresholdundetectedvaluesmanagement">undetectedValuesManagement</a></b></td>
         <td>object</td>
         <td>
-          How to work with undetected values.<br/>
+          Configuration for handling the undetected values in the alert<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -4027,7 +4009,7 @@ Alerts for when a log exceeds a defined ratio.
 
 
 
-A filter for logs.
+The filter to match log entries for the denominator of the ratio
 
 <table>
     <thead>
@@ -4042,7 +4024,7 @@ A filter for logs.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsratiothresholddenominatorsimplefilter">simpleFilter</a></b></td>
         <td>object</td>
         <td>
-          Simple lucene filter.<br/>
+          A simple filter that uses a Lucene query and label filters<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -4054,7 +4036,7 @@ A filter for logs.
 
 
 
-Simple lucene filter.
+A simple filter that uses a Lucene query and label filters
 
 <table>
     <thead>
@@ -4069,14 +4051,14 @@ Simple lucene filter.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsratiothresholddenominatorsimplefilterlabelfilters">labelFilters</a></b></td>
         <td>object</td>
         <td>
-          Filter for labels.<br/>
+          Filters for application name, subsystem name, and log severities<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>luceneQuery</b></td>
         <td>string</td>
         <td>
-          The query.<br/>
+          The lucene query.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -4088,7 +4070,7 @@ Simple lucene filter.
 
 
 
-Filter for labels.
+Filters for application name, subsystem name, and log severities
 
 <table>
     <thead>
@@ -4103,14 +4085,14 @@ Filter for labels.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsratiothresholddenominatorsimplefilterlabelfiltersapplicationnameindex">applicationName</a></b></td>
         <td>[]object</td>
         <td>
-          Application name to filter for.<br/>
+          The application name.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>severity</b></td>
         <td>[]enum</td>
         <td>
-          Severity to filter for.<br/>
+          The severities.<br/>
           <br/>
             <i>Enum</i>: debug, info, warning, error, critical, verbose<br/>
         </td>
@@ -4119,7 +4101,7 @@ Filter for labels.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsratiothresholddenominatorsimplefilterlabelfilterssubsystemnameindex">subsystemName</a></b></td>
         <td>[]object</td>
         <td>
-          Subsystem name to filter for.<br/>
+          The subsystem name.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -4131,7 +4113,7 @@ Filter for labels.
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -4146,7 +4128,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -4156,7 +4138,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -4168,7 +4150,7 @@ Label filter specifications
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -4183,7 +4165,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -4193,7 +4175,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -4205,7 +4187,7 @@ Label filter specifications
 
 
 
-A filter for logs.
+The filter to match log entries for the numerator of the ratio
 
 <table>
     <thead>
@@ -4220,7 +4202,7 @@ A filter for logs.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsratiothresholdnumeratorsimplefilter">simpleFilter</a></b></td>
         <td>object</td>
         <td>
-          Simple lucene filter.<br/>
+          A simple filter that uses a Lucene query and label filters<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -4232,7 +4214,7 @@ A filter for logs.
 
 
 
-Simple lucene filter.
+A simple filter that uses a Lucene query and label filters
 
 <table>
     <thead>
@@ -4247,14 +4229,14 @@ Simple lucene filter.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsratiothresholdnumeratorsimplefilterlabelfilters">labelFilters</a></b></td>
         <td>object</td>
         <td>
-          Filter for labels.<br/>
+          Filters for application name, subsystem name, and log severities<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>luceneQuery</b></td>
         <td>string</td>
         <td>
-          The query.<br/>
+          The lucene query.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -4266,7 +4248,7 @@ Simple lucene filter.
 
 
 
-Filter for labels.
+Filters for application name, subsystem name, and log severities
 
 <table>
     <thead>
@@ -4281,14 +4263,14 @@ Filter for labels.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsratiothresholdnumeratorsimplefilterlabelfiltersapplicationnameindex">applicationName</a></b></td>
         <td>[]object</td>
         <td>
-          Application name to filter for.<br/>
+          The application name.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>severity</b></td>
         <td>[]enum</td>
         <td>
-          Severity to filter for.<br/>
+          The severities.<br/>
           <br/>
             <i>Enum</i>: debug, info, warning, error, critical, verbose<br/>
         </td>
@@ -4297,7 +4279,7 @@ Filter for labels.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsratiothresholdnumeratorsimplefilterlabelfilterssubsystemnameindex">subsystemName</a></b></td>
         <td>[]object</td>
         <td>
-          Subsystem name to filter for.<br/>
+          The subsystem name.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -4309,7 +4291,7 @@ Filter for labels.
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -4324,7 +4306,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -4334,7 +4316,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -4346,7 +4328,7 @@ Label filter specifications
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -4361,7 +4343,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -4371,7 +4353,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -4383,7 +4365,7 @@ Label filter specifications
 
 
 
-The rule to match the alert's conditions.
+AlertLogsRatioRules is the LogsRatioRules object of the API.
 
 <table>
     <thead>
@@ -4398,14 +4380,14 @@ The rule to match the alert's conditions.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsratiothresholdrulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          Condition to match<br/>
+          The condition for the ratio alert<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsratiothresholdrulesindexoverride">override</a></b></td>
         <td>object</td>
         <td>
-          Override alert properties<br/>
+          The override settings for the alert<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -4417,7 +4399,7 @@ The rule to match the alert's conditions.
 
 
 
-Condition to match
+The condition for the ratio alert
 
 <table>
     <thead>
@@ -4432,7 +4414,7 @@ Condition to match
         <td><b>conditionType</b></td>
         <td>enum</td>
         <td>
-          Condition to evaluate with.<br/>
+          The type of condition for the alert<br/>
           <br/>
             <i>Enum</i>: moreThan, lessThan<br/>
         </td>
@@ -4441,14 +4423,14 @@ Condition to match
         <td><b>threshold</b></td>
         <td>int or string</td>
         <td>
-          Threshold to pass.<br/>
+          The threshold value for the alert condition<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsratiothresholdrulesindexconditiontimewindow">timeWindow</a></b></td>
         <td>object</td>
         <td>
-          Time window to evaluate.<br/>
+          The time window for the alert condition<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -4460,7 +4442,7 @@ Condition to match
 
 
 
-Time window to evaluate.
+The time window for the alert condition
 
 <table>
     <thead>
@@ -4475,7 +4457,7 @@ Time window to evaluate.
         <td><b>specificValue</b></td>
         <td>enum</td>
         <td>
-          Time window type.<br/>
+          Specifies the time window for the ratio alert<br/>
           <br/>
             <i>Enum</i>: 5m, 10m, 15m, 30m, 1h, 2h, 4h, 6h, 12h, 24h, 36h<br/>
         </td>
@@ -4489,7 +4471,7 @@ Time window to evaluate.
 
 
 
-Override alert properties
+The override settings for the alert
 
 <table>
     <thead>
@@ -4504,7 +4486,7 @@ Override alert properties
         <td><b>priority</b></td>
         <td>enum</td>
         <td>
-          Priority to override it<br/>
+          The priority of the alert definition<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -4518,7 +4500,7 @@ Override alert properties
 
 
 
-How to work with undetected values.
+Configuration for handling the undetected values in the alert
 
 <table>
     <thead>
@@ -4533,7 +4515,7 @@ How to work with undetected values.
         <td><b>autoRetireTimeframe</b></td>
         <td>enum</td>
         <td>
-          Automatically retire the alerts after this time.<br/>
+          The timeframe for auto-retiring the alert when undetected values are detected<br/>
           <br/>
             <i>Enum</i>: never, 5m, 10m, 1h, 2h, 6h, 12h, 24h<br/>
             <i>Default</i>: never<br/>
@@ -4543,7 +4525,7 @@ How to work with undetected values.
         <td><b>triggerUndetectedValues</b></td>
         <td>boolean</td>
         <td>
-          Deactivate triggering the alert on undetected values.<br/>
+          Should trigger the alert when undetected values are detected<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -4557,7 +4539,7 @@ How to work with undetected values.
 
 
 
-Alerts for when a log crosses a threshold.
+Configuration for log-based threshold alerts
 
 <table>
     <thead>
@@ -4572,14 +4554,14 @@ Alerts for when a log crosses a threshold.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsthresholdrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Rules that match the alert to the data.<br/>
+          The rules for the threshold alert<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>evaluationDelayMs</b></td>
         <td>integer</td>
         <td>
-          Evaluation delay in milliseconds.<br/>
+          The delay in milliseconds before evaluating the alert condition<br/>
           <br/>
             <i>Format</i>: int32<br/>
         </td>
@@ -4588,28 +4570,28 @@ Alerts for when a log crosses a threshold.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsthresholdlogsfilter">logsFilter</a></b></td>
         <td>object</td>
         <td>
-          Filter to filter the logs with.<br/>
+          The filter to match log entries for threshold alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsthresholdnodatapolicy">noDataPolicy</a></b></td>
         <td>object</td>
         <td>
-          Policy for handling missing data.<br/>
+          User configuration to decide how to treat and what state to give to an alert with no data. Applies only when the alert's alertDefProperties.groupByKeys contains at least one key: an alert without group-by keys evaluates a time window with no matching logs as a count of 0 against its threshold, whatever this policy says.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>notificationPayloadFilter</b></td>
         <td>[]string</td>
         <td>
-          Filter for the notification payload.<br/>
+          The filter to specify which fields to include in the notification payload<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsthresholdundetectedvaluesmanagement">undetectedValuesManagement</a></b></td>
         <td>object</td>
         <td>
-          How to work with undetected values.<br/>
+          Configuration for handling the undetected values in the alert<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -4621,7 +4603,7 @@ Alerts for when a log crosses a threshold.
 
 
 
-The rule to match the alert's conditions.
+AlertLogsThresholdRule is the LogsThresholdRule object of the API.
 
 <table>
     <thead>
@@ -4636,14 +4618,14 @@ The rule to match the alert's conditions.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsthresholdrulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          Condition to match<br/>
+          The condition for the threshold alert<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsthresholdrulesindexoverride">override</a></b></td>
         <td>object</td>
         <td>
-          Alert overrides.<br/>
+          The override settings for the alert<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -4655,7 +4637,7 @@ The rule to match the alert's conditions.
 
 
 
-Condition to match
+The condition for the threshold alert
 
 <table>
     <thead>
@@ -4670,7 +4652,7 @@ Condition to match
         <td><b>logsThresholdConditionType</b></td>
         <td>enum</td>
         <td>
-          Condition type.<br/>
+          The type of condition for the alert<br/>
           <br/>
             <i>Enum</i>: moreThan, lessThan, equals, notEquals<br/>
         </td>
@@ -4679,14 +4661,14 @@ Condition to match
         <td><b>threshold</b></td>
         <td>int or string</td>
         <td>
-          Threshold to match to.<br/>
+          The threshold value for the alert condition<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsthresholdrulesindexconditiontimewindow">timeWindow</a></b></td>
         <td>object</td>
         <td>
-          Time window in which the condition is checked.<br/>
+          The time window for the alert condition<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -4698,7 +4680,7 @@ Condition to match
 
 
 
-Time window in which the condition is checked.
+The time window for the alert condition
 
 <table>
     <thead>
@@ -4713,7 +4695,7 @@ Time window in which the condition is checked.
         <td><b>specificValue</b></td>
         <td>enum</td>
         <td>
-          Logs time window type<br/>
+          A time window defined by a specific value<br/>
           <br/>
             <i>Enum</i>: 5m, 10m, 15m, 20m, 30m, 1h, 2h, 4h, 6h, 12h, 24h, 36h<br/>
         </td>
@@ -4727,7 +4709,7 @@ Time window in which the condition is checked.
 
 
 
-Alert overrides.
+The override settings for the alert
 
 <table>
     <thead>
@@ -4742,7 +4724,7 @@ Alert overrides.
         <td><b>priority</b></td>
         <td>enum</td>
         <td>
-          Priority to override it<br/>
+          The priority of the alert definition<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -4756,7 +4738,7 @@ Alert overrides.
 
 
 
-Filter to filter the logs with.
+The filter to match log entries for threshold alerts
 
 <table>
     <thead>
@@ -4771,7 +4753,7 @@ Filter to filter the logs with.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsthresholdlogsfiltersimplefilter">simpleFilter</a></b></td>
         <td>object</td>
         <td>
-          Simple lucene filter.<br/>
+          A simple filter that uses a Lucene query and label filters<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -4783,7 +4765,7 @@ Filter to filter the logs with.
 
 
 
-Simple lucene filter.
+A simple filter that uses a Lucene query and label filters
 
 <table>
     <thead>
@@ -4798,14 +4780,14 @@ Simple lucene filter.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsthresholdlogsfiltersimplefilterlabelfilters">labelFilters</a></b></td>
         <td>object</td>
         <td>
-          Filter for labels.<br/>
+          Filters for application name, subsystem name, and log severities<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>luceneQuery</b></td>
         <td>string</td>
         <td>
-          The query.<br/>
+          The lucene query.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -4817,7 +4799,7 @@ Simple lucene filter.
 
 
 
-Filter for labels.
+Filters for application name, subsystem name, and log severities
 
 <table>
     <thead>
@@ -4832,14 +4814,14 @@ Filter for labels.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsthresholdlogsfiltersimplefilterlabelfiltersapplicationnameindex">applicationName</a></b></td>
         <td>[]object</td>
         <td>
-          Application name to filter for.<br/>
+          The application name.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>severity</b></td>
         <td>[]enum</td>
         <td>
-          Severity to filter for.<br/>
+          The severities.<br/>
           <br/>
             <i>Enum</i>: debug, info, warning, error, critical, verbose<br/>
         </td>
@@ -4848,7 +4830,7 @@ Filter for labels.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsthresholdlogsfiltersimplefilterlabelfilterssubsystemnameindex">subsystemName</a></b></td>
         <td>[]object</td>
         <td>
-          Subsystem name to filter for.<br/>
+          The subsystem name.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -4860,7 +4842,7 @@ Filter for labels.
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -4875,7 +4857,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -4885,7 +4867,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -4897,7 +4879,7 @@ Label filter specifications
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -4912,7 +4894,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -4922,7 +4904,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -4934,7 +4916,7 @@ Label filter specifications
 
 
 
-Policy for handling missing data.
+User configuration to decide how to treat and what state to give to an alert with no data. Applies only when the alert's alertDefProperties.groupByKeys contains at least one key: an alert without group-by keys evaluates a time window with no matching logs as a count of 0 against its threshold, whatever this policy says.
 
 <table>
     <thead>
@@ -4949,7 +4931,7 @@ Policy for handling missing data.
         <td><b>state</b></td>
         <td>enum</td>
         <td>
-          State to use when no data is present.<br/>
+          The state to which the alert falls back to when theres no data (replaces UndetectedValuesManagement - this feature is being released gradually and might not be available for all customers yet)<br/>
           <br/>
             <i>Enum</i>: ok, alerting, keepLast, noData<br/>
         </td>
@@ -4958,8 +4940,7 @@ Policy for handling missing data.
         <td><b>autoRetireSeconds</b></td>
         <td>integer</td>
         <td>
-          The timeframe in seconds for auto retiring values that were detected as no-data.
-Must be a multiple of 60 seconds.<br/>
+          The timeframe in seconds for auto retiring values that were detected as no-data. accepts only multiples of 60 seconds<br/>
           <br/>
             <i>Format</i>: int32<br/>
         </td>
@@ -4973,7 +4954,7 @@ Must be a multiple of 60 seconds.<br/>
 
 
 
-How to work with undetected values.
+Configuration for handling the undetected values in the alert
 
 <table>
     <thead>
@@ -4988,7 +4969,7 @@ How to work with undetected values.
         <td><b>autoRetireTimeframe</b></td>
         <td>enum</td>
         <td>
-          Automatically retire the alerts after this time.<br/>
+          The timeframe for auto-retiring the alert when undetected values are detected<br/>
           <br/>
             <i>Enum</i>: never, 5m, 10m, 1h, 2h, 6h, 12h, 24h<br/>
             <i>Default</i>: never<br/>
@@ -4998,7 +4979,7 @@ How to work with undetected values.
         <td><b>triggerUndetectedValues</b></td>
         <td>boolean</td>
         <td>
-          Deactivate triggering the alert on undetected values.<br/>
+          Should trigger the alert when undetected values are detected<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -5012,7 +4993,7 @@ How to work with undetected values.
 
 
 
-Alerts are sent when the number of logs matching a filter is more than or less than a threshold over a specific time window.
+Configuration for time-relative log threshold alerts
 
 <table>
     <thead>
@@ -5027,7 +5008,7 @@ Alerts are sent when the number of logs matching a filter is more than or less t
         <td><b>ignoreInfinity</b></td>
         <td>boolean</td>
         <td>
-          Ignore infinity on the threshold value.<br/>
+          Ignore infinity values in the alert<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -5036,21 +5017,21 @@ Alerts are sent when the number of logs matching a filter is more than or less t
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogstimerelativethresholdlogsfilter">logsFilter</a></b></td>
         <td>object</td>
         <td>
-          A filter for logs.<br/>
+          The filter to match log entries for the alert.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogstimerelativethresholdrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Rules that match the alert to the data.<br/>
+          The rules for the time-relative alert<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>evaluationDelayMs</b></td>
         <td>integer</td>
         <td>
-          Evaluation delay in milliseconds.<br/>
+          The delay in milliseconds before evaluating the alert condition<br/>
           <br/>
             <i>Format</i>: int32<br/>
         </td>
@@ -5059,14 +5040,14 @@ Alerts are sent when the number of logs matching a filter is more than or less t
         <td><b>notificationPayloadFilter</b></td>
         <td>[]string</td>
         <td>
-          Filter for the notification payload.<br/>
+          The notification payload filter.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogstimerelativethresholdundetectedvaluesmanagement">undetectedValuesManagement</a></b></td>
         <td>object</td>
         <td>
-          How to work with undetected values.<br/>
+          Configuration for handling the undetected values in the alert.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -5078,7 +5059,7 @@ Alerts are sent when the number of logs matching a filter is more than or less t
 
 
 
-A filter for logs.
+The filter to match log entries for the alert.
 
 <table>
     <thead>
@@ -5093,7 +5074,7 @@ A filter for logs.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogstimerelativethresholdlogsfiltersimplefilter">simpleFilter</a></b></td>
         <td>object</td>
         <td>
-          Simple lucene filter.<br/>
+          A simple filter that uses a Lucene query and label filters<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -5105,7 +5086,7 @@ A filter for logs.
 
 
 
-Simple lucene filter.
+A simple filter that uses a Lucene query and label filters
 
 <table>
     <thead>
@@ -5120,14 +5101,14 @@ Simple lucene filter.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogstimerelativethresholdlogsfiltersimplefilterlabelfilters">labelFilters</a></b></td>
         <td>object</td>
         <td>
-          Filter for labels.<br/>
+          Filters for application name, subsystem name, and log severities<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>luceneQuery</b></td>
         <td>string</td>
         <td>
-          The query.<br/>
+          The lucene query.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -5139,7 +5120,7 @@ Simple lucene filter.
 
 
 
-Filter for labels.
+Filters for application name, subsystem name, and log severities
 
 <table>
     <thead>
@@ -5154,14 +5135,14 @@ Filter for labels.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogstimerelativethresholdlogsfiltersimplefilterlabelfiltersapplicationnameindex">applicationName</a></b></td>
         <td>[]object</td>
         <td>
-          Application name to filter for.<br/>
+          The application name.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>severity</b></td>
         <td>[]enum</td>
         <td>
-          Severity to filter for.<br/>
+          The severities.<br/>
           <br/>
             <i>Enum</i>: debug, info, warning, error, critical, verbose<br/>
         </td>
@@ -5170,7 +5151,7 @@ Filter for labels.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogstimerelativethresholdlogsfiltersimplefilterlabelfilterssubsystemnameindex">subsystemName</a></b></td>
         <td>[]object</td>
         <td>
-          Subsystem name to filter for.<br/>
+          The subsystem name.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -5182,7 +5163,7 @@ Filter for labels.
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -5197,7 +5178,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -5207,7 +5188,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -5219,7 +5200,7 @@ Label filter specifications
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -5234,7 +5215,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -5244,7 +5225,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -5256,7 +5237,7 @@ Label filter specifications
 
 
 
-The rule to match the alert's conditions.
+AlertLogsTimeRelativeRule is the LogsTimeRelativeRule object of the API.
 
 <table>
     <thead>
@@ -5271,14 +5252,14 @@ The rule to match the alert's conditions.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogstimerelativethresholdrulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          The condition to match to.<br/>
+          The condition for the time-relative alert.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogstimerelativethresholdrulesindexoverride">override</a></b></td>
         <td>object</td>
         <td>
-          Override alert properties<br/>
+          The override settings for the alert.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -5290,7 +5271,7 @@ The rule to match the alert's conditions.
 
 
 
-The condition to match to.
+The condition for the time-relative alert.
 
 <table>
     <thead>
@@ -5305,7 +5286,7 @@ The condition to match to.
         <td><b>comparedTo</b></td>
         <td>enum</td>
         <td>
-          Comparison window.<br/>
+          The time frame to compare the current value against<br/>
           <br/>
             <i>Enum</i>: previousHour, sameHourYesterday, sameHourLastWeek, yesterday, sameDayLastWeek, sameDayLastMonth<br/>
         </td>
@@ -5314,7 +5295,7 @@ The condition to match to.
         <td><b>conditionType</b></td>
         <td>enum</td>
         <td>
-          How to compare.<br/>
+          The type of condition for the alert<br/>
           <br/>
             <i>Enum</i>: moreThan, lessThan<br/>
         </td>
@@ -5323,7 +5304,7 @@ The condition to match to.
         <td><b>threshold</b></td>
         <td>int or string</td>
         <td>
-          Threshold to match.<br/>
+          The threshold value for the alert condition.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -5335,7 +5316,7 @@ The condition to match to.
 
 
 
-Override alert properties
+The override settings for the alert.
 
 <table>
     <thead>
@@ -5350,7 +5331,7 @@ Override alert properties
         <td><b>priority</b></td>
         <td>enum</td>
         <td>
-          Priority to override it<br/>
+          The priority of the alert definition<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -5364,7 +5345,7 @@ Override alert properties
 
 
 
-How to work with undetected values.
+Configuration for handling the undetected values in the alert.
 
 <table>
     <thead>
@@ -5379,7 +5360,7 @@ How to work with undetected values.
         <td><b>autoRetireTimeframe</b></td>
         <td>enum</td>
         <td>
-          Automatically retire the alerts after this time.<br/>
+          The timeframe for auto-retiring the alert when undetected values are detected<br/>
           <br/>
             <i>Enum</i>: never, 5m, 10m, 1h, 2h, 6h, 12h, 24h<br/>
             <i>Default</i>: never<br/>
@@ -5389,7 +5370,7 @@ How to work with undetected values.
         <td><b>triggerUndetectedValues</b></td>
         <td>boolean</td>
         <td>
-          Deactivate triggering the alert on undetected values.<br/>
+          Should trigger the alert when undetected values are detected<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -5403,7 +5384,7 @@ How to work with undetected values.
 
 
 
-Alerts for unique count changes.
+Configuration for alerts based on unique log value counts
 
 <table>
     <thead>
@@ -5418,28 +5399,28 @@ Alerts for unique count changes.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsuniquecountlogsfilter">logsFilter</a></b></td>
         <td>object</td>
         <td>
-          Filter to filter the logs with.<br/>
+          The filter to match log entries for the alert.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsuniquecountrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Rules that match the alert to the data.<br/>
+          The rules for the log unique count alert<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>uniqueCountKeypath</b></td>
         <td>string</td>
         <td>
-          <br/>
+          The keypath in the logs to be used for unique count<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>maxUniqueCountPerGroupByKey</b></td>
         <td>integer</td>
         <td>
-          <br/>
+          The maximum unique count per group by key<br/>
           <br/>
             <i>Format</i>: int64<br/>
         </td>
@@ -5448,7 +5429,7 @@ Alerts for unique count changes.
         <td><b>notificationPayloadFilter</b></td>
         <td>[]string</td>
         <td>
-          Filter for the notification payload.<br/>
+          The filter to specify which fields to include in the notification payload<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -5460,7 +5441,7 @@ Alerts for unique count changes.
 
 
 
-Filter to filter the logs with.
+The filter to match log entries for the alert.
 
 <table>
     <thead>
@@ -5475,7 +5456,7 @@ Filter to filter the logs with.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsuniquecountlogsfiltersimplefilter">simpleFilter</a></b></td>
         <td>object</td>
         <td>
-          Simple lucene filter.<br/>
+          A simple filter that uses a Lucene query and label filters<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -5487,7 +5468,7 @@ Filter to filter the logs with.
 
 
 
-Simple lucene filter.
+A simple filter that uses a Lucene query and label filters
 
 <table>
     <thead>
@@ -5502,14 +5483,14 @@ Simple lucene filter.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsuniquecountlogsfiltersimplefilterlabelfilters">labelFilters</a></b></td>
         <td>object</td>
         <td>
-          Filter for labels.<br/>
+          Filters for application name, subsystem name, and log severities<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>luceneQuery</b></td>
         <td>string</td>
         <td>
-          The query.<br/>
+          The lucene query.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -5521,7 +5502,7 @@ Simple lucene filter.
 
 
 
-Filter for labels.
+Filters for application name, subsystem name, and log severities
 
 <table>
     <thead>
@@ -5536,14 +5517,14 @@ Filter for labels.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsuniquecountlogsfiltersimplefilterlabelfiltersapplicationnameindex">applicationName</a></b></td>
         <td>[]object</td>
         <td>
-          Application name to filter for.<br/>
+          The application name.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>severity</b></td>
         <td>[]enum</td>
         <td>
-          Severity to filter for.<br/>
+          The severities.<br/>
           <br/>
             <i>Enum</i>: debug, info, warning, error, critical, verbose<br/>
         </td>
@@ -5552,7 +5533,7 @@ Filter for labels.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsuniquecountlogsfiltersimplefilterlabelfilterssubsystemnameindex">subsystemName</a></b></td>
         <td>[]object</td>
         <td>
-          Subsystem name to filter for.<br/>
+          The subsystem name.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -5564,7 +5545,7 @@ Filter for labels.
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -5579,7 +5560,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -5589,7 +5570,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -5601,7 +5582,7 @@ Label filter specifications
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -5616,7 +5597,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -5626,7 +5607,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -5638,7 +5619,7 @@ Label filter specifications
 
 
 
-The rule to match the alert's conditions.
+AlertLogsUniqueCountRule is the LogsUniqueCountRule object of the API.
 
 <table>
     <thead>
@@ -5653,7 +5634,7 @@ The rule to match the alert's conditions.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsuniquecountrulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          Condition to match to.<br/>
+          The condition for detecting unique counts in logs.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -5665,7 +5646,7 @@ The rule to match the alert's conditions.
 
 
 
-Condition to match to.
+The condition for detecting unique counts in logs.
 
 <table>
     <thead>
@@ -5680,7 +5661,7 @@ Condition to match to.
         <td><b>threshold</b></td>
         <td>integer</td>
         <td>
-          Threshold to cross<br/>
+          The maximum unique count<br/>
           <br/>
             <i>Format</i>: int64<br/>
         </td>
@@ -5689,7 +5670,7 @@ Condition to match to.
         <td><b><a href="#alertsetspecalertsindexspecalerttypelogsuniquecountrulesindexconditiontimewindow">timeWindow</a></b></td>
         <td>object</td>
         <td>
-          Time window to evaluate.<br/>
+          The time window for the unique count alert.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -5701,7 +5682,7 @@ Condition to match to.
 
 
 
-Time window to evaluate.
+The time window for the unique count alert.
 
 <table>
     <thead>
@@ -5716,7 +5697,7 @@ Time window to evaluate.
         <td><b>specificValue</b></td>
         <td>enum</td>
         <td>
-          Time windows for Logs Unique Count<br/>
+          A time window defined by a specific value<br/>
           <br/>
             <i>Enum</i>: 1m, 5m, 10m, 15m, 20m, 30m, 1h, 2h, 4h, 6h, 12h, 24h, 36h<br/>
         </td>
@@ -5730,7 +5711,7 @@ Time window to evaluate.
 
 
 
-Anomaly alerts for metrics.
+Configuration for metric-based anomaly detection alerts
 
 <table>
     <thead>
@@ -5745,28 +5726,28 @@ Anomaly alerts for metrics.
         <td><b><a href="#alertsetspecalertsindexspecalerttypemetricanomalymetricfilter">metricFilter</a></b></td>
         <td>object</td>
         <td>
-          PromQL filter for metrics<br/>
+          The filter to match metric entries for the alert.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypemetricanomalyrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Rules that match the alert to the data.<br/>
+          The rules for the metric anomaly alert.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypemetricanomalyanomalyalertsettings">anomalyAlertSettings</a></b></td>
         <td>object</td>
         <td>
-          Settings for anomaly alerts.<br/>
+          Configuration for anomaly alert settings.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>evaluationDelayMs</b></td>
         <td>integer</td>
         <td>
-          Evaluation delay in milliseconds.<br/>
+          The delay in milliseconds before evaluating the alert condition<br/>
           <br/>
             <i>Format</i>: int32<br/>
         </td>
@@ -5780,7 +5761,7 @@ Anomaly alerts for metrics.
 
 
 
-PromQL filter for metrics
+The filter to match metric entries for the alert.
 
 <table>
     <thead>
@@ -5795,7 +5776,7 @@ PromQL filter for metrics
         <td><b>promql</b></td>
         <td>string</td>
         <td>
-          PromQL query: https://coralogix.com/academy/mastering-metrics-in-coralogix/promql-fundamentals/<br/>
+          A PromQL filter for metrics<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -5807,7 +5788,7 @@ PromQL filter for metrics
 
 
 
-The rule to match the alert's conditions.
+AlertMetricAnomalyRule is the MetricAnomalyRule object of the API.
 
 <table>
     <thead>
@@ -5822,7 +5803,7 @@ The rule to match the alert's conditions.
         <td><b><a href="#alertsetspecalertsindexspecalerttypemetricanomalyrulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          Condition to match to.<br/>
+          The condition for the metric anomaly alert.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -5834,7 +5815,7 @@ The rule to match the alert's conditions.
 
 
 
-Condition to match to.
+The condition for the metric anomaly alert.
 
 <table>
     <thead>
@@ -5849,7 +5830,7 @@ Condition to match to.
         <td><b>conditionType</b></td>
         <td>enum</td>
         <td>
-          Condition type.<br/>
+          The type of condition for the alert.<br/>
           <br/>
             <i>Enum</i>: moreThanUsual, lessThanUsual<br/>
         </td>
@@ -5858,7 +5839,7 @@ Condition to match to.
         <td><b>forOverPct</b></td>
         <td>integer</td>
         <td>
-          Percentage for the threshold<br/>
+          The percentage of the metric that must exceed the threshold to trigger the alert<br/>
           <br/>
             <i>Format</i>: int64<br/>
             <i>Maximum</i>: 100<br/>
@@ -5868,7 +5849,7 @@ Condition to match to.
         <td><b>minNonNullValuesPct</b></td>
         <td>integer</td>
         <td>
-          Replace with a number<br/>
+          The percentage of non-null values required to trigger the alert<br/>
           <br/>
             <i>Format</i>: int64<br/>
             <i>Maximum</i>: 100<br/>
@@ -5878,14 +5859,16 @@ Condition to match to.
         <td><b><a href="#alertsetspecalertsindexspecalerttypemetricanomalyrulesindexconditionofthelast">ofTheLast</a></b></td>
         <td>object</td>
         <td>
-          Time window to match within<br/>
+          The time window for the alert condition.<br/>
+          <br/>
+            <i>Validations</i>:<li>(has(self.dynamicDuration) ? 1 : 0) + (has(self.specificValue) ? 1 : 0) == 1: Exactly one of dynamicDuration, specificValue must be set</li>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>threshold</b></td>
         <td>int or string</td>
         <td>
-          Threshold to clear.<br/>
+          The threshold value for the alert condition<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -5897,7 +5880,7 @@ Condition to match to.
 
 
 
-Time window to match within
+The time window for the alert condition.
 
 <table>
     <thead>
@@ -5909,14 +5892,21 @@ Time window to match within
         </tr>
     </thead>
     <tbody><tr>
+        <td><b>dynamicDuration</b></td>
+        <td>string</td>
+        <td>
+          The time window as a dynamic value<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
         <td><b>specificValue</b></td>
         <td>enum</td>
         <td>
-          Time window type.<br/>
+          The time window as a specific value<br/>
           <br/>
             <i>Enum</i>: 1m, 5m, 10m, 15m, 20m, 30m, 1h, 2h, 4h, 6h, 12h, 24h, 36h<br/>
         </td>
-        <td>true</td>
+        <td>false</td>
       </tr></tbody>
 </table>
 
@@ -5926,7 +5916,7 @@ Time window to match within
 
 
 
-Settings for anomaly alerts.
+Configuration for anomaly alert settings.
 
 <table>
     <thead>
@@ -5953,7 +5943,7 @@ Settings for anomaly alerts.
 
 
 
-Alerts for when a metric crosses a threshold.
+Configuration for metric-based threshold alerts
 
 <table>
     <thead>
@@ -5968,28 +5958,28 @@ Alerts for when a metric crosses a threshold.
         <td><b><a href="#alertsetspecalertsindexspecalerttypemetricthresholdmetricfilter">metricFilter</a></b></td>
         <td>object</td>
         <td>
-          Filter for metrics<br/>
+          The filter to match metric entries for the alert.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypemetricthresholdmissingvalues">missingValues</a></b></td>
         <td>object</td>
         <td>
-          Missing values strategies.<br/>
+          Configuration for handling missing values in the alert.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypemetricthresholdrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Rules that match the alert to the data.<br/>
+          The rules for the metric threshold alert<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>evaluationDelayMs</b></td>
         <td>integer</td>
         <td>
-          Evaluation delay in milliseconds.<br/>
+          The delay in milliseconds before evaluating the alert condition<br/>
           <br/>
             <i>Format</i>: int32<br/>
         </td>
@@ -5998,14 +5988,14 @@ Alerts for when a metric crosses a threshold.
         <td><b><a href="#alertsetspecalertsindexspecalerttypemetricthresholdnodatapolicy">noDataPolicy</a></b></td>
         <td>object</td>
         <td>
-          Policy for handling missing data.<br/>
+          User configuration to decide how to treat and what state to give to an alert with no data.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypemetricthresholdundetectedvaluesmanagement">undetectedValuesManagement</a></b></td>
         <td>object</td>
         <td>
-          How to work with undetected values.<br/>
+          Configuration for handling undetected values in the alert.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -6017,7 +6007,7 @@ Alerts for when a metric crosses a threshold.
 
 
 
-Filter for metrics
+The filter to match metric entries for the alert.
 
 <table>
     <thead>
@@ -6032,7 +6022,7 @@ Filter for metrics
         <td><b>promql</b></td>
         <td>string</td>
         <td>
-          PromQL query: https://coralogix.com/academy/mastering-metrics-in-coralogix/promql-fundamentals/<br/>
+          A PromQL filter for metrics<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -6044,7 +6034,7 @@ Filter for metrics
 
 
 
-Missing values strategies.
+Configuration for handling missing values in the alert.
 
 <table>
     <thead>
@@ -6059,7 +6049,7 @@ Missing values strategies.
         <td><b>minNonNullValuesPct</b></td>
         <td>integer</td>
         <td>
-          Replace with a number<br/>
+          If set, specifies the minimum percentage of non-null values required for the alert to be triggered<br/>
           <br/>
             <i>Format</i>: int64<br/>
             <i>Maximum</i>: 100<br/>
@@ -6069,9 +6059,7 @@ Missing values strategies.
         <td><b>replaceWithZero</b></td>
         <td>boolean</td>
         <td>
-          Replace missing values with 0s<br/>
-          <br/>
-            <i>Default</i>: false<br/>
+          If set to true, missing values will be replaced with zero<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -6083,7 +6071,7 @@ Missing values strategies.
 
 
 
-Rules that match the alert to the data.
+AlertMetricThresholdRule is the MetricThresholdRule object of the API.
 
 <table>
     <thead>
@@ -6098,14 +6086,14 @@ Rules that match the alert to the data.
         <td><b><a href="#alertsetspecalertsindexspecalerttypemetricthresholdrulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          Conditions to match for the rule.<br/>
+          The condition for the metric threshold alert<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypemetricthresholdrulesindexoverride">override</a></b></td>
         <td>object</td>
         <td>
-          Alert property overrides<br/>
+          Alert override settings<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -6117,7 +6105,7 @@ Rules that match the alert to the data.
 
 
 
-Conditions to match for the rule.
+The condition for the metric threshold alert
 
 <table>
     <thead>
@@ -6132,7 +6120,7 @@ Conditions to match for the rule.
         <td><b>conditionType</b></td>
         <td>enum</td>
         <td>
-          ConditionType type.<br/>
+          The type of the alert condition<br/>
           <br/>
             <i>Enum</i>: moreThan, lessThan, moreThanOrEquals, lessThanOrEquals, equals, notEquals<br/>
         </td>
@@ -6141,7 +6129,7 @@ Conditions to match for the rule.
         <td><b>forOverPct</b></td>
         <td>integer</td>
         <td>
-          <br/>
+          The percentage of values that must exceed the threshold to trigger the alert<br/>
           <br/>
             <i>Format</i>: int32<br/>
             <i>Maximum</i>: 100<br/>
@@ -6151,16 +6139,16 @@ Conditions to match for the rule.
         <td><b><a href="#alertsetspecalertsindexspecalerttypemetricthresholdrulesindexconditionofthelast">ofTheLast</a></b></td>
         <td>object</td>
         <td>
-          Time window type.<br/>
+          The time window for the alert condition<br/>
           <br/>
-            <i>Validations</i>:<li>has(self.specificValue) != has(self.dynamicDuration): Exactly one of specificValue or dynamicDuration is required</li>
+            <i>Validations</i>:<li>(has(self.dynamicDuration) ? 1 : 0) + (has(self.specificValue) ? 1 : 0) == 1: Exactly one of dynamicDuration, specificValue must be set</li>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>threshold</b></td>
         <td>int or string</td>
         <td>
-          <br/>
+          The threshold value for the alert condition<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -6172,7 +6160,7 @@ Conditions to match for the rule.
 
 
 
-Time window type.
+The time window for the alert condition
 
 <table>
     <thead>
@@ -6187,14 +6175,14 @@ Time window type.
         <td><b>dynamicDuration</b></td>
         <td>string</td>
         <td>
-          <br/>
+          The time window as a dynamic value<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>specificValue</b></td>
         <td>enum</td>
         <td>
-          Time window type.<br/>
+          The time window as a specific value<br/>
           <br/>
             <i>Enum</i>: 1m, 5m, 10m, 15m, 20m, 30m, 1h, 2h, 4h, 6h, 12h, 24h, 36h<br/>
         </td>
@@ -6208,7 +6196,7 @@ Time window type.
 
 
 
-Alert property overrides
+Alert override settings
 
 <table>
     <thead>
@@ -6223,7 +6211,7 @@ Alert property overrides
         <td><b>priority</b></td>
         <td>enum</td>
         <td>
-          Priority to override it<br/>
+          The priority of the alert definition<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -6237,7 +6225,7 @@ Alert property overrides
 
 
 
-Policy for handling missing data.
+User configuration to decide how to treat and what state to give to an alert with no data.
 
 <table>
     <thead>
@@ -6252,7 +6240,7 @@ Policy for handling missing data.
         <td><b>state</b></td>
         <td>enum</td>
         <td>
-          State to use when no data is present.<br/>
+          The state to which the alert falls back to when theres no data (replaces UndetectedValuesManagement - this feature is being released gradually and might not be available for all customers yet)<br/>
           <br/>
             <i>Enum</i>: ok, alerting, keepLast, noData<br/>
         </td>
@@ -6261,8 +6249,7 @@ Policy for handling missing data.
         <td><b>autoRetireSeconds</b></td>
         <td>integer</td>
         <td>
-          The timeframe in seconds for auto retiring values that were detected as no-data.
-Must be a multiple of 60 seconds.<br/>
+          The timeframe in seconds for auto retiring values that were detected as no-data. accepts only multiples of 60 seconds<br/>
           <br/>
             <i>Format</i>: int32<br/>
         </td>
@@ -6276,7 +6263,7 @@ Must be a multiple of 60 seconds.<br/>
 
 
 
-How to work with undetected values.
+Configuration for handling undetected values in the alert.
 
 <table>
     <thead>
@@ -6291,7 +6278,7 @@ How to work with undetected values.
         <td><b>autoRetireTimeframe</b></td>
         <td>enum</td>
         <td>
-          Automatically retire the alerts after this time.<br/>
+          The timeframe for auto-retiring the alert when undetected values are detected<br/>
           <br/>
             <i>Enum</i>: never, 5m, 10m, 1h, 2h, 6h, 12h, 24h<br/>
             <i>Default</i>: never<br/>
@@ -6301,7 +6288,7 @@ How to work with undetected values.
         <td><b>triggerUndetectedValues</b></td>
         <td>boolean</td>
         <td>
-          Deactivate triggering the alert on undetected values.<br/>
+          Should trigger the alert when undetected values are detected<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -6315,7 +6302,7 @@ How to work with undetected values.
 
 
 
-Alerts for SLO thresholds.
+Configuration for SLO-based alerts
 
 <table>
     <thead>
@@ -6330,21 +6317,21 @@ Alerts for SLO thresholds.
         <td><b><a href="#alertsetspecalertsindexspecalerttypeslothresholdslodefinition">sloDefinition</a></b></td>
         <td>object</td>
         <td>
-          <br/>
+          SLO definition<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypeslothresholdburnrate">burnRate</a></b></td>
         <td>object</td>
         <td>
-          <br/>
+          Burn rate threshold<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypeslothresholderrorbudget">errorBudget</a></b></td>
         <td>object</td>
         <td>
-          <br/>
+          Error budget threshold<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -6356,7 +6343,7 @@ Alerts for SLO thresholds.
 
 
 
-
+SLO definition
 
 <table>
     <thead>
@@ -6371,7 +6358,8 @@ Alerts for SLO thresholds.
         <td><b><a href="#alertsetspecalertsindexspecalerttypeslothresholdslodefinitionsloref">sloRef</a></b></td>
         <td>object</td>
         <td>
-          <br/>
+          The SLO ID
+It refers to a SLO by backend id, backend name, or custom resource.<br/>
           <br/>
             <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
         </td>
@@ -6385,7 +6373,8 @@ Alerts for SLO thresholds.
 
 
 
-
+The SLO ID
+It refers to a SLO by backend id, backend name, or custom resource.
 
 <table>
     <thead>
@@ -6402,14 +6391,14 @@ Alerts for SLO thresholds.
         <td>
           <br/>
           <br/>
-            <i>Validations</i>:<li>has(self.id) != has(self.name): Exactly one of id or name must be set</li>
+            <i>Validations</i>:<li>has(self.id) != has(self.name): One of id or name is required</li>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypeslothresholdslodefinitionslorefresourceref">resourceRef</a></b></td>
         <td>object</td>
         <td>
-          Reference to a resource within the cluster.<br/>
+          Reference to a Coralogix resource within the cluster.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -6455,7 +6444,7 @@ Alerts for SLO thresholds.
 
 
 
-Reference to a resource within the cluster.
+Reference to a Coralogix resource within the cluster.
 
 <table>
     <thead>
@@ -6470,7 +6459,7 @@ Reference to a resource within the cluster.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the resource.<br/>
+          Name of the resource (not id).<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -6489,7 +6478,7 @@ Reference to a resource within the cluster.
 
 
 
-
+Burn rate threshold
 
 <table>
     <thead>
@@ -6504,16 +6493,16 @@ Reference to a resource within the cluster.
         <td><b><a href="#alertsetspecalertsindexspecalerttypeslothresholdburnraterulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          The rules for the burn rate threshold<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypeslothresholdburnratetype">type</a></b></td>
         <td>object</td>
         <td>
+          AlertBurnRateThresholdType holds the type fields of the released CR.<br/>
           <br/>
-          <br/>
-            <i>Validations</i>:<li>has(self.single) != has(self.dual): Exactly one of single or dual must be set</li>
+            <i>Validations</i>:<li>(has(self.dual) ? 1 : 0) + (has(self.single) ? 1 : 0) == 1: Exactly one of dual, single must be set</li>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -6525,7 +6514,7 @@ Reference to a resource within the cluster.
 
 
 
-
+AlertSloThresholdRule is the SloThresholdRule object of the API.
 
 <table>
     <thead>
@@ -6540,14 +6529,14 @@ Reference to a resource within the cluster.
         <td><b><a href="#alertsetspecalertsindexspecalerttypeslothresholdburnraterulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          Condition to match<br/>
+          Condition for the SLO threshold rule<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypeslothresholdburnraterulesindexoverride">override</a></b></td>
         <td>object</td>
         <td>
-          Alert overrides.<br/>
+          The override settings for the alert<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -6559,7 +6548,7 @@ Reference to a resource within the cluster.
 
 
 
-Condition to match
+Condition for the SLO threshold rule
 
 <table>
     <thead>
@@ -6574,7 +6563,7 @@ Condition to match
         <td><b>threshold</b></td>
         <td>int or string</td>
         <td>
-          <br/>
+          Threshold value.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -6586,7 +6575,7 @@ Condition to match
 
 
 
-Alert overrides.
+The override settings for the alert
 
 <table>
     <thead>
@@ -6601,7 +6590,7 @@ Alert overrides.
         <td><b>priority</b></td>
         <td>enum</td>
         <td>
-          Priority to override it<br/>
+          The priority of the alert definition<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -6615,7 +6604,7 @@ Alert overrides.
 
 
 
-
+AlertBurnRateThresholdType holds the type fields of the released CR.
 
 <table>
     <thead>
@@ -6630,14 +6619,14 @@ Alert overrides.
         <td><b><a href="#alertsetspecalertsindexspecalerttypeslothresholdburnratetypedual">dual</a></b></td>
         <td>object</td>
         <td>
-          <br/>
+          Burn rate type dual<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypeslothresholdburnratetypesingle">single</a></b></td>
         <td>object</td>
         <td>
-          <br/>
+          Burn rate type single<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -6649,7 +6638,7 @@ Alert overrides.
 
 
 
-
+Burn rate type dual
 
 <table>
     <thead>
@@ -6664,7 +6653,7 @@ Alert overrides.
         <td><b><a href="#alertsetspecalertsindexspecalerttypeslothresholdburnratetypedualtimeduration">timeDuration</a></b></td>
         <td>object</td>
         <td>
-          <br/>
+          Configuration for time duration<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -6676,7 +6665,7 @@ Alert overrides.
 
 
 
-
+Configuration for time duration
 
 <table>
     <thead>
@@ -6691,14 +6680,16 @@ Alert overrides.
         <td><b>duration</b></td>
         <td>integer</td>
         <td>
+          The duration value<br/>
           <br/>
+            <i>Format</i>: int64<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>unit</b></td>
         <td>enum</td>
         <td>
-          Time duration unit for a Burn Rate Slo.<br/>
+          The unit of the duration<br/>
           <br/>
             <i>Enum</i>: unspecified, hours<br/>
         </td>
@@ -6712,7 +6703,7 @@ Alert overrides.
 
 
 
-
+Burn rate type single
 
 <table>
     <thead>
@@ -6727,7 +6718,7 @@ Alert overrides.
         <td><b><a href="#alertsetspecalertsindexspecalerttypeslothresholdburnratetypesingletimeduration">timeDuration</a></b></td>
         <td>object</td>
         <td>
-          <br/>
+          Configuration for time duration<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -6739,7 +6730,7 @@ Alert overrides.
 
 
 
-
+Configuration for time duration
 
 <table>
     <thead>
@@ -6754,14 +6745,16 @@ Alert overrides.
         <td><b>duration</b></td>
         <td>integer</td>
         <td>
+          The duration value<br/>
           <br/>
+            <i>Format</i>: int64<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>unit</b></td>
         <td>enum</td>
         <td>
-          Time duration unit for a Burn Rate Slo.<br/>
+          The unit of the duration<br/>
           <br/>
             <i>Enum</i>: unspecified, hours<br/>
         </td>
@@ -6775,7 +6768,7 @@ Alert overrides.
 
 
 
-
+Error budget threshold
 
 <table>
     <thead>
@@ -6790,7 +6783,7 @@ Alert overrides.
         <td><b><a href="#alertsetspecalertsindexspecalerttypeslothresholderrorbudgetrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          The rules for the error budget threshold<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -6802,7 +6795,7 @@ Alert overrides.
 
 
 
-
+AlertSloThresholdRule is the SloThresholdRule object of the API.
 
 <table>
     <thead>
@@ -6817,14 +6810,14 @@ Alert overrides.
         <td><b><a href="#alertsetspecalertsindexspecalerttypeslothresholderrorbudgetrulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          Condition to match<br/>
+          Condition for the SLO threshold rule<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypeslothresholderrorbudgetrulesindexoverride">override</a></b></td>
         <td>object</td>
         <td>
-          Alert overrides.<br/>
+          The override settings for the alert<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -6836,7 +6829,7 @@ Alert overrides.
 
 
 
-Condition to match
+Condition for the SLO threshold rule
 
 <table>
     <thead>
@@ -6851,7 +6844,7 @@ Condition to match
         <td><b>threshold</b></td>
         <td>int or string</td>
         <td>
-          Threshold to match to.<br/>
+          Threshold value.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -6863,7 +6856,7 @@ Condition to match
 
 
 
-Alert overrides.
+The override settings for the alert
 
 <table>
     <thead>
@@ -6878,7 +6871,7 @@ Alert overrides.
         <td><b>priority</b></td>
         <td>enum</td>
         <td>
-          Priority to override it<br/>
+          The priority of the alert definition<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -6892,7 +6885,7 @@ Alert overrides.
 
 
 
-Immediate alerts for traces.
+Configuration for immediate tracing-based alerts
 
 <table>
     <thead>
@@ -6907,14 +6900,14 @@ Immediate alerts for traces.
         <td><b>notificationPayloadFilter</b></td>
         <td>[]string</td>
         <td>
-          Filter for the notification payload.<br/>
+          Notification payload field filter<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypetracingimmediatetracingfilter">tracingFilter</a></b></td>
         <td>object</td>
         <td>
-          A simple tracing filter.<br/>
+          A filter to match trace entries for immediate alerts<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -6926,7 +6919,7 @@ Immediate alerts for traces.
 
 
 
-A simple tracing filter.
+A filter to match trace entries for immediate alerts
 
 <table>
     <thead>
@@ -6941,7 +6934,7 @@ A simple tracing filter.
         <td><b><a href="#alertsetspecalertsindexspecalerttypetracingimmediatetracingfiltersimple">simple</a></b></td>
         <td>object</td>
         <td>
-          Simple tracing filter paired with a latency.<br/>
+          Simple filter using latency threshold and label filters<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -6953,7 +6946,7 @@ A simple tracing filter.
 
 
 
-Simple tracing filter paired with a latency.
+Simple filter using latency threshold and label filters
 
 <table>
     <thead>
@@ -6968,7 +6961,7 @@ Simple tracing filter paired with a latency.
         <td><b>latencyThresholdMs</b></td>
         <td>integer</td>
         <td>
-          <br/>
+          The latency threshold to filter traces in milliseconds<br/>
           <br/>
             <i>Format</i>: int64<br/>
         </td>
@@ -6977,7 +6970,7 @@ Simple tracing filter paired with a latency.
         <td><b><a href="#alertsetspecalertsindexspecalerttypetracingimmediatetracingfiltersimpletracinglabelfilters">tracingLabelFilters</a></b></td>
         <td>object</td>
         <td>
-          Filter for traces.<br/>
+          Trace label filters<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -6989,7 +6982,7 @@ Simple tracing filter paired with a latency.
 
 
 
-Filter for traces.
+Trace label filters
 
 <table>
     <thead>
@@ -7004,35 +6997,35 @@ Filter for traces.
         <td><b><a href="#alertsetspecalertsindexspecalerttypetracingimmediatetracingfiltersimpletracinglabelfiltersapplicationnameindex">applicationName</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          Filter by application names<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypetracingimmediatetracingfiltersimpletracinglabelfiltersoperationnameindex">operationName</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          Filter by operation names<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypetracingimmediatetracingfiltersimpletracinglabelfiltersservicenameindex">serviceName</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          Filter by service names<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypetracingimmediatetracingfiltersimpletracinglabelfiltersspanfieldsindex">spanFields</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          Filter by span fields<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypetracingimmediatetracingfiltersimpletracinglabelfilterssubsystemnameindex">subsystemName</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          Filter by subsystem names<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -7044,7 +7037,7 @@ Filter for traces.
 
 
 
-Filter - values and operation.
+AlertTracingFilterType is the TracingFilterType object of the API.
 
 <table>
     <thead>
@@ -7059,7 +7052,7 @@ Filter - values and operation.
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Tracing filter operations.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: includes, endsWith, startsWith, isNot, is<br/>
         </td>
@@ -7068,7 +7061,7 @@ Filter - values and operation.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          <br/>
+          The values of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -7080,7 +7073,7 @@ Filter - values and operation.
 
 
 
-Filter - values and operation.
+AlertTracingFilterType is the TracingFilterType object of the API.
 
 <table>
     <thead>
@@ -7095,7 +7088,7 @@ Filter - values and operation.
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Tracing filter operations.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: includes, endsWith, startsWith, isNot, is<br/>
         </td>
@@ -7104,7 +7097,7 @@ Filter - values and operation.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          <br/>
+          The values of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -7116,7 +7109,7 @@ Filter - values and operation.
 
 
 
-Filter - values and operation.
+AlertTracingFilterType is the TracingFilterType object of the API.
 
 <table>
     <thead>
@@ -7131,7 +7124,7 @@ Filter - values and operation.
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Tracing filter operations.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: includes, endsWith, startsWith, isNot, is<br/>
         </td>
@@ -7140,7 +7133,7 @@ Filter - values and operation.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          <br/>
+          The values of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -7152,7 +7145,7 @@ Filter - values and operation.
 
 
 
-Filter for spans
+AlertTracingSpanFieldsFilterType is the TracingSpanFieldsFilterType object of the API.
 
 <table>
     <thead>
@@ -7167,14 +7160,14 @@ Filter for spans
         <td><b><a href="#alertsetspecalertsindexspecalerttypetracingimmediatetracingfiltersimpletracinglabelfiltersspanfieldsindexfiltertype">filterType</a></b></td>
         <td>object</td>
         <td>
-          Filter - values and operation.<br/>
+          The FilterType to filter by.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>key</b></td>
         <td>string</td>
         <td>
-          <br/>
+          The key of the span field to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -7186,7 +7179,7 @@ Filter for spans
 
 
 
-Filter - values and operation.
+The FilterType to filter by.
 
 <table>
     <thead>
@@ -7201,7 +7194,7 @@ Filter - values and operation.
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Tracing filter operations.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: includes, endsWith, startsWith, isNot, is<br/>
         </td>
@@ -7210,7 +7203,7 @@ Filter - values and operation.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          <br/>
+          The values of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -7222,7 +7215,7 @@ Filter - values and operation.
 
 
 
-Filter - values and operation.
+AlertTracingFilterType is the TracingFilterType object of the API.
 
 <table>
     <thead>
@@ -7237,7 +7230,7 @@ Filter - values and operation.
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Tracing filter operations.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: includes, endsWith, startsWith, isNot, is<br/>
         </td>
@@ -7246,7 +7239,7 @@ Filter - values and operation.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          <br/>
+          The values of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -7258,7 +7251,7 @@ Filter - values and operation.
 
 
 
-Alerts for when traces crosses a threshold.
+Configuration for tracing-based threshold alerts
 
 <table>
     <thead>
@@ -7273,21 +7266,21 @@ Alerts for when traces crosses a threshold.
         <td><b><a href="#alertsetspecalertsindexspecalerttypetracingthresholdrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Rules that match the alert to the data.<br/>
+          The rules for the trace threshold alert.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>notificationPayloadFilter</b></td>
         <td>[]string</td>
         <td>
-          Filter for the notification payload.<br/>
+          Notification payload field filter<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypetracingthresholdtracingfilter">tracingFilter</a></b></td>
         <td>object</td>
         <td>
-          Filter the base collection.<br/>
+          The filter to match trace entries for the alert.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -7299,7 +7292,7 @@ Alerts for when traces crosses a threshold.
 
 
 
-The rule to match the alert's conditions.
+AlertTracingThresholdRule is the TracingThresholdRule object of the API.
 
 <table>
     <thead>
@@ -7314,7 +7307,7 @@ The rule to match the alert's conditions.
         <td><b><a href="#alertsetspecalertsindexspecalerttypetracingthresholdrulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          The condition to match to.<br/>
+          The condition for the threshold alert.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -7326,7 +7319,7 @@ The rule to match the alert's conditions.
 
 
 
-The condition to match to.
+The condition for the threshold alert.
 
 <table>
     <thead>
@@ -7341,21 +7334,21 @@ The condition to match to.
         <td><b>spanAmount</b></td>
         <td>int or string</td>
         <td>
-          Threshold amount.<br/>
+          The threshold value for the alert condition<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypetracingthresholdrulesindexconditiontimewindow">timeWindow</a></b></td>
         <td>object</td>
         <td>
-          Time window to evaluate.<br/>
+          The time window for the alert condition<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>conditionType</b></td>
         <td>enum</td>
         <td>
-          Condition type.<br/>
+          The type of condition for the alert<br/>
           <br/>
             <i>Enum</i>: moreThan<br/>
             <i>Default</i>: moreThan<br/>
@@ -7370,7 +7363,7 @@ The condition to match to.
 
 
 
-Time window to evaluate.
+The time window for the alert condition
 
 <table>
     <thead>
@@ -7385,7 +7378,7 @@ Time window to evaluate.
         <td><b>specificValue</b></td>
         <td>enum</td>
         <td>
-          Time window type for tracing.<br/>
+          A time window defined by a specific value<br/>
           <br/>
             <i>Enum</i>: 5m, 10m, 15m, 20m, 30m, 1h, 2h, 4h, 6h, 12h, 24h, 36h<br/>
         </td>
@@ -7399,7 +7392,7 @@ Time window to evaluate.
 
 
 
-Filter the base collection.
+The filter to match trace entries for the alert.
 
 <table>
     <thead>
@@ -7414,7 +7407,7 @@ Filter the base collection.
         <td><b><a href="#alertsetspecalertsindexspecalerttypetracingthresholdtracingfiltersimple">simple</a></b></td>
         <td>object</td>
         <td>
-          Simple tracing filter paired with a latency.<br/>
+          Simple filter using latency threshold and label filters<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -7426,7 +7419,7 @@ Filter the base collection.
 
 
 
-Simple tracing filter paired with a latency.
+Simple filter using latency threshold and label filters
 
 <table>
     <thead>
@@ -7441,7 +7434,7 @@ Simple tracing filter paired with a latency.
         <td><b>latencyThresholdMs</b></td>
         <td>integer</td>
         <td>
-          <br/>
+          The latency threshold to filter traces in milliseconds<br/>
           <br/>
             <i>Format</i>: int64<br/>
         </td>
@@ -7450,7 +7443,7 @@ Simple tracing filter paired with a latency.
         <td><b><a href="#alertsetspecalertsindexspecalerttypetracingthresholdtracingfiltersimpletracinglabelfilters">tracingLabelFilters</a></b></td>
         <td>object</td>
         <td>
-          Filter for traces.<br/>
+          Trace label filters<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -7462,7 +7455,7 @@ Simple tracing filter paired with a latency.
 
 
 
-Filter for traces.
+Trace label filters
 
 <table>
     <thead>
@@ -7477,35 +7470,35 @@ Filter for traces.
         <td><b><a href="#alertsetspecalertsindexspecalerttypetracingthresholdtracingfiltersimpletracinglabelfiltersapplicationnameindex">applicationName</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          Filter by application names<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypetracingthresholdtracingfiltersimpletracinglabelfiltersoperationnameindex">operationName</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          Filter by operation names<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypetracingthresholdtracingfiltersimpletracinglabelfiltersservicenameindex">serviceName</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          Filter by service names<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypetracingthresholdtracingfiltersimpletracinglabelfiltersspanfieldsindex">spanFields</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          Filter by span fields<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypetracingthresholdtracingfiltersimpletracinglabelfilterssubsystemnameindex">subsystemName</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          Filter by subsystem names<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -7517,7 +7510,7 @@ Filter for traces.
 
 
 
-Filter - values and operation.
+AlertTracingFilterType is the TracingFilterType object of the API.
 
 <table>
     <thead>
@@ -7532,7 +7525,7 @@ Filter - values and operation.
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Tracing filter operations.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: includes, endsWith, startsWith, isNot, is<br/>
         </td>
@@ -7541,7 +7534,7 @@ Filter - values and operation.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          <br/>
+          The values of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -7553,7 +7546,7 @@ Filter - values and operation.
 
 
 
-Filter - values and operation.
+AlertTracingFilterType is the TracingFilterType object of the API.
 
 <table>
     <thead>
@@ -7568,7 +7561,7 @@ Filter - values and operation.
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Tracing filter operations.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: includes, endsWith, startsWith, isNot, is<br/>
         </td>
@@ -7577,7 +7570,7 @@ Filter - values and operation.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          <br/>
+          The values of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -7589,7 +7582,7 @@ Filter - values and operation.
 
 
 
-Filter - values and operation.
+AlertTracingFilterType is the TracingFilterType object of the API.
 
 <table>
     <thead>
@@ -7604,7 +7597,7 @@ Filter - values and operation.
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Tracing filter operations.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: includes, endsWith, startsWith, isNot, is<br/>
         </td>
@@ -7613,7 +7606,7 @@ Filter - values and operation.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          <br/>
+          The values of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -7625,7 +7618,7 @@ Filter - values and operation.
 
 
 
-Filter for spans
+AlertTracingSpanFieldsFilterType is the TracingSpanFieldsFilterType object of the API.
 
 <table>
     <thead>
@@ -7640,14 +7633,14 @@ Filter for spans
         <td><b><a href="#alertsetspecalertsindexspecalerttypetracingthresholdtracingfiltersimpletracinglabelfiltersspanfieldsindexfiltertype">filterType</a></b></td>
         <td>object</td>
         <td>
-          Filter - values and operation.<br/>
+          The FilterType to filter by.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>key</b></td>
         <td>string</td>
         <td>
-          <br/>
+          The key of the span field to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -7659,7 +7652,7 @@ Filter for spans
 
 
 
-Filter - values and operation.
+The FilterType to filter by.
 
 <table>
     <thead>
@@ -7674,7 +7667,7 @@ Filter - values and operation.
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Tracing filter operations.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: includes, endsWith, startsWith, isNot, is<br/>
         </td>
@@ -7683,7 +7676,7 @@ Filter - values and operation.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          <br/>
+          The values of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -7695,7 +7688,7 @@ Filter - values and operation.
 
 
 
-Filter - values and operation.
+AlertTracingFilterType is the TracingFilterType object of the API.
 
 <table>
     <thead>
@@ -7710,7 +7703,7 @@ Filter - values and operation.
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Tracing filter operations.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: includes, endsWith, startsWith, isNot, is<br/>
         </td>
@@ -7719,7 +7712,7 @@ Filter - values and operation.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          <br/>
+          The values of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -7731,8 +7724,7 @@ Filter - values and operation.
 
 
 
-Settings for the cases opened by the alert (preview).
-When omitted, case settings are reset to the defaults: auto-resolve enabled, no enrichment query and no case destinations.
+Settings controlling how the alert interacts with cases. When omitted on create, defaults apply (case auto-resolve enabled, no enrichment queries, no case destinations). Replace is a full overwrite: omitting this field on replace resets any previously configured case settings to those defaults. In read responses, this field is absent when no case settings were configured, meaning those same defaults are in effect.
 
 <table>
     <thead>
@@ -7747,7 +7739,7 @@ When omitted, case settings are reset to the defaults: auto-resolve enabled, no 
         <td><b>autoResolveMode</b></td>
         <td>enum</td>
         <td>
-          Whether cases are resolved automatically when the alert resolves (preview). Enabled when omitted.<br/>
+          Controls whether the associated case is automatically resolved when the alert resolves. Defaults to enabled when unspecified.<br/>
           <br/>
             <i>Enum</i>: enabled, disabled<br/>
         </td>
@@ -7756,22 +7748,21 @@ When omitted, case settings are reset to the defaults: auto-resolve enabled, no 
         <td><b><a href="#alertsetspecalertsindexspeccasesettingsdestinationsindex">destinations</a></b></td>
         <td>[]object</td>
         <td>
-          Where case notifications are sent (preview).<br/>
+          Destinations notified about the cases opened by this alert. Independent of notificationGroup.destinations: both are delivered. Replace is a full overwrite: omitting destinations removes any previously configured case destinations.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspeccasesettingsenrichmentqueriesindex">enrichmentQueries</a></b></td>
         <td>[]object</td>
         <td>
-          Queries that enrich the cases opened by the alert (preview).<br/>
+          Queries used to enrich the case created by this alert<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspeccasesettingsoverrides">overrides</a></b></td>
         <td>object</td>
         <td>
-          Case settings that replace the company case settings for the cases opened by the alert (preview).
-Each omitted part keeps the company settings for that part.<br/>
+          Case settings that this alert sets for the cases that it creates. When omitted, the company case settings apply. Replace is a full overwrite: omitting overrides removes the overrides.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -7783,7 +7774,7 @@ Each omitted part keeps the company settings for that part.<br/>
 
 
 
-Destination for case notifications (preview).
+AlertDefCaseDestination is the AlertDefCaseDestination object of the API.
 
 <table>
     <thead>
@@ -7798,14 +7789,15 @@ Destination for case notifications (preview).
         <td><b>condition</b></td>
         <td>string</td>
         <td>
-          Routing condition evaluated against the case notification. Use "true" to notify on every case notification, or filter on caseMetadata.notificationReason (for example caseMetadata.notificationReason == 'caseResolved').<br/>
+          Notification Center routing condition, rendered to true or false against the case notification context to decide whether this destination is notified. Use "true" to notify on every case notification; otherwise filter on caseMetadata.notificationReason (for example caseActivated, caseResolved, casePriorityChanged, caseUnacknowledged). The expression syntax is documented with Notification Center routing conditions.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspeccasesettingsdestinationsindexconnector">connector</a></b></td>
         <td>object</td>
         <td>
-          Connector to send case notifications to. The connector must support the cases entity type.<br/>
+          ID of the Notification Center connector to notify. The connector must support the CASES entity type; list compatible connectors with GET /notifications/notification-center/v1/connectors?supported_by_entity_type=CASES.
+It refers to a Connector: by backendRef.id, or by resourceRef, a Connector custom resource.<br/>
           <br/>
             <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
         </td>
@@ -7814,15 +7806,15 @@ Destination for case notifications (preview).
         <td><b><a href="#alertsetspecalertsindexspeccasesettingsdestinationsindexconnectorconfigoverridesindex">connectorConfigOverrides</a></b></td>
         <td>[]object</td>
         <td>
-          Connector configuration fields that override the connector's own values for case notifications.<br/>
+          Per-destination overrides of the connector configuration. Each item names one connector config field and a template that replaces the connector's value for this destination only. Only fields that the connector's schema marks as rendered (templated) can be overridden, for example Slack `channel`, email `emailAddresses`, PagerDuty `integrationKey`, and generic HTTPS `url`, `additionalHeaders`, and `additionalBodyFields`; any other field, an unknown field, a value of the wrong type, or a template that does not render is rejected with 400. Templates are rendered against the case notification context. Each `fieldName` must be non-empty and may appear at most once per destination; an omitted `template` is treated as an empty template. Overrides are not part of a destination's identity: two destinations with the same `connectorId`, `presetId`, and `condition` are rejected as duplicates even when their overrides differ. An empty or omitted list means no overrides: the connector's own configuration is used. Replace is a full overwrite: omitting the list removes any previously configured overrides. Order is not significant: reads return the overrides sorted by `fieldName`, each template exactly as sent, and return an empty list when the destination has no overrides.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspeccasesettingsdestinationsindexpreset">preset</a></b></td>
         <td>object</td>
         <td>
-          Preset for the case notifications. Must be a cases preset for the connector type.
-The default preset of the connector type is used when omitted.<br/>
+          Optional Notification Center preset ID used to render the notification. The preset must be defined for the CASES entity type and for the selected connector's type; list compatible presets with GET /notifications/notification-center/v1/presets:summariesList?entity_type=CASES&connector_type=<type>. When omitted, the connector type's default preset is used.
+It refers to a Preset: by backendRef.id, or by resourceRef, a Preset custom resource.<br/>
           <br/>
             <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
         </td>
@@ -7836,7 +7828,8 @@ The default preset of the connector type is used when omitted.<br/>
 
 
 
-Connector to send case notifications to. The connector must support the cases entity type.
+ID of the Notification Center connector to notify. The connector must support the CASES entity type; list compatible connectors with GET /notifications/notification-center/v1/connectors?supported_by_entity_type=CASES.
+It refers to a Connector: by backendRef.id, or by resourceRef, a Connector custom resource.
 
 <table>
     <thead>
@@ -7912,7 +7905,7 @@ ResourceRef is a reference to a Kubernetes resource.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the resource.<br/>
+          Name of the resource (not id).<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -7931,7 +7924,7 @@ ResourceRef is a reference to a Kubernetes resource.
 
 
 
-
+AlertV3ConnectorConfigField is the v3.ConnectorConfigField object of the API.
 
 <table>
     <thead>
@@ -7946,14 +7939,14 @@ ResourceRef is a reference to a Kubernetes resource.
         <td><b>fieldName</b></td>
         <td>string</td>
         <td>
-          The name of the configuration field.<br/>
+          The name of the configuration field<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>template</b></td>
         <td>string</td>
         <td>
-          The template for the configuration field.<br/>
+          The template for the configuration field<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -7965,8 +7958,8 @@ ResourceRef is a reference to a Kubernetes resource.
 
 
 
-Preset for the case notifications. Must be a cases preset for the connector type.
-The default preset of the connector type is used when omitted.
+Optional Notification Center preset ID used to render the notification. The preset must be defined for the CASES entity type and for the selected connector's type; list compatible presets with GET /notifications/notification-center/v1/presets:summariesList?entity_type=CASES&connector_type=<type>. When omitted, the connector type's default preset is used.
+It refers to a Preset: by backendRef.id, or by resourceRef, a Preset custom resource.
 
 <table>
     <thead>
@@ -8042,7 +8035,7 @@ ResourceRef is a reference to a Kubernetes resource.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the resource.<br/>
+          Name of the resource (not id).<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -8061,7 +8054,7 @@ ResourceRef is a reference to a Kubernetes resource.
 
 
 
-Query that enriches the cases opened by the alert (preview).
+AlertDefCaseEnrichmentQuery is the AlertDefCaseEnrichmentQuery object of the API.
 
 <table>
     <thead>
@@ -8076,14 +8069,14 @@ Query that enriches the cases opened by the alert (preview).
         <td><b>query</b></td>
         <td>string</td>
         <td>
-          The enrichment query.<br/>
+          The enrichment query string<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>type</b></td>
         <td>enum</td>
         <td>
-          The query language. DataPrime when omitted.<br/>
+          The query language of the enrichment query. Defaults to DataPrime when omitted.<br/>
           <br/>
             <i>Enum</i>: dataprime<br/>
         </td>
@@ -8097,8 +8090,7 @@ Query that enriches the cases opened by the alert (preview).
 
 
 
-Case settings that replace the company case settings for the cases opened by the alert (preview).
-Each omitted part keeps the company settings for that part.
+Case settings that this alert sets for the cases that it creates. When omitted, the company case settings apply. Replace is a full overwrite: omitting overrides removes the overrides.
 
 <table>
     <thead>
@@ -8113,18 +8105,14 @@ Each omitted part keeps the company settings for that part.
         <td><b><a href="#alertsetspecalertsindexspeccasesettingsoverrideskpi">kpi</a></b></td>
         <td>object</td>
         <td>
-          KPI thresholds for the cases opened by the alert.
-When omitted, the company KPI settings apply.
-When set, the value replaces the company KPI settings as a whole.<br/>
+          KPI thresholds for the cases that this alert creates. When omitted, the company KPI settings apply. When present, the value replaces the company KPI settings as a whole for these cases. An empty thresholds list turns off all KPI timers of these cases.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspeccasesettingsoverridespriorityescalation">priorityEscalation</a></b></td>
         <td>object</td>
         <td>
-          Priority escalation settings for the cases opened by the alert.
-When omitted, the company priority escalation settings apply.
-When set, the value replaces the company settings as a whole.<br/>
+          Priority escalation settings for the cases that this alert creates. When omitted, the company priority escalation settings apply. When present, the value replaces the company settings as a whole for these cases. enabled set to false turns off escalation for these cases.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -8136,9 +8124,7 @@ When set, the value replaces the company settings as a whole.<br/>
 
 
 
-KPI thresholds for the cases opened by the alert.
-When omitted, the company KPI settings apply.
-When set, the value replaces the company KPI settings as a whole.
+KPI thresholds for the cases that this alert creates. When omitted, the company KPI settings apply. When present, the value replaces the company KPI settings as a whole for these cases. An empty thresholds list turns off all KPI timers of these cases.
 
 <table>
     <thead>
@@ -8153,9 +8139,7 @@ When set, the value replaces the company KPI settings as a whole.
         <td><b><a href="#alertsetspecalertsindexspeccasesettingsoverrideskpithresholdsindex">thresholds</a></b></td>
         <td>[]object</td>
         <td>
-          KPI thresholds. At most one entry for each type and priority.
-For each priority, the time to acknowledge must be less than or equal to the time to resolve.
-An empty or omitted list turns off all KPI timers of these cases.<br/>
+          KPI thresholds. At most one entry for each type and priority. For each priority, the time to acknowledge must be less than or equal to the time to resolve. An empty or omitted list turns off all KPI timers of these cases.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -8167,7 +8151,7 @@ An empty or omitted list turns off all KPI timers of these cases.<br/>
 
 
 
-One KPI threshold for one KPI type and one case priority (preview).
+AlertDefCaseKpiThreshold is the AlertDefCaseKpiThreshold object of the API.
 
 <table>
     <thead>
@@ -8182,7 +8166,7 @@ One KPI threshold for one KPI type and one case priority (preview).
         <td><b>priority</b></td>
         <td>enum</td>
         <td>
-          Case priority to which this threshold applies.<br/>
+          Case priority to which this threshold applies. ALERT_DEF_CASE_PRIORITY_UNSPECIFIED is not accepted.<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -8191,15 +8175,14 @@ One KPI threshold for one KPI type and one case priority (preview).
         <td><b>threshold</b></td>
         <td>string</td>
         <td>
-          Time after which the KPI is breached.
-Whole number of seconds greater than zero, for example 300s is 5 minutes.<br/>
+          Time after which the KPI is breached. Whole number of seconds greater than zero, for example 300s is 5 minutes.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>type</b></td>
         <td>enum</td>
         <td>
-          KPI type to which this threshold applies.<br/>
+          KPI type to which this threshold applies. ALERT_DEF_CASE_KPI_TYPE_UNSPECIFIED is not accepted.<br/>
           <br/>
             <i>Enum</i>: timeToAcknowledge, timeToResolve, timeToUpdate<br/>
         </td>
@@ -8208,7 +8191,7 @@ Whole number of seconds greater than zero, for example 300s is 5 minutes.<br/>
         <td><b>enabled</b></td>
         <td>boolean</td>
         <td>
-          When false, this KPI timer does not run for cases of this priority. False when omitted.<br/>
+          When false, this KPI timer does not run for cases of this priority. Defaults to false when omitted.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -8220,9 +8203,7 @@ Whole number of seconds greater than zero, for example 300s is 5 minutes.<br/>
 
 
 
-Priority escalation settings for the cases opened by the alert.
-When omitted, the company priority escalation settings apply.
-When set, the value replaces the company settings as a whole.
+Priority escalation settings for the cases that this alert creates. When omitted, the company priority escalation settings apply. When present, the value replaces the company settings as a whole for these cases. enabled set to false turns off escalation for these cases.
 
 <table>
     <thead>
@@ -8244,9 +8225,7 @@ When set, the value replaces the company settings as a whole.
         <td><b><a href="#alertsetspecalertsindexspeccasesettingsoverridespriorityescalationrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Escalation rules. Each rule applies to cases at its fromPriority.
-At most one rule for each fromPriority. P1 cannot be a fromPriority, so the list has at most 4 rules.
-An empty or omitted list means that no rule applies, also when enabled is true.<br/>
+          Escalation rules. Each rule applies to cases at its fromPriority. At most one rule for each fromPriority. P1 cannot be a fromPriority, so the list has at most 4 rules. An empty or omitted list means that no rule applies, also when enabled is true.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -8258,7 +8237,7 @@ An empty or omitted list means that no rule applies, also when enabled is true.<
 
 
 
-A case at fromPriority that stays unacknowledged for at least period is raised to toPriority (preview).
+AlertDefCasePriorityEscalationRule is the AlertDefCasePriorityEscalationRule object of the API.
 
 <table>
     <thead>
@@ -8273,8 +8252,7 @@ A case at fromPriority that stays unacknowledged for at least period is raised t
         <td><b>fromPriority</b></td>
         <td>enum</td>
         <td>
-          Priority that the case must have for this rule to apply.
-P1 is not accepted by the API, because no priority is more severe.<br/>
+          Priority that the case must have for this rule to apply. ALERT_DEF_CASE_PRIORITY_P1 is not accepted, because no priority is more severe. ALERT_DEF_CASE_PRIORITY_UNSPECIFIED is not accepted.<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -8283,15 +8261,14 @@ P1 is not accepted by the API, because no priority is more severe.<br/>
         <td><b>period</b></td>
         <td>string</td>
         <td>
-          Time that a case can stay unacknowledged at fromPriority before it is escalated.
-Whole number of seconds greater than zero, for example 36000s is 10 hours.<br/>
+          Time that a case can stay unacknowledged at fromPriority before it is escalated. Whole number of seconds greater than zero, for example 36000s is 10 hours.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>toPriority</b></td>
         <td>enum</td>
         <td>
-          Priority to which the case is raised. Must be more severe than fromPriority.<br/>
+          Priority to which the case is raised. Must be more severe than fromPriority, for example ALERT_DEF_CASE_PRIORITY_P2 when fromPriority is ALERT_DEF_CASE_PRIORITY_P3. ALERT_DEF_CASE_PRIORITY_UNSPECIFIED is not accepted.<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -8305,7 +8282,7 @@ Whole number of seconds greater than zero, for example 36000s is 10 hours.<br/>
 
 
 
-Data source to run the alert on.
+AlertDefDataSource is the AlertDefDataSource object of the API.
 
 <table>
     <thead>
@@ -8320,14 +8297,14 @@ Data source to run the alert on.
         <td><b>dataSet</b></td>
         <td>string</td>
         <td>
-          Dataset of the data source.<br/>
+          File name of the dataset<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>dataSpace</b></td>
         <td>string</td>
         <td>
-          Data space of the data source.<br/>
+          Folder name of the datasource<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -8339,7 +8316,7 @@ Data source to run the alert on.
 
 
 
-Settings for the attached incidents.
+Incident creation and management settings
 
 <table>
     <thead>
@@ -8354,7 +8331,7 @@ Settings for the attached incidents.
         <td><b>notifyOn</b></td>
         <td>enum</td>
         <td>
-          When to notify.<br/>
+          The condition to notify about the alert<br/>
           <br/>
             <i>Enum</i>: triggeredOnly, triggeredAndResolved<br/>
             <i>Default</i>: triggeredOnly<br/>
@@ -8364,7 +8341,7 @@ Settings for the attached incidents.
         <td><b><a href="#alertsetspecalertsindexspecincidentssettingsretriggeringperiod">retriggeringPeriod</a></b></td>
         <td>object</td>
         <td>
-          When to re-notify.<br/>
+          AlertDefIncidentSettingsRetriggeringPeriod holds the retriggeringPeriod fields of the released CR.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -8376,7 +8353,7 @@ Settings for the attached incidents.
 
 
 
-When to re-notify.
+AlertDefIncidentSettingsRetriggeringPeriod holds the retriggeringPeriod fields of the released CR.
 
 <table>
     <thead>
@@ -8391,7 +8368,7 @@ When to re-notify.
         <td><b>minutes</b></td>
         <td>integer</td>
         <td>
-          Delay between re-triggered alerts.<br/>
+          The time in minutes before the alert can be retriggered<br/>
           <br/>
             <i>Format</i>: int64<br/>
         </td>
@@ -8405,7 +8382,7 @@ When to re-notify.
 
 
 
-Where notifications should be sent to.
+Primary notification group for alert events
 
 <table>
     <thead>
@@ -8420,29 +8397,28 @@ Where notifications should be sent to.
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupdestinationsindex">destinations</a></b></td>
         <td>[]object</td>
         <td>
-          Do not use.
-Deprecated: This field is deprecated and will be removed in a future version.<br/>
+          The destinations for notifications.  (Notification Center feature)<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>groupByKeys</b></td>
         <td>[]string</td>
         <td>
-          Group notification by these keys.<br/>
+          The keys to group the alerts by<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecnotificationgrouprouter">router</a></b></td>
         <td>object</td>
         <td>
-          The router for notifications (Notification Center feature) where to route notifications to.<br/>
+          The router for notifications.  (Notification Center feature)<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupwebhooksindex">webhooks</a></b></td>
         <td>[]object</td>
         <td>
-          Webhooks to trigger for notifications.<br/>
+          The settings for webhooks associated with the alert definition<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -8454,7 +8430,7 @@ Deprecated: This field is deprecated and will be removed in a future version.<br
 
 
 
-
+AlertNotificationDestination is the NotificationDestination object of the API.
 
 <table>
     <thead>
@@ -8469,7 +8445,8 @@ Deprecated: This field is deprecated and will be removed in a future version.<br
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupdestinationsindexconnector">connector</a></b></td>
         <td>object</td>
         <td>
-          Connector is the connector for the destination. Should be one of backendRef or resourceRef.<br/>
+          The connector ID used to send notifications
+It refers to a Connector: by backendRef.id, or by resourceRef, a Connector custom resource.<br/>
           <br/>
             <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
         </td>
@@ -8478,7 +8455,7 @@ Deprecated: This field is deprecated and will be removed in a future version.<br
         <td><b>notifyOn</b></td>
         <td>enum</td>
         <td>
-          When to notify.<br/>
+          The condition under which the notification should be sent<br/>
           <br/>
             <i>Enum</i>: triggeredOnly, triggeredAndResolved<br/>
             <i>Default</i>: triggeredOnly<br/>
@@ -8495,7 +8472,8 @@ Deprecated: This field is deprecated and will be removed in a future version.<br
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupdestinationsindexpreset">preset</a></b></td>
         <td>object</td>
         <td>
-          Preset is the preset for the destination. Should be one of backendRef or resourceRef.<br/>
+          Optional preset ID for the notification destination
+It refers to a Preset: by backendRef.id, or by resourceRef, a Preset custom resource.<br/>
           <br/>
             <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
         </td>
@@ -8511,7 +8489,7 @@ Deprecated: This field is deprecated and will be removed in a future version.<br
         <td><b>retriggeringPeriodMinutes</b></td>
         <td>integer</td>
         <td>
-          The time in minutes before a new notification is sent for this destination.<br/>
+          The time in minutes before a new notification is sent for this destination<br/>
           <br/>
             <i>Format</i>: int64<br/>
             <i>Minimum</i>: 0<br/>
@@ -8526,7 +8504,8 @@ Deprecated: This field is deprecated and will be removed in a future version.<br
 
 
 
-Connector is the connector for the destination. Should be one of backendRef or resourceRef.
+The connector ID used to send notifications
+It refers to a Connector: by backendRef.id, or by resourceRef, a Connector custom resource.
 
 <table>
     <thead>
@@ -8602,7 +8581,7 @@ ResourceRef is a reference to a Kubernetes resource.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the resource.<br/>
+          Name of the resource (not id).<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -8636,7 +8615,7 @@ The routing configuration to override from the connector/preset for triggered no
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupdestinationsindextriggeredroutingoverridesconfigoverrides">configOverrides</a></b></td>
         <td>object</td>
         <td>
-          <br/>
+          Configuration for routing notifications<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -8648,7 +8627,7 @@ The routing configuration to override from the connector/preset for triggered no
 
 
 
-
+Configuration for routing notifications
 
 <table>
     <thead>
@@ -8663,21 +8642,21 @@ The routing configuration to override from the connector/preset for triggered no
         <td><b>payloadType</b></td>
         <td>string</td>
         <td>
-          The ID of the output schema to use for routing notifications<br/>
+          the payload type for the notification<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupdestinationsindextriggeredroutingoverridesconfigoverridesconnectorconfigfieldsindex">connectorConfigFields</a></b></td>
         <td>[]object</td>
         <td>
-          Connector configuration fields.<br/>
+          Connector configuration fields<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupdestinationsindextriggeredroutingoverridesconfigoverridesmessageconfigfieldsindex">messageConfigFields</a></b></td>
         <td>[]object</td>
         <td>
-          Notification message configuration fields.<br/>
+          Notification message configuration fields<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -8689,7 +8668,7 @@ The routing configuration to override from the connector/preset for triggered no
 
 
 
-
+AlertV3ConnectorConfigField is the v3.ConnectorConfigField object of the API.
 
 <table>
     <thead>
@@ -8704,14 +8683,14 @@ The routing configuration to override from the connector/preset for triggered no
         <td><b>fieldName</b></td>
         <td>string</td>
         <td>
-          The name of the configuration field.<br/>
+          The name of the configuration field<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>template</b></td>
         <td>string</td>
         <td>
-          The template for the configuration field.<br/>
+          The template for the configuration field<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -8723,7 +8702,7 @@ The routing configuration to override from the connector/preset for triggered no
 
 
 
-
+AlertV3MessageConfigField is the v3.MessageConfigField object of the API.
 
 <table>
     <thead>
@@ -8738,14 +8717,14 @@ The routing configuration to override from the connector/preset for triggered no
         <td><b>fieldName</b></td>
         <td>string</td>
         <td>
-          The name of the configuration field.<br/>
+          The name of the configuration field<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>template</b></td>
         <td>string</td>
         <td>
-          The template for the configuration field.<br/>
+          The template for the configuration field<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -8757,7 +8736,8 @@ The routing configuration to override from the connector/preset for triggered no
 
 
 
-Preset is the preset for the destination. Should be one of backendRef or resourceRef.
+Optional preset ID for the notification destination
+It refers to a Preset: by backendRef.id, or by resourceRef, a Preset custom resource.
 
 <table>
     <thead>
@@ -8833,7 +8813,7 @@ ResourceRef is a reference to a Kubernetes resource.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the resource.<br/>
+          Name of the resource (not id).<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -8867,7 +8847,7 @@ Optional routing configuration to override from the connector/preset for resolve
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupdestinationsindexresolvedroutingoverridesconfigoverrides">configOverrides</a></b></td>
         <td>object</td>
         <td>
-          <br/>
+          Configuration for routing notifications<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -8879,7 +8859,7 @@ Optional routing configuration to override from the connector/preset for resolve
 
 
 
-
+Configuration for routing notifications
 
 <table>
     <thead>
@@ -8894,21 +8874,21 @@ Optional routing configuration to override from the connector/preset for resolve
         <td><b>payloadType</b></td>
         <td>string</td>
         <td>
-          The ID of the output schema to use for routing notifications<br/>
+          the payload type for the notification<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupdestinationsindexresolvedroutingoverridesconfigoverridesconnectorconfigfieldsindex">connectorConfigFields</a></b></td>
         <td>[]object</td>
         <td>
-          Connector configuration fields.<br/>
+          Connector configuration fields<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupdestinationsindexresolvedroutingoverridesconfigoverridesmessageconfigfieldsindex">messageConfigFields</a></b></td>
         <td>[]object</td>
         <td>
-          Notification message configuration fields.<br/>
+          Notification message configuration fields<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -8920,7 +8900,7 @@ Optional routing configuration to override from the connector/preset for resolve
 
 
 
-
+AlertV3ConnectorConfigField is the v3.ConnectorConfigField object of the API.
 
 <table>
     <thead>
@@ -8935,14 +8915,14 @@ Optional routing configuration to override from the connector/preset for resolve
         <td><b>fieldName</b></td>
         <td>string</td>
         <td>
-          The name of the configuration field.<br/>
+          The name of the configuration field<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>template</b></td>
         <td>string</td>
         <td>
-          The template for the configuration field.<br/>
+          The template for the configuration field<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -8954,7 +8934,7 @@ Optional routing configuration to override from the connector/preset for resolve
 
 
 
-
+AlertV3MessageConfigField is the v3.MessageConfigField object of the API.
 
 <table>
     <thead>
@@ -8969,14 +8949,14 @@ Optional routing configuration to override from the connector/preset for resolve
         <td><b>fieldName</b></td>
         <td>string</td>
         <td>
-          The name of the configuration field.<br/>
+          The name of the configuration field<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>template</b></td>
         <td>string</td>
         <td>
-          The template for the configuration field.<br/>
+          The template for the configuration field<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -8988,7 +8968,7 @@ Optional routing configuration to override from the connector/preset for resolve
 
 
 
-The router for notifications (Notification Center feature) where to route notifications to.
+The router for notifications.  (Notification Center feature)
 
 <table>
     <thead>
@@ -9003,7 +8983,7 @@ The router for notifications (Notification Center feature) where to route notifi
         <td><b>notifyOn</b></td>
         <td>enum</td>
         <td>
-          When to notify.<br/>
+          The condition under which the notification should be sent<br/>
           <br/>
             <i>Enum</i>: triggeredOnly, triggeredAndResolved<br/>
             <i>Default</i>: triggeredOnly<br/>
@@ -9013,10 +8993,7 @@ The router for notifications (Notification Center feature) where to route notifi
         <td><b>mode</b></td>
         <td>enum</td>
         <td>
-          How the router is chosen. `default` sends notifications to the default router
-(router_default). `routingLabels` sends them to every Global Router whose routing labels
-match the Alert's `routing.`-prefixed entity labels, such as `routing.team`.
-Omitted means `default`.<br/>
+          How the router is chosen. The beforeCreate and beforeUpdate hooks turn it into the router id of the request: default is router_default, and routingLabels leaves the id empty.<br/>
           <br/>
             <i>Enum</i>: default, routingLabels<br/>
         </td>
@@ -9030,7 +9007,7 @@ Omitted means `default`.<br/>
 
 
 
-Settings for a notification webhook.
+AlertDefWebhooksSettings is the AlertDefWebhooksSettings object of the API.
 
 <table>
     <thead>
@@ -9045,16 +9022,16 @@ Settings for a notification webhook.
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupwebhooksindexintegration">integration</a></b></td>
         <td>object</td>
         <td>
-          Type and spec of webhook.<br/>
+          The integration type for webhook notifications<br/>
           <br/>
-            <i>Validations</i>:<li>has(self.integrationRef) || has(self.recipients): Exactly one of integrationRef or recipients is required</li>
+            <i>Validations</i>:<li>(has(self.integrationRef) ? 1 : 0) + (has(self.recipients) ? 1 : 0) == 1: Exactly one of integrationRef, recipients must be set</li>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>notifyOn</b></td>
         <td>enum</td>
         <td>
-          When to notify.<br/>
+          The condition under which the alert should be notified<br/>
           <br/>
             <i>Enum</i>: triggeredOnly, triggeredAndResolved<br/>
             <i>Default</i>: triggeredOnly<br/>
@@ -9064,7 +9041,7 @@ Settings for a notification webhook.
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupwebhooksindexretriggeringperiod">retriggeringPeriod</a></b></td>
         <td>object</td>
         <td>
-          When to re-trigger.<br/>
+          AlertDefWebhooksSettingsRetriggeringPeriod holds the retriggeringPeriod fields of the released CR.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -9076,7 +9053,7 @@ Settings for a notification webhook.
 
 
 
-Type and spec of webhook.
+The integration type for webhook notifications
 
 <table>
     <thead>
@@ -9091,16 +9068,17 @@ Type and spec of webhook.
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupwebhooksindexintegrationintegrationref">integrationRef</a></b></td>
         <td>object</td>
         <td>
-          Reference to the webhook.<br/>
+          The integration ID for the notification
+It refers to a OutboundWebhook by backend id, backend name, or custom resource.<br/>
           <br/>
-            <i>Validations</i>:<li>has(self.backendRef) || has(self.resourceRef): Exactly one of backendRef or resourceRef is required</li>
+            <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>recipients</b></td>
         <td>[]string</td>
         <td>
-          Recipients for the notification.<br/>
+          The recipients for the notification.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -9112,7 +9090,8 @@ Type and spec of webhook.
 
 
 
-Reference to the webhook.
+The integration ID for the notification
+It refers to a OutboundWebhook by backend id, backend name, or custom resource.
 
 <table>
     <thead>
@@ -9127,7 +9106,7 @@ Reference to the webhook.
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupwebhooksindexintegrationintegrationrefbackendref">backendRef</a></b></td>
         <td>object</td>
         <td>
-          Backend reference for the outbound webhook.<br/>
+          <br/>
           <br/>
             <i>Validations</i>:<li>has(self.id) != has(self.name): One of id or name is required</li>
         </td>
@@ -9136,7 +9115,7 @@ Reference to the webhook.
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupwebhooksindexintegrationintegrationrefresourceref">resourceRef</a></b></td>
         <td>object</td>
         <td>
-          Resource reference for use with the alert notification.<br/>
+          Reference to a Coralogix resource within the cluster.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -9148,7 +9127,7 @@ Reference to the webhook.
 
 
 
-Backend reference for the outbound webhook.
+
 
 <table>
     <thead>
@@ -9163,7 +9142,7 @@ Backend reference for the outbound webhook.
         <td><b>id</b></td>
         <td>integer</td>
         <td>
-          Webhook ID.<br/>
+          <br/>
           <br/>
             <i>Format</i>: int64<br/>
         </td>
@@ -9172,7 +9151,7 @@ Backend reference for the outbound webhook.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the webhook.<br/>
+          <br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -9184,7 +9163,7 @@ Backend reference for the outbound webhook.
 
 
 
-Resource reference for use with the alert notification.
+Reference to a Coralogix resource within the cluster.
 
 <table>
     <thead>
@@ -9199,7 +9178,7 @@ Resource reference for use with the alert notification.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the resource.<br/>
+          Name of the resource (not id).<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -9218,7 +9197,7 @@ Resource reference for use with the alert notification.
 
 
 
-When to re-trigger.
+AlertDefWebhooksSettingsRetriggeringPeriod holds the retriggeringPeriod fields of the released CR.
 
 <table>
     <thead>
@@ -9233,7 +9212,7 @@ When to re-trigger.
         <td><b>minutes</b></td>
         <td>integer</td>
         <td>
-          Delay between re-triggered alerts.<br/>
+          The time in minutes before the alert can be retriggered<br/>
           <br/>
             <i>Format</i>: int64<br/>
         </td>
@@ -9247,7 +9226,7 @@ When to re-trigger.
 
 
 
-Notification group to use for alert notifications.
+AlertDefNotificationGroup is the AlertDefNotificationGroup object of the API.
 
 <table>
     <thead>
@@ -9262,29 +9241,28 @@ Notification group to use for alert notifications.
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupexcessindexdestinationsindex">destinations</a></b></td>
         <td>[]object</td>
         <td>
-          Do not use.
-Deprecated: This field is deprecated and will be removed in a future version.<br/>
+          The destinations for notifications.  (Notification Center feature)<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>groupByKeys</b></td>
         <td>[]string</td>
         <td>
-          Group notification by these keys.<br/>
+          The keys to group the alerts by<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupexcessindexrouter">router</a></b></td>
         <td>object</td>
         <td>
-          The router for notifications (Notification Center feature) where to route notifications to.<br/>
+          The router for notifications.  (Notification Center feature)<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupexcessindexwebhooksindex">webhooks</a></b></td>
         <td>[]object</td>
         <td>
-          Webhooks to trigger for notifications.<br/>
+          The settings for webhooks associated with the alert definition<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -9296,7 +9274,7 @@ Deprecated: This field is deprecated and will be removed in a future version.<br
 
 
 
-
+AlertNotificationDestination is the NotificationDestination object of the API.
 
 <table>
     <thead>
@@ -9311,7 +9289,8 @@ Deprecated: This field is deprecated and will be removed in a future version.<br
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupexcessindexdestinationsindexconnector">connector</a></b></td>
         <td>object</td>
         <td>
-          Connector is the connector for the destination. Should be one of backendRef or resourceRef.<br/>
+          The connector ID used to send notifications
+It refers to a Connector: by backendRef.id, or by resourceRef, a Connector custom resource.<br/>
           <br/>
             <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
         </td>
@@ -9320,7 +9299,7 @@ Deprecated: This field is deprecated and will be removed in a future version.<br
         <td><b>notifyOn</b></td>
         <td>enum</td>
         <td>
-          When to notify.<br/>
+          The condition under which the notification should be sent<br/>
           <br/>
             <i>Enum</i>: triggeredOnly, triggeredAndResolved<br/>
             <i>Default</i>: triggeredOnly<br/>
@@ -9337,7 +9316,8 @@ Deprecated: This field is deprecated and will be removed in a future version.<br
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupexcessindexdestinationsindexpreset">preset</a></b></td>
         <td>object</td>
         <td>
-          Preset is the preset for the destination. Should be one of backendRef or resourceRef.<br/>
+          Optional preset ID for the notification destination
+It refers to a Preset: by backendRef.id, or by resourceRef, a Preset custom resource.<br/>
           <br/>
             <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
         </td>
@@ -9353,7 +9333,7 @@ Deprecated: This field is deprecated and will be removed in a future version.<br
         <td><b>retriggeringPeriodMinutes</b></td>
         <td>integer</td>
         <td>
-          The time in minutes before a new notification is sent for this destination.<br/>
+          The time in minutes before a new notification is sent for this destination<br/>
           <br/>
             <i>Format</i>: int64<br/>
             <i>Minimum</i>: 0<br/>
@@ -9368,7 +9348,8 @@ Deprecated: This field is deprecated and will be removed in a future version.<br
 
 
 
-Connector is the connector for the destination. Should be one of backendRef or resourceRef.
+The connector ID used to send notifications
+It refers to a Connector: by backendRef.id, or by resourceRef, a Connector custom resource.
 
 <table>
     <thead>
@@ -9444,7 +9425,7 @@ ResourceRef is a reference to a Kubernetes resource.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the resource.<br/>
+          Name of the resource (not id).<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -9478,7 +9459,7 @@ The routing configuration to override from the connector/preset for triggered no
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupexcessindexdestinationsindextriggeredroutingoverridesconfigoverrides">configOverrides</a></b></td>
         <td>object</td>
         <td>
-          <br/>
+          Configuration for routing notifications<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -9490,7 +9471,7 @@ The routing configuration to override from the connector/preset for triggered no
 
 
 
-
+Configuration for routing notifications
 
 <table>
     <thead>
@@ -9505,21 +9486,21 @@ The routing configuration to override from the connector/preset for triggered no
         <td><b>payloadType</b></td>
         <td>string</td>
         <td>
-          The ID of the output schema to use for routing notifications<br/>
+          the payload type for the notification<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupexcessindexdestinationsindextriggeredroutingoverridesconfigoverridesconnectorconfigfieldsindex">connectorConfigFields</a></b></td>
         <td>[]object</td>
         <td>
-          Connector configuration fields.<br/>
+          Connector configuration fields<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupexcessindexdestinationsindextriggeredroutingoverridesconfigoverridesmessageconfigfieldsindex">messageConfigFields</a></b></td>
         <td>[]object</td>
         <td>
-          Notification message configuration fields.<br/>
+          Notification message configuration fields<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -9531,7 +9512,7 @@ The routing configuration to override from the connector/preset for triggered no
 
 
 
-
+AlertV3ConnectorConfigField is the v3.ConnectorConfigField object of the API.
 
 <table>
     <thead>
@@ -9546,14 +9527,14 @@ The routing configuration to override from the connector/preset for triggered no
         <td><b>fieldName</b></td>
         <td>string</td>
         <td>
-          The name of the configuration field.<br/>
+          The name of the configuration field<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>template</b></td>
         <td>string</td>
         <td>
-          The template for the configuration field.<br/>
+          The template for the configuration field<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -9565,7 +9546,7 @@ The routing configuration to override from the connector/preset for triggered no
 
 
 
-
+AlertV3MessageConfigField is the v3.MessageConfigField object of the API.
 
 <table>
     <thead>
@@ -9580,14 +9561,14 @@ The routing configuration to override from the connector/preset for triggered no
         <td><b>fieldName</b></td>
         <td>string</td>
         <td>
-          The name of the configuration field.<br/>
+          The name of the configuration field<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>template</b></td>
         <td>string</td>
         <td>
-          The template for the configuration field.<br/>
+          The template for the configuration field<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -9599,7 +9580,8 @@ The routing configuration to override from the connector/preset for triggered no
 
 
 
-Preset is the preset for the destination. Should be one of backendRef or resourceRef.
+Optional preset ID for the notification destination
+It refers to a Preset: by backendRef.id, or by resourceRef, a Preset custom resource.
 
 <table>
     <thead>
@@ -9675,7 +9657,7 @@ ResourceRef is a reference to a Kubernetes resource.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the resource.<br/>
+          Name of the resource (not id).<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -9709,7 +9691,7 @@ Optional routing configuration to override from the connector/preset for resolve
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupexcessindexdestinationsindexresolvedroutingoverridesconfigoverrides">configOverrides</a></b></td>
         <td>object</td>
         <td>
-          <br/>
+          Configuration for routing notifications<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -9721,7 +9703,7 @@ Optional routing configuration to override from the connector/preset for resolve
 
 
 
-
+Configuration for routing notifications
 
 <table>
     <thead>
@@ -9736,21 +9718,21 @@ Optional routing configuration to override from the connector/preset for resolve
         <td><b>payloadType</b></td>
         <td>string</td>
         <td>
-          The ID of the output schema to use for routing notifications<br/>
+          the payload type for the notification<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupexcessindexdestinationsindexresolvedroutingoverridesconfigoverridesconnectorconfigfieldsindex">connectorConfigFields</a></b></td>
         <td>[]object</td>
         <td>
-          Connector configuration fields.<br/>
+          Connector configuration fields<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupexcessindexdestinationsindexresolvedroutingoverridesconfigoverridesmessageconfigfieldsindex">messageConfigFields</a></b></td>
         <td>[]object</td>
         <td>
-          Notification message configuration fields.<br/>
+          Notification message configuration fields<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -9762,7 +9744,7 @@ Optional routing configuration to override from the connector/preset for resolve
 
 
 
-
+AlertV3ConnectorConfigField is the v3.ConnectorConfigField object of the API.
 
 <table>
     <thead>
@@ -9777,14 +9759,14 @@ Optional routing configuration to override from the connector/preset for resolve
         <td><b>fieldName</b></td>
         <td>string</td>
         <td>
-          The name of the configuration field.<br/>
+          The name of the configuration field<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>template</b></td>
         <td>string</td>
         <td>
-          The template for the configuration field.<br/>
+          The template for the configuration field<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -9796,7 +9778,7 @@ Optional routing configuration to override from the connector/preset for resolve
 
 
 
-
+AlertV3MessageConfigField is the v3.MessageConfigField object of the API.
 
 <table>
     <thead>
@@ -9811,14 +9793,14 @@ Optional routing configuration to override from the connector/preset for resolve
         <td><b>fieldName</b></td>
         <td>string</td>
         <td>
-          The name of the configuration field.<br/>
+          The name of the configuration field<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>template</b></td>
         <td>string</td>
         <td>
-          The template for the configuration field.<br/>
+          The template for the configuration field<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -9830,7 +9812,7 @@ Optional routing configuration to override from the connector/preset for resolve
 
 
 
-The router for notifications (Notification Center feature) where to route notifications to.
+The router for notifications.  (Notification Center feature)
 
 <table>
     <thead>
@@ -9845,7 +9827,7 @@ The router for notifications (Notification Center feature) where to route notifi
         <td><b>notifyOn</b></td>
         <td>enum</td>
         <td>
-          When to notify.<br/>
+          The condition under which the notification should be sent<br/>
           <br/>
             <i>Enum</i>: triggeredOnly, triggeredAndResolved<br/>
             <i>Default</i>: triggeredOnly<br/>
@@ -9855,10 +9837,7 @@ The router for notifications (Notification Center feature) where to route notifi
         <td><b>mode</b></td>
         <td>enum</td>
         <td>
-          How the router is chosen. `default` sends notifications to the default router
-(router_default). `routingLabels` sends them to every Global Router whose routing labels
-match the Alert's `routing.`-prefixed entity labels, such as `routing.team`.
-Omitted means `default`.<br/>
+          How the router is chosen. The beforeCreate and beforeUpdate hooks turn it into the router id of the request: default is router_default, and routingLabels leaves the id empty.<br/>
           <br/>
             <i>Enum</i>: default, routingLabels<br/>
         </td>
@@ -9872,7 +9851,7 @@ Omitted means `default`.<br/>
 
 
 
-Settings for a notification webhook.
+AlertDefWebhooksSettings is the AlertDefWebhooksSettings object of the API.
 
 <table>
     <thead>
@@ -9887,16 +9866,16 @@ Settings for a notification webhook.
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupexcessindexwebhooksindexintegration">integration</a></b></td>
         <td>object</td>
         <td>
-          Type and spec of webhook.<br/>
+          The integration type for webhook notifications<br/>
           <br/>
-            <i>Validations</i>:<li>has(self.integrationRef) || has(self.recipients): Exactly one of integrationRef or recipients is required</li>
+            <i>Validations</i>:<li>(has(self.integrationRef) ? 1 : 0) + (has(self.recipients) ? 1 : 0) == 1: Exactly one of integrationRef, recipients must be set</li>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>notifyOn</b></td>
         <td>enum</td>
         <td>
-          When to notify.<br/>
+          The condition under which the alert should be notified<br/>
           <br/>
             <i>Enum</i>: triggeredOnly, triggeredAndResolved<br/>
             <i>Default</i>: triggeredOnly<br/>
@@ -9906,7 +9885,7 @@ Settings for a notification webhook.
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupexcessindexwebhooksindexretriggeringperiod">retriggeringPeriod</a></b></td>
         <td>object</td>
         <td>
-          When to re-trigger.<br/>
+          AlertDefWebhooksSettingsRetriggeringPeriod holds the retriggeringPeriod fields of the released CR.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -9918,7 +9897,7 @@ Settings for a notification webhook.
 
 
 
-Type and spec of webhook.
+The integration type for webhook notifications
 
 <table>
     <thead>
@@ -9933,16 +9912,17 @@ Type and spec of webhook.
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupexcessindexwebhooksindexintegrationintegrationref">integrationRef</a></b></td>
         <td>object</td>
         <td>
-          Reference to the webhook.<br/>
+          The integration ID for the notification
+It refers to a OutboundWebhook by backend id, backend name, or custom resource.<br/>
           <br/>
-            <i>Validations</i>:<li>has(self.backendRef) || has(self.resourceRef): Exactly one of backendRef or resourceRef is required</li>
+            <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>recipients</b></td>
         <td>[]string</td>
         <td>
-          Recipients for the notification.<br/>
+          The recipients for the notification.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -9954,7 +9934,8 @@ Type and spec of webhook.
 
 
 
-Reference to the webhook.
+The integration ID for the notification
+It refers to a OutboundWebhook by backend id, backend name, or custom resource.
 
 <table>
     <thead>
@@ -9969,7 +9950,7 @@ Reference to the webhook.
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupexcessindexwebhooksindexintegrationintegrationrefbackendref">backendRef</a></b></td>
         <td>object</td>
         <td>
-          Backend reference for the outbound webhook.<br/>
+          <br/>
           <br/>
             <i>Validations</i>:<li>has(self.id) != has(self.name): One of id or name is required</li>
         </td>
@@ -9978,7 +9959,7 @@ Reference to the webhook.
         <td><b><a href="#alertsetspecalertsindexspecnotificationgroupexcessindexwebhooksindexintegrationintegrationrefresourceref">resourceRef</a></b></td>
         <td>object</td>
         <td>
-          Resource reference for use with the alert notification.<br/>
+          Reference to a Coralogix resource within the cluster.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -9990,7 +9971,7 @@ Reference to the webhook.
 
 
 
-Backend reference for the outbound webhook.
+
 
 <table>
     <thead>
@@ -10005,7 +9986,7 @@ Backend reference for the outbound webhook.
         <td><b>id</b></td>
         <td>integer</td>
         <td>
-          Webhook ID.<br/>
+          <br/>
           <br/>
             <i>Format</i>: int64<br/>
         </td>
@@ -10014,7 +9995,7 @@ Backend reference for the outbound webhook.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the webhook.<br/>
+          <br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -10026,7 +10007,7 @@ Backend reference for the outbound webhook.
 
 
 
-Resource reference for use with the alert notification.
+Reference to a Coralogix resource within the cluster.
 
 <table>
     <thead>
@@ -10041,7 +10022,7 @@ Resource reference for use with the alert notification.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the resource.<br/>
+          Name of the resource (not id).<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -10060,7 +10041,7 @@ Resource reference for use with the alert notification.
 
 
 
-When to re-trigger.
+AlertDefWebhooksSettingsRetriggeringPeriod holds the retriggeringPeriod fields of the released CR.
 
 <table>
     <thead>
@@ -10075,7 +10056,7 @@ When to re-trigger.
         <td><b>minutes</b></td>
         <td>integer</td>
         <td>
-          Delay between re-triggered alerts.<br/>
+          The time in minutes before the alert can be retriggered<br/>
           <br/>
             <i>Format</i>: int64<br/>
         </td>
@@ -27010,11 +26991,7 @@ Resource Types:
 
 
 
-Alert is the Schema for the Alerts API.
-
-Note that this is only for the latest version of the Alerts API. If your account has been created before March 2025, make sure that your account has been migrated before using advanced features of alerts.
-
-**Added in v0.4.0**
+Alert is the Schema for the alerts API.
 
 <table>
     <thead>
@@ -27046,7 +27023,7 @@ Note that this is only for the latest version of the Alerts API. If your account
         <td><b><a href="#alertspec">spec</a></b></td>
         <td>object</td>
         <td>
-          AlertSpec defines the desired state of a Coralogix Alert. For more info check - https://coralogix.com/docs/getting-started-with-coralogix-alerts/.<br/>
+          AlertSpec defines the desired state of a Alert.<br/>
           <br/>
             <i>Validations</i>:<li>!has(self.alertType.logsImmediate) || !has(self.groupByKeys): groupByKeys is not supported for this alert type</li><li>!(self.phantomMode && has(self.notificationGroup)): Phantom alerts must not have a notification group set</li>
         </td>
@@ -27055,7 +27032,7 @@ Note that this is only for the latest version of the Alerts API. If your account
         <td><b><a href="#alertstatus">status</a></b></td>
         <td>object</td>
         <td>
-          AlertStatus defines the observed state of Alert<br/>
+          AlertStatus defines the observed state of a Alert.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -27067,7 +27044,7 @@ Note that this is only for the latest version of the Alerts API. If your account
 
 
 
-AlertSpec defines the desired state of a Coralogix Alert. For more info check - https://coralogix.com/docs/getting-started-with-coralogix-alerts/.
+AlertSpec defines the desired state of a Alert.
 
 <table>
     <thead>
@@ -27082,23 +27059,23 @@ AlertSpec defines the desired state of a Coralogix Alert. For more info check - 
         <td><b><a href="#alertspecalerttype">alertType</a></b></td>
         <td>object</td>
         <td>
-          Type of alert.<br/>
+          AlertSpecAlertType holds the alertType fields of the released CR.<br/>
           <br/>
-            <i>Validations</i>:<li>(has(self.logsImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) == 1: Exactly one of logsImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, tracingImmediate, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold must be set</li>
+            <i>Validations</i>:<li>(has(self.logsImmediate) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) <= 1: At most one of logsImmediate, tracingImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold can be set</li><li>(has(self.logsImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) == 1: Exactly one of logsImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, tracingImmediate, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold must be set</li>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the alert<br/>
+          The name of the alert definition<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>priority</b></td>
         <td>enum</td>
         <td>
-          Priority of the alert.<br/>
+          The priority level of the alert<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
             <i>Default</i>: p5<br/>
@@ -27108,44 +27085,35 @@ AlertSpec defines the desired state of a Coralogix Alert. For more info check - 
         <td><b>accessPolicy</b></td>
         <td>string</td>
         <td>
-          JSON string representing the access policy for this alert. Defines granular permissions for users and groups.
-When set, the operator owns the policy and re-applies it on every reconcile, reverting changes made elsewhere.
-Set to "" to keep the alert without a policy; a policy added elsewhere is removed on the next reconcile.
-When omitted, the policy is not managed and is left unchanged.
-Setting the policy requires the alerts:UpdateAccessPolicy permission on the operator's API key.
-Permissions the policy leaves out are denied. The policy must keep granting the operator's API key alerts:ReadConfig,
-alerts:UpdateConfig and the read/update pair for the alert's type (for example alerts:LogsReadConfig and
-alerts:LogsUpdateConfig for logs alerts). Otherwise the API denies the operator's requests for the alert
-and the Alert stays RemoteSynced=False until the policy grants them again.<br/>
+          JSON string representing the access policy for this alert. When omitted, the policy is not managed and is left unchanged. Set to "" to keep the alert without a policy.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspeccasesettings">caseSettings</a></b></td>
         <td>object</td>
         <td>
-          Settings for the cases opened by the alert (preview).
-When omitted, case settings are reset to the defaults: auto-resolve enabled, no enrichment query and no case destinations.<br/>
+          Settings controlling how the alert interacts with cases. When omitted on create, defaults apply (case auto-resolve enabled, no enrichment queries, no case destinations). Replace is a full overwrite: omitting this field on replace resets any previously configured case settings to those defaults. In read responses, this field is absent when no case settings were configured, meaning those same defaults are in effect.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecdatasourcesindex">dataSources</a></b></td>
         <td>[]object</td>
         <td>
-          Data sources to run the alert on.<br/>
+          The sources from which to sample logs<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>description</b></td>
         <td>string</td>
         <td>
-          Description of the alert<br/>
+          A detailed description of what the alert monitors and when it triggers<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>enabled</b></td>
         <td>boolean</td>
         <td>
-          Enable/disable the alert.<br/>
+          Whether the alert is currently active and monitoring<br/>
           <br/>
             <i>Default</i>: true<br/>
         </td>
@@ -27154,28 +27122,28 @@ When omitted, case settings are reset to the defaults: auto-resolve enabled, no 
         <td><b>entityLabels</b></td>
         <td>map[string]string</td>
         <td>
-          Labels attached to the alert.<br/>
+          Labels used to identify and categorize the alert entity<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>groupByKeys</b></td>
         <td>[]string</td>
         <td>
-          Grouping fields for multiple alerts.<br/>
+          Keys used to group and aggregate alert data<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecincidentssettings">incidentsSettings</a></b></td>
         <td>object</td>
         <td>
-          Settings for the attached incidents.<br/>
+          Incident creation and management settings<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecnotificationgroup">notificationGroup</a></b></td>
         <td>object</td>
         <td>
-          Where notifications should be sent to.<br/>
+          Primary notification group for alert events<br/>
           <br/>
             <i>Validations</i>:<li>!(has(self.destinations) && has(self.router)): At most one of Destinations or Router can be set.</li>
         </td>
@@ -27184,15 +27152,14 @@ When omitted, case settings are reset to the defaults: auto-resolve enabled, no 
         <td><b><a href="#alertspecnotificationgroupexcessindex">notificationGroupExcess</a></b></td>
         <td>[]object</td>
         <td>
-          Do not use.
-Deprecated: Legacy field for when multiple notification groups were attached.<br/>
+          Additional notification groups for alerts (deprecated)<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>phantomMode</b></td>
         <td>boolean</td>
         <td>
-          <br/>
+          Whether the alert is in phantom mode (creating incidents or not)<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -27213,7 +27180,7 @@ Deprecated: Legacy field for when multiple notification groups were attached.<br
 
 
 
-Type of alert.
+AlertSpecAlertType holds the alertType fields of the released CR.
 
 <table>
     <thead>
@@ -27228,49 +27195,49 @@ Type of alert.
         <td><b><a href="#alertspecalerttypeanalyticsresultcount">analyticsResultCount</a></b></td>
         <td>object</td>
         <td>
-          Alerts on the number of rows a DataPrime query returns (preview).<br/>
+          Configuration for analytics result count alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypeanalyticsthreshold">analyticsThreshold</a></b></td>
         <td>object</td>
         <td>
-          Alerts for when a DataPrime query result column crosses a threshold (preview).<br/>
+          Configuration for analytics threshold alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypeflow">flow</a></b></td>
         <td>object</td>
         <td>
-          Flow alerts chaining multiple alerts together.<br/>
+          Configuration for flow-based alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypelogsanomaly">logsAnomaly</a></b></td>
         <td>object</td>
         <td>
-          Anomaly alerts for logs.<br/>
+          Configuration for log-based anomaly detection alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypelogsimmediate">logsImmediate</a></b></td>
         <td>object</td>
         <td>
-          Immediate alerts for logs.<br/>
+          Configuration for immediate log-based alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypelogsnewvalue">logsNewValue</a></b></td>
         <td>object</td>
         <td>
-          Alerts when a new log value appears.<br/>
+          Configuration for alerts triggered by new log values<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypelogsratiothreshold">logsRatioThreshold</a></b></td>
         <td>object</td>
         <td>
-          Alerts for when a log exceeds a defined ratio.<br/>
+          Configuration for log-based ratio threshold alerts<br/>
           <br/>
             <i>Validations</i>:<li>!has(self.undetectedValuesManagement) || self.rules.exists(r, r.condition.conditionType == 'lessThan'): undetectedValuesManagement requires at least one rule with a lessThan condition</li>
         </td>
@@ -27279,58 +27246,58 @@ Type of alert.
         <td><b><a href="#alertspecalerttypelogsthreshold">logsThreshold</a></b></td>
         <td>object</td>
         <td>
-          Alerts for when a log crosses a threshold.<br/>
+          Configuration for log-based threshold alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypelogstimerelativethreshold">logsTimeRelativeThreshold</a></b></td>
         <td>object</td>
         <td>
-          Alerts are sent when the number of logs matching a filter is more than or less than a threshold over a specific time window.<br/>
+          Configuration for time-relative log threshold alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypelogsuniquecount">logsUniqueCount</a></b></td>
         <td>object</td>
         <td>
-          Alerts for unique count changes.<br/>
+          Configuration for alerts based on unique log value counts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypemetricanomaly">metricAnomaly</a></b></td>
         <td>object</td>
         <td>
-          Anomaly alerts for metrics.<br/>
+          Configuration for metric-based anomaly detection alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypemetricthreshold">metricThreshold</a></b></td>
         <td>object</td>
         <td>
-          Alerts for when a metric crosses a threshold.<br/>
+          Configuration for metric-based threshold alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypeslothreshold">sloThreshold</a></b></td>
         <td>object</td>
         <td>
-          Alerts for SLO thresholds.<br/>
+          Configuration for SLO-based alerts<br/>
           <br/>
-            <i>Validations</i>:<li>has(self.errorBudget) != has(self.burnRate): Exactly one of errorBudget or burnRate is required</li>
+            <i>Validations</i>:<li>(has(self.errorBudget) ? 1 : 0) + (has(self.burnRate) ? 1 : 0) == 1: Exactly one of errorBudget, burnRate must be set</li>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypetracingimmediate">tracingImmediate</a></b></td>
         <td>object</td>
         <td>
-          Immediate alerts for traces.<br/>
+          Configuration for immediate tracing-based alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypetracingthreshold">tracingThreshold</a></b></td>
         <td>object</td>
         <td>
-          Alerts for when traces crosses a threshold.<br/>
+          Configuration for tracing-based threshold alerts<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -27342,7 +27309,7 @@ Type of alert.
 
 
 
-Alerts on the number of rows a DataPrime query returns (preview).
+Configuration for analytics result count alerts
 
 <table>
     <thead>
@@ -27357,14 +27324,14 @@ Alerts on the number of rows a DataPrime query returns (preview).
         <td><b><a href="#alertspecalerttypeanalyticsresultcountdataprimequery">dataprimeQuery</a></b></td>
         <td>object</td>
         <td>
-          DataPrime query that triggers the alert when it returns results.<br/>
+          The DataPrime query to evaluate<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>timeframeMinutes</b></td>
         <td>integer</td>
         <td>
-          Time frame in minutes the query is evaluated over.<br/>
+          The evaluation window duration in minutes<br/>
           <br/>
             <i>Format</i>: int32<br/>
             <i>Minimum</i>: 1<br/>
@@ -27374,7 +27341,7 @@ Alerts on the number of rows a DataPrime query returns (preview).
         <td><b>evaluationDelayMs</b></td>
         <td>integer</td>
         <td>
-          Evaluation delay in milliseconds.<br/>
+          The delay in milliseconds before evaluating the alert condition<br/>
           <br/>
             <i>Format</i>: int32<br/>
             <i>Minimum</i>: 0<br/>
@@ -27385,9 +27352,7 @@ Alerts on the number of rows a DataPrime query returns (preview).
         <td><b>evaluationPeriodMinutes</b></td>
         <td>integer</td>
         <td>
-          How often the alert is evaluated, in minutes. Each evaluation runs the query over the last timeframeMinutes.
-When unset, the API uses the smaller of 10 and timeframeMinutes; removing the field resets the period to that default.
-The API checks the range (1-1440). May exceed timeframeMinutes, in which case data between evaluations is not covered by any evaluation.<br/>
+          How often the alert is evaluated, in minutes. Optional: when omitted on create or replace, the value is min(10, timeframeMinutes). May exceed timeframeMinutes, in which case data between evaluations is not covered by any evaluation.<br/>
           <br/>
             <i>Format</i>: int32<br/>
         </td>
@@ -27396,14 +27361,14 @@ The API checks the range (1-1440). May exceed timeframeMinutes, in which case da
         <td><b><a href="#alertspecalerttypeanalyticsresultcountnodatapolicy">noDataPolicy</a></b></td>
         <td>object</td>
         <td>
-          Policy for handling missing data.<br/>
+          Configuration for how to treat and what state to give to an alert with no data<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>operator</b></td>
         <td>enum</td>
         <td>
-          Comparison operator applied to the row count of every rule. When unset, moreThan.<br/>
+          The comparison operator applied to the row count of every rule. With grouping, rows are counted per group.<br/>
           <br/>
             <i>Enum</i>: moreThan, lessThan, moreThanOrEquals, lessThanOrEquals, equals, notEquals<br/>
         </td>
@@ -27412,8 +27377,7 @@ The API checks the range (1-1440). May exceed timeframeMinutes, in which case da
         <td><b><a href="#alertspecalerttypeanalyticsresultcountrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Per-priority trigger rules. Each rule compares the number of result rows that meet its condition to its count threshold;
-when several rules hold, the highest priority wins. When unset, the alert fires at its own priority on any result row.<br/>
+          The per-priority trigger rules. Each rule compares the number of result rows meeting its condition to its count threshold. When several rules hold for the same result, the highest priority wins. When omitted or empty, the alert has one rule at its own priority with a count threshold of 0.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -27425,7 +27389,7 @@ when several rules hold, the highest priority wins. When unset, the alert fires 
 
 
 
-DataPrime query that triggers the alert when it returns results.
+The DataPrime query to evaluate
 
 <table>
     <thead>
@@ -27440,7 +27404,7 @@ DataPrime query that triggers the alert when it returns results.
         <td><b>query</b></td>
         <td>string</td>
         <td>
-          DataPrime query text, e.g. `source logs | filter $m.severity == Severity.ERROR | count`.<br/>
+          The DataPrime query string<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -27452,7 +27416,7 @@ DataPrime query that triggers the alert when it returns results.
 
 
 
-Policy for handling missing data.
+Configuration for how to treat and what state to give to an alert with no data
 
 <table>
     <thead>
@@ -27467,7 +27431,7 @@ Policy for handling missing data.
         <td><b>state</b></td>
         <td>enum</td>
         <td>
-          State to use when no data is present.<br/>
+          The state to which the alert falls back to when theres no data (replaces UndetectedValuesManagement - this feature is being released gradually and might not be available for all customers yet)<br/>
           <br/>
             <i>Enum</i>: ok, alerting, keepLast, noData<br/>
         </td>
@@ -27476,8 +27440,7 @@ Policy for handling missing data.
         <td><b>autoRetireSeconds</b></td>
         <td>integer</td>
         <td>
-          The timeframe in seconds for auto retiring values that were detected as no-data.
-Must be a multiple of 60 seconds.<br/>
+          The timeframe in seconds for auto retiring values that were detected as no-data. accepts only multiples of 60 seconds<br/>
           <br/>
             <i>Format</i>: int32<br/>
         </td>
@@ -27491,7 +27454,7 @@ Must be a multiple of 60 seconds.<br/>
 
 
 
-A per-priority trigger rule of an analyticsResultCount alert.
+AlertAnalyticsResultCountRule is the AnalyticsResultCountRule object of the API.
 
 <table>
     <thead>
@@ -27506,14 +27469,14 @@ A per-priority trigger rule of an analyticsResultCount alert.
         <td><b><a href="#alertspecalerttypeanalyticsresultcountrulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          Which result rows the rule counts and the count it is compared against. When unset, every row counts against 0.<br/>
+          Which result rows the rule counts and the count it is compared against. When omitted, every result row counts and the count threshold is 0.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypeanalyticsresultcountrulesindexoverride">override</a></b></td>
         <td>object</td>
         <td>
-          Alert property overrides. Defaults to the alert priority when unset.<br/>
+          The priority the alert triggers at when the rule holds. A rule that sets no priority triggers at P5, the lowest.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -27525,7 +27488,7 @@ A per-priority trigger rule of an analyticsResultCount alert.
 
 
 
-Which result rows the rule counts and the count it is compared against. When unset, every row counts against 0.
+Which result rows the rule counts and the count it is compared against. When omitted, every result row counts and the count threshold is 0.
 
 <table>
     <thead>
@@ -27540,7 +27503,7 @@ Which result rows the rule counts and the count it is compared against. When uns
         <td><b>countThreshold</b></td>
         <td>integer</td>
         <td>
-          Number of matching result rows the operator compares against. When unset, 0.<br/>
+          The number of result rows meeting the rule that the alert's operator compares against. With the default operator the rule triggers when more rows than this meet it. When omitted, 0.<br/>
           <br/>
             <i>Format</i>: int64<br/>
         </td>
@@ -27549,8 +27512,7 @@ Which result rows the rule counts and the count it is compared against. When uns
         <td><b>expression</b></td>
         <td>string</td>
         <td>
-          DataPrime boolean expression over the columns of the query result. Only rows it holds for are counted.
-When unset, every result row counts.<br/>
+          A DataPrime boolean expression over the columns of the query result. Only rows it holds for are counted. When omitted or empty, every result row counts.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -27562,7 +27524,7 @@ When unset, every result row counts.<br/>
 
 
 
-Alert property overrides. Defaults to the alert priority when unset.
+The priority the alert triggers at when the rule holds. A rule that sets no priority triggers at P5, the lowest.
 
 <table>
     <thead>
@@ -27577,7 +27539,7 @@ Alert property overrides. Defaults to the alert priority when unset.
         <td><b>priority</b></td>
         <td>enum</td>
         <td>
-          Priority to override it<br/>
+          The priority of the alert definition<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -27591,7 +27553,7 @@ Alert property overrides. Defaults to the alert priority when unset.
 
 
 
-Alerts for when a DataPrime query result column crosses a threshold (preview).
+Configuration for analytics threshold alerts
 
 <table>
     <thead>
@@ -27606,21 +27568,21 @@ Alerts for when a DataPrime query result column crosses a threshold (preview).
         <td><b><a href="#alertspecalerttypeanalyticsthresholddataprimequery">dataprimeQuery</a></b></td>
         <td>object</td>
         <td>
-          DataPrime query whose results are evaluated against the rules.<br/>
+          The DataPrime query to evaluate<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypeanalyticsthresholdrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Rules that match the alert to the data. Each rule must have a different priority.<br/>
+          The per-priority threshold rules<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>timeframeMinutes</b></td>
         <td>integer</td>
         <td>
-          Time frame in minutes the query is evaluated over.<br/>
+          The evaluation window duration in minutes<br/>
           <br/>
             <i>Format</i>: int32<br/>
             <i>Minimum</i>: 1<br/>
@@ -27630,7 +27592,7 @@ Alerts for when a DataPrime query result column crosses a threshold (preview).
         <td><b>evaluationDelayMs</b></td>
         <td>integer</td>
         <td>
-          Evaluation delay in milliseconds.<br/>
+          The delay in milliseconds before evaluating the alert condition<br/>
           <br/>
             <i>Format</i>: int32<br/>
             <i>Minimum</i>: 0<br/>
@@ -27641,9 +27603,7 @@ Alerts for when a DataPrime query result column crosses a threshold (preview).
         <td><b>evaluationPeriodMinutes</b></td>
         <td>integer</td>
         <td>
-          How often the alert is evaluated, in minutes. Each evaluation runs the query over the last timeframeMinutes.
-When unset, the API uses the smaller of 10 and timeframeMinutes; removing the field resets the period to that default.
-The API checks the range (1-1440). May exceed timeframeMinutes, in which case data between evaluations is not covered by any evaluation.<br/>
+          How often the alert is evaluated, in minutes. Optional: when omitted on create or replace, the value is min(10, timeframeMinutes). May exceed timeframeMinutes, in which case data between evaluations is not covered by any evaluation.<br/>
           <br/>
             <i>Format</i>: int32<br/>
         </td>
@@ -27652,14 +27612,14 @@ The API checks the range (1-1440). May exceed timeframeMinutes, in which case da
         <td><b><a href="#alertspecalerttypeanalyticsthresholdnodatapolicy">noDataPolicy</a></b></td>
         <td>object</td>
         <td>
-          Policy for handling missing data.<br/>
+          Configuration for how to treat and what state to give to an alert with no data<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>operator</b></td>
         <td>enum</td>
         <td>
-          Comparison operator applied to the rule thresholds. Defaults to moreThan when unset.<br/>
+          The comparison operator applied to all threshold rules<br/>
           <br/>
             <i>Enum</i>: moreThan, lessThan, moreThanOrEquals, lessThanOrEquals, equals, notEquals<br/>
         </td>
@@ -27668,16 +27628,14 @@ The API checks the range (1-1440). May exceed timeframeMinutes, in which case da
         <td><b>targetColumn</b></td>
         <td>string</td>
         <td>
-          Numeric column of the query result to compare against the thresholds.<br/>
+          The name of the numeric result column to compare<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>useRowsAsPermutations</b></td>
         <td>boolean</td>
         <td>
-          Deprecated: leave this field out. The operator ignores it and does not send it to the API.
-The field stays so that stored objects and manifests that set it stay valid.
-The API derives the value from the DataPrime query: true when the query has group-by keys.<br/>
+          Deprecated: the service derives this value from the DataPrime query. Whether each result row is treated as a separate permutation. When omitted, it is true when the query has group-by keys (for example `groupby`) and false otherwise. A sent value that disagrees with the query is rejected.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -27689,7 +27647,7 @@ The API derives the value from the DataPrime query: true when the query has grou
 
 
 
-DataPrime query whose results are evaluated against the rules.
+The DataPrime query to evaluate
 
 <table>
     <thead>
@@ -27704,7 +27662,7 @@ DataPrime query whose results are evaluated against the rules.
         <td><b>query</b></td>
         <td>string</td>
         <td>
-          DataPrime query text, e.g. `source logs | filter $m.severity == Severity.ERROR | count`.<br/>
+          The DataPrime query string<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -27716,7 +27674,7 @@ DataPrime query whose results are evaluated against the rules.
 
 
 
-Rules that match the alert to the data.
+AlertAnalyticsThresholdRule is the AnalyticsThresholdRule object of the API.
 
 <table>
     <thead>
@@ -27731,14 +27689,14 @@ Rules that match the alert to the data.
         <td><b><a href="#alertspecalerttypeanalyticsthresholdrulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          Conditions to match for the rule.<br/>
+          The condition for the threshold rule<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypeanalyticsthresholdrulesindexoverride">override</a></b></td>
         <td>object</td>
         <td>
-          Alert property overrides. Defaults to the alert priority when unset.<br/>
+          The override settings for the alert<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -27750,7 +27708,7 @@ Rules that match the alert to the data.
 
 
 
-Conditions to match for the rule.
+The condition for the threshold rule
 
 <table>
     <thead>
@@ -27765,7 +27723,7 @@ Conditions to match for the rule.
         <td><b>threshold</b></td>
         <td>int or string</td>
         <td>
-          Threshold to compare the target column against.<br/>
+          The threshold value to compare against<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -27777,7 +27735,7 @@ Conditions to match for the rule.
 
 
 
-Alert property overrides. Defaults to the alert priority when unset.
+The override settings for the alert
 
 <table>
     <thead>
@@ -27792,7 +27750,7 @@ Alert property overrides. Defaults to the alert priority when unset.
         <td><b>priority</b></td>
         <td>enum</td>
         <td>
-          Priority to override it<br/>
+          The priority of the alert definition<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -27806,7 +27764,7 @@ Alert property overrides. Defaults to the alert priority when unset.
 
 
 
-Policy for handling missing data.
+Configuration for how to treat and what state to give to an alert with no data
 
 <table>
     <thead>
@@ -27821,7 +27779,7 @@ Policy for handling missing data.
         <td><b>state</b></td>
         <td>enum</td>
         <td>
-          State to use when no data is present.<br/>
+          The state to which the alert falls back to when theres no data (replaces UndetectedValuesManagement - this feature is being released gradually and might not be available for all customers yet)<br/>
           <br/>
             <i>Enum</i>: ok, alerting, keepLast, noData<br/>
         </td>
@@ -27830,8 +27788,7 @@ Policy for handling missing data.
         <td><b>autoRetireSeconds</b></td>
         <td>integer</td>
         <td>
-          The timeframe in seconds for auto retiring values that were detected as no-data.
-Must be a multiple of 60 seconds.<br/>
+          The timeframe in seconds for auto retiring values that were detected as no-data. accepts only multiples of 60 seconds<br/>
           <br/>
             <i>Format</i>: int32<br/>
         </td>
@@ -27845,7 +27802,7 @@ Must be a multiple of 60 seconds.<br/>
 
 
 
-Flow alerts chaining multiple alerts together.
+Configuration for flow-based alerts
 
 <table>
     <thead>
@@ -27860,7 +27817,7 @@ Flow alerts chaining multiple alerts together.
         <td><b>enforceSuppression</b></td>
         <td>boolean</td>
         <td>
-          <br/>
+          The enforce suppression.<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -27869,7 +27826,7 @@ Flow alerts chaining multiple alerts together.
         <td><b><a href="#alertspecalerttypeflowstagesindex">stages</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          The stages of the flow alert.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -27881,7 +27838,7 @@ Flow alerts chaining multiple alerts together.
 
 
 
-Stages to go through.
+AlertFlowStages is the FlowStages object of the API.
 
 <table>
     <thead>
@@ -27896,14 +27853,14 @@ Stages to go through.
         <td><b><a href="#alertspecalerttypeflowstagesindexflowstagestype">flowStagesType</a></b></td>
         <td>object</td>
         <td>
-          Type of stage.<br/>
+          The flow stages groups.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>timeframeMs</b></td>
         <td>integer</td>
         <td>
-          <br/>
+          The timeframe ms.<br/>
           <br/>
             <i>Format</i>: int64<br/>
         </td>
@@ -27912,7 +27869,7 @@ Stages to go through.
         <td><b>timeframeType</b></td>
         <td>enum</td>
         <td>
-          Type of timeframe.<br/>
+          The type of timeframe for the flow alert.<br/>
           <br/>
             <i>Enum</i>: unspecified, upTo<br/>
         </td>
@@ -27926,7 +27883,7 @@ Stages to go through.
 
 
 
-Type of stage.
+The flow stages groups.
 
 <table>
     <thead>
@@ -27941,7 +27898,7 @@ Type of stage.
         <td><b><a href="#alertspecalerttypeflowstagesindexflowstagestypegroupsindex">groups</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          List of groups.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -27953,7 +27910,7 @@ Type of stage.
 
 
 
-Flow stage grouping.
+AlertFlowStagesGroup is the FlowStagesGroup object of the API.
 
 <table>
     <thead>
@@ -27968,14 +27925,14 @@ Flow stage grouping.
         <td><b><a href="#alertspecalerttypeflowstagesindexflowstagestypegroupsindexalertdefsindex">alertDefs</a></b></td>
         <td>[]object</td>
         <td>
-          Alerts to group.<br/>
+          The alert definitions for the flow stage group.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>alertsOp</b></td>
         <td>enum</td>
         <td>
-          Operation for the alert.<br/>
+          The logical operation to apply to the alerts in the group.<br/>
           <br/>
             <i>Enum</i>: and, or<br/>
         </td>
@@ -27984,7 +27941,7 @@ Flow stage grouping.
         <td><b>nextOp</b></td>
         <td>enum</td>
         <td>
-          Link to the next alert.<br/>
+          The logical operation to apply to the next stage.<br/>
           <br/>
             <i>Enum</i>: and, or<br/>
         </td>
@@ -27998,7 +27955,7 @@ Flow stage grouping.
 
 
 
-Alert references.
+AlertFlowStagesGroupsAlertDefs is the FlowStagesGroupsAlertDefs object of the API.
 
 <table>
     <thead>
@@ -28013,7 +27970,8 @@ Alert references.
         <td><b><a href="#alertspecalerttypeflowstagesindexflowstagestypegroupsindexalertdefsindexalertref">alertRef</a></b></td>
         <td>object</td>
         <td>
-          Reference for an alert, backend or Kubernetes resource<br/>
+          The alert definition ID
+It refers to a Alert by backend id, backend name, or custom resource.<br/>
           <br/>
             <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
         </td>
@@ -28022,7 +27980,7 @@ Alert references.
         <td><b>not</b></td>
         <td>boolean</td>
         <td>
-          Inversion.<br/>
+          Whether to negate the alert definition or not.<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -28036,7 +27994,8 @@ Alert references.
 
 
 
-Reference for an alert, backend or Kubernetes resource
+The alert definition ID
+It refers to a Alert by backend id, backend name, or custom resource.
 
 <table>
     <thead>
@@ -28051,7 +28010,7 @@ Reference for an alert, backend or Kubernetes resource
         <td><b><a href="#alertspecalerttypeflowstagesindexflowstagestypegroupsindexalertdefsindexalertrefbackendref">backendRef</a></b></td>
         <td>object</td>
         <td>
-          Coralogix id reference.<br/>
+          <br/>
           <br/>
             <i>Validations</i>:<li>has(self.id) != has(self.name): One of id or name is required</li>
         </td>
@@ -28060,7 +28019,7 @@ Reference for an alert, backend or Kubernetes resource
         <td><b><a href="#alertspecalerttypeflowstagesindexflowstagestypegroupsindexalertdefsindexalertrefresourceref">resourceRef</a></b></td>
         <td>object</td>
         <td>
-          Kubernetes resource reference.<br/>
+          Reference to a Coralogix resource within the cluster.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -28072,7 +28031,7 @@ Reference for an alert, backend or Kubernetes resource
 
 
 
-Coralogix id reference.
+
 
 <table>
     <thead>
@@ -28087,14 +28046,14 @@ Coralogix id reference.
         <td><b>id</b></td>
         <td>string</td>
         <td>
-          Alert ID.<br/>
+          <br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the alert.<br/>
+          <br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -28106,7 +28065,7 @@ Coralogix id reference.
 
 
 
-Kubernetes resource reference.
+Reference to a Coralogix resource within the cluster.
 
 <table>
     <thead>
@@ -28121,7 +28080,7 @@ Kubernetes resource reference.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the resource.<br/>
+          Name of the resource (not id).<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -28140,7 +28099,7 @@ Kubernetes resource reference.
 
 
 
-Anomaly alerts for logs.
+Configuration for log-based anomaly detection alerts
 
 <table>
     <thead>
@@ -28155,21 +28114,21 @@ Anomaly alerts for logs.
         <td><b><a href="#alertspecalerttypelogsanomalyrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Rules that match the alert to the data.<br/>
+          The rules for the log anomaly alert<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypelogsanomalyanomalyalertsettings">anomalyAlertSettings</a></b></td>
         <td>object</td>
         <td>
-          Settings for anomaly alerts.<br/>
+          Anomaly alert settings configuration<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>evaluationDelayMs</b></td>
         <td>integer</td>
         <td>
-          Evaluation delay in milliseconds.<br/>
+          The delay in milliseconds before evaluating the alert condition<br/>
           <br/>
             <i>Format</i>: int32<br/>
         </td>
@@ -28178,14 +28137,14 @@ Anomaly alerts for logs.
         <td><b><a href="#alertspecalerttypelogsanomalylogsfilter">logsFilter</a></b></td>
         <td>object</td>
         <td>
-          Filter to filter the logs with.<br/>
+          Filter configuration for log-based alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>notificationPayloadFilter</b></td>
         <td>[]string</td>
         <td>
-          Filter for the notification payload.<br/>
+          The filter to specify which fields to include in the notification payload<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -28197,7 +28156,7 @@ Anomaly alerts for logs.
 
 
 
-The rule to match the alert's conditions.
+AlertLogsAnomalyRule is the LogsAnomalyRule object of the API.
 
 <table>
     <thead>
@@ -28212,7 +28171,7 @@ The rule to match the alert's conditions.
         <td><b><a href="#alertspecalerttypelogsanomalyrulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          Condition to match to.<br/>
+          The condition for the threshold alert<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -28224,7 +28183,7 @@ The rule to match the alert's conditions.
 
 
 
-Condition to match to.
+The condition for the threshold alert
 
 <table>
     <thead>
@@ -28239,7 +28198,7 @@ Condition to match to.
         <td><b>minimumThreshold</b></td>
         <td>int or string</td>
         <td>
-          Minimum value<br/>
+          The threshold value for the alert condition<br/>
           <br/>
             <i>Default</i>: 0<br/>
         </td>
@@ -28248,14 +28207,14 @@ Condition to match to.
         <td><b><a href="#alertspecalerttypelogsanomalyrulesindexconditiontimewindow">timeWindow</a></b></td>
         <td>object</td>
         <td>
-          Time window to evaluate.<br/>
+          The time window for the alert condition<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>conditionType</b></td>
         <td>enum</td>
         <td>
-          Condition type.<br/>
+          The type of condition for the alert<br/>
           <br/>
             <i>Enum</i>: moreThanUsual<br/>
             <i>Default</i>: moreThanUsual<br/>
@@ -28270,7 +28229,7 @@ Condition to match to.
 
 
 
-Time window to evaluate.
+The time window for the alert condition
 
 <table>
     <thead>
@@ -28285,7 +28244,7 @@ Time window to evaluate.
         <td><b>specificValue</b></td>
         <td>enum</td>
         <td>
-          Logs time window type<br/>
+          A time window defined by a specific value<br/>
           <br/>
             <i>Enum</i>: 5m, 10m, 15m, 20m, 30m, 1h, 2h, 4h, 6h, 12h, 24h, 36h<br/>
         </td>
@@ -28299,7 +28258,7 @@ Time window to evaluate.
 
 
 
-Settings for anomaly alerts.
+Anomaly alert settings configuration
 
 <table>
     <thead>
@@ -28326,7 +28285,7 @@ Settings for anomaly alerts.
 
 
 
-Filter to filter the logs with.
+Filter configuration for log-based alerts
 
 <table>
     <thead>
@@ -28341,7 +28300,7 @@ Filter to filter the logs with.
         <td><b><a href="#alertspecalerttypelogsanomalylogsfiltersimplefilter">simpleFilter</a></b></td>
         <td>object</td>
         <td>
-          Simple lucene filter.<br/>
+          A simple filter that uses a Lucene query and label filters<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -28353,7 +28312,7 @@ Filter to filter the logs with.
 
 
 
-Simple lucene filter.
+A simple filter that uses a Lucene query and label filters
 
 <table>
     <thead>
@@ -28368,14 +28327,14 @@ Simple lucene filter.
         <td><b><a href="#alertspecalerttypelogsanomalylogsfiltersimplefilterlabelfilters">labelFilters</a></b></td>
         <td>object</td>
         <td>
-          Filter for labels.<br/>
+          Filters for application name, subsystem name, and log severities<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>luceneQuery</b></td>
         <td>string</td>
         <td>
-          The query.<br/>
+          The lucene query.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -28387,7 +28346,7 @@ Simple lucene filter.
 
 
 
-Filter for labels.
+Filters for application name, subsystem name, and log severities
 
 <table>
     <thead>
@@ -28402,14 +28361,14 @@ Filter for labels.
         <td><b><a href="#alertspecalerttypelogsanomalylogsfiltersimplefilterlabelfiltersapplicationnameindex">applicationName</a></b></td>
         <td>[]object</td>
         <td>
-          Application name to filter for.<br/>
+          The application name.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>severity</b></td>
         <td>[]enum</td>
         <td>
-          Severity to filter for.<br/>
+          The severities.<br/>
           <br/>
             <i>Enum</i>: debug, info, warning, error, critical, verbose<br/>
         </td>
@@ -28418,7 +28377,7 @@ Filter for labels.
         <td><b><a href="#alertspecalerttypelogsanomalylogsfiltersimplefilterlabelfilterssubsystemnameindex">subsystemName</a></b></td>
         <td>[]object</td>
         <td>
-          Subsystem name to filter for.<br/>
+          The subsystem name.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -28430,7 +28389,7 @@ Filter for labels.
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -28445,7 +28404,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -28455,7 +28414,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -28467,7 +28426,7 @@ Label filter specifications
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -28482,7 +28441,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -28492,7 +28451,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -28504,7 +28463,7 @@ Label filter specifications
 
 
 
-Immediate alerts for logs.
+Configuration for immediate log-based alerts
 
 <table>
     <thead>
@@ -28519,14 +28478,14 @@ Immediate alerts for logs.
         <td><b><a href="#alertspecalerttypelogsimmediatelogsfilter">logsFilter</a></b></td>
         <td>object</td>
         <td>
-          Filter to filter the logs with.<br/>
+          The filter to match log entries for immediate alerts.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>notificationPayloadFilter</b></td>
         <td>[]string</td>
         <td>
-          Filter for the notification payload.<br/>
+          The notification payload filter.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -28538,7 +28497,7 @@ Immediate alerts for logs.
 
 
 
-Filter to filter the logs with.
+The filter to match log entries for immediate alerts.
 
 <table>
     <thead>
@@ -28553,7 +28512,7 @@ Filter to filter the logs with.
         <td><b><a href="#alertspecalerttypelogsimmediatelogsfiltersimplefilter">simpleFilter</a></b></td>
         <td>object</td>
         <td>
-          Simple lucene filter.<br/>
+          A simple filter that uses a Lucene query and label filters<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -28565,7 +28524,7 @@ Filter to filter the logs with.
 
 
 
-Simple lucene filter.
+A simple filter that uses a Lucene query and label filters
 
 <table>
     <thead>
@@ -28580,14 +28539,14 @@ Simple lucene filter.
         <td><b><a href="#alertspecalerttypelogsimmediatelogsfiltersimplefilterlabelfilters">labelFilters</a></b></td>
         <td>object</td>
         <td>
-          Filter for labels.<br/>
+          Filters for application name, subsystem name, and log severities<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>luceneQuery</b></td>
         <td>string</td>
         <td>
-          The query.<br/>
+          The lucene query.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -28599,7 +28558,7 @@ Simple lucene filter.
 
 
 
-Filter for labels.
+Filters for application name, subsystem name, and log severities
 
 <table>
     <thead>
@@ -28614,14 +28573,14 @@ Filter for labels.
         <td><b><a href="#alertspecalerttypelogsimmediatelogsfiltersimplefilterlabelfiltersapplicationnameindex">applicationName</a></b></td>
         <td>[]object</td>
         <td>
-          Application name to filter for.<br/>
+          The application name.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>severity</b></td>
         <td>[]enum</td>
         <td>
-          Severity to filter for.<br/>
+          The severities.<br/>
           <br/>
             <i>Enum</i>: debug, info, warning, error, critical, verbose<br/>
         </td>
@@ -28630,7 +28589,7 @@ Filter for labels.
         <td><b><a href="#alertspecalerttypelogsimmediatelogsfiltersimplefilterlabelfilterssubsystemnameindex">subsystemName</a></b></td>
         <td>[]object</td>
         <td>
-          Subsystem name to filter for.<br/>
+          The subsystem name.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -28642,7 +28601,7 @@ Filter for labels.
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -28657,7 +28616,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -28667,7 +28626,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -28679,7 +28638,7 @@ Label filter specifications
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -28694,7 +28653,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -28704,7 +28663,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -28716,7 +28675,7 @@ Label filter specifications
 
 
 
-Alerts when a new log value appears.
+Configuration for alerts triggered by new log values
 
 <table>
     <thead>
@@ -28731,21 +28690,21 @@ Alerts when a new log value appears.
         <td><b><a href="#alertspecalerttypelogsnewvaluelogsfilter">logsFilter</a></b></td>
         <td>object</td>
         <td>
-          Filter to filter the logs with.<br/>
+          The filter to match log entries for the alert.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypelogsnewvaluerulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Rules that match the alert to the data.<br/>
+          The rules for the log new value alert.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>notificationPayloadFilter</b></td>
         <td>[]string</td>
         <td>
-          Filter for the notification payload.<br/>
+          The filter to specify which fields to include in the notification payload.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -28757,7 +28716,7 @@ Alerts when a new log value appears.
 
 
 
-Filter to filter the logs with.
+The filter to match log entries for the alert.
 
 <table>
     <thead>
@@ -28772,7 +28731,7 @@ Filter to filter the logs with.
         <td><b><a href="#alertspecalerttypelogsnewvaluelogsfiltersimplefilter">simpleFilter</a></b></td>
         <td>object</td>
         <td>
-          Simple lucene filter.<br/>
+          A simple filter that uses a Lucene query and label filters<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -28784,7 +28743,7 @@ Filter to filter the logs with.
 
 
 
-Simple lucene filter.
+A simple filter that uses a Lucene query and label filters
 
 <table>
     <thead>
@@ -28799,14 +28758,14 @@ Simple lucene filter.
         <td><b><a href="#alertspecalerttypelogsnewvaluelogsfiltersimplefilterlabelfilters">labelFilters</a></b></td>
         <td>object</td>
         <td>
-          Filter for labels.<br/>
+          Filters for application name, subsystem name, and log severities<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>luceneQuery</b></td>
         <td>string</td>
         <td>
-          The query.<br/>
+          The lucene query.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -28818,7 +28777,7 @@ Simple lucene filter.
 
 
 
-Filter for labels.
+Filters for application name, subsystem name, and log severities
 
 <table>
     <thead>
@@ -28833,14 +28792,14 @@ Filter for labels.
         <td><b><a href="#alertspecalerttypelogsnewvaluelogsfiltersimplefilterlabelfiltersapplicationnameindex">applicationName</a></b></td>
         <td>[]object</td>
         <td>
-          Application name to filter for.<br/>
+          The application name.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>severity</b></td>
         <td>[]enum</td>
         <td>
-          Severity to filter for.<br/>
+          The severities.<br/>
           <br/>
             <i>Enum</i>: debug, info, warning, error, critical, verbose<br/>
         </td>
@@ -28849,7 +28808,7 @@ Filter for labels.
         <td><b><a href="#alertspecalerttypelogsnewvaluelogsfiltersimplefilterlabelfilterssubsystemnameindex">subsystemName</a></b></td>
         <td>[]object</td>
         <td>
-          Subsystem name to filter for.<br/>
+          The subsystem name.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -28861,7 +28820,7 @@ Filter for labels.
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -28876,7 +28835,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -28886,7 +28845,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -28898,7 +28857,7 @@ Label filter specifications
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -28913,7 +28872,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -28923,7 +28882,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -28935,7 +28894,7 @@ Label filter specifications
 
 
 
-The rule to match the alert's conditions.
+AlertLogsNewValueRule is the LogsNewValueRule object of the API.
 
 <table>
     <thead>
@@ -28950,7 +28909,7 @@ The rule to match the alert's conditions.
         <td><b><a href="#alertspecalerttypelogsnewvaluerulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          Condition to match to<br/>
+          The condition for detecting new values in logs.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -28962,7 +28921,7 @@ The rule to match the alert's conditions.
 
 
 
-Condition to match to
+The condition for detecting new values in logs.
 
 <table>
     <thead>
@@ -28977,14 +28936,14 @@ Condition to match to
         <td><b>keypathToTrack</b></td>
         <td>string</td>
         <td>
-          Where to look<br/>
+          The keypath to track for new values<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypelogsnewvaluerulesindexconditiontimewindow">timeWindow</a></b></td>
         <td>object</td>
         <td>
-          Which time window.<br/>
+          The time window for detecting new values<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -28996,7 +28955,7 @@ Condition to match to
 
 
 
-Which time window.
+The time window for detecting new values
 
 <table>
     <thead>
@@ -29011,7 +28970,7 @@ Which time window.
         <td><b>specificValue</b></td>
         <td>enum</td>
         <td>
-          Time windows.<br/>
+          A time window defined by a specific value<br/>
           <br/>
             <i>Enum</i>: 12h, 24h, 48h, 72h, 1w, 1mo, 2mo, 3mo<br/>
         </td>
@@ -29025,7 +28984,7 @@ Which time window.
 
 
 
-Alerts for when a log exceeds a defined ratio.
+Configuration for log-based ratio threshold alerts
 
 <table>
     <thead>
@@ -29040,42 +28999,42 @@ Alerts for when a log exceeds a defined ratio.
         <td><b><a href="#alertspecalerttypelogsratiothresholddenominator">denominator</a></b></td>
         <td>object</td>
         <td>
-          A filter for logs.<br/>
+          The filter to match log entries for the denominator of the ratio<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>denominatorAlias</b></td>
         <td>string</td>
         <td>
-          <br/>
+          The alias for the denominator filter, used for display purposes<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypelogsratiothresholdnumerator">numerator</a></b></td>
         <td>object</td>
         <td>
-          A filter for logs.<br/>
+          The filter to match log entries for the numerator of the ratio<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>numeratorAlias</b></td>
         <td>string</td>
         <td>
-          <br/>
+          The alias for the numerator filter, used for display purposes<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypelogsratiothresholdrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Rules that match the alert to the data.<br/>
+          The rules for the ratio alert<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>evaluationDelayMs</b></td>
         <td>integer</td>
         <td>
-          Evaluation delay in milliseconds.<br/>
+          The delay in milliseconds before evaluating the alert condition<br/>
           <br/>
             <i>Format</i>: int32<br/>
         </td>
@@ -29084,7 +29043,7 @@ Alerts for when a log exceeds a defined ratio.
         <td><b>groupByFor</b></td>
         <td>enum</td>
         <td>
-          Which side of the ratio the group-by keys are applied to.<br/>
+          The group by settings for the numerator and denominator filters<br/>
           <br/>
             <i>Enum</i>: both, numeratorOnly, denominatorOnly<br/>
         </td>
@@ -29093,7 +29052,7 @@ Alerts for when a log exceeds a defined ratio.
         <td><b>ignoreInfinity</b></td>
         <td>boolean</td>
         <td>
-          Ignore infinity on the threshold value.<br/>
+          The configuration for ignoring infinity values in the ratio<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -29102,14 +29061,14 @@ Alerts for when a log exceeds a defined ratio.
         <td><b>notificationPayloadFilter</b></td>
         <td>[]string</td>
         <td>
-          Filter for the notification payload.<br/>
+          The notification payload filter.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypelogsratiothresholdundetectedvaluesmanagement">undetectedValuesManagement</a></b></td>
         <td>object</td>
         <td>
-          How to work with undetected values.<br/>
+          Configuration for handling the undetected values in the alert<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -29121,7 +29080,7 @@ Alerts for when a log exceeds a defined ratio.
 
 
 
-A filter for logs.
+The filter to match log entries for the denominator of the ratio
 
 <table>
     <thead>
@@ -29136,7 +29095,7 @@ A filter for logs.
         <td><b><a href="#alertspecalerttypelogsratiothresholddenominatorsimplefilter">simpleFilter</a></b></td>
         <td>object</td>
         <td>
-          Simple lucene filter.<br/>
+          A simple filter that uses a Lucene query and label filters<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -29148,7 +29107,7 @@ A filter for logs.
 
 
 
-Simple lucene filter.
+A simple filter that uses a Lucene query and label filters
 
 <table>
     <thead>
@@ -29163,14 +29122,14 @@ Simple lucene filter.
         <td><b><a href="#alertspecalerttypelogsratiothresholddenominatorsimplefilterlabelfilters">labelFilters</a></b></td>
         <td>object</td>
         <td>
-          Filter for labels.<br/>
+          Filters for application name, subsystem name, and log severities<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>luceneQuery</b></td>
         <td>string</td>
         <td>
-          The query.<br/>
+          The lucene query.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -29182,7 +29141,7 @@ Simple lucene filter.
 
 
 
-Filter for labels.
+Filters for application name, subsystem name, and log severities
 
 <table>
     <thead>
@@ -29197,14 +29156,14 @@ Filter for labels.
         <td><b><a href="#alertspecalerttypelogsratiothresholddenominatorsimplefilterlabelfiltersapplicationnameindex">applicationName</a></b></td>
         <td>[]object</td>
         <td>
-          Application name to filter for.<br/>
+          The application name.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>severity</b></td>
         <td>[]enum</td>
         <td>
-          Severity to filter for.<br/>
+          The severities.<br/>
           <br/>
             <i>Enum</i>: debug, info, warning, error, critical, verbose<br/>
         </td>
@@ -29213,7 +29172,7 @@ Filter for labels.
         <td><b><a href="#alertspecalerttypelogsratiothresholddenominatorsimplefilterlabelfilterssubsystemnameindex">subsystemName</a></b></td>
         <td>[]object</td>
         <td>
-          Subsystem name to filter for.<br/>
+          The subsystem name.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -29225,7 +29184,7 @@ Filter for labels.
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -29240,7 +29199,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -29250,7 +29209,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -29262,7 +29221,7 @@ Label filter specifications
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -29277,7 +29236,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -29287,7 +29246,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -29299,7 +29258,7 @@ Label filter specifications
 
 
 
-A filter for logs.
+The filter to match log entries for the numerator of the ratio
 
 <table>
     <thead>
@@ -29314,7 +29273,7 @@ A filter for logs.
         <td><b><a href="#alertspecalerttypelogsratiothresholdnumeratorsimplefilter">simpleFilter</a></b></td>
         <td>object</td>
         <td>
-          Simple lucene filter.<br/>
+          A simple filter that uses a Lucene query and label filters<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -29326,7 +29285,7 @@ A filter for logs.
 
 
 
-Simple lucene filter.
+A simple filter that uses a Lucene query and label filters
 
 <table>
     <thead>
@@ -29341,14 +29300,14 @@ Simple lucene filter.
         <td><b><a href="#alertspecalerttypelogsratiothresholdnumeratorsimplefilterlabelfilters">labelFilters</a></b></td>
         <td>object</td>
         <td>
-          Filter for labels.<br/>
+          Filters for application name, subsystem name, and log severities<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>luceneQuery</b></td>
         <td>string</td>
         <td>
-          The query.<br/>
+          The lucene query.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -29360,7 +29319,7 @@ Simple lucene filter.
 
 
 
-Filter for labels.
+Filters for application name, subsystem name, and log severities
 
 <table>
     <thead>
@@ -29375,14 +29334,14 @@ Filter for labels.
         <td><b><a href="#alertspecalerttypelogsratiothresholdnumeratorsimplefilterlabelfiltersapplicationnameindex">applicationName</a></b></td>
         <td>[]object</td>
         <td>
-          Application name to filter for.<br/>
+          The application name.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>severity</b></td>
         <td>[]enum</td>
         <td>
-          Severity to filter for.<br/>
+          The severities.<br/>
           <br/>
             <i>Enum</i>: debug, info, warning, error, critical, verbose<br/>
         </td>
@@ -29391,7 +29350,7 @@ Filter for labels.
         <td><b><a href="#alertspecalerttypelogsratiothresholdnumeratorsimplefilterlabelfilterssubsystemnameindex">subsystemName</a></b></td>
         <td>[]object</td>
         <td>
-          Subsystem name to filter for.<br/>
+          The subsystem name.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -29403,7 +29362,7 @@ Filter for labels.
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -29418,7 +29377,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -29428,7 +29387,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -29440,7 +29399,7 @@ Label filter specifications
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -29455,7 +29414,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -29465,7 +29424,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -29477,7 +29436,7 @@ Label filter specifications
 
 
 
-The rule to match the alert's conditions.
+AlertLogsRatioRules is the LogsRatioRules object of the API.
 
 <table>
     <thead>
@@ -29492,14 +29451,14 @@ The rule to match the alert's conditions.
         <td><b><a href="#alertspecalerttypelogsratiothresholdrulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          Condition to match<br/>
+          The condition for the ratio alert<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypelogsratiothresholdrulesindexoverride">override</a></b></td>
         <td>object</td>
         <td>
-          Override alert properties<br/>
+          The override settings for the alert<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -29511,7 +29470,7 @@ The rule to match the alert's conditions.
 
 
 
-Condition to match
+The condition for the ratio alert
 
 <table>
     <thead>
@@ -29526,7 +29485,7 @@ Condition to match
         <td><b>conditionType</b></td>
         <td>enum</td>
         <td>
-          Condition to evaluate with.<br/>
+          The type of condition for the alert<br/>
           <br/>
             <i>Enum</i>: moreThan, lessThan<br/>
         </td>
@@ -29535,14 +29494,14 @@ Condition to match
         <td><b>threshold</b></td>
         <td>int or string</td>
         <td>
-          Threshold to pass.<br/>
+          The threshold value for the alert condition<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypelogsratiothresholdrulesindexconditiontimewindow">timeWindow</a></b></td>
         <td>object</td>
         <td>
-          Time window to evaluate.<br/>
+          The time window for the alert condition<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -29554,7 +29513,7 @@ Condition to match
 
 
 
-Time window to evaluate.
+The time window for the alert condition
 
 <table>
     <thead>
@@ -29569,7 +29528,7 @@ Time window to evaluate.
         <td><b>specificValue</b></td>
         <td>enum</td>
         <td>
-          Time window type.<br/>
+          Specifies the time window for the ratio alert<br/>
           <br/>
             <i>Enum</i>: 5m, 10m, 15m, 30m, 1h, 2h, 4h, 6h, 12h, 24h, 36h<br/>
         </td>
@@ -29583,7 +29542,7 @@ Time window to evaluate.
 
 
 
-Override alert properties
+The override settings for the alert
 
 <table>
     <thead>
@@ -29598,7 +29557,7 @@ Override alert properties
         <td><b>priority</b></td>
         <td>enum</td>
         <td>
-          Priority to override it<br/>
+          The priority of the alert definition<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -29612,7 +29571,7 @@ Override alert properties
 
 
 
-How to work with undetected values.
+Configuration for handling the undetected values in the alert
 
 <table>
     <thead>
@@ -29627,7 +29586,7 @@ How to work with undetected values.
         <td><b>autoRetireTimeframe</b></td>
         <td>enum</td>
         <td>
-          Automatically retire the alerts after this time.<br/>
+          The timeframe for auto-retiring the alert when undetected values are detected<br/>
           <br/>
             <i>Enum</i>: never, 5m, 10m, 1h, 2h, 6h, 12h, 24h<br/>
             <i>Default</i>: never<br/>
@@ -29637,7 +29596,7 @@ How to work with undetected values.
         <td><b>triggerUndetectedValues</b></td>
         <td>boolean</td>
         <td>
-          Deactivate triggering the alert on undetected values.<br/>
+          Should trigger the alert when undetected values are detected<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -29651,7 +29610,7 @@ How to work with undetected values.
 
 
 
-Alerts for when a log crosses a threshold.
+Configuration for log-based threshold alerts
 
 <table>
     <thead>
@@ -29666,14 +29625,14 @@ Alerts for when a log crosses a threshold.
         <td><b><a href="#alertspecalerttypelogsthresholdrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Rules that match the alert to the data.<br/>
+          The rules for the threshold alert<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>evaluationDelayMs</b></td>
         <td>integer</td>
         <td>
-          Evaluation delay in milliseconds.<br/>
+          The delay in milliseconds before evaluating the alert condition<br/>
           <br/>
             <i>Format</i>: int32<br/>
         </td>
@@ -29682,28 +29641,28 @@ Alerts for when a log crosses a threshold.
         <td><b><a href="#alertspecalerttypelogsthresholdlogsfilter">logsFilter</a></b></td>
         <td>object</td>
         <td>
-          Filter to filter the logs with.<br/>
+          The filter to match log entries for threshold alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypelogsthresholdnodatapolicy">noDataPolicy</a></b></td>
         <td>object</td>
         <td>
-          Policy for handling missing data.<br/>
+          User configuration to decide how to treat and what state to give to an alert with no data. Applies only when the alert's alertDefProperties.groupByKeys contains at least one key: an alert without group-by keys evaluates a time window with no matching logs as a count of 0 against its threshold, whatever this policy says.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>notificationPayloadFilter</b></td>
         <td>[]string</td>
         <td>
-          Filter for the notification payload.<br/>
+          The filter to specify which fields to include in the notification payload<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypelogsthresholdundetectedvaluesmanagement">undetectedValuesManagement</a></b></td>
         <td>object</td>
         <td>
-          How to work with undetected values.<br/>
+          Configuration for handling the undetected values in the alert<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -29715,7 +29674,7 @@ Alerts for when a log crosses a threshold.
 
 
 
-The rule to match the alert's conditions.
+AlertLogsThresholdRule is the LogsThresholdRule object of the API.
 
 <table>
     <thead>
@@ -29730,14 +29689,14 @@ The rule to match the alert's conditions.
         <td><b><a href="#alertspecalerttypelogsthresholdrulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          Condition to match<br/>
+          The condition for the threshold alert<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypelogsthresholdrulesindexoverride">override</a></b></td>
         <td>object</td>
         <td>
-          Alert overrides.<br/>
+          The override settings for the alert<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -29749,7 +29708,7 @@ The rule to match the alert's conditions.
 
 
 
-Condition to match
+The condition for the threshold alert
 
 <table>
     <thead>
@@ -29764,7 +29723,7 @@ Condition to match
         <td><b>logsThresholdConditionType</b></td>
         <td>enum</td>
         <td>
-          Condition type.<br/>
+          The type of condition for the alert<br/>
           <br/>
             <i>Enum</i>: moreThan, lessThan, equals, notEquals<br/>
         </td>
@@ -29773,14 +29732,14 @@ Condition to match
         <td><b>threshold</b></td>
         <td>int or string</td>
         <td>
-          Threshold to match to.<br/>
+          The threshold value for the alert condition<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypelogsthresholdrulesindexconditiontimewindow">timeWindow</a></b></td>
         <td>object</td>
         <td>
-          Time window in which the condition is checked.<br/>
+          The time window for the alert condition<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -29792,7 +29751,7 @@ Condition to match
 
 
 
-Time window in which the condition is checked.
+The time window for the alert condition
 
 <table>
     <thead>
@@ -29807,7 +29766,7 @@ Time window in which the condition is checked.
         <td><b>specificValue</b></td>
         <td>enum</td>
         <td>
-          Logs time window type<br/>
+          A time window defined by a specific value<br/>
           <br/>
             <i>Enum</i>: 5m, 10m, 15m, 20m, 30m, 1h, 2h, 4h, 6h, 12h, 24h, 36h<br/>
         </td>
@@ -29821,7 +29780,7 @@ Time window in which the condition is checked.
 
 
 
-Alert overrides.
+The override settings for the alert
 
 <table>
     <thead>
@@ -29836,7 +29795,7 @@ Alert overrides.
         <td><b>priority</b></td>
         <td>enum</td>
         <td>
-          Priority to override it<br/>
+          The priority of the alert definition<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -29850,7 +29809,7 @@ Alert overrides.
 
 
 
-Filter to filter the logs with.
+The filter to match log entries for threshold alerts
 
 <table>
     <thead>
@@ -29865,7 +29824,7 @@ Filter to filter the logs with.
         <td><b><a href="#alertspecalerttypelogsthresholdlogsfiltersimplefilter">simpleFilter</a></b></td>
         <td>object</td>
         <td>
-          Simple lucene filter.<br/>
+          A simple filter that uses a Lucene query and label filters<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -29877,7 +29836,7 @@ Filter to filter the logs with.
 
 
 
-Simple lucene filter.
+A simple filter that uses a Lucene query and label filters
 
 <table>
     <thead>
@@ -29892,14 +29851,14 @@ Simple lucene filter.
         <td><b><a href="#alertspecalerttypelogsthresholdlogsfiltersimplefilterlabelfilters">labelFilters</a></b></td>
         <td>object</td>
         <td>
-          Filter for labels.<br/>
+          Filters for application name, subsystem name, and log severities<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>luceneQuery</b></td>
         <td>string</td>
         <td>
-          The query.<br/>
+          The lucene query.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -29911,7 +29870,7 @@ Simple lucene filter.
 
 
 
-Filter for labels.
+Filters for application name, subsystem name, and log severities
 
 <table>
     <thead>
@@ -29926,14 +29885,14 @@ Filter for labels.
         <td><b><a href="#alertspecalerttypelogsthresholdlogsfiltersimplefilterlabelfiltersapplicationnameindex">applicationName</a></b></td>
         <td>[]object</td>
         <td>
-          Application name to filter for.<br/>
+          The application name.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>severity</b></td>
         <td>[]enum</td>
         <td>
-          Severity to filter for.<br/>
+          The severities.<br/>
           <br/>
             <i>Enum</i>: debug, info, warning, error, critical, verbose<br/>
         </td>
@@ -29942,7 +29901,7 @@ Filter for labels.
         <td><b><a href="#alertspecalerttypelogsthresholdlogsfiltersimplefilterlabelfilterssubsystemnameindex">subsystemName</a></b></td>
         <td>[]object</td>
         <td>
-          Subsystem name to filter for.<br/>
+          The subsystem name.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -29954,7 +29913,7 @@ Filter for labels.
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -29969,7 +29928,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -29979,7 +29938,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -29991,7 +29950,7 @@ Label filter specifications
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -30006,7 +29965,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -30016,7 +29975,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -30028,7 +29987,7 @@ Label filter specifications
 
 
 
-Policy for handling missing data.
+User configuration to decide how to treat and what state to give to an alert with no data. Applies only when the alert's alertDefProperties.groupByKeys contains at least one key: an alert without group-by keys evaluates a time window with no matching logs as a count of 0 against its threshold, whatever this policy says.
 
 <table>
     <thead>
@@ -30043,7 +30002,7 @@ Policy for handling missing data.
         <td><b>state</b></td>
         <td>enum</td>
         <td>
-          State to use when no data is present.<br/>
+          The state to which the alert falls back to when theres no data (replaces UndetectedValuesManagement - this feature is being released gradually and might not be available for all customers yet)<br/>
           <br/>
             <i>Enum</i>: ok, alerting, keepLast, noData<br/>
         </td>
@@ -30052,8 +30011,7 @@ Policy for handling missing data.
         <td><b>autoRetireSeconds</b></td>
         <td>integer</td>
         <td>
-          The timeframe in seconds for auto retiring values that were detected as no-data.
-Must be a multiple of 60 seconds.<br/>
+          The timeframe in seconds for auto retiring values that were detected as no-data. accepts only multiples of 60 seconds<br/>
           <br/>
             <i>Format</i>: int32<br/>
         </td>
@@ -30067,7 +30025,7 @@ Must be a multiple of 60 seconds.<br/>
 
 
 
-How to work with undetected values.
+Configuration for handling the undetected values in the alert
 
 <table>
     <thead>
@@ -30082,7 +30040,7 @@ How to work with undetected values.
         <td><b>autoRetireTimeframe</b></td>
         <td>enum</td>
         <td>
-          Automatically retire the alerts after this time.<br/>
+          The timeframe for auto-retiring the alert when undetected values are detected<br/>
           <br/>
             <i>Enum</i>: never, 5m, 10m, 1h, 2h, 6h, 12h, 24h<br/>
             <i>Default</i>: never<br/>
@@ -30092,7 +30050,7 @@ How to work with undetected values.
         <td><b>triggerUndetectedValues</b></td>
         <td>boolean</td>
         <td>
-          Deactivate triggering the alert on undetected values.<br/>
+          Should trigger the alert when undetected values are detected<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -30106,7 +30064,7 @@ How to work with undetected values.
 
 
 
-Alerts are sent when the number of logs matching a filter is more than or less than a threshold over a specific time window.
+Configuration for time-relative log threshold alerts
 
 <table>
     <thead>
@@ -30121,7 +30079,7 @@ Alerts are sent when the number of logs matching a filter is more than or less t
         <td><b>ignoreInfinity</b></td>
         <td>boolean</td>
         <td>
-          Ignore infinity on the threshold value.<br/>
+          Ignore infinity values in the alert<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -30130,21 +30088,21 @@ Alerts are sent when the number of logs matching a filter is more than or less t
         <td><b><a href="#alertspecalerttypelogstimerelativethresholdlogsfilter">logsFilter</a></b></td>
         <td>object</td>
         <td>
-          A filter for logs.<br/>
+          The filter to match log entries for the alert.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypelogstimerelativethresholdrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Rules that match the alert to the data.<br/>
+          The rules for the time-relative alert<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>evaluationDelayMs</b></td>
         <td>integer</td>
         <td>
-          Evaluation delay in milliseconds.<br/>
+          The delay in milliseconds before evaluating the alert condition<br/>
           <br/>
             <i>Format</i>: int32<br/>
         </td>
@@ -30153,14 +30111,14 @@ Alerts are sent when the number of logs matching a filter is more than or less t
         <td><b>notificationPayloadFilter</b></td>
         <td>[]string</td>
         <td>
-          Filter for the notification payload.<br/>
+          The notification payload filter.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypelogstimerelativethresholdundetectedvaluesmanagement">undetectedValuesManagement</a></b></td>
         <td>object</td>
         <td>
-          How to work with undetected values.<br/>
+          Configuration for handling the undetected values in the alert.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -30172,7 +30130,7 @@ Alerts are sent when the number of logs matching a filter is more than or less t
 
 
 
-A filter for logs.
+The filter to match log entries for the alert.
 
 <table>
     <thead>
@@ -30187,7 +30145,7 @@ A filter for logs.
         <td><b><a href="#alertspecalerttypelogstimerelativethresholdlogsfiltersimplefilter">simpleFilter</a></b></td>
         <td>object</td>
         <td>
-          Simple lucene filter.<br/>
+          A simple filter that uses a Lucene query and label filters<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -30199,7 +30157,7 @@ A filter for logs.
 
 
 
-Simple lucene filter.
+A simple filter that uses a Lucene query and label filters
 
 <table>
     <thead>
@@ -30214,14 +30172,14 @@ Simple lucene filter.
         <td><b><a href="#alertspecalerttypelogstimerelativethresholdlogsfiltersimplefilterlabelfilters">labelFilters</a></b></td>
         <td>object</td>
         <td>
-          Filter for labels.<br/>
+          Filters for application name, subsystem name, and log severities<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>luceneQuery</b></td>
         <td>string</td>
         <td>
-          The query.<br/>
+          The lucene query.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -30233,7 +30191,7 @@ Simple lucene filter.
 
 
 
-Filter for labels.
+Filters for application name, subsystem name, and log severities
 
 <table>
     <thead>
@@ -30248,14 +30206,14 @@ Filter for labels.
         <td><b><a href="#alertspecalerttypelogstimerelativethresholdlogsfiltersimplefilterlabelfiltersapplicationnameindex">applicationName</a></b></td>
         <td>[]object</td>
         <td>
-          Application name to filter for.<br/>
+          The application name.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>severity</b></td>
         <td>[]enum</td>
         <td>
-          Severity to filter for.<br/>
+          The severities.<br/>
           <br/>
             <i>Enum</i>: debug, info, warning, error, critical, verbose<br/>
         </td>
@@ -30264,7 +30222,7 @@ Filter for labels.
         <td><b><a href="#alertspecalerttypelogstimerelativethresholdlogsfiltersimplefilterlabelfilterssubsystemnameindex">subsystemName</a></b></td>
         <td>[]object</td>
         <td>
-          Subsystem name to filter for.<br/>
+          The subsystem name.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -30276,7 +30234,7 @@ Filter for labels.
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -30291,7 +30249,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -30301,7 +30259,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -30313,7 +30271,7 @@ Label filter specifications
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -30328,7 +30286,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -30338,7 +30296,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -30350,7 +30308,7 @@ Label filter specifications
 
 
 
-The rule to match the alert's conditions.
+AlertLogsTimeRelativeRule is the LogsTimeRelativeRule object of the API.
 
 <table>
     <thead>
@@ -30365,14 +30323,14 @@ The rule to match the alert's conditions.
         <td><b><a href="#alertspecalerttypelogstimerelativethresholdrulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          The condition to match to.<br/>
+          The condition for the time-relative alert.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypelogstimerelativethresholdrulesindexoverride">override</a></b></td>
         <td>object</td>
         <td>
-          Override alert properties<br/>
+          The override settings for the alert.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -30384,7 +30342,7 @@ The rule to match the alert's conditions.
 
 
 
-The condition to match to.
+The condition for the time-relative alert.
 
 <table>
     <thead>
@@ -30399,7 +30357,7 @@ The condition to match to.
         <td><b>comparedTo</b></td>
         <td>enum</td>
         <td>
-          Comparison window.<br/>
+          The time frame to compare the current value against<br/>
           <br/>
             <i>Enum</i>: previousHour, sameHourYesterday, sameHourLastWeek, yesterday, sameDayLastWeek, sameDayLastMonth<br/>
         </td>
@@ -30408,7 +30366,7 @@ The condition to match to.
         <td><b>conditionType</b></td>
         <td>enum</td>
         <td>
-          How to compare.<br/>
+          The type of condition for the alert<br/>
           <br/>
             <i>Enum</i>: moreThan, lessThan<br/>
         </td>
@@ -30417,7 +30375,7 @@ The condition to match to.
         <td><b>threshold</b></td>
         <td>int or string</td>
         <td>
-          Threshold to match.<br/>
+          The threshold value for the alert condition.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -30429,7 +30387,7 @@ The condition to match to.
 
 
 
-Override alert properties
+The override settings for the alert.
 
 <table>
     <thead>
@@ -30444,7 +30402,7 @@ Override alert properties
         <td><b>priority</b></td>
         <td>enum</td>
         <td>
-          Priority to override it<br/>
+          The priority of the alert definition<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -30458,7 +30416,7 @@ Override alert properties
 
 
 
-How to work with undetected values.
+Configuration for handling the undetected values in the alert.
 
 <table>
     <thead>
@@ -30473,7 +30431,7 @@ How to work with undetected values.
         <td><b>autoRetireTimeframe</b></td>
         <td>enum</td>
         <td>
-          Automatically retire the alerts after this time.<br/>
+          The timeframe for auto-retiring the alert when undetected values are detected<br/>
           <br/>
             <i>Enum</i>: never, 5m, 10m, 1h, 2h, 6h, 12h, 24h<br/>
             <i>Default</i>: never<br/>
@@ -30483,7 +30441,7 @@ How to work with undetected values.
         <td><b>triggerUndetectedValues</b></td>
         <td>boolean</td>
         <td>
-          Deactivate triggering the alert on undetected values.<br/>
+          Should trigger the alert when undetected values are detected<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -30497,7 +30455,7 @@ How to work with undetected values.
 
 
 
-Alerts for unique count changes.
+Configuration for alerts based on unique log value counts
 
 <table>
     <thead>
@@ -30512,28 +30470,28 @@ Alerts for unique count changes.
         <td><b><a href="#alertspecalerttypelogsuniquecountlogsfilter">logsFilter</a></b></td>
         <td>object</td>
         <td>
-          Filter to filter the logs with.<br/>
+          The filter to match log entries for the alert.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypelogsuniquecountrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Rules that match the alert to the data.<br/>
+          The rules for the log unique count alert<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>uniqueCountKeypath</b></td>
         <td>string</td>
         <td>
-          <br/>
+          The keypath in the logs to be used for unique count<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>maxUniqueCountPerGroupByKey</b></td>
         <td>integer</td>
         <td>
-          <br/>
+          The maximum unique count per group by key<br/>
           <br/>
             <i>Format</i>: int64<br/>
         </td>
@@ -30542,7 +30500,7 @@ Alerts for unique count changes.
         <td><b>notificationPayloadFilter</b></td>
         <td>[]string</td>
         <td>
-          Filter for the notification payload.<br/>
+          The filter to specify which fields to include in the notification payload<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -30554,7 +30512,7 @@ Alerts for unique count changes.
 
 
 
-Filter to filter the logs with.
+The filter to match log entries for the alert.
 
 <table>
     <thead>
@@ -30569,7 +30527,7 @@ Filter to filter the logs with.
         <td><b><a href="#alertspecalerttypelogsuniquecountlogsfiltersimplefilter">simpleFilter</a></b></td>
         <td>object</td>
         <td>
-          Simple lucene filter.<br/>
+          A simple filter that uses a Lucene query and label filters<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -30581,7 +30539,7 @@ Filter to filter the logs with.
 
 
 
-Simple lucene filter.
+A simple filter that uses a Lucene query and label filters
 
 <table>
     <thead>
@@ -30596,14 +30554,14 @@ Simple lucene filter.
         <td><b><a href="#alertspecalerttypelogsuniquecountlogsfiltersimplefilterlabelfilters">labelFilters</a></b></td>
         <td>object</td>
         <td>
-          Filter for labels.<br/>
+          Filters for application name, subsystem name, and log severities<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>luceneQuery</b></td>
         <td>string</td>
         <td>
-          The query.<br/>
+          The lucene query.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -30615,7 +30573,7 @@ Simple lucene filter.
 
 
 
-Filter for labels.
+Filters for application name, subsystem name, and log severities
 
 <table>
     <thead>
@@ -30630,14 +30588,14 @@ Filter for labels.
         <td><b><a href="#alertspecalerttypelogsuniquecountlogsfiltersimplefilterlabelfiltersapplicationnameindex">applicationName</a></b></td>
         <td>[]object</td>
         <td>
-          Application name to filter for.<br/>
+          The application name.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>severity</b></td>
         <td>[]enum</td>
         <td>
-          Severity to filter for.<br/>
+          The severities.<br/>
           <br/>
             <i>Enum</i>: debug, info, warning, error, critical, verbose<br/>
         </td>
@@ -30646,7 +30604,7 @@ Filter for labels.
         <td><b><a href="#alertspecalerttypelogsuniquecountlogsfiltersimplefilterlabelfilterssubsystemnameindex">subsystemName</a></b></td>
         <td>[]object</td>
         <td>
-          Subsystem name to filter for.<br/>
+          The subsystem name.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -30658,7 +30616,7 @@ Filter for labels.
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -30673,7 +30631,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -30683,7 +30641,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -30695,7 +30653,7 @@ Label filter specifications
 
 
 
-Label filter specifications
+AlertLabelFilterType is the LabelFilterType object of the API.
 
 <table>
     <thead>
@@ -30710,7 +30668,7 @@ Label filter specifications
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Operation to apply.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: is, includes, endsWith, startsWith<br/>
             <i>Default</i>: is<br/>
@@ -30720,7 +30678,7 @@ Label filter specifications
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          The value<br/>
+          The value of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -30732,7 +30690,7 @@ Label filter specifications
 
 
 
-The rule to match the alert's conditions.
+AlertLogsUniqueCountRule is the LogsUniqueCountRule object of the API.
 
 <table>
     <thead>
@@ -30747,7 +30705,7 @@ The rule to match the alert's conditions.
         <td><b><a href="#alertspecalerttypelogsuniquecountrulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          Condition to match to.<br/>
+          The condition for detecting unique counts in logs.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -30759,7 +30717,7 @@ The rule to match the alert's conditions.
 
 
 
-Condition to match to.
+The condition for detecting unique counts in logs.
 
 <table>
     <thead>
@@ -30774,7 +30732,7 @@ Condition to match to.
         <td><b>threshold</b></td>
         <td>integer</td>
         <td>
-          Threshold to cross<br/>
+          The maximum unique count<br/>
           <br/>
             <i>Format</i>: int64<br/>
         </td>
@@ -30783,7 +30741,7 @@ Condition to match to.
         <td><b><a href="#alertspecalerttypelogsuniquecountrulesindexconditiontimewindow">timeWindow</a></b></td>
         <td>object</td>
         <td>
-          Time window to evaluate.<br/>
+          The time window for the unique count alert.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -30795,7 +30753,7 @@ Condition to match to.
 
 
 
-Time window to evaluate.
+The time window for the unique count alert.
 
 <table>
     <thead>
@@ -30810,7 +30768,7 @@ Time window to evaluate.
         <td><b>specificValue</b></td>
         <td>enum</td>
         <td>
-          Time windows for Logs Unique Count<br/>
+          A time window defined by a specific value<br/>
           <br/>
             <i>Enum</i>: 1m, 5m, 10m, 15m, 20m, 30m, 1h, 2h, 4h, 6h, 12h, 24h, 36h<br/>
         </td>
@@ -30824,7 +30782,7 @@ Time window to evaluate.
 
 
 
-Anomaly alerts for metrics.
+Configuration for metric-based anomaly detection alerts
 
 <table>
     <thead>
@@ -30839,28 +30797,28 @@ Anomaly alerts for metrics.
         <td><b><a href="#alertspecalerttypemetricanomalymetricfilter">metricFilter</a></b></td>
         <td>object</td>
         <td>
-          PromQL filter for metrics<br/>
+          The filter to match metric entries for the alert.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypemetricanomalyrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Rules that match the alert to the data.<br/>
+          The rules for the metric anomaly alert.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypemetricanomalyanomalyalertsettings">anomalyAlertSettings</a></b></td>
         <td>object</td>
         <td>
-          Settings for anomaly alerts.<br/>
+          Configuration for anomaly alert settings.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>evaluationDelayMs</b></td>
         <td>integer</td>
         <td>
-          Evaluation delay in milliseconds.<br/>
+          The delay in milliseconds before evaluating the alert condition<br/>
           <br/>
             <i>Format</i>: int32<br/>
         </td>
@@ -30874,7 +30832,7 @@ Anomaly alerts for metrics.
 
 
 
-PromQL filter for metrics
+The filter to match metric entries for the alert.
 
 <table>
     <thead>
@@ -30889,7 +30847,7 @@ PromQL filter for metrics
         <td><b>promql</b></td>
         <td>string</td>
         <td>
-          PromQL query: https://coralogix.com/academy/mastering-metrics-in-coralogix/promql-fundamentals/<br/>
+          A PromQL filter for metrics<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -30901,7 +30859,7 @@ PromQL filter for metrics
 
 
 
-The rule to match the alert's conditions.
+AlertMetricAnomalyRule is the MetricAnomalyRule object of the API.
 
 <table>
     <thead>
@@ -30916,7 +30874,7 @@ The rule to match the alert's conditions.
         <td><b><a href="#alertspecalerttypemetricanomalyrulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          Condition to match to.<br/>
+          The condition for the metric anomaly alert.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -30928,7 +30886,7 @@ The rule to match the alert's conditions.
 
 
 
-Condition to match to.
+The condition for the metric anomaly alert.
 
 <table>
     <thead>
@@ -30943,7 +30901,7 @@ Condition to match to.
         <td><b>conditionType</b></td>
         <td>enum</td>
         <td>
-          Condition type.<br/>
+          The type of condition for the alert.<br/>
           <br/>
             <i>Enum</i>: moreThanUsual, lessThanUsual<br/>
         </td>
@@ -30952,7 +30910,7 @@ Condition to match to.
         <td><b>forOverPct</b></td>
         <td>integer</td>
         <td>
-          Percentage for the threshold<br/>
+          The percentage of the metric that must exceed the threshold to trigger the alert<br/>
           <br/>
             <i>Format</i>: int64<br/>
             <i>Maximum</i>: 100<br/>
@@ -30962,7 +30920,7 @@ Condition to match to.
         <td><b>minNonNullValuesPct</b></td>
         <td>integer</td>
         <td>
-          Replace with a number<br/>
+          The percentage of non-null values required to trigger the alert<br/>
           <br/>
             <i>Format</i>: int64<br/>
             <i>Maximum</i>: 100<br/>
@@ -30972,14 +30930,16 @@ Condition to match to.
         <td><b><a href="#alertspecalerttypemetricanomalyrulesindexconditionofthelast">ofTheLast</a></b></td>
         <td>object</td>
         <td>
-          Time window to match within<br/>
+          The time window for the alert condition.<br/>
+          <br/>
+            <i>Validations</i>:<li>(has(self.dynamicDuration) ? 1 : 0) + (has(self.specificValue) ? 1 : 0) == 1: Exactly one of dynamicDuration, specificValue must be set</li>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>threshold</b></td>
         <td>int or string</td>
         <td>
-          Threshold to clear.<br/>
+          The threshold value for the alert condition<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -30991,7 +30951,7 @@ Condition to match to.
 
 
 
-Time window to match within
+The time window for the alert condition.
 
 <table>
     <thead>
@@ -31003,14 +30963,21 @@ Time window to match within
         </tr>
     </thead>
     <tbody><tr>
+        <td><b>dynamicDuration</b></td>
+        <td>string</td>
+        <td>
+          The time window as a dynamic value<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
         <td><b>specificValue</b></td>
         <td>enum</td>
         <td>
-          Time window type.<br/>
+          The time window as a specific value<br/>
           <br/>
             <i>Enum</i>: 1m, 5m, 10m, 15m, 20m, 30m, 1h, 2h, 4h, 6h, 12h, 24h, 36h<br/>
         </td>
-        <td>true</td>
+        <td>false</td>
       </tr></tbody>
 </table>
 
@@ -31020,7 +30987,7 @@ Time window to match within
 
 
 
-Settings for anomaly alerts.
+Configuration for anomaly alert settings.
 
 <table>
     <thead>
@@ -31047,7 +31014,7 @@ Settings for anomaly alerts.
 
 
 
-Alerts for when a metric crosses a threshold.
+Configuration for metric-based threshold alerts
 
 <table>
     <thead>
@@ -31062,28 +31029,28 @@ Alerts for when a metric crosses a threshold.
         <td><b><a href="#alertspecalerttypemetricthresholdmetricfilter">metricFilter</a></b></td>
         <td>object</td>
         <td>
-          Filter for metrics<br/>
+          The filter to match metric entries for the alert.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypemetricthresholdmissingvalues">missingValues</a></b></td>
         <td>object</td>
         <td>
-          Missing values strategies.<br/>
+          Configuration for handling missing values in the alert.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypemetricthresholdrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Rules that match the alert to the data.<br/>
+          The rules for the metric threshold alert<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>evaluationDelayMs</b></td>
         <td>integer</td>
         <td>
-          Evaluation delay in milliseconds.<br/>
+          The delay in milliseconds before evaluating the alert condition<br/>
           <br/>
             <i>Format</i>: int32<br/>
         </td>
@@ -31092,14 +31059,14 @@ Alerts for when a metric crosses a threshold.
         <td><b><a href="#alertspecalerttypemetricthresholdnodatapolicy">noDataPolicy</a></b></td>
         <td>object</td>
         <td>
-          Policy for handling missing data.<br/>
+          User configuration to decide how to treat and what state to give to an alert with no data.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypemetricthresholdundetectedvaluesmanagement">undetectedValuesManagement</a></b></td>
         <td>object</td>
         <td>
-          How to work with undetected values.<br/>
+          Configuration for handling undetected values in the alert.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -31111,7 +31078,7 @@ Alerts for when a metric crosses a threshold.
 
 
 
-Filter for metrics
+The filter to match metric entries for the alert.
 
 <table>
     <thead>
@@ -31126,7 +31093,7 @@ Filter for metrics
         <td><b>promql</b></td>
         <td>string</td>
         <td>
-          PromQL query: https://coralogix.com/academy/mastering-metrics-in-coralogix/promql-fundamentals/<br/>
+          A PromQL filter for metrics<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -31138,7 +31105,7 @@ Filter for metrics
 
 
 
-Missing values strategies.
+Configuration for handling missing values in the alert.
 
 <table>
     <thead>
@@ -31153,7 +31120,7 @@ Missing values strategies.
         <td><b>minNonNullValuesPct</b></td>
         <td>integer</td>
         <td>
-          Replace with a number<br/>
+          If set, specifies the minimum percentage of non-null values required for the alert to be triggered<br/>
           <br/>
             <i>Format</i>: int64<br/>
             <i>Maximum</i>: 100<br/>
@@ -31163,9 +31130,7 @@ Missing values strategies.
         <td><b>replaceWithZero</b></td>
         <td>boolean</td>
         <td>
-          Replace missing values with 0s<br/>
-          <br/>
-            <i>Default</i>: false<br/>
+          If set to true, missing values will be replaced with zero<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -31177,7 +31142,7 @@ Missing values strategies.
 
 
 
-Rules that match the alert to the data.
+AlertMetricThresholdRule is the MetricThresholdRule object of the API.
 
 <table>
     <thead>
@@ -31192,14 +31157,14 @@ Rules that match the alert to the data.
         <td><b><a href="#alertspecalerttypemetricthresholdrulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          Conditions to match for the rule.<br/>
+          The condition for the metric threshold alert<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypemetricthresholdrulesindexoverride">override</a></b></td>
         <td>object</td>
         <td>
-          Alert property overrides<br/>
+          Alert override settings<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -31211,7 +31176,7 @@ Rules that match the alert to the data.
 
 
 
-Conditions to match for the rule.
+The condition for the metric threshold alert
 
 <table>
     <thead>
@@ -31226,7 +31191,7 @@ Conditions to match for the rule.
         <td><b>conditionType</b></td>
         <td>enum</td>
         <td>
-          ConditionType type.<br/>
+          The type of the alert condition<br/>
           <br/>
             <i>Enum</i>: moreThan, lessThan, moreThanOrEquals, lessThanOrEquals, equals, notEquals<br/>
         </td>
@@ -31235,7 +31200,7 @@ Conditions to match for the rule.
         <td><b>forOverPct</b></td>
         <td>integer</td>
         <td>
-          <br/>
+          The percentage of values that must exceed the threshold to trigger the alert<br/>
           <br/>
             <i>Format</i>: int32<br/>
             <i>Maximum</i>: 100<br/>
@@ -31245,16 +31210,16 @@ Conditions to match for the rule.
         <td><b><a href="#alertspecalerttypemetricthresholdrulesindexconditionofthelast">ofTheLast</a></b></td>
         <td>object</td>
         <td>
-          Time window type.<br/>
+          The time window for the alert condition<br/>
           <br/>
-            <i>Validations</i>:<li>has(self.specificValue) != has(self.dynamicDuration): Exactly one of specificValue or dynamicDuration is required</li>
+            <i>Validations</i>:<li>(has(self.dynamicDuration) ? 1 : 0) + (has(self.specificValue) ? 1 : 0) == 1: Exactly one of dynamicDuration, specificValue must be set</li>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>threshold</b></td>
         <td>int or string</td>
         <td>
-          <br/>
+          The threshold value for the alert condition<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -31266,7 +31231,7 @@ Conditions to match for the rule.
 
 
 
-Time window type.
+The time window for the alert condition
 
 <table>
     <thead>
@@ -31281,14 +31246,14 @@ Time window type.
         <td><b>dynamicDuration</b></td>
         <td>string</td>
         <td>
-          <br/>
+          The time window as a dynamic value<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>specificValue</b></td>
         <td>enum</td>
         <td>
-          Time window type.<br/>
+          The time window as a specific value<br/>
           <br/>
             <i>Enum</i>: 1m, 5m, 10m, 15m, 20m, 30m, 1h, 2h, 4h, 6h, 12h, 24h, 36h<br/>
         </td>
@@ -31302,7 +31267,7 @@ Time window type.
 
 
 
-Alert property overrides
+Alert override settings
 
 <table>
     <thead>
@@ -31317,7 +31282,7 @@ Alert property overrides
         <td><b>priority</b></td>
         <td>enum</td>
         <td>
-          Priority to override it<br/>
+          The priority of the alert definition<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -31331,7 +31296,7 @@ Alert property overrides
 
 
 
-Policy for handling missing data.
+User configuration to decide how to treat and what state to give to an alert with no data.
 
 <table>
     <thead>
@@ -31346,7 +31311,7 @@ Policy for handling missing data.
         <td><b>state</b></td>
         <td>enum</td>
         <td>
-          State to use when no data is present.<br/>
+          The state to which the alert falls back to when theres no data (replaces UndetectedValuesManagement - this feature is being released gradually and might not be available for all customers yet)<br/>
           <br/>
             <i>Enum</i>: ok, alerting, keepLast, noData<br/>
         </td>
@@ -31355,8 +31320,7 @@ Policy for handling missing data.
         <td><b>autoRetireSeconds</b></td>
         <td>integer</td>
         <td>
-          The timeframe in seconds for auto retiring values that were detected as no-data.
-Must be a multiple of 60 seconds.<br/>
+          The timeframe in seconds for auto retiring values that were detected as no-data. accepts only multiples of 60 seconds<br/>
           <br/>
             <i>Format</i>: int32<br/>
         </td>
@@ -31370,7 +31334,7 @@ Must be a multiple of 60 seconds.<br/>
 
 
 
-How to work with undetected values.
+Configuration for handling undetected values in the alert.
 
 <table>
     <thead>
@@ -31385,7 +31349,7 @@ How to work with undetected values.
         <td><b>autoRetireTimeframe</b></td>
         <td>enum</td>
         <td>
-          Automatically retire the alerts after this time.<br/>
+          The timeframe for auto-retiring the alert when undetected values are detected<br/>
           <br/>
             <i>Enum</i>: never, 5m, 10m, 1h, 2h, 6h, 12h, 24h<br/>
             <i>Default</i>: never<br/>
@@ -31395,7 +31359,7 @@ How to work with undetected values.
         <td><b>triggerUndetectedValues</b></td>
         <td>boolean</td>
         <td>
-          Deactivate triggering the alert on undetected values.<br/>
+          Should trigger the alert when undetected values are detected<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -31409,7 +31373,7 @@ How to work with undetected values.
 
 
 
-Alerts for SLO thresholds.
+Configuration for SLO-based alerts
 
 <table>
     <thead>
@@ -31424,21 +31388,21 @@ Alerts for SLO thresholds.
         <td><b><a href="#alertspecalerttypeslothresholdslodefinition">sloDefinition</a></b></td>
         <td>object</td>
         <td>
-          <br/>
+          SLO definition<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypeslothresholdburnrate">burnRate</a></b></td>
         <td>object</td>
         <td>
-          <br/>
+          Burn rate threshold<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypeslothresholderrorbudget">errorBudget</a></b></td>
         <td>object</td>
         <td>
-          <br/>
+          Error budget threshold<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -31450,7 +31414,7 @@ Alerts for SLO thresholds.
 
 
 
-
+SLO definition
 
 <table>
     <thead>
@@ -31465,7 +31429,8 @@ Alerts for SLO thresholds.
         <td><b><a href="#alertspecalerttypeslothresholdslodefinitionsloref">sloRef</a></b></td>
         <td>object</td>
         <td>
-          <br/>
+          The SLO ID
+It refers to a SLO by backend id, backend name, or custom resource.<br/>
           <br/>
             <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
         </td>
@@ -31479,7 +31444,8 @@ Alerts for SLO thresholds.
 
 
 
-
+The SLO ID
+It refers to a SLO by backend id, backend name, or custom resource.
 
 <table>
     <thead>
@@ -31496,14 +31462,14 @@ Alerts for SLO thresholds.
         <td>
           <br/>
           <br/>
-            <i>Validations</i>:<li>has(self.id) != has(self.name): Exactly one of id or name must be set</li>
+            <i>Validations</i>:<li>has(self.id) != has(self.name): One of id or name is required</li>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypeslothresholdslodefinitionslorefresourceref">resourceRef</a></b></td>
         <td>object</td>
         <td>
-          Reference to a resource within the cluster.<br/>
+          Reference to a Coralogix resource within the cluster.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -31549,7 +31515,7 @@ Alerts for SLO thresholds.
 
 
 
-Reference to a resource within the cluster.
+Reference to a Coralogix resource within the cluster.
 
 <table>
     <thead>
@@ -31564,7 +31530,7 @@ Reference to a resource within the cluster.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the resource.<br/>
+          Name of the resource (not id).<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -31583,7 +31549,7 @@ Reference to a resource within the cluster.
 
 
 
-
+Burn rate threshold
 
 <table>
     <thead>
@@ -31598,16 +31564,16 @@ Reference to a resource within the cluster.
         <td><b><a href="#alertspecalerttypeslothresholdburnraterulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          The rules for the burn rate threshold<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypeslothresholdburnratetype">type</a></b></td>
         <td>object</td>
         <td>
+          AlertBurnRateThresholdType holds the type fields of the released CR.<br/>
           <br/>
-          <br/>
-            <i>Validations</i>:<li>has(self.single) != has(self.dual): Exactly one of single or dual must be set</li>
+            <i>Validations</i>:<li>(has(self.dual) ? 1 : 0) + (has(self.single) ? 1 : 0) == 1: Exactly one of dual, single must be set</li>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -31619,7 +31585,7 @@ Reference to a resource within the cluster.
 
 
 
-
+AlertSloThresholdRule is the SloThresholdRule object of the API.
 
 <table>
     <thead>
@@ -31634,14 +31600,14 @@ Reference to a resource within the cluster.
         <td><b><a href="#alertspecalerttypeslothresholdburnraterulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          Condition to match<br/>
+          Condition for the SLO threshold rule<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypeslothresholdburnraterulesindexoverride">override</a></b></td>
         <td>object</td>
         <td>
-          Alert overrides.<br/>
+          The override settings for the alert<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -31653,7 +31619,7 @@ Reference to a resource within the cluster.
 
 
 
-Condition to match
+Condition for the SLO threshold rule
 
 <table>
     <thead>
@@ -31668,7 +31634,7 @@ Condition to match
         <td><b>threshold</b></td>
         <td>int or string</td>
         <td>
-          <br/>
+          Threshold value.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -31680,7 +31646,7 @@ Condition to match
 
 
 
-Alert overrides.
+The override settings for the alert
 
 <table>
     <thead>
@@ -31695,7 +31661,7 @@ Alert overrides.
         <td><b>priority</b></td>
         <td>enum</td>
         <td>
-          Priority to override it<br/>
+          The priority of the alert definition<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -31709,7 +31675,7 @@ Alert overrides.
 
 
 
-
+AlertBurnRateThresholdType holds the type fields of the released CR.
 
 <table>
     <thead>
@@ -31724,14 +31690,14 @@ Alert overrides.
         <td><b><a href="#alertspecalerttypeslothresholdburnratetypedual">dual</a></b></td>
         <td>object</td>
         <td>
-          <br/>
+          Burn rate type dual<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypeslothresholdburnratetypesingle">single</a></b></td>
         <td>object</td>
         <td>
-          <br/>
+          Burn rate type single<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -31743,7 +31709,7 @@ Alert overrides.
 
 
 
-
+Burn rate type dual
 
 <table>
     <thead>
@@ -31758,7 +31724,7 @@ Alert overrides.
         <td><b><a href="#alertspecalerttypeslothresholdburnratetypedualtimeduration">timeDuration</a></b></td>
         <td>object</td>
         <td>
-          <br/>
+          Configuration for time duration<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -31770,7 +31736,7 @@ Alert overrides.
 
 
 
-
+Configuration for time duration
 
 <table>
     <thead>
@@ -31785,14 +31751,16 @@ Alert overrides.
         <td><b>duration</b></td>
         <td>integer</td>
         <td>
+          The duration value<br/>
           <br/>
+            <i>Format</i>: int64<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>unit</b></td>
         <td>enum</td>
         <td>
-          Time duration unit for a Burn Rate Slo.<br/>
+          The unit of the duration<br/>
           <br/>
             <i>Enum</i>: unspecified, hours<br/>
         </td>
@@ -31806,7 +31774,7 @@ Alert overrides.
 
 
 
-
+Burn rate type single
 
 <table>
     <thead>
@@ -31821,7 +31789,7 @@ Alert overrides.
         <td><b><a href="#alertspecalerttypeslothresholdburnratetypesingletimeduration">timeDuration</a></b></td>
         <td>object</td>
         <td>
-          <br/>
+          Configuration for time duration<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -31833,7 +31801,7 @@ Alert overrides.
 
 
 
-
+Configuration for time duration
 
 <table>
     <thead>
@@ -31848,14 +31816,16 @@ Alert overrides.
         <td><b>duration</b></td>
         <td>integer</td>
         <td>
+          The duration value<br/>
           <br/>
+            <i>Format</i>: int64<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>unit</b></td>
         <td>enum</td>
         <td>
-          Time duration unit for a Burn Rate Slo.<br/>
+          The unit of the duration<br/>
           <br/>
             <i>Enum</i>: unspecified, hours<br/>
         </td>
@@ -31869,7 +31839,7 @@ Alert overrides.
 
 
 
-
+Error budget threshold
 
 <table>
     <thead>
@@ -31884,7 +31854,7 @@ Alert overrides.
         <td><b><a href="#alertspecalerttypeslothresholderrorbudgetrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          The rules for the error budget threshold<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -31896,7 +31866,7 @@ Alert overrides.
 
 
 
-
+AlertSloThresholdRule is the SloThresholdRule object of the API.
 
 <table>
     <thead>
@@ -31911,14 +31881,14 @@ Alert overrides.
         <td><b><a href="#alertspecalerttypeslothresholderrorbudgetrulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          Condition to match<br/>
+          Condition for the SLO threshold rule<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypeslothresholderrorbudgetrulesindexoverride">override</a></b></td>
         <td>object</td>
         <td>
-          Alert overrides.<br/>
+          The override settings for the alert<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -31930,7 +31900,7 @@ Alert overrides.
 
 
 
-Condition to match
+Condition for the SLO threshold rule
 
 <table>
     <thead>
@@ -31945,7 +31915,7 @@ Condition to match
         <td><b>threshold</b></td>
         <td>int or string</td>
         <td>
-          Threshold to match to.<br/>
+          Threshold value.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -31957,7 +31927,7 @@ Condition to match
 
 
 
-Alert overrides.
+The override settings for the alert
 
 <table>
     <thead>
@@ -31972,7 +31942,7 @@ Alert overrides.
         <td><b>priority</b></td>
         <td>enum</td>
         <td>
-          Priority to override it<br/>
+          The priority of the alert definition<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -31986,7 +31956,7 @@ Alert overrides.
 
 
 
-Immediate alerts for traces.
+Configuration for immediate tracing-based alerts
 
 <table>
     <thead>
@@ -32001,14 +31971,14 @@ Immediate alerts for traces.
         <td><b>notificationPayloadFilter</b></td>
         <td>[]string</td>
         <td>
-          Filter for the notification payload.<br/>
+          Notification payload field filter<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypetracingimmediatetracingfilter">tracingFilter</a></b></td>
         <td>object</td>
         <td>
-          A simple tracing filter.<br/>
+          A filter to match trace entries for immediate alerts<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -32020,7 +31990,7 @@ Immediate alerts for traces.
 
 
 
-A simple tracing filter.
+A filter to match trace entries for immediate alerts
 
 <table>
     <thead>
@@ -32035,7 +32005,7 @@ A simple tracing filter.
         <td><b><a href="#alertspecalerttypetracingimmediatetracingfiltersimple">simple</a></b></td>
         <td>object</td>
         <td>
-          Simple tracing filter paired with a latency.<br/>
+          Simple filter using latency threshold and label filters<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -32047,7 +32017,7 @@ A simple tracing filter.
 
 
 
-Simple tracing filter paired with a latency.
+Simple filter using latency threshold and label filters
 
 <table>
     <thead>
@@ -32062,7 +32032,7 @@ Simple tracing filter paired with a latency.
         <td><b>latencyThresholdMs</b></td>
         <td>integer</td>
         <td>
-          <br/>
+          The latency threshold to filter traces in milliseconds<br/>
           <br/>
             <i>Format</i>: int64<br/>
         </td>
@@ -32071,7 +32041,7 @@ Simple tracing filter paired with a latency.
         <td><b><a href="#alertspecalerttypetracingimmediatetracingfiltersimpletracinglabelfilters">tracingLabelFilters</a></b></td>
         <td>object</td>
         <td>
-          Filter for traces.<br/>
+          Trace label filters<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -32083,7 +32053,7 @@ Simple tracing filter paired with a latency.
 
 
 
-Filter for traces.
+Trace label filters
 
 <table>
     <thead>
@@ -32098,35 +32068,35 @@ Filter for traces.
         <td><b><a href="#alertspecalerttypetracingimmediatetracingfiltersimpletracinglabelfiltersapplicationnameindex">applicationName</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          Filter by application names<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypetracingimmediatetracingfiltersimpletracinglabelfiltersoperationnameindex">operationName</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          Filter by operation names<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypetracingimmediatetracingfiltersimpletracinglabelfiltersservicenameindex">serviceName</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          Filter by service names<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypetracingimmediatetracingfiltersimpletracinglabelfiltersspanfieldsindex">spanFields</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          Filter by span fields<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypetracingimmediatetracingfiltersimpletracinglabelfilterssubsystemnameindex">subsystemName</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          Filter by subsystem names<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -32138,7 +32108,7 @@ Filter for traces.
 
 
 
-Filter - values and operation.
+AlertTracingFilterType is the TracingFilterType object of the API.
 
 <table>
     <thead>
@@ -32153,7 +32123,7 @@ Filter - values and operation.
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Tracing filter operations.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: includes, endsWith, startsWith, isNot, is<br/>
         </td>
@@ -32162,7 +32132,7 @@ Filter - values and operation.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          <br/>
+          The values of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -32174,7 +32144,7 @@ Filter - values and operation.
 
 
 
-Filter - values and operation.
+AlertTracingFilterType is the TracingFilterType object of the API.
 
 <table>
     <thead>
@@ -32189,7 +32159,7 @@ Filter - values and operation.
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Tracing filter operations.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: includes, endsWith, startsWith, isNot, is<br/>
         </td>
@@ -32198,7 +32168,7 @@ Filter - values and operation.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          <br/>
+          The values of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -32210,7 +32180,7 @@ Filter - values and operation.
 
 
 
-Filter - values and operation.
+AlertTracingFilterType is the TracingFilterType object of the API.
 
 <table>
     <thead>
@@ -32225,7 +32195,7 @@ Filter - values and operation.
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Tracing filter operations.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: includes, endsWith, startsWith, isNot, is<br/>
         </td>
@@ -32234,7 +32204,7 @@ Filter - values and operation.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          <br/>
+          The values of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -32246,7 +32216,7 @@ Filter - values and operation.
 
 
 
-Filter for spans
+AlertTracingSpanFieldsFilterType is the TracingSpanFieldsFilterType object of the API.
 
 <table>
     <thead>
@@ -32261,14 +32231,14 @@ Filter for spans
         <td><b><a href="#alertspecalerttypetracingimmediatetracingfiltersimpletracinglabelfiltersspanfieldsindexfiltertype">filterType</a></b></td>
         <td>object</td>
         <td>
-          Filter - values and operation.<br/>
+          The FilterType to filter by.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>key</b></td>
         <td>string</td>
         <td>
-          <br/>
+          The key of the span field to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -32280,7 +32250,7 @@ Filter for spans
 
 
 
-Filter - values and operation.
+The FilterType to filter by.
 
 <table>
     <thead>
@@ -32295,7 +32265,7 @@ Filter - values and operation.
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Tracing filter operations.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: includes, endsWith, startsWith, isNot, is<br/>
         </td>
@@ -32304,7 +32274,7 @@ Filter - values and operation.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          <br/>
+          The values of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -32316,7 +32286,7 @@ Filter - values and operation.
 
 
 
-Filter - values and operation.
+AlertTracingFilterType is the TracingFilterType object of the API.
 
 <table>
     <thead>
@@ -32331,7 +32301,7 @@ Filter - values and operation.
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Tracing filter operations.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: includes, endsWith, startsWith, isNot, is<br/>
         </td>
@@ -32340,7 +32310,7 @@ Filter - values and operation.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          <br/>
+          The values of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -32352,7 +32322,7 @@ Filter - values and operation.
 
 
 
-Alerts for when traces crosses a threshold.
+Configuration for tracing-based threshold alerts
 
 <table>
     <thead>
@@ -32367,21 +32337,21 @@ Alerts for when traces crosses a threshold.
         <td><b><a href="#alertspecalerttypetracingthresholdrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Rules that match the alert to the data.<br/>
+          The rules for the trace threshold alert.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>notificationPayloadFilter</b></td>
         <td>[]string</td>
         <td>
-          Filter for the notification payload.<br/>
+          Notification payload field filter<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypetracingthresholdtracingfilter">tracingFilter</a></b></td>
         <td>object</td>
         <td>
-          Filter the base collection.<br/>
+          The filter to match trace entries for the alert.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -32393,7 +32363,7 @@ Alerts for when traces crosses a threshold.
 
 
 
-The rule to match the alert's conditions.
+AlertTracingThresholdRule is the TracingThresholdRule object of the API.
 
 <table>
     <thead>
@@ -32408,7 +32378,7 @@ The rule to match the alert's conditions.
         <td><b><a href="#alertspecalerttypetracingthresholdrulesindexcondition">condition</a></b></td>
         <td>object</td>
         <td>
-          The condition to match to.<br/>
+          The condition for the threshold alert.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -32420,7 +32390,7 @@ The rule to match the alert's conditions.
 
 
 
-The condition to match to.
+The condition for the threshold alert.
 
 <table>
     <thead>
@@ -32435,21 +32405,21 @@ The condition to match to.
         <td><b>spanAmount</b></td>
         <td>int or string</td>
         <td>
-          Threshold amount.<br/>
+          The threshold value for the alert condition<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypetracingthresholdrulesindexconditiontimewindow">timeWindow</a></b></td>
         <td>object</td>
         <td>
-          Time window to evaluate.<br/>
+          The time window for the alert condition<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>conditionType</b></td>
         <td>enum</td>
         <td>
-          Condition type.<br/>
+          The type of condition for the alert<br/>
           <br/>
             <i>Enum</i>: moreThan<br/>
             <i>Default</i>: moreThan<br/>
@@ -32464,7 +32434,7 @@ The condition to match to.
 
 
 
-Time window to evaluate.
+The time window for the alert condition
 
 <table>
     <thead>
@@ -32479,7 +32449,7 @@ Time window to evaluate.
         <td><b>specificValue</b></td>
         <td>enum</td>
         <td>
-          Time window type for tracing.<br/>
+          A time window defined by a specific value<br/>
           <br/>
             <i>Enum</i>: 5m, 10m, 15m, 20m, 30m, 1h, 2h, 4h, 6h, 12h, 24h, 36h<br/>
         </td>
@@ -32493,7 +32463,7 @@ Time window to evaluate.
 
 
 
-Filter the base collection.
+The filter to match trace entries for the alert.
 
 <table>
     <thead>
@@ -32508,7 +32478,7 @@ Filter the base collection.
         <td><b><a href="#alertspecalerttypetracingthresholdtracingfiltersimple">simple</a></b></td>
         <td>object</td>
         <td>
-          Simple tracing filter paired with a latency.<br/>
+          Simple filter using latency threshold and label filters<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -32520,7 +32490,7 @@ Filter the base collection.
 
 
 
-Simple tracing filter paired with a latency.
+Simple filter using latency threshold and label filters
 
 <table>
     <thead>
@@ -32535,7 +32505,7 @@ Simple tracing filter paired with a latency.
         <td><b>latencyThresholdMs</b></td>
         <td>integer</td>
         <td>
-          <br/>
+          The latency threshold to filter traces in milliseconds<br/>
           <br/>
             <i>Format</i>: int64<br/>
         </td>
@@ -32544,7 +32514,7 @@ Simple tracing filter paired with a latency.
         <td><b><a href="#alertspecalerttypetracingthresholdtracingfiltersimpletracinglabelfilters">tracingLabelFilters</a></b></td>
         <td>object</td>
         <td>
-          Filter for traces.<br/>
+          Trace label filters<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -32556,7 +32526,7 @@ Simple tracing filter paired with a latency.
 
 
 
-Filter for traces.
+Trace label filters
 
 <table>
     <thead>
@@ -32571,35 +32541,35 @@ Filter for traces.
         <td><b><a href="#alertspecalerttypetracingthresholdtracingfiltersimpletracinglabelfiltersapplicationnameindex">applicationName</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          Filter by application names<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypetracingthresholdtracingfiltersimpletracinglabelfiltersoperationnameindex">operationName</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          Filter by operation names<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypetracingthresholdtracingfiltersimpletracinglabelfiltersservicenameindex">serviceName</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          Filter by service names<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypetracingthresholdtracingfiltersimpletracinglabelfiltersspanfieldsindex">spanFields</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          Filter by span fields<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypetracingthresholdtracingfiltersimpletracinglabelfilterssubsystemnameindex">subsystemName</a></b></td>
         <td>[]object</td>
         <td>
-          <br/>
+          Filter by subsystem names<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -32611,7 +32581,7 @@ Filter for traces.
 
 
 
-Filter - values and operation.
+AlertTracingFilterType is the TracingFilterType object of the API.
 
 <table>
     <thead>
@@ -32626,7 +32596,7 @@ Filter - values and operation.
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Tracing filter operations.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: includes, endsWith, startsWith, isNot, is<br/>
         </td>
@@ -32635,7 +32605,7 @@ Filter - values and operation.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          <br/>
+          The values of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -32647,7 +32617,7 @@ Filter - values and operation.
 
 
 
-Filter - values and operation.
+AlertTracingFilterType is the TracingFilterType object of the API.
 
 <table>
     <thead>
@@ -32662,7 +32632,7 @@ Filter - values and operation.
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Tracing filter operations.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: includes, endsWith, startsWith, isNot, is<br/>
         </td>
@@ -32671,7 +32641,7 @@ Filter - values and operation.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          <br/>
+          The values of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -32683,7 +32653,7 @@ Filter - values and operation.
 
 
 
-Filter - values and operation.
+AlertTracingFilterType is the TracingFilterType object of the API.
 
 <table>
     <thead>
@@ -32698,7 +32668,7 @@ Filter - values and operation.
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Tracing filter operations.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: includes, endsWith, startsWith, isNot, is<br/>
         </td>
@@ -32707,7 +32677,7 @@ Filter - values and operation.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          <br/>
+          The values of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -32719,7 +32689,7 @@ Filter - values and operation.
 
 
 
-Filter for spans
+AlertTracingSpanFieldsFilterType is the TracingSpanFieldsFilterType object of the API.
 
 <table>
     <thead>
@@ -32734,14 +32704,14 @@ Filter for spans
         <td><b><a href="#alertspecalerttypetracingthresholdtracingfiltersimpletracinglabelfiltersspanfieldsindexfiltertype">filterType</a></b></td>
         <td>object</td>
         <td>
-          Filter - values and operation.<br/>
+          The FilterType to filter by.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>key</b></td>
         <td>string</td>
         <td>
-          <br/>
+          The key of the span field to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -32753,7 +32723,7 @@ Filter for spans
 
 
 
-Filter - values and operation.
+The FilterType to filter by.
 
 <table>
     <thead>
@@ -32768,7 +32738,7 @@ Filter - values and operation.
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Tracing filter operations.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: includes, endsWith, startsWith, isNot, is<br/>
         </td>
@@ -32777,7 +32747,7 @@ Filter - values and operation.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          <br/>
+          The values of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -32789,7 +32759,7 @@ Filter - values and operation.
 
 
 
-Filter - values and operation.
+AlertTracingFilterType is the TracingFilterType object of the API.
 
 <table>
     <thead>
@@ -32804,7 +32774,7 @@ Filter - values and operation.
         <td><b>operation</b></td>
         <td>enum</td>
         <td>
-          Tracing filter operations.<br/>
+          The operation to perform on the label value<br/>
           <br/>
             <i>Enum</i>: includes, endsWith, startsWith, isNot, is<br/>
         </td>
@@ -32813,7 +32783,7 @@ Filter - values and operation.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          <br/>
+          The values of the label to filter by<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -32825,8 +32795,7 @@ Filter - values and operation.
 
 
 
-Settings for the cases opened by the alert (preview).
-When omitted, case settings are reset to the defaults: auto-resolve enabled, no enrichment query and no case destinations.
+Settings controlling how the alert interacts with cases. When omitted on create, defaults apply (case auto-resolve enabled, no enrichment queries, no case destinations). Replace is a full overwrite: omitting this field on replace resets any previously configured case settings to those defaults. In read responses, this field is absent when no case settings were configured, meaning those same defaults are in effect.
 
 <table>
     <thead>
@@ -32841,7 +32810,7 @@ When omitted, case settings are reset to the defaults: auto-resolve enabled, no 
         <td><b>autoResolveMode</b></td>
         <td>enum</td>
         <td>
-          Whether cases are resolved automatically when the alert resolves (preview). Enabled when omitted.<br/>
+          Controls whether the associated case is automatically resolved when the alert resolves. Defaults to enabled when unspecified.<br/>
           <br/>
             <i>Enum</i>: enabled, disabled<br/>
         </td>
@@ -32850,22 +32819,21 @@ When omitted, case settings are reset to the defaults: auto-resolve enabled, no 
         <td><b><a href="#alertspeccasesettingsdestinationsindex">destinations</a></b></td>
         <td>[]object</td>
         <td>
-          Where case notifications are sent (preview).<br/>
+          Destinations notified about the cases opened by this alert. Independent of notificationGroup.destinations: both are delivered. Replace is a full overwrite: omitting destinations removes any previously configured case destinations.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspeccasesettingsenrichmentqueriesindex">enrichmentQueries</a></b></td>
         <td>[]object</td>
         <td>
-          Queries that enrich the cases opened by the alert (preview).<br/>
+          Queries used to enrich the case created by this alert<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspeccasesettingsoverrides">overrides</a></b></td>
         <td>object</td>
         <td>
-          Case settings that replace the company case settings for the cases opened by the alert (preview).
-Each omitted part keeps the company settings for that part.<br/>
+          Case settings that this alert sets for the cases that it creates. When omitted, the company case settings apply. Replace is a full overwrite: omitting overrides removes the overrides.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -32877,7 +32845,7 @@ Each omitted part keeps the company settings for that part.<br/>
 
 
 
-Destination for case notifications (preview).
+AlertDefCaseDestination is the AlertDefCaseDestination object of the API.
 
 <table>
     <thead>
@@ -32892,14 +32860,15 @@ Destination for case notifications (preview).
         <td><b>condition</b></td>
         <td>string</td>
         <td>
-          Routing condition evaluated against the case notification. Use "true" to notify on every case notification, or filter on caseMetadata.notificationReason (for example caseMetadata.notificationReason == 'caseResolved').<br/>
+          Notification Center routing condition, rendered to true or false against the case notification context to decide whether this destination is notified. Use "true" to notify on every case notification; otherwise filter on caseMetadata.notificationReason (for example caseActivated, caseResolved, casePriorityChanged, caseUnacknowledged). The expression syntax is documented with Notification Center routing conditions.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspeccasesettingsdestinationsindexconnector">connector</a></b></td>
         <td>object</td>
         <td>
-          Connector to send case notifications to. The connector must support the cases entity type.<br/>
+          ID of the Notification Center connector to notify. The connector must support the CASES entity type; list compatible connectors with GET /notifications/notification-center/v1/connectors?supported_by_entity_type=CASES.
+It refers to a Connector: by backendRef.id, or by resourceRef, a Connector custom resource.<br/>
           <br/>
             <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
         </td>
@@ -32908,15 +32877,15 @@ Destination for case notifications (preview).
         <td><b><a href="#alertspeccasesettingsdestinationsindexconnectorconfigoverridesindex">connectorConfigOverrides</a></b></td>
         <td>[]object</td>
         <td>
-          Connector configuration fields that override the connector's own values for case notifications.<br/>
+          Per-destination overrides of the connector configuration. Each item names one connector config field and a template that replaces the connector's value for this destination only. Only fields that the connector's schema marks as rendered (templated) can be overridden, for example Slack `channel`, email `emailAddresses`, PagerDuty `integrationKey`, and generic HTTPS `url`, `additionalHeaders`, and `additionalBodyFields`; any other field, an unknown field, a value of the wrong type, or a template that does not render is rejected with 400. Templates are rendered against the case notification context. Each `fieldName` must be non-empty and may appear at most once per destination; an omitted `template` is treated as an empty template. Overrides are not part of a destination's identity: two destinations with the same `connectorId`, `presetId`, and `condition` are rejected as duplicates even when their overrides differ. An empty or omitted list means no overrides: the connector's own configuration is used. Replace is a full overwrite: omitting the list removes any previously configured overrides. Order is not significant: reads return the overrides sorted by `fieldName`, each template exactly as sent, and return an empty list when the destination has no overrides.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspeccasesettingsdestinationsindexpreset">preset</a></b></td>
         <td>object</td>
         <td>
-          Preset for the case notifications. Must be a cases preset for the connector type.
-The default preset of the connector type is used when omitted.<br/>
+          Optional Notification Center preset ID used to render the notification. The preset must be defined for the CASES entity type and for the selected connector's type; list compatible presets with GET /notifications/notification-center/v1/presets:summariesList?entity_type=CASES&connector_type=<type>. When omitted, the connector type's default preset is used.
+It refers to a Preset: by backendRef.id, or by resourceRef, a Preset custom resource.<br/>
           <br/>
             <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
         </td>
@@ -32930,7 +32899,8 @@ The default preset of the connector type is used when omitted.<br/>
 
 
 
-Connector to send case notifications to. The connector must support the cases entity type.
+ID of the Notification Center connector to notify. The connector must support the CASES entity type; list compatible connectors with GET /notifications/notification-center/v1/connectors?supported_by_entity_type=CASES.
+It refers to a Connector: by backendRef.id, or by resourceRef, a Connector custom resource.
 
 <table>
     <thead>
@@ -33006,7 +32976,7 @@ ResourceRef is a reference to a Kubernetes resource.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the resource.<br/>
+          Name of the resource (not id).<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -33025,7 +32995,7 @@ ResourceRef is a reference to a Kubernetes resource.
 
 
 
-
+AlertV3ConnectorConfigField is the v3.ConnectorConfigField object of the API.
 
 <table>
     <thead>
@@ -33040,14 +33010,14 @@ ResourceRef is a reference to a Kubernetes resource.
         <td><b>fieldName</b></td>
         <td>string</td>
         <td>
-          The name of the configuration field.<br/>
+          The name of the configuration field<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>template</b></td>
         <td>string</td>
         <td>
-          The template for the configuration field.<br/>
+          The template for the configuration field<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -33059,8 +33029,8 @@ ResourceRef is a reference to a Kubernetes resource.
 
 
 
-Preset for the case notifications. Must be a cases preset for the connector type.
-The default preset of the connector type is used when omitted.
+Optional Notification Center preset ID used to render the notification. The preset must be defined for the CASES entity type and for the selected connector's type; list compatible presets with GET /notifications/notification-center/v1/presets:summariesList?entity_type=CASES&connector_type=<type>. When omitted, the connector type's default preset is used.
+It refers to a Preset: by backendRef.id, or by resourceRef, a Preset custom resource.
 
 <table>
     <thead>
@@ -33136,7 +33106,7 @@ ResourceRef is a reference to a Kubernetes resource.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the resource.<br/>
+          Name of the resource (not id).<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -33155,7 +33125,7 @@ ResourceRef is a reference to a Kubernetes resource.
 
 
 
-Query that enriches the cases opened by the alert (preview).
+AlertDefCaseEnrichmentQuery is the AlertDefCaseEnrichmentQuery object of the API.
 
 <table>
     <thead>
@@ -33170,14 +33140,14 @@ Query that enriches the cases opened by the alert (preview).
         <td><b>query</b></td>
         <td>string</td>
         <td>
-          The enrichment query.<br/>
+          The enrichment query string<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>type</b></td>
         <td>enum</td>
         <td>
-          The query language. DataPrime when omitted.<br/>
+          The query language of the enrichment query. Defaults to DataPrime when omitted.<br/>
           <br/>
             <i>Enum</i>: dataprime<br/>
         </td>
@@ -33191,8 +33161,7 @@ Query that enriches the cases opened by the alert (preview).
 
 
 
-Case settings that replace the company case settings for the cases opened by the alert (preview).
-Each omitted part keeps the company settings for that part.
+Case settings that this alert sets for the cases that it creates. When omitted, the company case settings apply. Replace is a full overwrite: omitting overrides removes the overrides.
 
 <table>
     <thead>
@@ -33207,18 +33176,14 @@ Each omitted part keeps the company settings for that part.
         <td><b><a href="#alertspeccasesettingsoverrideskpi">kpi</a></b></td>
         <td>object</td>
         <td>
-          KPI thresholds for the cases opened by the alert.
-When omitted, the company KPI settings apply.
-When set, the value replaces the company KPI settings as a whole.<br/>
+          KPI thresholds for the cases that this alert creates. When omitted, the company KPI settings apply. When present, the value replaces the company KPI settings as a whole for these cases. An empty thresholds list turns off all KPI timers of these cases.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspeccasesettingsoverridespriorityescalation">priorityEscalation</a></b></td>
         <td>object</td>
         <td>
-          Priority escalation settings for the cases opened by the alert.
-When omitted, the company priority escalation settings apply.
-When set, the value replaces the company settings as a whole.<br/>
+          Priority escalation settings for the cases that this alert creates. When omitted, the company priority escalation settings apply. When present, the value replaces the company settings as a whole for these cases. enabled set to false turns off escalation for these cases.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -33230,9 +33195,7 @@ When set, the value replaces the company settings as a whole.<br/>
 
 
 
-KPI thresholds for the cases opened by the alert.
-When omitted, the company KPI settings apply.
-When set, the value replaces the company KPI settings as a whole.
+KPI thresholds for the cases that this alert creates. When omitted, the company KPI settings apply. When present, the value replaces the company KPI settings as a whole for these cases. An empty thresholds list turns off all KPI timers of these cases.
 
 <table>
     <thead>
@@ -33247,9 +33210,7 @@ When set, the value replaces the company KPI settings as a whole.
         <td><b><a href="#alertspeccasesettingsoverrideskpithresholdsindex">thresholds</a></b></td>
         <td>[]object</td>
         <td>
-          KPI thresholds. At most one entry for each type and priority.
-For each priority, the time to acknowledge must be less than or equal to the time to resolve.
-An empty or omitted list turns off all KPI timers of these cases.<br/>
+          KPI thresholds. At most one entry for each type and priority. For each priority, the time to acknowledge must be less than or equal to the time to resolve. An empty or omitted list turns off all KPI timers of these cases.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -33261,7 +33222,7 @@ An empty or omitted list turns off all KPI timers of these cases.<br/>
 
 
 
-One KPI threshold for one KPI type and one case priority (preview).
+AlertDefCaseKpiThreshold is the AlertDefCaseKpiThreshold object of the API.
 
 <table>
     <thead>
@@ -33276,7 +33237,7 @@ One KPI threshold for one KPI type and one case priority (preview).
         <td><b>priority</b></td>
         <td>enum</td>
         <td>
-          Case priority to which this threshold applies.<br/>
+          Case priority to which this threshold applies. ALERT_DEF_CASE_PRIORITY_UNSPECIFIED is not accepted.<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -33285,15 +33246,14 @@ One KPI threshold for one KPI type and one case priority (preview).
         <td><b>threshold</b></td>
         <td>string</td>
         <td>
-          Time after which the KPI is breached.
-Whole number of seconds greater than zero, for example 300s is 5 minutes.<br/>
+          Time after which the KPI is breached. Whole number of seconds greater than zero, for example 300s is 5 minutes.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>type</b></td>
         <td>enum</td>
         <td>
-          KPI type to which this threshold applies.<br/>
+          KPI type to which this threshold applies. ALERT_DEF_CASE_KPI_TYPE_UNSPECIFIED is not accepted.<br/>
           <br/>
             <i>Enum</i>: timeToAcknowledge, timeToResolve, timeToUpdate<br/>
         </td>
@@ -33302,7 +33262,7 @@ Whole number of seconds greater than zero, for example 300s is 5 minutes.<br/>
         <td><b>enabled</b></td>
         <td>boolean</td>
         <td>
-          When false, this KPI timer does not run for cases of this priority. False when omitted.<br/>
+          When false, this KPI timer does not run for cases of this priority. Defaults to false when omitted.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -33314,9 +33274,7 @@ Whole number of seconds greater than zero, for example 300s is 5 minutes.<br/>
 
 
 
-Priority escalation settings for the cases opened by the alert.
-When omitted, the company priority escalation settings apply.
-When set, the value replaces the company settings as a whole.
+Priority escalation settings for the cases that this alert creates. When omitted, the company priority escalation settings apply. When present, the value replaces the company settings as a whole for these cases. enabled set to false turns off escalation for these cases.
 
 <table>
     <thead>
@@ -33338,9 +33296,7 @@ When set, the value replaces the company settings as a whole.
         <td><b><a href="#alertspeccasesettingsoverridespriorityescalationrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Escalation rules. Each rule applies to cases at its fromPriority.
-At most one rule for each fromPriority. P1 cannot be a fromPriority, so the list has at most 4 rules.
-An empty or omitted list means that no rule applies, also when enabled is true.<br/>
+          Escalation rules. Each rule applies to cases at its fromPriority. At most one rule for each fromPriority. P1 cannot be a fromPriority, so the list has at most 4 rules. An empty or omitted list means that no rule applies, also when enabled is true.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -33352,7 +33308,7 @@ An empty or omitted list means that no rule applies, also when enabled is true.<
 
 
 
-A case at fromPriority that stays unacknowledged for at least period is raised to toPriority (preview).
+AlertDefCasePriorityEscalationRule is the AlertDefCasePriorityEscalationRule object of the API.
 
 <table>
     <thead>
@@ -33367,8 +33323,7 @@ A case at fromPriority that stays unacknowledged for at least period is raised t
         <td><b>fromPriority</b></td>
         <td>enum</td>
         <td>
-          Priority that the case must have for this rule to apply.
-P1 is not accepted by the API, because no priority is more severe.<br/>
+          Priority that the case must have for this rule to apply. ALERT_DEF_CASE_PRIORITY_P1 is not accepted, because no priority is more severe. ALERT_DEF_CASE_PRIORITY_UNSPECIFIED is not accepted.<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -33377,15 +33332,14 @@ P1 is not accepted by the API, because no priority is more severe.<br/>
         <td><b>period</b></td>
         <td>string</td>
         <td>
-          Time that a case can stay unacknowledged at fromPriority before it is escalated.
-Whole number of seconds greater than zero, for example 36000s is 10 hours.<br/>
+          Time that a case can stay unacknowledged at fromPriority before it is escalated. Whole number of seconds greater than zero, for example 36000s is 10 hours.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>toPriority</b></td>
         <td>enum</td>
         <td>
-          Priority to which the case is raised. Must be more severe than fromPriority.<br/>
+          Priority to which the case is raised. Must be more severe than fromPriority, for example ALERT_DEF_CASE_PRIORITY_P2 when fromPriority is ALERT_DEF_CASE_PRIORITY_P3. ALERT_DEF_CASE_PRIORITY_UNSPECIFIED is not accepted.<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -33399,7 +33353,7 @@ Whole number of seconds greater than zero, for example 36000s is 10 hours.<br/>
 
 
 
-Data source to run the alert on.
+AlertDefDataSource is the AlertDefDataSource object of the API.
 
 <table>
     <thead>
@@ -33414,14 +33368,14 @@ Data source to run the alert on.
         <td><b>dataSet</b></td>
         <td>string</td>
         <td>
-          Dataset of the data source.<br/>
+          File name of the dataset<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>dataSpace</b></td>
         <td>string</td>
         <td>
-          Data space of the data source.<br/>
+          Folder name of the datasource<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -33433,7 +33387,7 @@ Data source to run the alert on.
 
 
 
-Settings for the attached incidents.
+Incident creation and management settings
 
 <table>
     <thead>
@@ -33448,7 +33402,7 @@ Settings for the attached incidents.
         <td><b>notifyOn</b></td>
         <td>enum</td>
         <td>
-          When to notify.<br/>
+          The condition to notify about the alert<br/>
           <br/>
             <i>Enum</i>: triggeredOnly, triggeredAndResolved<br/>
             <i>Default</i>: triggeredOnly<br/>
@@ -33458,7 +33412,7 @@ Settings for the attached incidents.
         <td><b><a href="#alertspecincidentssettingsretriggeringperiod">retriggeringPeriod</a></b></td>
         <td>object</td>
         <td>
-          When to re-notify.<br/>
+          AlertDefIncidentSettingsRetriggeringPeriod holds the retriggeringPeriod fields of the released CR.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -33470,7 +33424,7 @@ Settings for the attached incidents.
 
 
 
-When to re-notify.
+AlertDefIncidentSettingsRetriggeringPeriod holds the retriggeringPeriod fields of the released CR.
 
 <table>
     <thead>
@@ -33485,7 +33439,7 @@ When to re-notify.
         <td><b>minutes</b></td>
         <td>integer</td>
         <td>
-          Delay between re-triggered alerts.<br/>
+          The time in minutes before the alert can be retriggered<br/>
           <br/>
             <i>Format</i>: int64<br/>
         </td>
@@ -33499,7 +33453,7 @@ When to re-notify.
 
 
 
-Where notifications should be sent to.
+Primary notification group for alert events
 
 <table>
     <thead>
@@ -33514,29 +33468,28 @@ Where notifications should be sent to.
         <td><b><a href="#alertspecnotificationgroupdestinationsindex">destinations</a></b></td>
         <td>[]object</td>
         <td>
-          Do not use.
-Deprecated: This field is deprecated and will be removed in a future version.<br/>
+          The destinations for notifications.  (Notification Center feature)<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>groupByKeys</b></td>
         <td>[]string</td>
         <td>
-          Group notification by these keys.<br/>
+          The keys to group the alerts by<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecnotificationgrouprouter">router</a></b></td>
         <td>object</td>
         <td>
-          The router for notifications (Notification Center feature) where to route notifications to.<br/>
+          The router for notifications.  (Notification Center feature)<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecnotificationgroupwebhooksindex">webhooks</a></b></td>
         <td>[]object</td>
         <td>
-          Webhooks to trigger for notifications.<br/>
+          The settings for webhooks associated with the alert definition<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -33548,7 +33501,7 @@ Deprecated: This field is deprecated and will be removed in a future version.<br
 
 
 
-
+AlertNotificationDestination is the NotificationDestination object of the API.
 
 <table>
     <thead>
@@ -33563,7 +33516,8 @@ Deprecated: This field is deprecated and will be removed in a future version.<br
         <td><b><a href="#alertspecnotificationgroupdestinationsindexconnector">connector</a></b></td>
         <td>object</td>
         <td>
-          Connector is the connector for the destination. Should be one of backendRef or resourceRef.<br/>
+          The connector ID used to send notifications
+It refers to a Connector: by backendRef.id, or by resourceRef, a Connector custom resource.<br/>
           <br/>
             <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
         </td>
@@ -33572,7 +33526,7 @@ Deprecated: This field is deprecated and will be removed in a future version.<br
         <td><b>notifyOn</b></td>
         <td>enum</td>
         <td>
-          When to notify.<br/>
+          The condition under which the notification should be sent<br/>
           <br/>
             <i>Enum</i>: triggeredOnly, triggeredAndResolved<br/>
             <i>Default</i>: triggeredOnly<br/>
@@ -33589,7 +33543,8 @@ Deprecated: This field is deprecated and will be removed in a future version.<br
         <td><b><a href="#alertspecnotificationgroupdestinationsindexpreset">preset</a></b></td>
         <td>object</td>
         <td>
-          Preset is the preset for the destination. Should be one of backendRef or resourceRef.<br/>
+          Optional preset ID for the notification destination
+It refers to a Preset: by backendRef.id, or by resourceRef, a Preset custom resource.<br/>
           <br/>
             <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
         </td>
@@ -33605,7 +33560,7 @@ Deprecated: This field is deprecated and will be removed in a future version.<br
         <td><b>retriggeringPeriodMinutes</b></td>
         <td>integer</td>
         <td>
-          The time in minutes before a new notification is sent for this destination.<br/>
+          The time in minutes before a new notification is sent for this destination<br/>
           <br/>
             <i>Format</i>: int64<br/>
             <i>Minimum</i>: 0<br/>
@@ -33620,7 +33575,8 @@ Deprecated: This field is deprecated and will be removed in a future version.<br
 
 
 
-Connector is the connector for the destination. Should be one of backendRef or resourceRef.
+The connector ID used to send notifications
+It refers to a Connector: by backendRef.id, or by resourceRef, a Connector custom resource.
 
 <table>
     <thead>
@@ -33696,7 +33652,7 @@ ResourceRef is a reference to a Kubernetes resource.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the resource.<br/>
+          Name of the resource (not id).<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -33730,7 +33686,7 @@ The routing configuration to override from the connector/preset for triggered no
         <td><b><a href="#alertspecnotificationgroupdestinationsindextriggeredroutingoverridesconfigoverrides">configOverrides</a></b></td>
         <td>object</td>
         <td>
-          <br/>
+          Configuration for routing notifications<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -33742,7 +33698,7 @@ The routing configuration to override from the connector/preset for triggered no
 
 
 
-
+Configuration for routing notifications
 
 <table>
     <thead>
@@ -33757,21 +33713,21 @@ The routing configuration to override from the connector/preset for triggered no
         <td><b>payloadType</b></td>
         <td>string</td>
         <td>
-          The ID of the output schema to use for routing notifications<br/>
+          the payload type for the notification<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecnotificationgroupdestinationsindextriggeredroutingoverridesconfigoverridesconnectorconfigfieldsindex">connectorConfigFields</a></b></td>
         <td>[]object</td>
         <td>
-          Connector configuration fields.<br/>
+          Connector configuration fields<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecnotificationgroupdestinationsindextriggeredroutingoverridesconfigoverridesmessageconfigfieldsindex">messageConfigFields</a></b></td>
         <td>[]object</td>
         <td>
-          Notification message configuration fields.<br/>
+          Notification message configuration fields<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -33783,7 +33739,7 @@ The routing configuration to override from the connector/preset for triggered no
 
 
 
-
+AlertV3ConnectorConfigField is the v3.ConnectorConfigField object of the API.
 
 <table>
     <thead>
@@ -33798,14 +33754,14 @@ The routing configuration to override from the connector/preset for triggered no
         <td><b>fieldName</b></td>
         <td>string</td>
         <td>
-          The name of the configuration field.<br/>
+          The name of the configuration field<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>template</b></td>
         <td>string</td>
         <td>
-          The template for the configuration field.<br/>
+          The template for the configuration field<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -33817,7 +33773,7 @@ The routing configuration to override from the connector/preset for triggered no
 
 
 
-
+AlertV3MessageConfigField is the v3.MessageConfigField object of the API.
 
 <table>
     <thead>
@@ -33832,14 +33788,14 @@ The routing configuration to override from the connector/preset for triggered no
         <td><b>fieldName</b></td>
         <td>string</td>
         <td>
-          The name of the configuration field.<br/>
+          The name of the configuration field<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>template</b></td>
         <td>string</td>
         <td>
-          The template for the configuration field.<br/>
+          The template for the configuration field<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -33851,7 +33807,8 @@ The routing configuration to override from the connector/preset for triggered no
 
 
 
-Preset is the preset for the destination. Should be one of backendRef or resourceRef.
+Optional preset ID for the notification destination
+It refers to a Preset: by backendRef.id, or by resourceRef, a Preset custom resource.
 
 <table>
     <thead>
@@ -33927,7 +33884,7 @@ ResourceRef is a reference to a Kubernetes resource.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the resource.<br/>
+          Name of the resource (not id).<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -33961,7 +33918,7 @@ Optional routing configuration to override from the connector/preset for resolve
         <td><b><a href="#alertspecnotificationgroupdestinationsindexresolvedroutingoverridesconfigoverrides">configOverrides</a></b></td>
         <td>object</td>
         <td>
-          <br/>
+          Configuration for routing notifications<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -33973,7 +33930,7 @@ Optional routing configuration to override from the connector/preset for resolve
 
 
 
-
+Configuration for routing notifications
 
 <table>
     <thead>
@@ -33988,21 +33945,21 @@ Optional routing configuration to override from the connector/preset for resolve
         <td><b>payloadType</b></td>
         <td>string</td>
         <td>
-          The ID of the output schema to use for routing notifications<br/>
+          the payload type for the notification<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecnotificationgroupdestinationsindexresolvedroutingoverridesconfigoverridesconnectorconfigfieldsindex">connectorConfigFields</a></b></td>
         <td>[]object</td>
         <td>
-          Connector configuration fields.<br/>
+          Connector configuration fields<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecnotificationgroupdestinationsindexresolvedroutingoverridesconfigoverridesmessageconfigfieldsindex">messageConfigFields</a></b></td>
         <td>[]object</td>
         <td>
-          Notification message configuration fields.<br/>
+          Notification message configuration fields<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -34014,7 +33971,7 @@ Optional routing configuration to override from the connector/preset for resolve
 
 
 
-
+AlertV3ConnectorConfigField is the v3.ConnectorConfigField object of the API.
 
 <table>
     <thead>
@@ -34029,14 +33986,14 @@ Optional routing configuration to override from the connector/preset for resolve
         <td><b>fieldName</b></td>
         <td>string</td>
         <td>
-          The name of the configuration field.<br/>
+          The name of the configuration field<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>template</b></td>
         <td>string</td>
         <td>
-          The template for the configuration field.<br/>
+          The template for the configuration field<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -34048,7 +34005,7 @@ Optional routing configuration to override from the connector/preset for resolve
 
 
 
-
+AlertV3MessageConfigField is the v3.MessageConfigField object of the API.
 
 <table>
     <thead>
@@ -34063,14 +34020,14 @@ Optional routing configuration to override from the connector/preset for resolve
         <td><b>fieldName</b></td>
         <td>string</td>
         <td>
-          The name of the configuration field.<br/>
+          The name of the configuration field<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>template</b></td>
         <td>string</td>
         <td>
-          The template for the configuration field.<br/>
+          The template for the configuration field<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -34082,7 +34039,7 @@ Optional routing configuration to override from the connector/preset for resolve
 
 
 
-The router for notifications (Notification Center feature) where to route notifications to.
+The router for notifications.  (Notification Center feature)
 
 <table>
     <thead>
@@ -34097,7 +34054,7 @@ The router for notifications (Notification Center feature) where to route notifi
         <td><b>notifyOn</b></td>
         <td>enum</td>
         <td>
-          When to notify.<br/>
+          The condition under which the notification should be sent<br/>
           <br/>
             <i>Enum</i>: triggeredOnly, triggeredAndResolved<br/>
             <i>Default</i>: triggeredOnly<br/>
@@ -34107,10 +34064,7 @@ The router for notifications (Notification Center feature) where to route notifi
         <td><b>mode</b></td>
         <td>enum</td>
         <td>
-          How the router is chosen. `default` sends notifications to the default router
-(router_default). `routingLabels` sends them to every Global Router whose routing labels
-match the Alert's `routing.`-prefixed entity labels, such as `routing.team`.
-Omitted means `default`.<br/>
+          How the router is chosen. The beforeCreate and beforeUpdate hooks turn it into the router id of the request: default is router_default, and routingLabels leaves the id empty.<br/>
           <br/>
             <i>Enum</i>: default, routingLabels<br/>
         </td>
@@ -34124,7 +34078,7 @@ Omitted means `default`.<br/>
 
 
 
-Settings for a notification webhook.
+AlertDefWebhooksSettings is the AlertDefWebhooksSettings object of the API.
 
 <table>
     <thead>
@@ -34139,16 +34093,16 @@ Settings for a notification webhook.
         <td><b><a href="#alertspecnotificationgroupwebhooksindexintegration">integration</a></b></td>
         <td>object</td>
         <td>
-          Type and spec of webhook.<br/>
+          The integration type for webhook notifications<br/>
           <br/>
-            <i>Validations</i>:<li>has(self.integrationRef) || has(self.recipients): Exactly one of integrationRef or recipients is required</li>
+            <i>Validations</i>:<li>(has(self.integrationRef) ? 1 : 0) + (has(self.recipients) ? 1 : 0) == 1: Exactly one of integrationRef, recipients must be set</li>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>notifyOn</b></td>
         <td>enum</td>
         <td>
-          When to notify.<br/>
+          The condition under which the alert should be notified<br/>
           <br/>
             <i>Enum</i>: triggeredOnly, triggeredAndResolved<br/>
             <i>Default</i>: triggeredOnly<br/>
@@ -34158,7 +34112,7 @@ Settings for a notification webhook.
         <td><b><a href="#alertspecnotificationgroupwebhooksindexretriggeringperiod">retriggeringPeriod</a></b></td>
         <td>object</td>
         <td>
-          When to re-trigger.<br/>
+          AlertDefWebhooksSettingsRetriggeringPeriod holds the retriggeringPeriod fields of the released CR.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -34170,7 +34124,7 @@ Settings for a notification webhook.
 
 
 
-Type and spec of webhook.
+The integration type for webhook notifications
 
 <table>
     <thead>
@@ -34185,16 +34139,17 @@ Type and spec of webhook.
         <td><b><a href="#alertspecnotificationgroupwebhooksindexintegrationintegrationref">integrationRef</a></b></td>
         <td>object</td>
         <td>
-          Reference to the webhook.<br/>
+          The integration ID for the notification
+It refers to a OutboundWebhook by backend id, backend name, or custom resource.<br/>
           <br/>
-            <i>Validations</i>:<li>has(self.backendRef) || has(self.resourceRef): Exactly one of backendRef or resourceRef is required</li>
+            <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>recipients</b></td>
         <td>[]string</td>
         <td>
-          Recipients for the notification.<br/>
+          The recipients for the notification.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -34206,7 +34161,8 @@ Type and spec of webhook.
 
 
 
-Reference to the webhook.
+The integration ID for the notification
+It refers to a OutboundWebhook by backend id, backend name, or custom resource.
 
 <table>
     <thead>
@@ -34221,7 +34177,7 @@ Reference to the webhook.
         <td><b><a href="#alertspecnotificationgroupwebhooksindexintegrationintegrationrefbackendref">backendRef</a></b></td>
         <td>object</td>
         <td>
-          Backend reference for the outbound webhook.<br/>
+          <br/>
           <br/>
             <i>Validations</i>:<li>has(self.id) != has(self.name): One of id or name is required</li>
         </td>
@@ -34230,7 +34186,7 @@ Reference to the webhook.
         <td><b><a href="#alertspecnotificationgroupwebhooksindexintegrationintegrationrefresourceref">resourceRef</a></b></td>
         <td>object</td>
         <td>
-          Resource reference for use with the alert notification.<br/>
+          Reference to a Coralogix resource within the cluster.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -34242,7 +34198,7 @@ Reference to the webhook.
 
 
 
-Backend reference for the outbound webhook.
+
 
 <table>
     <thead>
@@ -34257,7 +34213,7 @@ Backend reference for the outbound webhook.
         <td><b>id</b></td>
         <td>integer</td>
         <td>
-          Webhook ID.<br/>
+          <br/>
           <br/>
             <i>Format</i>: int64<br/>
         </td>
@@ -34266,7 +34222,7 @@ Backend reference for the outbound webhook.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the webhook.<br/>
+          <br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -34278,7 +34234,7 @@ Backend reference for the outbound webhook.
 
 
 
-Resource reference for use with the alert notification.
+Reference to a Coralogix resource within the cluster.
 
 <table>
     <thead>
@@ -34293,7 +34249,7 @@ Resource reference for use with the alert notification.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the resource.<br/>
+          Name of the resource (not id).<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -34312,7 +34268,7 @@ Resource reference for use with the alert notification.
 
 
 
-When to re-trigger.
+AlertDefWebhooksSettingsRetriggeringPeriod holds the retriggeringPeriod fields of the released CR.
 
 <table>
     <thead>
@@ -34327,7 +34283,7 @@ When to re-trigger.
         <td><b>minutes</b></td>
         <td>integer</td>
         <td>
-          Delay between re-triggered alerts.<br/>
+          The time in minutes before the alert can be retriggered<br/>
           <br/>
             <i>Format</i>: int64<br/>
         </td>
@@ -34341,7 +34297,7 @@ When to re-trigger.
 
 
 
-Notification group to use for alert notifications.
+AlertDefNotificationGroup is the AlertDefNotificationGroup object of the API.
 
 <table>
     <thead>
@@ -34356,29 +34312,28 @@ Notification group to use for alert notifications.
         <td><b><a href="#alertspecnotificationgroupexcessindexdestinationsindex">destinations</a></b></td>
         <td>[]object</td>
         <td>
-          Do not use.
-Deprecated: This field is deprecated and will be removed in a future version.<br/>
+          The destinations for notifications.  (Notification Center feature)<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>groupByKeys</b></td>
         <td>[]string</td>
         <td>
-          Group notification by these keys.<br/>
+          The keys to group the alerts by<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecnotificationgroupexcessindexrouter">router</a></b></td>
         <td>object</td>
         <td>
-          The router for notifications (Notification Center feature) where to route notifications to.<br/>
+          The router for notifications.  (Notification Center feature)<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecnotificationgroupexcessindexwebhooksindex">webhooks</a></b></td>
         <td>[]object</td>
         <td>
-          Webhooks to trigger for notifications.<br/>
+          The settings for webhooks associated with the alert definition<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -34390,7 +34345,7 @@ Deprecated: This field is deprecated and will be removed in a future version.<br
 
 
 
-
+AlertNotificationDestination is the NotificationDestination object of the API.
 
 <table>
     <thead>
@@ -34405,7 +34360,8 @@ Deprecated: This field is deprecated and will be removed in a future version.<br
         <td><b><a href="#alertspecnotificationgroupexcessindexdestinationsindexconnector">connector</a></b></td>
         <td>object</td>
         <td>
-          Connector is the connector for the destination. Should be one of backendRef or resourceRef.<br/>
+          The connector ID used to send notifications
+It refers to a Connector: by backendRef.id, or by resourceRef, a Connector custom resource.<br/>
           <br/>
             <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
         </td>
@@ -34414,7 +34370,7 @@ Deprecated: This field is deprecated and will be removed in a future version.<br
         <td><b>notifyOn</b></td>
         <td>enum</td>
         <td>
-          When to notify.<br/>
+          The condition under which the notification should be sent<br/>
           <br/>
             <i>Enum</i>: triggeredOnly, triggeredAndResolved<br/>
             <i>Default</i>: triggeredOnly<br/>
@@ -34431,7 +34387,8 @@ Deprecated: This field is deprecated and will be removed in a future version.<br
         <td><b><a href="#alertspecnotificationgroupexcessindexdestinationsindexpreset">preset</a></b></td>
         <td>object</td>
         <td>
-          Preset is the preset for the destination. Should be one of backendRef or resourceRef.<br/>
+          Optional preset ID for the notification destination
+It refers to a Preset: by backendRef.id, or by resourceRef, a Preset custom resource.<br/>
           <br/>
             <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
         </td>
@@ -34447,7 +34404,7 @@ Deprecated: This field is deprecated and will be removed in a future version.<br
         <td><b>retriggeringPeriodMinutes</b></td>
         <td>integer</td>
         <td>
-          The time in minutes before a new notification is sent for this destination.<br/>
+          The time in minutes before a new notification is sent for this destination<br/>
           <br/>
             <i>Format</i>: int64<br/>
             <i>Minimum</i>: 0<br/>
@@ -34462,7 +34419,8 @@ Deprecated: This field is deprecated and will be removed in a future version.<br
 
 
 
-Connector is the connector for the destination. Should be one of backendRef or resourceRef.
+The connector ID used to send notifications
+It refers to a Connector: by backendRef.id, or by resourceRef, a Connector custom resource.
 
 <table>
     <thead>
@@ -34538,7 +34496,7 @@ ResourceRef is a reference to a Kubernetes resource.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the resource.<br/>
+          Name of the resource (not id).<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -34572,7 +34530,7 @@ The routing configuration to override from the connector/preset for triggered no
         <td><b><a href="#alertspecnotificationgroupexcessindexdestinationsindextriggeredroutingoverridesconfigoverrides">configOverrides</a></b></td>
         <td>object</td>
         <td>
-          <br/>
+          Configuration for routing notifications<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -34584,7 +34542,7 @@ The routing configuration to override from the connector/preset for triggered no
 
 
 
-
+Configuration for routing notifications
 
 <table>
     <thead>
@@ -34599,21 +34557,21 @@ The routing configuration to override from the connector/preset for triggered no
         <td><b>payloadType</b></td>
         <td>string</td>
         <td>
-          The ID of the output schema to use for routing notifications<br/>
+          the payload type for the notification<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecnotificationgroupexcessindexdestinationsindextriggeredroutingoverridesconfigoverridesconnectorconfigfieldsindex">connectorConfigFields</a></b></td>
         <td>[]object</td>
         <td>
-          Connector configuration fields.<br/>
+          Connector configuration fields<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecnotificationgroupexcessindexdestinationsindextriggeredroutingoverridesconfigoverridesmessageconfigfieldsindex">messageConfigFields</a></b></td>
         <td>[]object</td>
         <td>
-          Notification message configuration fields.<br/>
+          Notification message configuration fields<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -34625,7 +34583,7 @@ The routing configuration to override from the connector/preset for triggered no
 
 
 
-
+AlertV3ConnectorConfigField is the v3.ConnectorConfigField object of the API.
 
 <table>
     <thead>
@@ -34640,14 +34598,14 @@ The routing configuration to override from the connector/preset for triggered no
         <td><b>fieldName</b></td>
         <td>string</td>
         <td>
-          The name of the configuration field.<br/>
+          The name of the configuration field<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>template</b></td>
         <td>string</td>
         <td>
-          The template for the configuration field.<br/>
+          The template for the configuration field<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -34659,7 +34617,7 @@ The routing configuration to override from the connector/preset for triggered no
 
 
 
-
+AlertV3MessageConfigField is the v3.MessageConfigField object of the API.
 
 <table>
     <thead>
@@ -34674,14 +34632,14 @@ The routing configuration to override from the connector/preset for triggered no
         <td><b>fieldName</b></td>
         <td>string</td>
         <td>
-          The name of the configuration field.<br/>
+          The name of the configuration field<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>template</b></td>
         <td>string</td>
         <td>
-          The template for the configuration field.<br/>
+          The template for the configuration field<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -34693,7 +34651,8 @@ The routing configuration to override from the connector/preset for triggered no
 
 
 
-Preset is the preset for the destination. Should be one of backendRef or resourceRef.
+Optional preset ID for the notification destination
+It refers to a Preset: by backendRef.id, or by resourceRef, a Preset custom resource.
 
 <table>
     <thead>
@@ -34769,7 +34728,7 @@ ResourceRef is a reference to a Kubernetes resource.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the resource.<br/>
+          Name of the resource (not id).<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -34803,7 +34762,7 @@ Optional routing configuration to override from the connector/preset for resolve
         <td><b><a href="#alertspecnotificationgroupexcessindexdestinationsindexresolvedroutingoverridesconfigoverrides">configOverrides</a></b></td>
         <td>object</td>
         <td>
-          <br/>
+          Configuration for routing notifications<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -34815,7 +34774,7 @@ Optional routing configuration to override from the connector/preset for resolve
 
 
 
-
+Configuration for routing notifications
 
 <table>
     <thead>
@@ -34830,21 +34789,21 @@ Optional routing configuration to override from the connector/preset for resolve
         <td><b>payloadType</b></td>
         <td>string</td>
         <td>
-          The ID of the output schema to use for routing notifications<br/>
+          the payload type for the notification<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#alertspecnotificationgroupexcessindexdestinationsindexresolvedroutingoverridesconfigoverridesconnectorconfigfieldsindex">connectorConfigFields</a></b></td>
         <td>[]object</td>
         <td>
-          Connector configuration fields.<br/>
+          Connector configuration fields<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecnotificationgroupexcessindexdestinationsindexresolvedroutingoverridesconfigoverridesmessageconfigfieldsindex">messageConfigFields</a></b></td>
         <td>[]object</td>
         <td>
-          Notification message configuration fields.<br/>
+          Notification message configuration fields<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -34856,7 +34815,7 @@ Optional routing configuration to override from the connector/preset for resolve
 
 
 
-
+AlertV3ConnectorConfigField is the v3.ConnectorConfigField object of the API.
 
 <table>
     <thead>
@@ -34871,14 +34830,14 @@ Optional routing configuration to override from the connector/preset for resolve
         <td><b>fieldName</b></td>
         <td>string</td>
         <td>
-          The name of the configuration field.<br/>
+          The name of the configuration field<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>template</b></td>
         <td>string</td>
         <td>
-          The template for the configuration field.<br/>
+          The template for the configuration field<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -34890,7 +34849,7 @@ Optional routing configuration to override from the connector/preset for resolve
 
 
 
-
+AlertV3MessageConfigField is the v3.MessageConfigField object of the API.
 
 <table>
     <thead>
@@ -34905,14 +34864,14 @@ Optional routing configuration to override from the connector/preset for resolve
         <td><b>fieldName</b></td>
         <td>string</td>
         <td>
-          The name of the configuration field.<br/>
+          The name of the configuration field<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>template</b></td>
         <td>string</td>
         <td>
-          The template for the configuration field.<br/>
+          The template for the configuration field<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -34924,7 +34883,7 @@ Optional routing configuration to override from the connector/preset for resolve
 
 
 
-The router for notifications (Notification Center feature) where to route notifications to.
+The router for notifications.  (Notification Center feature)
 
 <table>
     <thead>
@@ -34939,7 +34898,7 @@ The router for notifications (Notification Center feature) where to route notifi
         <td><b>notifyOn</b></td>
         <td>enum</td>
         <td>
-          When to notify.<br/>
+          The condition under which the notification should be sent<br/>
           <br/>
             <i>Enum</i>: triggeredOnly, triggeredAndResolved<br/>
             <i>Default</i>: triggeredOnly<br/>
@@ -34949,10 +34908,7 @@ The router for notifications (Notification Center feature) where to route notifi
         <td><b>mode</b></td>
         <td>enum</td>
         <td>
-          How the router is chosen. `default` sends notifications to the default router
-(router_default). `routingLabels` sends them to every Global Router whose routing labels
-match the Alert's `routing.`-prefixed entity labels, such as `routing.team`.
-Omitted means `default`.<br/>
+          How the router is chosen. The beforeCreate and beforeUpdate hooks turn it into the router id of the request: default is router_default, and routingLabels leaves the id empty.<br/>
           <br/>
             <i>Enum</i>: default, routingLabels<br/>
         </td>
@@ -34966,7 +34922,7 @@ Omitted means `default`.<br/>
 
 
 
-Settings for a notification webhook.
+AlertDefWebhooksSettings is the AlertDefWebhooksSettings object of the API.
 
 <table>
     <thead>
@@ -34981,16 +34937,16 @@ Settings for a notification webhook.
         <td><b><a href="#alertspecnotificationgroupexcessindexwebhooksindexintegration">integration</a></b></td>
         <td>object</td>
         <td>
-          Type and spec of webhook.<br/>
+          The integration type for webhook notifications<br/>
           <br/>
-            <i>Validations</i>:<li>has(self.integrationRef) || has(self.recipients): Exactly one of integrationRef or recipients is required</li>
+            <i>Validations</i>:<li>(has(self.integrationRef) ? 1 : 0) + (has(self.recipients) ? 1 : 0) == 1: Exactly one of integrationRef, recipients must be set</li>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>notifyOn</b></td>
         <td>enum</td>
         <td>
-          When to notify.<br/>
+          The condition under which the alert should be notified<br/>
           <br/>
             <i>Enum</i>: triggeredOnly, triggeredAndResolved<br/>
             <i>Default</i>: triggeredOnly<br/>
@@ -35000,7 +34956,7 @@ Settings for a notification webhook.
         <td><b><a href="#alertspecnotificationgroupexcessindexwebhooksindexretriggeringperiod">retriggeringPeriod</a></b></td>
         <td>object</td>
         <td>
-          When to re-trigger.<br/>
+          AlertDefWebhooksSettingsRetriggeringPeriod holds the retriggeringPeriod fields of the released CR.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -35012,7 +34968,7 @@ Settings for a notification webhook.
 
 
 
-Type and spec of webhook.
+The integration type for webhook notifications
 
 <table>
     <thead>
@@ -35027,16 +34983,17 @@ Type and spec of webhook.
         <td><b><a href="#alertspecnotificationgroupexcessindexwebhooksindexintegrationintegrationref">integrationRef</a></b></td>
         <td>object</td>
         <td>
-          Reference to the webhook.<br/>
+          The integration ID for the notification
+It refers to a OutboundWebhook by backend id, backend name, or custom resource.<br/>
           <br/>
-            <i>Validations</i>:<li>has(self.backendRef) || has(self.resourceRef): Exactly one of backendRef or resourceRef is required</li>
+            <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>recipients</b></td>
         <td>[]string</td>
         <td>
-          Recipients for the notification.<br/>
+          The recipients for the notification.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -35048,7 +35005,8 @@ Type and spec of webhook.
 
 
 
-Reference to the webhook.
+The integration ID for the notification
+It refers to a OutboundWebhook by backend id, backend name, or custom resource.
 
 <table>
     <thead>
@@ -35063,7 +35021,7 @@ Reference to the webhook.
         <td><b><a href="#alertspecnotificationgroupexcessindexwebhooksindexintegrationintegrationrefbackendref">backendRef</a></b></td>
         <td>object</td>
         <td>
-          Backend reference for the outbound webhook.<br/>
+          <br/>
           <br/>
             <i>Validations</i>:<li>has(self.id) != has(self.name): One of id or name is required</li>
         </td>
@@ -35072,7 +35030,7 @@ Reference to the webhook.
         <td><b><a href="#alertspecnotificationgroupexcessindexwebhooksindexintegrationintegrationrefresourceref">resourceRef</a></b></td>
         <td>object</td>
         <td>
-          Resource reference for use with the alert notification.<br/>
+          Reference to a Coralogix resource within the cluster.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -35084,7 +35042,7 @@ Reference to the webhook.
 
 
 
-Backend reference for the outbound webhook.
+
 
 <table>
     <thead>
@@ -35099,7 +35057,7 @@ Backend reference for the outbound webhook.
         <td><b>id</b></td>
         <td>integer</td>
         <td>
-          Webhook ID.<br/>
+          <br/>
           <br/>
             <i>Format</i>: int64<br/>
         </td>
@@ -35108,7 +35066,7 @@ Backend reference for the outbound webhook.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the webhook.<br/>
+          <br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -35120,7 +35078,7 @@ Backend reference for the outbound webhook.
 
 
 
-Resource reference for use with the alert notification.
+Reference to a Coralogix resource within the cluster.
 
 <table>
     <thead>
@@ -35135,7 +35093,7 @@ Resource reference for use with the alert notification.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Name of the resource.<br/>
+          Name of the resource (not id).<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -35154,7 +35112,7 @@ Resource reference for use with the alert notification.
 
 
 
-When to re-trigger.
+AlertDefWebhooksSettingsRetriggeringPeriod holds the retriggeringPeriod fields of the released CR.
 
 <table>
     <thead>
@@ -35169,7 +35127,7 @@ When to re-trigger.
         <td><b>minutes</b></td>
         <td>integer</td>
         <td>
-          Delay between re-triggered alerts.<br/>
+          The time in minutes before the alert can be retriggered<br/>
           <br/>
             <i>Format</i>: int64<br/>
         </td>
@@ -35273,7 +35231,7 @@ Schedule to have the alert active.
 
 
 
-AlertStatus defines the observed state of Alert
+AlertStatus defines the observed state of a Alert.
 
 <table>
     <thead>
@@ -35285,15 +35243,6 @@ AlertStatus defines the observed state of Alert
         </tr>
     </thead>
     <tbody><tr>
-        <td><b>accessPolicyManaged</b></td>
-        <td>boolean</td>
-        <td>
-          Deprecated: no longer set or read. Operator 2.17.0 set it while an access policy was applied, to avoid
-recreating the alert on a not-found response. The API answers a policy denial with 403, not 404, so the
-operator now recreates a deleted alert regardless. A value written by 2.17.0 may remain and has no effect.<br/>
-        </td>
-        <td>false</td>
-      </tr><tr>
         <td><b><a href="#alertstatusconditionsindex">conditions</a></b></td>
         <td>[]object</td>
         <td>

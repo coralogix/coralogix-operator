@@ -151,11 +151,11 @@ func newAccessPolicyTestAlert(name, namespace string, policy *string) *coralogix
 		},
 		Spec: coralogixv1beta1.AlertSpec{
 			Name:         name,
-			Description:  "alert access policy e2e",
-			Priority:     coralogixv1beta1.AlertPriorityP3,
-			AccessPolicy: policy,
-			TypeDefinition: coralogixv1beta1.AlertTypeDefinition{
-				LogsImmediate: &coralogixv1beta1.LogsImmediate{},
+			Description:  ptr.To("alert access policy e2e"),
+			Priority:     "p3",
+			AccessPolicy: alertAccessPolicy(policy),
+			AlertType: coralogixv1beta1.AlertSpecAlertType{
+				LogsImmediate: &coralogixv1beta1.AlertLogsImmediateType{},
 			},
 		},
 	}
@@ -287,4 +287,12 @@ func reportCleanupErrors(errs []error) {
 	}
 	ginkgo.AddReportEntry("e2e cleanup errors", fmt.Sprintf("%v", errors.Join(errs...)))
 	Expect(errs).To(BeEmpty(), "e2e cleanup encountered errors; see the report entry")
+}
+
+// alertAccessPolicy returns the access policy field of the spec for a policy of the test.
+func alertAccessPolicy(policy *string) *coralogixv1beta1.AlertAccessPolicy {
+	if policy == nil {
+		return nil
+	}
+	return ptr.To(coralogixv1beta1.AlertAccessPolicy(*policy))
 }

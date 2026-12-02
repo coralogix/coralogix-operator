@@ -45,11 +45,11 @@ func newE2EAlertSetItem(key, name string) coralogixv1alpha1.AlertSetItem {
 		Key: key,
 		Spec: coralogixv1beta1.AlertSpec{
 			Name:     name,
-			Priority: coralogixv1beta1.AlertPriorityP5,
-			TypeDefinition: coralogixv1beta1.AlertTypeDefinition{
-				LogsImmediate: &coralogixv1beta1.LogsImmediate{
-					LogsFilter: &coralogixv1beta1.LogsFilter{
-						SimpleFilter: coralogixv1beta1.LogsSimpleFilter{LuceneQuery: &query},
+			Priority: "p5",
+			AlertType: coralogixv1beta1.AlertSpecAlertType{
+				LogsImmediate: &coralogixv1beta1.AlertLogsImmediateType{
+					LogsFilter: &coralogixv1beta1.AlertV3LogsFilter{
+						SimpleFilter: &coralogixv1beta1.AlertLogsSimpleFilter{LuceneQuery: &query},
 					},
 				},
 			},
@@ -100,7 +100,7 @@ var _ = Describe("AlertSet access policy", Ordered, func() {
 	setItemPolicy := func(items []coralogixv1alpha1.AlertSetItem, key string, policy *string) {
 		for i := range items {
 			if items[i].Key == key {
-				items[i].Spec.AccessPolicy = policy
+				items[i].Spec.AccessPolicy = alertAccessPolicy(policy)
 				return
 			}
 		}
@@ -177,10 +177,10 @@ var _ = Describe("AlertSet access policy", Ordered, func() {
 			reportCleanupErrors(cleanupErrs)
 		})
 		itemA := newE2EAlertSetItem("item-a", "AlertSet access policy A")
-		itemA.Spec.AccessPolicy = ptr.To(alertAccessPolicyP1)
+		itemA.Spec.AccessPolicy = alertAccessPolicy(ptr.To(alertAccessPolicyP1))
 		itemB := newE2EAlertSetItem("item-b", "AlertSet access policy B")
 		itemC := newE2EAlertSetItem("item-c", "AlertSet access policy C")
-		itemC.Spec.AccessPolicy = ptr.To(alertAccessPolicyP1)
+		itemC.Spec.AccessPolicy = alertAccessPolicy(ptr.To(alertAccessPolicyP1))
 		alertSet := &coralogixv1alpha1.AlertSet{
 			ObjectMeta: metav1.ObjectMeta{
 				Name:      alertSetName,
@@ -247,7 +247,7 @@ var _ = Describe("AlertSet access policy", Ordered, func() {
 		patchItems(ctx, func(items []coralogixv1alpha1.AlertSetItem) {
 			for i := range items {
 				if items[i].Key == "item-c" {
-					items[i].Spec.Description = "AlertSet access policy C second delete"
+					items[i].Spec.Description = ptr.To("AlertSet access policy C second delete")
 				}
 			}
 		})
@@ -296,7 +296,7 @@ var _ = Describe("AlertSet access policy", Ordered, func() {
 		setItemPolicy(updated.Spec.Alerts, "item-b", ptr.To(alertAccessPolicyInvalid))
 		for i := range updated.Spec.Alerts {
 			if updated.Spec.Alerts[i].Key == "item-a" {
-				updated.Spec.Alerts[i].Spec.Description = updatedADescription
+				updated.Spec.Alerts[i].Spec.Description = ptr.To(updatedADescription)
 			}
 		}
 		Expect(crClient.Patch(ctx, updated, client.MergeFrom(current))).To(Succeed())
@@ -323,7 +323,7 @@ var _ = Describe("AlertSet access policy", Ordered, func() {
 		withInvalidCreate := current.DeepCopy()
 		setItemPolicy(withInvalidCreate.Spec.Alerts, "item-b", nil)
 		itemD := newE2EAlertSetItem("item-d", "AlertSet access policy D")
-		itemD.Spec.AccessPolicy = ptr.To(alertAccessPolicyInvalid)
+		itemD.Spec.AccessPolicy = alertAccessPolicy(ptr.To(alertAccessPolicyInvalid))
 		withInvalidCreate.Spec.Alerts = append(withInvalidCreate.Spec.Alerts, itemD)
 		Expect(crClient.Patch(ctx, withInvalidCreate, client.MergeFrom(current))).To(Succeed())
 		createGeneration := withInvalidCreate.Generation

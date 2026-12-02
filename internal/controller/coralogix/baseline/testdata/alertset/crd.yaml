@@ -1297,6 +1297,8 @@ spec:
                                             type: integer
                                           ofTheLast:
                                             properties:
+                                              dynamicDuration:
+                                                type: string
                                               specificValue:
                                                 enum:
                                                 - 1m
@@ -1313,9 +1315,13 @@ spec:
                                                 - 24h
                                                 - 36h
                                                 type: string
-                                            required:
-                                            - specificValue
                                             type: object
+                                            x-kubernetes-validations:
+                                            - message: Exactly one of dynamicDuration,
+                                                specificValue must be set
+                                              rule: '(has(self.dynamicDuration) ?
+                                                1 : 0) + (has(self.specificValue)
+                                                ? 1 : 0) == 1'
                                           threshold:
                                             anyOf:
                                             - type: integer
@@ -1355,7 +1361,6 @@ spec:
                                       maximum: 100
                                       type: integer
                                     replaceWithZero:
-                                      default: false
                                       type: boolean
                                   type: object
                                 noDataPolicy:
@@ -1414,9 +1419,11 @@ spec:
                                                 type: string
                                             type: object
                                             x-kubernetes-validations:
-                                            - message: Exactly one of specificValue
-                                                or dynamicDuration is required
-                                              rule: has(self.specificValue) != has(self.dynamicDuration)
+                                            - message: Exactly one of dynamicDuration,
+                                                specificValue must be set
+                                              rule: '(has(self.dynamicDuration) ?
+                                                1 : 0) + (has(self.specificValue)
+                                                ? 1 : 0) == 1'
                                           threshold:
                                             anyOf:
                                             - type: integer
@@ -1515,6 +1522,7 @@ spec:
                                             timeDuration:
                                               properties:
                                                 duration:
+                                                  format: int64
                                                   type: integer
                                                 unit:
                                                   enum:
@@ -1533,6 +1541,7 @@ spec:
                                             timeDuration:
                                               properties:
                                                 duration:
+                                                  format: int64
                                                   type: integer
                                                 unit:
                                                   enum:
@@ -1548,9 +1557,10 @@ spec:
                                           type: object
                                       type: object
                                       x-kubernetes-validations:
-                                      - message: Exactly one of single or dual must
+                                      - message: Exactly one of dual, single must
                                           be set
-                                        rule: has(self.single) != has(self.dual)
+                                        rule: '(has(self.dual) ? 1 : 0) + (has(self.single)
+                                          ? 1 : 0) == 1'
                                   required:
                                   - rules
                                   - type
@@ -1603,8 +1613,7 @@ spec:
                                               type: string
                                           type: object
                                           x-kubernetes-validations:
-                                          - message: Exactly one of id or name must
-                                              be set
+                                          - message: One of id or name is required
                                             rule: has(self.id) != has(self.name)
                                         resourceRef:
                                           properties:
@@ -1627,9 +1636,10 @@ spec:
                               - sloDefinition
                               type: object
                               x-kubernetes-validations:
-                              - message: Exactly one of errorBudget or burnRate is
-                                  required
-                                rule: has(self.errorBudget) != has(self.burnRate)
+                              - message: Exactly one of errorBudget, burnRate must
+                                  be set
+                                rule: '(has(self.errorBudget) ? 1 : 0) + (has(self.burnRate)
+                                  ? 1 : 0) == 1'
                             tracingImmediate:
                               properties:
                                 notificationPayloadFilter:
@@ -1931,6 +1941,20 @@ spec:
                               type: object
                           type: object
                           x-kubernetes-validations:
+                          - message: At most one of logsImmediate, tracingImmediate,
+                              logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold,
+                              metricThreshold, tracingThreshold, flow, logsAnomaly,
+                              metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold,
+                              analyticsResultCount, analyticsThreshold can be set
+                            rule: '(has(self.logsImmediate) ? 1 : 0) + (has(self.tracingImmediate)
+                              ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold)
+                              ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1
+                              : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold)
+                              ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly)
+                              ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue)
+                              ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold)
+                              ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0)
+                              + (has(self.analyticsThreshold) ? 1 : 0) <= 1'
                           - message: Exactly one of logsImmediate, logsThreshold,
                               logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold,
                               tracingThreshold, tracingImmediate, flow, logsAnomaly,
@@ -2341,17 +2365,18 @@ spec:
                                         type: object
                                         x-kubernetes-validations:
                                         - message: Exactly one of backendRef or resourceRef
-                                            is required
-                                          rule: has(self.backendRef) || has(self.resourceRef)
+                                            must be set
+                                          rule: has(self.backendRef) != has(self.resourceRef)
                                       recipients:
                                         items:
                                           type: string
                                         type: array
                                     type: object
                                     x-kubernetes-validations:
-                                    - message: Exactly one of integrationRef or recipients
-                                        is required
-                                      rule: has(self.integrationRef) || has(self.recipients)
+                                    - message: Exactly one of integrationRef, recipients
+                                        must be set
+                                      rule: '(has(self.integrationRef) ? 1 : 0) +
+                                        (has(self.recipients) ? 1 : 0) == 1'
                                   notifyOn:
                                     default: triggeredOnly
                                     enum:
@@ -2561,17 +2586,18 @@ spec:
                                           type: object
                                           x-kubernetes-validations:
                                           - message: Exactly one of backendRef or
-                                              resourceRef is required
-                                            rule: has(self.backendRef) || has(self.resourceRef)
+                                              resourceRef must be set
+                                            rule: has(self.backendRef) != has(self.resourceRef)
                                         recipients:
                                           items:
                                             type: string
                                           type: array
                                       type: object
                                       x-kubernetes-validations:
-                                      - message: Exactly one of integrationRef or
-                                          recipients is required
-                                        rule: has(self.integrationRef) || has(self.recipients)
+                                      - message: Exactly one of integrationRef, recipients
+                                          must be set
+                                        rule: '(has(self.integrationRef) ? 1 : 0)
+                                          + (has(self.recipients) ? 1 : 0) == 1'
                                     notifyOn:
                                       default: triggeredOnly
                                       enum:
