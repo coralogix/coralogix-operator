@@ -59,7 +59,7 @@ func TestReleasedConnectorShapes(t *testing.T) {
 		got = append(got, m[1])
 	}
 	want := []string{
-		"slack;genericHttps;pagerDuty;pagerDutyIncidents;email;serviceNow;microsoftTeams;eventBridge;incidentIo",
+		"slack;genericHttps;pagerDuty;pagerDutyIncidents;email;serviceNow;microsoftTeams;eventBridge;incidentIo;zendesk",
 		"alerts;cases",
 	}
 	if !slices.Equal(got, want) {
