@@ -141,6 +141,14 @@ when:
             fields:
               - {fieldName: detailType, template: Coverage case}
               - {fieldName: detail, template: '{ "id": "{{ case.id }}" }'}
+  # ZENDESK is accepted for CASES only: the API answers "Zendesk is not supported for alerts."
+  - match: {connectorType: zendesk, entityType: cases}
+    set:
+      parentId: preset_system_zendesk_cases_basic
+      configOverrides:
+        - conditionType: {matchEntityTypeAndSubType: {entitySubType: caseActivated}}
+          payloadType: zendesk_default
+          messageConfig: {fields: [{fieldName: comment, template: '{{ case.title }}'}]}
   - match: {connectorType: incidentIo, entityType: cases}
     set:
       parentId: preset_system_incident_io_cases_basic

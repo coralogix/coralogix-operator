@@ -11779,7 +11779,7 @@ ConnectorSpec defines the desired state of a Connector.
         <td>
           Type is the type of the connector. Can be one of slack, genericHttps, pagerDuty, pagerDutyIncidents, email, serviceNow, microsoftTeams, eventBridge, or incidentIo (preview).<br/>
           <br/>
-            <i>Enum</i>: slack, genericHttps, pagerDuty, pagerDutyIncidents, email, serviceNow, microsoftTeams, eventBridge, incidentIo<br/>
+            <i>Enum</i>: slack, genericHttps, pagerDuty, pagerDutyIncidents, email, serviceNow, microsoftTeams, eventBridge, incidentIo, zendesk<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -18095,7 +18095,7 @@ PresetSpec defines the desired state of a Preset.
         <td>
           Connector type.<br/>
           <br/>
-            <i>Enum</i>: slack, genericHttps, pagerDuty, email, pagerDutyIncidents, microsoftTeams, eventBridge, incidentIo<br/>
+            <i>Enum</i>: slack, genericHttps, pagerDuty, email, pagerDutyIncidents, microsoftTeams, eventBridge, incidentIo, zendesk<br/>
         </td>
         <td>true</td>
       </tr><tr>

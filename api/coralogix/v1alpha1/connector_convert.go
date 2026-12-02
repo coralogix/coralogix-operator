@@ -291,6 +291,7 @@ var connectorNotificationCenterConnectorTypeValues = map[string]connectorsservic
 	"microsoftTeams":     connectorsservice.NOTIFICATIONCENTERCONNECTORTYPE_MICROSOFT_TEAMS,
 	"eventBridge":        connectorsservice.NOTIFICATIONCENTERCONNECTORTYPE_EVENTBRIDGE,
 	"incidentIo":         connectorsservice.NOTIFICATIONCENTERCONNECTORTYPE_INCIDENT_IO,
+	"zendesk":            connectorsservice.NOTIFICATIONCENTERCONNECTORTYPE_ZENDESK,
 }
 
 // connectorNotificationCenterConnectorTypeToAPI returns the API value of a spec value.

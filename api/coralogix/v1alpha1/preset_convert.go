@@ -293,6 +293,7 @@ var presetNotificationCenterConnectorTypeValues = map[string]presetsservice.Noti
 	"microsoftTeams":     presetsservice.NOTIFICATIONCENTERCONNECTORTYPE_MICROSOFT_TEAMS,
 	"eventBridge":        presetsservice.NOTIFICATIONCENTERCONNECTORTYPE_EVENTBRIDGE,
 	"incidentIo":         presetsservice.NOTIFICATIONCENTERCONNECTORTYPE_INCIDENT_IO,
+	"zendesk":            presetsservice.NOTIFICATIONCENTERCONNECTORTYPE_ZENDESK,
 }
 
 // presetNotificationCenterConnectorTypeToAPI returns the API value of a spec value.

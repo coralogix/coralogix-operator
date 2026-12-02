@@ -432,6 +432,32 @@ var presetCoverageSteps = [][]string{
       "messageConfig": {
         "fields": [
           {
+            "fieldName": "comment",
+            "template": "{{ case.title }}"
+          }
+        ]
+      },
+      "payloadType": "zendesk_default"
+    }
+  ],
+  "connectorType": "zendesk",
+  "description": "sample-description",
+  "entityType": "cases",
+  "name": "sample-name",
+  "parentId": "preset_system_zendesk_cases_basic"
+}`,
+		`{
+  "attachmentConfig": "ENABLED",
+  "configOverrides": [
+    {
+      "conditionType": {
+        "matchEntityTypeAndSubType": {
+          "entitySubType": "caseActivated"
+        }
+      },
+      "messageConfig": {
+        "fields": [
+          {
             "fieldName": "title",
             "template": "{{ case.title }}"
           }
