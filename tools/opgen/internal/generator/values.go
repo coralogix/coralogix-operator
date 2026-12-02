@@ -61,6 +61,11 @@ type e2eFile struct {
 	// the list another value of the field, in contract order, for an API that rejects two items with
 	// the same value, such as the priority of the rules of an alert. A path has no index.
 	Distinct []string `yaml:"distinct"`
+	// SameGroup maps enum fields below the items of a list to groups of their accepted values. The
+	// items of one list in a generated spec take values of one group only, for an API that rejects
+	// a list that mixes the groups, such as the time windows of the rules of an alert. A group
+	// member arm:<name> names a sibling oneOf arm that only a spec of that group sends.
+	SameGroup map[string][][]string `yaml:"sameGroup"`
 	// DeleteClears lists the fields of the resource, by CR name, that a Delete clears while the API
 	// keeps the resource, such as the settings of a team: Get still answers 200, with these fields
 	// empty. The live tests read such an answer as a missing resource, and clear the fields before
@@ -507,6 +512,9 @@ func (v *sampleValues) specs(d *kindData) (full, minimal *omap, steps [][]sweepC
 	if v.distinct, err = newDistinctPlan(d.Spec, v.file, v.cov); err != nil {
 		return nil, nil, nil, err
 	}
+	if err = v.distinct.addSameGroup(d.Spec, v.file, v.cov); err != nil {
+		return nil, nil, nil, err
+	}
 	v.record = true
 	v.cov.startSpec()
 	if full, err = v.object(d.Spec, "", true); err != nil {
@@ -735,10 +743,10 @@ func (v *sampleValues) arm(t *crType, g model.OneOfGroup, full bool, path string
 	if forced, ok := v.layerArm(path); ok && slices.Contains(g.Arms, forced) {
 		chosen = forced
 	} else if v.sweeping && v.record && !v.cov.coupled[path] {
-		chosen = v.cov.pickArm(t, g)
+		chosen = v.cov.pickArm(t, g, func(arm string) bool { return v.armAllowed(t, path, arm) })
 	}
 	for _, arm := range g.Arms {
-		if chosen == "" && !v.cov.skipped[coverageKey{"arm", v.cov.owner[t], arm}] {
+		if chosen == "" && !v.cov.skipped[coverageKey{"arm", v.cov.owner[t], arm}] && v.armAllowed(t, path, arm) {
 			chosen = arm
 		}
 	}
@@ -772,6 +780,12 @@ func (v *sampleValues) enumNames(f *crField, path string, limit int) []string {
 		usable = append(usable, value)
 		if v.sweeping && v.record && !v.cov.coupled[path] && v.cov.open(key) && value.API != enumZero(f) {
 			open = append(open, value)
+		}
+	}
+	if limit == 1 {
+		// The values of the group that the list took. A group with no usable value keeps them all.
+		if grouped := v.filterGroup(path, usable); len(grouped) != 0 {
+			usable, open = grouped, v.filterGroup(path, open)
 		}
 	}
 	chosen := open

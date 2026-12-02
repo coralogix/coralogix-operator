@@ -127,12 +127,24 @@ cd tools/opgen && go run ./cmd/opgen check \
 - `distinct` in `e2e.yaml` lists enum fields below the items of a list. The generated specs give each item of that list another value of the field, in contract order. Use it when the API rejects two items with the same value, such as the priority of the rules of an alert. Paths are CR paths with no index.
   - A sweep takes an open value first, and an item that finds no unused value is dropped, so the list never holds more items than the field has usable values. More items go into more copies. A skipped value is not used. The zero value is used only when the field has no other value.
   - A list that is below its contract minimum is padded with items that take the next unused value.
-  - A path that names no field, a field that is not below a list, or the list itself fails with `E2E_DISTINCT_UNUSED`. A field that is not a scalar enum, a field with a collection between it and its list, a path that `values`, `omit`, or a `when` entry also names, and a path listed twice fail with `E2E_DISTINCT_INVALID`. A list with a contract minimum above the number of usable values fails with `E2E_DISTINCT_TOO_FEW_VALUES`.
-  - A list that `values` fixes as a whole is not changed by the key.
+  - A path that names no field, a field that is not below a list, or the list itself fails with `E2E_DISTINCT_UNUSED`. A field that is not a scalar enum, a field with a collection between it and its list, and a path that `values`, `omit`, or a `when` entry also names, or that a `values` or `when` set fixes through an object or list above it, fail with `E2E_DISTINCT_INVALID`, as does a path listed twice. A list with a contract minimum above the number of usable values fails with `E2E_DISTINCT_TOO_FEW_VALUES`.
 
     ```yaml
     distinct:
       - alertType.logsThreshold.rules.override.priority   # each rule takes another priority
+    ```
+- `sameGroup` in `e2e.yaml` maps an enum field below the items of a list to groups of its accepted CR values. The items of one list in a generated spec take values of one group only, and the values of another group go into another copy. Use it when the API rejects a list that mixes groups, such as time windows from different intervals, or conditions of both directions. Paths are CR paths with no index, and values are CR spellings.
+  - A sweep gives a list the group with the most values that no test sends yet, and the first group on a tie, so every accepted value is still sent, in more copies. A field that no sweep sets in an item still takes its value inside the group of the copy. A single item without a sweep keeps the default of the field.
+  - Groups of different fields of one list are independent, and the key works with `distinct` on the same list: a copy keeps its distinct values and never holds more items than the `distinct` field has usable values.
+  - A group member `arm:<name>` names another oneOf arm next to the field, by its CR name. Only a copy of that group sends the arm, and an arm is in at most one group. Use it for an arm that holds a value of the same kind, such as a dynamic duration next to a specific one.
+  - Every accepted value of the field must be in a group, except the zero value and a value in `skipValues`. A value in no group fails with `E2E_SAMEGROUP_MISSING`; it does not form a group of its own, because a forgotten value would hide a mixed group.
+  - A path that names no field, is not below a list, or is the list itself fails with `E2E_SAMEGROUP_UNUSED`. A field that is not a scalar enum, a value that is not accepted or is in two groups, an empty group, an `arm:` that is the field itself, is not a oneOf arm of the same object, or is in two groups, and a path that `values`, `omit`, or a `when` entry also names or fixes through an object above it, fail with `E2E_SAMEGROUP_INVALID`.
+
+    ```yaml
+    sameGroup:
+      alertType.metricThreshold.rules.condition.ofTheLast.specificValue:
+        - [1m, 5m, 10m, arm:dynamicDuration]   # the intervals that the API keeps apart
+        - [1h, 2h, 4h]
     ```
 - Each generated kind gets two kinds of coverage test.
   - An offline test, `internal/controller/coralogix/v1alpha1/<kind>_coverage_test.go`. It runs in `make unit-tests` with no key. It sends each spec through CRD admission in envtest, then builds the Create request and checks that each counted value and arm is in it.

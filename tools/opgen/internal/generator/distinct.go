@@ -24,17 +24,27 @@ type distinctPlan struct {
 	lists map[string][]string
 	// owner maps the CR path of a field to the CR path of its list.
 	owner map[string]string
+	// sameGroup holds the groups of each field of the sameGroup key, groupLists the fields below each
+	// list, and armRefs the oneOf arms that a group owns, by the CR path of the arm.
+	sameGroup  map[string]*sameGroupDef
+	groupLists map[string][]string
+	armRefs    map[string]armRef
 }
 
 // distinctScope holds the values that the items of one list instance have taken, by field path.
 type distinctScope struct {
 	used map[string]map[string]bool
+	// group holds the group that the list took for each sameGroup field.
+	group map[string]int
 	// exhausted is set when the current item found no unused value for a field.
 	exhausted bool
 }
 
 func (s *distinctScope) clone() *distinctScope {
-	out := &distinctScope{used: map[string]map[string]bool{}, exhausted: s.exhausted}
+	out := &distinctScope{used: map[string]map[string]bool{}, group: map[string]int{}, exhausted: s.exhausted}
+	for path, group := range s.group {
+		out.group[path] = group
+	}
 	for path, values := range s.used {
 		out.used[path] = map[string]bool{}
 		for name := range values {
@@ -83,19 +93,30 @@ func newDistinctPlan(root *crType, file *e2eFile, cov *coverage) (*distinctPlan,
 
 // checkDistinctPath rejects a path that another key of e2e.yaml fixes, and a list that has a map between it and the field.
 func checkDistinctPath(root *crType, file *e2eFile, cov *coverage, path, list, where string) error {
-	if _, ok := file.Values[path]; ok {
-		return &shapeError{code: codeE2EDistinctInvalid, path: where, msg: fmt.Sprintf("values fixes %s: a fixed value is the same in every item", path)}
-	}
-	if cov.coupled[path] {
-		return &shapeError{code: codeE2EDistinctInvalid, path: where, msg: fmt.Sprintf("a when entry matches %s: the sweep picks whole entries for it", path)}
-	}
-	for _, entry := range cov.whens {
-		if _, ok := entry.set[path]; ok {
-			return &shapeError{code: codeE2EDistinctInvalid, path: where, msg: fmt.Sprintf("a when entry sets %s", path)}
+	return checkListPathFree(root, file, cov, path, list, where, codeE2EDistinctInvalid)
+}
+
+// checkListPathFree rejects a path that another key of e2e.yaml fixes, as a whole or inside a fixed
+// object or list above it: such a value reaches the spec without the choice of the key. It also
+// rejects a collection between the list and the field.
+func checkListPathFree(root *crType, file *e2eFile, cov *coverage, path, list, where, code string) error {
+	segments := strings.Split(path, ".")
+	for i := range segments {
+		prefix := strings.Join(segments[:i+1], ".")
+		if _, ok := file.Values[prefix]; ok {
+			return &shapeError{code: code, path: where, msg: fmt.Sprintf("values fixes %s: a fixed value reaches every item, and the key never sees it", prefix)}
+		}
+		for _, entry := range cov.whens {
+			if _, ok := entry.set[prefix]; ok {
+				return &shapeError{code: code, path: where, msg: fmt.Sprintf("a when entry sets %s: that value reaches the items without the choice of the key", prefix)}
+			}
 		}
 	}
+	if cov.coupled[path] {
+		return &shapeError{code: code, path: where, msg: fmt.Sprintf("a when entry matches %s: the sweep picks whole entries for it", path)}
+	}
 	if slices.Contains(file.Omit, path) {
-		return &shapeError{code: codeE2EDistinctInvalid, path: where, msg: fmt.Sprintf("omit leaves %s out", path)}
+		return &shapeError{code: code, path: where, msg: fmt.Sprintf("omit leaves %s out", path)}
 	}
 	// Only objects may sit between the list and the field: the key follows the items of that one list.
 	rest := strings.TrimPrefix(path, list+".")
@@ -104,7 +125,7 @@ func checkDistinctPath(root *crType, file *e2eFile, cov *coverage, path, list, w
 		prefix += "." + segment
 		f, _, _ := resolvePath(root, prefix)
 		if f == nil || f.typ == nil || f.object == nil || f.typ.Kind == model.List || f.typ.Kind == model.Set || f.typ.Kind == model.Map {
-			return &shapeError{code: codeE2EDistinctInvalid, path: where, msg: fmt.Sprintf("%s sits below a collection inside the items of %s", path, list)}
+			return &shapeError{code: code, path: where, msg: fmt.Sprintf("%s sits below a collection inside the items of %s", path, list)}
 		}
 	}
 	return nil
@@ -136,14 +157,18 @@ func distinctValues(f *crField, cov *coverage) []enumValue {
 // beginDistinct opens a scope for the items of the list at path. It returns nil when no distinct
 // path is below the list. The scope ends with the returned function.
 func (v *sampleValues) beginDistinct(list string) func() {
-	if v.distinct == nil || len(v.distinct.lists[list]) == 0 {
+	if v.distinct == nil || (len(v.distinct.lists[list]) == 0 && len(v.distinct.groupLists[list]) == 0) {
 		return nil
 	}
 	if v.scopes == nil {
 		v.scopes = map[string]*distinctScope{}
 	}
 	previous, had := v.scopes[list]
-	v.scopes[list] = &distinctScope{used: map[string]map[string]bool{}}
+	scope := &distinctScope{used: map[string]map[string]bool{}, group: map[string]int{}}
+	v.scopes[list] = scope
+	for _, path := range v.distinct.groupLists[list] {
+		scope.group[path] = v.chooseGroup(path)
+	}
 	return func() {
 		if had {
 			v.scopes[list] = previous
@@ -170,6 +195,9 @@ func (v *sampleValues) distinctScopeOf(path string) *distinctScope {
 // the scope says so, and the list drops the item.
 func (v *sampleValues) pickDistinct(f *crField, path string, scope *distinctScope) string {
 	values := distinctValues(f, v.cov)
+	if grouped := v.filterGroup(path, values); len(grouped) != 0 {
+		values = grouped
+	}
 	used := scope.used[path]
 	if used == nil {
 		used = map[string]bool{}

@@ -214,3 +214,22 @@ func TestDistinctPathListedTwiceIsInvalid(t *testing.T) {
 	_, _, err := specsOf(t, distinctSpec(), &e2eFile{Distinct: []string{path, path}})
 	wantShapeCode(t, err, codeE2EDistinctInvalid)
 }
+
+func TestDistinctRejectsAFixedOrSetAncestor(t *testing.T) {
+	path := "rules.override.priority"
+	for _, fixed := range []string{"rules.override", "rules"} {
+		file := &e2eFile{Distinct: []string{path}, Values: map[string]any{fixed: map[string]any{}}}
+		_, _, err := specsOf(t, distinctSpec(), file)
+		shape := shapeOf(t, err, codeE2EDistinctInvalid)
+		if !strings.Contains(shape.msg, fixed) {
+			t.Errorf("the message must name %s: %s", fixed, shape.msg)
+		}
+	}
+	// A when entry that sets the object that holds the field puts the field in the items without the key.
+	file := &e2eFile{Distinct: []string{path}, When: []e2eWhen{{
+		Match: map[string]any{"rules.window": []any{"w1", "w2", "w3", "w4", "w5", "w6"}},
+		Set:   map[string]any{"rules.override": map[string]any{"priority": "p1"}},
+	}}}
+	_, _, err := specsOf(t, distinctSpec(), file)
+	wantShapeCode(t, err, codeE2EDistinctInvalid)
+}
