@@ -379,6 +379,41 @@ var presetCoverageSpecs = []presetCoverageSpec{
       "messageConfig": {
         "fields": [
           {
+            "fieldName": "comment",
+            "template": "{{ case.title }}"
+          }
+        ]
+      },
+      "payloadType": "zendesk_default"
+    }
+  ],
+  "connectorType": "zendesk",
+  "description": "sample-description",
+  "entityType": "cases",
+  "name": "sample-name",
+  "parentId": "preset_system_zendesk_cases_basic"
+}`,
+		expect: []string{
+			"\"ENABLED\"",
+			"\"matchEntityTypeAndSubType\":",
+			"\"ZENDESK\"",
+			"\"CASES\"",
+		},
+	},
+	{
+		name: "step 1 copy 9",
+		spec: `{
+  "attachmentConfig": "ENABLED",
+  "configOverrides": [
+    {
+      "conditionType": {
+        "matchEntityTypeAndSubType": {
+          "entitySubType": "caseActivated"
+        }
+      },
+      "messageConfig": {
+        "fields": [
+          {
             "fieldName": "title",
             "template": "{{ case.title }}"
           }
