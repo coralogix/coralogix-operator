@@ -235,7 +235,7 @@
       {
         "type": "FieldValueNotSupported",
         "field": "spec.type",
-        "message": "Unsupported value: \"ibmEventNotifications\": supported values: \"slack\", \"genericHttps\", \"pagerDuty\", \"pagerDutyIncidents\", \"email\", \"serviceNow\", \"microsoftTeams\", \"eventBridge\", \"incidentIo\""
+        "message": "Unsupported value: \"ibmEventNotifications\": supported values: \"slack\", \"genericHttps\", \"pagerDuty\", \"pagerDutyIncidents\", \"email\", \"serviceNow\", \"microsoftTeams\", \"eventBridge\", \"incidentIo\", \"zendesk\""
       }
     ]
   },
@@ -245,7 +245,7 @@
       {
         "type": "FieldValueNotSupported",
         "field": "spec.type",
-        "message": "Unsupported value: \"SLACK\": supported values: \"slack\", \"genericHttps\", \"pagerDuty\", \"pagerDutyIncidents\", \"email\", \"serviceNow\", \"microsoftTeams\", \"eventBridge\", \"incidentIo\""
+        "message": "Unsupported value: \"SLACK\": supported values: \"slack\", \"genericHttps\", \"pagerDuty\", \"pagerDutyIncidents\", \"email\", \"serviceNow\", \"microsoftTeams\", \"eventBridge\", \"incidentIo\", \"zendesk\""
       }
     ]
   },
@@ -261,7 +261,7 @@
       {
         "type": "FieldValueNotSupported",
         "field": "spec.type",
-        "message": "Unsupported value: \"GENERIC_HTTPS\": supported values: \"slack\", \"genericHttps\", \"pagerDuty\", \"pagerDutyIncidents\", \"email\", \"serviceNow\", \"microsoftTeams\", \"eventBridge\", \"incidentIo\""
+        "message": "Unsupported value: \"GENERIC_HTTPS\": supported values: \"slack\", \"genericHttps\", \"pagerDuty\", \"pagerDutyIncidents\", \"email\", \"serviceNow\", \"microsoftTeams\", \"eventBridge\", \"incidentIo\", \"zendesk\""
       }
     ]
   },
@@ -283,7 +283,7 @@
       {
         "type": "FieldValueNotSupported",
         "field": "spec.type",
-        "message": "Unsupported value: \"unspecified\": supported values: \"slack\", \"genericHttps\", \"pagerDuty\", \"pagerDutyIncidents\", \"email\", \"serviceNow\", \"microsoftTeams\", \"eventBridge\", \"incidentIo\""
+        "message": "Unsupported value: \"unspecified\": supported values: \"slack\", \"genericHttps\", \"pagerDuty\", \"pagerDutyIncidents\", \"email\", \"serviceNow\", \"microsoftTeams\", \"eventBridge\", \"incidentIo\", \"zendesk\""
       }
     ]
   },

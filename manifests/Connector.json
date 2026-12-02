@@ -19,7 +19,7 @@
     {"path":"name","target":"name"},
     {"path":"resolvedConnectorConfig","omit":"computed"},
     {"path":"teamId","omit":"computed"},
-    {"path":"type","target":"type","enum":{"CONNECTOR_TYPE_UNSPECIFIED":null,"EMAIL":"email","EVENTBRIDGE":"eventBridge","GENERIC_HTTPS":"genericHttps","INCIDENT_IO":"incidentIo","MICROSOFT_TEAMS":"microsoftTeams","PAGERDUTY":"pagerDuty","PAGERDUTY_INCIDENTS":"pagerDutyIncidents","SERVICE_NOW":"serviceNow","SLACK":"slack"},"enumRefused":{"IBM_EVENT_NOTIFICATIONS":"the released CRD never accepted this value"}},
+    {"path":"type","target":"type","enum":{"CONNECTOR_TYPE_UNSPECIFIED":null,"EMAIL":"email","EVENTBRIDGE":"eventBridge","GENERIC_HTTPS":"genericHttps","INCIDENT_IO":"incidentIo","MICROSOFT_TEAMS":"microsoftTeams","PAGERDUTY":"pagerDuty","PAGERDUTY_INCIDENTS":"pagerDutyIncidents","SERVICE_NOW":"serviceNow","SLACK":"slack","ZENDESK":"zendesk"},"enumRefused":{"IBM_EVENT_NOTIFICATIONS":"the released CRD never accepted this value"}},
     {"path":"updateTime","omit":"computed"}
   ]
 }
