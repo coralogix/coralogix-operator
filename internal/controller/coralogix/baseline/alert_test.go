@@ -22,7 +22,6 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
-	"testing"
 
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/labels"
@@ -42,7 +41,7 @@ func init() {
 		resource: "alerts",
 		newFake:  newAlertFake,
 		newReconciler: func(cs *openapicxsdk.ClientSet) reconcile.Reconciler {
-			return &v1beta1controllers.AlertReconciler{ClientSet: cs, Interval: reconcileInterval}
+			return &v1beta1controllers.AlertReconciler{Client: cs.Alerts(), ClientSet: cs, Interval: reconcileInterval}
 		},
 		scenarios: alertScenarios(),
 		admission: alertAdmission(),
@@ -408,6 +407,13 @@ func alertScenarios() map[string]func(h *harness) {
 			h.Create("create returns a 400", alertManifest(alertMinimalSpec))
 			h.Reconcile("retry creates the alert")
 		},
+		// The handwritten controller read the id from the answer without a nil check, so an answer
+		// without alertDef panicked the reconcile. The generated controller fails the create instead.
+		"create-without-alert-def": func(h *harness) {
+			alerts(h).answerNext(http.MethodPost, http.StatusOK, map[string]any{})
+			h.Create("create answers without the alertDef", alertManifest(alertMinimalSpec))
+			h.Reconcile("retry creates the alert")
+		},
 		"create-empty-id": func(h *harness) {
 			alerts(h).answerNext(http.MethodPost, http.StatusOK, map[string]any{"alertDef": map[string]any{}})
 			h.Create("create succeeds with no id", alertManifest(alertMinimalSpec))
@@ -769,21 +775,4 @@ func describeAlertPolicy(policy string) string {
 		}
 	}
 	return "<grants everything>"
-}
-
-// TestAlertCreateWithoutAlertDef records a bug of the handwritten controller: it reads the id from
-// createResponse.AlertDef without a nil check, so a Create answer without alertDef panics the
-// reconcile. controller-runtime recovers the panic and retries. A scenario cannot show it, because
-// a panic ends the step before the golden has it.
-func TestAlertCreateWithoutAlertDef(t *testing.T) {
-	h := newHarness(t, kinds["alert"], "create-without-alert-def")
-	alerts(h).answerNext(http.MethodPost, http.StatusOK, map[string]any{})
-	recovered := func() (value any) {
-		defer func() { value = recover() }()
-		h.Create("create answers without the alertDef", alertManifest(alertMinimalSpec))
-		return nil
-	}()
-	if recovered == nil {
-		t.Fatal("the reconcile did not panic: the controller now handles a Create answer without alertDef. Record the new behavior in a scenario.")
-	}
 }

@@ -421,7 +421,7 @@ func TestPrometheusRuleUpdatePreservesAlertAccessPolicy(t *testing.T) {
 	})
 
 	policy := `{"version":"2025-01-01","default":{"permissions":{"alerts:ReadConfig":"grant"}},"rules":[]}`
-	generated.Spec.AccessPolicy = ptr.To(policy)
+	generated.Spec.AccessPolicy = ptr.To(coralogixv1beta1.AlertAccessPolicy(policy))
 	assert.NoError(t, config.GetClient().Update(ctx, generated))
 
 	freshRule := &prometheus.PrometheusRule{}
@@ -444,7 +444,7 @@ func TestPrometheusRuleUpdatePreservesAlertAccessPolicy(t *testing.T) {
 			},
 		})
 		require.NoError(t, err)
-		if updated = getManagedAlert(); updated != nil && updated.Spec.Description == "updated description" {
+		if updated = getManagedAlert(); updated != nil && ptr.Deref(updated.Spec.Description, "") == "updated description" {
 			break
 		}
 		if time.Now().After(deadline) {
@@ -452,7 +452,7 @@ func TestPrometheusRuleUpdatePreservesAlertAccessPolicy(t *testing.T) {
 		}
 		time.Sleep(500 * time.Millisecond)
 	}
-	if updated.Spec.AccessPolicy == nil || *updated.Spec.AccessPolicy != policy {
+	if updated.Spec.AccessPolicy == nil || string(*updated.Spec.AccessPolicy) != policy {
 		t.Fatalf("generated Alert access policy was not preserved: %v", updated.Spec.AccessPolicy)
 	}
 }
@@ -548,12 +548,12 @@ func TestPrometheusRuleAlertRouterAnnotationOnCreate(t *testing.T) {
 	tests := []struct {
 		name         string
 		annotations  map[string]string
-		wantNotifyOn *coralogixv1beta1.NotifyOn
+		wantNotifyOn *string
 	}{
 		{
 			name:         "annotation routes generated Alerts through the router",
 			annotations:  map[string]string{utils.PrometheusRuleAlertRouterNotifyOnAnnotationKey: "triggeredAndResolved"},
-			wantNotifyOn: ptr.To(coralogixv1beta1.NotifyOnTriggeredAndResolved),
+			wantNotifyOn: ptr.To("triggeredAndResolved"),
 		},
 		{
 			name: "no annotation leaves the notification group unset",
@@ -581,9 +581,9 @@ func TestPrometheusRuleAlertRouterAnnotationOnCreate(t *testing.T) {
 			require.NotNil(t, alert.Spec.NotificationGroup)
 			require.NotNil(t, alert.Spec.NotificationGroup.Router)
 			assert.Equal(t, *tt.wantNotifyOn, alert.Spec.NotificationGroup.Router.NotifyOn)
-			assert.Equal(t, coralogixv1beta1.NotificationRouterModeRoutingLabels, alert.Spec.NotificationGroup.Router.Mode)
+			assert.Equal(t, "routingLabels", alert.Spec.NotificationGroup.Router.Mode)
 			require.NotNil(t, alert.Spec.IncidentsSettings)
-			assert.Equal(t, *tt.wantNotifyOn, alert.Spec.IncidentsSettings.NotifyOn)
+			assert.Equal(t, tt.wantNotifyOn, alert.Spec.IncidentsSettings.NotifyOn)
 		})
 	}
 }
@@ -599,9 +599,9 @@ func TestPrometheusRuleAlertRouterAnnotationAddedLaterKeepsRetriggeringPeriod(t 
 	<-watcher.ResultChan()
 
 	generated := reconcilePrometheusRule(ctx, t, reconciler, rule, func(*coralogixv1beta1.Alert) bool { return true })
-	generated.Spec.IncidentsSettings = &coralogixv1beta1.IncidentsSettings{
-		NotifyOn:           coralogixv1beta1.NotifyOnTriggeredOnly,
-		RetriggeringPeriod: coralogixv1beta1.RetriggeringPeriod{Minutes: ptr.To(int64(30))},
+	generated.Spec.IncidentsSettings = &coralogixv1beta1.AlertDefIncidentSettings{
+		NotifyOn:           ptr.To("triggeredOnly"),
+		RetriggeringPeriod: &coralogixv1beta1.AlertDefIncidentSettingsRetriggeringPeriod{Minutes: ptr.To(int64(30))},
 	}
 	require.NoError(t, config.GetClient().Update(ctx, generated))
 
@@ -613,9 +613,9 @@ func TestPrometheusRuleAlertRouterAnnotationAddedLaterKeepsRetriggeringPeriod(t 
 	updated := reconcilePrometheusRule(ctx, t, reconciler, rule, func(a *coralogixv1beta1.Alert) bool {
 		return a.Spec.NotificationGroup != nil && a.Spec.NotificationGroup.Router != nil
 	})
-	assert.Equal(t, coralogixv1beta1.NotifyOnTriggeredAndResolved, updated.Spec.NotificationGroup.Router.NotifyOn)
+	assert.Equal(t, "triggeredAndResolved", updated.Spec.NotificationGroup.Router.NotifyOn)
 	require.NotNil(t, updated.Spec.IncidentsSettings)
-	assert.Equal(t, coralogixv1beta1.NotifyOnTriggeredAndResolved, updated.Spec.IncidentsSettings.NotifyOn)
+	assert.Equal(t, ptr.To("triggeredAndResolved"), updated.Spec.IncidentsSettings.NotifyOn)
 	assert.Equal(t, ptr.To(int64(30)), updated.Spec.IncidentsSettings.RetriggeringPeriod.Minutes)
 }
 
@@ -633,11 +633,11 @@ func TestPrometheusRuleAlertRouterAnnotationRestoresIncidentsNotifyOn(t *testing
 	generated := reconcilePrometheusRule(ctx, t, reconciler, rule, func(a *coralogixv1beta1.Alert) bool {
 		return a.Spec.IncidentsSettings != nil
 	})
-	generated.Spec.IncidentsSettings.NotifyOn = coralogixv1beta1.NotifyOnTriggeredOnly
+	generated.Spec.IncidentsSettings.NotifyOn = ptr.To("triggeredOnly")
 	require.NoError(t, uncachedClient(t).Update(ctx, generated))
 
 	reconcilePrometheusRule(ctx, t, reconciler, rule, func(a *coralogixv1beta1.Alert) bool {
-		return a.Spec.IncidentsSettings.NotifyOn == coralogixv1beta1.NotifyOnTriggeredAndResolved
+		return ptr.Deref(a.Spec.IncidentsSettings.NotifyOn, "") == "triggeredAndResolved"
 	})
 }
 
@@ -652,7 +652,7 @@ func TestPrometheusRuleAlertRouterAnnotationAddedLaterKeepsGroupByKeys(t *testin
 	<-watcher.ResultChan()
 
 	generated := reconcilePrometheusRule(ctx, t, reconciler, rule, func(*coralogixv1beta1.Alert) bool { return true })
-	generated.Spec.NotificationGroup = &coralogixv1beta1.NotificationGroup{GroupByKeys: []string{"service"}}
+	generated.Spec.NotificationGroup = &coralogixv1beta1.AlertDefNotificationGroup{GroupByKeys: []string{"service"}}
 	require.NoError(t, config.GetClient().Update(ctx, generated))
 
 	fresh := &prometheus.PrometheusRule{}
@@ -663,8 +663,8 @@ func TestPrometheusRuleAlertRouterAnnotationAddedLaterKeepsGroupByKeys(t *testin
 	updated := reconcilePrometheusRule(ctx, t, reconciler, rule, func(a *coralogixv1beta1.Alert) bool {
 		return a.Spec.NotificationGroup != nil && a.Spec.NotificationGroup.Router != nil
 	})
-	assert.Equal(t, coralogixv1beta1.NotifyOnTriggeredOnly, updated.Spec.NotificationGroup.Router.NotifyOn)
-	assert.Equal(t, coralogixv1beta1.NotificationRouterModeRoutingLabels, updated.Spec.NotificationGroup.Router.Mode)
+	assert.Equal(t, "triggeredOnly", updated.Spec.NotificationGroup.Router.NotifyOn)
+	assert.Equal(t, "routingLabels", updated.Spec.NotificationGroup.Router.Mode)
 	assert.Equal(t, []string{"service"}, updated.Spec.NotificationGroup.GroupByKeys)
 }
 
@@ -679,12 +679,12 @@ func TestPrometheusRuleAlertRouterAnnotationAddedLaterClearsDestinations(t *test
 	<-watcher.ResultChan()
 
 	generated := reconcilePrometheusRule(ctx, t, reconciler, rule, func(*coralogixv1beta1.Alert) bool { return true })
-	generated.Spec.NotificationGroup = &coralogixv1beta1.NotificationGroup{
+	generated.Spec.NotificationGroup = &coralogixv1beta1.AlertDefNotificationGroup{
 		GroupByKeys: []string{"service"},
-		Destinations: []coralogixv1beta1.NotificationDestination{
+		Destinations: []coralogixv1beta1.AlertNotificationDestination{
 			{
 				Connector: coralogixv1beta1.NCRef{BackendRef: &coralogixv1beta1.NCBackendRef{ID: "connector-id"}},
-				NotifyOn:  coralogixv1beta1.NotifyOnTriggeredOnly,
+				NotifyOn:  "triggeredOnly",
 			},
 		},
 	}
@@ -700,8 +700,8 @@ func TestPrometheusRuleAlertRouterAnnotationAddedLaterClearsDestinations(t *test
 		return a.Spec.NotificationGroup != nil && a.Spec.NotificationGroup.Router != nil
 	})
 	assert.Empty(t, updated.Spec.NotificationGroup.Destinations)
-	assert.Equal(t, coralogixv1beta1.NotifyOnTriggeredOnly, updated.Spec.NotificationGroup.Router.NotifyOn)
-	assert.Equal(t, coralogixv1beta1.NotificationRouterModeRoutingLabels, updated.Spec.NotificationGroup.Router.Mode)
+	assert.Equal(t, "triggeredOnly", updated.Spec.NotificationGroup.Router.NotifyOn)
+	assert.Equal(t, "routingLabels", updated.Spec.NotificationGroup.Router.Mode)
 	assert.Equal(t, []string{"service"}, updated.Spec.NotificationGroup.GroupByKeys)
 }
 
@@ -783,13 +783,13 @@ func TestPrometheusRuleInvalidRouterAnnotationStillSyncsAlerts(t *testing.T) {
 		_, err := reconciler.Reconcile(ctx, ctrl.Request{NamespacedName: types.NamespacedName{Namespace: rule.Namespace, Name: rule.Name}})
 		alert := &coralogixv1beta1.Alert{}
 		require.NoError(t, reader.Get(ctx, generatedAlertKey(rule), alert))
-		if err != nil && alert.Spec.Description == "updated" {
+		if err != nil && ptr.Deref(alert.Spec.Description, "") == "updated" {
 			assert.EqualError(t, err, "PrometheusRule reconciliation failed")
 			assert.Nil(t, alert.Spec.NotificationGroup)
 			return
 		}
 		if time.Now().After(deadline) {
-			t.Fatalf("want a reconcile error and the updated description; got error %v, description %q", err, alert.Spec.Description)
+			t.Fatalf("want a reconcile error and the updated description; got error %v, description %q", err, ptr.Deref(alert.Spec.Description, ""))
 		}
 		time.Sleep(500 * time.Millisecond)
 	}
@@ -806,7 +806,7 @@ func TestPrometheusRuleRouterAnnotationSkipsPhantomAlerts(t *testing.T) {
 	<-watcher.ResultChan()
 
 	generated := reconcilePrometheusRule(ctx, t, reconciler, rule, func(*coralogixv1beta1.Alert) bool { return true })
-	generated.Spec.PhantomMode = true
+	generated.Spec.PhantomMode = ptr.To(true)
 	require.NoError(t, config.GetClient().Update(ctx, generated))
 
 	fresh := &prometheus.PrometheusRule{}
@@ -816,8 +816,8 @@ func TestPrometheusRuleRouterAnnotationSkipsPhantomAlerts(t *testing.T) {
 	require.NoError(t, config.GetClient().Update(ctx, fresh))
 
 	updated := reconcilePrometheusRule(ctx, t, reconciler, rule, func(a *coralogixv1beta1.Alert) bool {
-		return a.Spec.Description == "updated"
+		return ptr.Deref(a.Spec.Description, "") == "updated"
 	})
-	assert.True(t, updated.Spec.PhantomMode)
+	assert.True(t, ptr.Deref(updated.Spec.PhantomMode, false))
 	assert.Nil(t, updated.Spec.NotificationGroup)
 }
