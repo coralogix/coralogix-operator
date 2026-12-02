@@ -20,6 +20,9 @@ import (
 	{{.APIAlias}} "{{.Module}}/api/coralogix/{{.Version}}"
 	"{{.Module}}/internal/config"
 	"{{.Module}}/internal/controller/coralogix/bulkcollection"
+{{- if .CreateRequestID}}
+	"{{.Module}}/internal/requestid"
+{{- end}}
 	"{{.Module}}/internal/utils"
 )
 
@@ -118,7 +121,24 @@ func (b {{.Lower}}Backend) BuildCreate(ctx context.Context, cr *{{.APIAlias}}.{{
 	if err != nil {
 		return {{.SDKAlias}}.{{.File.Create.Item}}{}, err
 	}
+{{- if .CreateRequestID}}
+	created, err := b.r.createItem(ctx, logr.FromContextOrDiscard(ctx), cr, item)
+	if err != nil {
+		return {{.SDKAlias}}.{{.File.Create.Item}}{}, err
+	}
+	// {{.CreateRequestID}} is the idempotency key of the item. The UID of the CR and the key of the
+	// item fix it, so a bulk Create whose answer was lost, such as after a failed status write, finds
+	// the remote {{.Noun}} again and makes no second one. Item keys are unique, so no two items of
+	// one request share a key.
+	requestID, err := requestid.ForItem(cr.UID, key)
+	if err != nil {
+		return {{.SDKAlias}}.{{.File.Create.Item}}{}, err
+	}
+	created.{{.CreateRequestID}} = ptr.To(requestID)
+	return created, nil
+{{- else}}
 	return b.r.createItem(ctx, logr.FromContextOrDiscard(ctx), cr, item)
+{{- end}}
 }
 
 func (b {{.Lower}}Backend) BuildReplace(ctx context.Context, cr *{{.APIAlias}}.{{.Kind}}, key, id string) ({{.SDKAlias}}.{{.File.Replace.Item}}, error) {

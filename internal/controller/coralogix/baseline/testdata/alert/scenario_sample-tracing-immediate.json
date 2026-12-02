@@ -114,7 +114,8 @@
               }
             },
             "type": "ALERT_DEF_TYPE_TRACING_IMMEDIATE"
-          }
+          },
+          "requestId": "<id-1>"
         },
         "status": 200
       }
@@ -136,7 +137,7 @@
             "type": "RemoteSynced"
           }
         ],
-        "id": "<id-1>",
+        "id": "<id-2>",
         "printableStatus": "RemoteSynced"
       }
     }
@@ -205,7 +206,7 @@
             },
             "type": "ALERT_DEF_TYPE_TRACING_IMMEDIATE"
           },
-          "id": "<id-1>"
+          "id": "<id-2>"
         },
         "status": 200
       }
@@ -227,7 +228,7 @@
             "type": "RemoteSynced"
           }
         ],
-        "id": "<id-1>",
+        "id": "<id-2>",
         "printableStatus": "RemoteSynced"
       }
     }
@@ -237,7 +238,7 @@
     "requests": [
       {
         "method": "DELETE",
-        "path": "/mgmt/openapi/5/alerts/alerts/v3/<id-1>",
+        "path": "/mgmt/openapi/5/alerts/alerts/v3/<id-2>",
         "status": 200
       }
     ],

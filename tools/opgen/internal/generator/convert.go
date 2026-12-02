@@ -550,6 +550,35 @@ func (b *builder) requestValues(r *model.Resource, d *kindData) error {
 	return nil
 }
 
+// createRequestID names the SDK field of the idempotency key of Create (AIP-155). The shared model
+// finds the key in the contract: an optional plain string requestId (or request_id) at the top level
+// of the Create body, that Update and the resource do not have. The generated Create sets it from the
+// UID of the CR, so every Create attempt of one CR sends the same key. CreateRequest stays a
+// conversion of the spec: other code calls it on a CR that has no UID.
+func (b *builder) createRequestID(r *model.Resource, d *kindData) error {
+	name := r.CreateRequestID
+	if name == "" {
+		return nil
+	}
+	if b.file != nil {
+		if _, ok := b.file.API.RequestValues["create"][name]; ok {
+			return &shapeError{code: codeOverrideInvalid, path: overrides.FileName + ":api.requestValues.create." + name,
+				msg: "the field is the idempotency key of Create, which the generated Create sets from the UID of the CR; remove the line"}
+		}
+	}
+	location := "create." + name
+	ref, err := b.ix.field(d.CreateBody, name)
+	if err != nil {
+		return unsupported(location, "%s", err)
+	}
+	if ref.Want != "*string" {
+		// The shared SDK check asks for an optional string, so this is a guard.
+		return unsupported(location, "the idempotency key must be a *string, not %s", ref.Want)
+	}
+	d.CreateRequestID = ref.Name
+	return nil
+}
+
 func (b *builder) requestValueExpression(source overrides.RequestValue, d *kindData, location string) (string, bool, error) {
 	switch source.Source {
 	case "uuid":

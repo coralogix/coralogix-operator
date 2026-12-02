@@ -10,7 +10,8 @@
 # the Create path with the id in the body (api.updateIDInBody), and the released kind has no
 # contract limits (validators.inferred: false).
 # HookThing: a kind that users already have, with every hook except delete and with extra status
-# fields. Its Replace returns an empty object. HookDeleteThing: the delete hook, which replaces the
+# fields. Its Create takes an idempotency key (requestId) that Replace and the resource do not have, as
+# the alerts API has it. Its Replace returns an empty object. HookDeleteThing: the delete hook, which replaces the
 # generated DELETE; its Replace returns the resource.
 # WrappedThing: a kind that users already have. Its request wrapper holds a request component of its
 # own: title is heading in the requests, and note is extra.note (requestAs).
@@ -736,6 +737,10 @@ paths:
               properties:
                 name: {type: string, minLength: 1, maxLength: 100, x-coralogix-presence: true}
                 limit: {type: integer, format: int32, minimum: 1, maximum: 5, x-coralogix-presence: true}
+                requestId:
+                  type: string
+                  pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+                  description: The idempotency key of the create.
       responses:
         '200':
           description: Created

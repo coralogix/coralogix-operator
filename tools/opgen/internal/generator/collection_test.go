@@ -62,7 +62,7 @@ func TestCollectionRendersTheTypesTheControllerAndTheSample(t *testing.T) {
 		"bulkcollection.Int(failed.Index)",
 		"Skipped:  response.SkippedIds",
 		"b.r.Client.BulkThingsServiceDeleteBulkThing(ctx, id).Execute()",
-		"return b.r.createItem(ctx, logr.FromContextOrDiscard(ctx), cr, item)",
+		"created, err := b.r.createItem(ctx, logr.FromContextOrDiscard(ctx), cr, item)",
 		"return b.r.replaceItem(ctx, logr.FromContextOrDiscard(ctx), cr, item, id)",
 	} {
 		if !strings.Contains(controller, want) {

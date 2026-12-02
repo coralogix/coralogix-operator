@@ -77,7 +77,8 @@
                 "phantomMode": false,
                 "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
                 "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
-              }
+              },
+              "requestId": "<id-1>"
             },
             {
               "alertDefProperties": {
@@ -95,7 +96,8 @@
                 "phantomMode": false,
                 "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
                 "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
-              }
+              },
+              "requestId": "<id-2>"
             }
           ]
         },
@@ -113,12 +115,12 @@
       "status": {
         "alerts": [
           {
-            "id": "<id-1>",
+            "id": "<id-3>",
             "key": "first",
             "state": "Synced"
           },
           {
-            "id": "<id-2>",
+            "id": "<id-4>",
             "key": "second",
             "state": "Synced"
           }
@@ -160,7 +162,7 @@
                 "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
                 "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
               },
-              "id": "<id-1>"
+              "id": "<id-3>"
             },
             {
               "alertDefProperties": {
@@ -179,7 +181,7 @@
                 "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
                 "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
               },
-              "id": "<id-2>"
+              "id": "<id-4>"
             }
           ]
         },
@@ -242,7 +244,8 @@
                 "phantomMode": false,
                 "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
                 "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
-              }
+              },
+              "requestId": "<id-1>"
             },
             {
               "alertDefProperties": {
@@ -260,7 +263,8 @@
                 "phantomMode": false,
                 "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
                 "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
-              }
+              },
+              "requestId": "<id-2>"
             }
           ]
         },
@@ -278,12 +282,12 @@
       "status": {
         "alerts": [
           {
-            "id": "<id-3>",
+            "id": "<id-5>",
             "key": "first",
             "state": "Synced"
           },
           {
-            "id": "<id-4>",
+            "id": "<id-6>",
             "key": "second",
             "state": "Synced"
           }

@@ -30,6 +30,9 @@ import (
 	{{.APIAlias}} "{{.Module}}/api/coralogix/{{.APIVersion}}"
 	"{{.Module}}/internal/config"
 	coralogixreconciler "{{.Module}}/internal/controller/coralogix/coralogix-reconciler"
+{{- if .CreateRequestID}}
+	"{{.Module}}/internal/requestid"
+{{- end}}
 )
 
 // {{.Kind}}Reconciler reconciles a {{.Kind}} object.
@@ -161,6 +164,16 @@ func (r *{{.Kind}}Reconciler) HandleCreation(ctx context.Context, log logr.Logge
 		cr.Status.ID = ptr.To(adoptedID)
 		return nil
 	}
+{{- end}}
+{{- if .CreateRequestID}}
+	// {{.CreateRequestID}} is the idempotency key of Create. The UID of the CR fixes it, so a Create
+	// whose answer was lost, such as after a failed status write, finds the remote {{.Kind}} again
+	// and makes no second one. It is set after the hooks, so no hook changes it.
+	requestID, err := requestid.ForObject(cr.UID)
+	if err != nil {
+		return {{$.CreateReturn}}fmt.Errorf("error on building the create request of {{.Kind}}: %w", err)
+	}
+	body.{{.CreateRequestID}} = ptr.To(requestID)
 {{- end}}
 	log.Info("Creating remote {{.Kind}}")
 	resp, httpResp, err := r.Client.{{.CreateMethod}}(ctx).{{.CreateSetter}}(*body).Execute()

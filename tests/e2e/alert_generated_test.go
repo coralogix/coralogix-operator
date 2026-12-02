@@ -171,6 +171,7 @@ var _ = Describe("Alert (generated)", Ordered, func() {
 		apiClient   *alertdefinitionsservice.AlertDefinitionsServiceAPIService
 		fullName    string
 		minimalName string
+		adoptName   string
 		fullID      string
 		full        *coralogixv1beta1.Alert
 		// createdIDs holds the API id of every Alert that a step created, for the backstop in the cleanup.
@@ -182,6 +183,7 @@ var _ = Describe("Alert (generated)", Ordered, func() {
 		apiClient = newOpenAPIClientSet().Alerts()
 		fullName = uniqueName("e2e-alert")
 		minimalName = uniqueName("e2e-alert-min")
+		adoptName = uniqueName("e2e-alert-adopt")
 		{
 			fixture := &coralogixv1alpha1.Connector{ObjectMeta: metav1.ObjectMeta{Name: fullName + "-connector", Namespace: testNamespace}}
 			decoder := json.NewDecoder(strings.NewReader(strings.ReplaceAll(`{"connectorConfig":{"fields":[{"fieldName":"url","value":"https://httpbun.org/post"},{"fieldName":"method","value":"post"}]},"description":"generic HTTPS connector for the generated Alert test","name":"@{run}-connector","type":"genericHttps"}`, "@{run}", fullName)))
@@ -235,7 +237,7 @@ var _ = Describe("Alert (generated)", Ordered, func() {
 			}, time.Minute, time.Second).Should(Succeed())
 		}
 		DeferCleanup(func(ctx context.Context) {
-			for _, name := range []string{fullName, minimalName} {
+			for _, name := range []string{fullName, minimalName, adoptName} {
 				_ = crClient.Delete(ctx, &coralogixv1beta1.Alert{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}})
 			}
 			for _, id := range createdIDs {
@@ -292,6 +294,35 @@ var _ = Describe("Alert (generated)", Ordered, func() {
 		createdIDs = append(createdIDs, id)
 
 		Expect(crClient.Delete(ctx, minimal)).To(Succeed())
+		Eventually(func() bool {
+			_, httpResp, err := apiClient.AlertDefsServiceGetAlertDef(ctx, id).Execute()
+			return cxsdk.IsNotFound(cxsdk.NewAPIError(httpResp, err))
+		}, time.Minute, time.Second).Should(BeTrue())
+	})
+
+	// The idempotency key of Create is fixed by the UID of the CR. A Create whose id the operator
+	// lost, such as after a failed status write, must find the remote Alert again.
+	It("adopts the remote Alert when the status id is lost", func(ctx context.Context) {
+		adopted := newAlertGenerated(adoptName, alertMinimalSpec)
+		Expect(crClient.Create(ctx, adopted)).To(Succeed())
+		id := waitForAlertGenerated(ctx, crClient, adoptName)
+		createdIDs = append(createdIDs, id)
+
+		By("Clearing status.id, as a status write that fails after Create does")
+		current := &coralogixv1beta1.Alert{}
+		Expect(crClient.Get(ctx, types.NamespacedName{Name: adoptName, Namespace: testNamespace}, current)).To(Succeed())
+		cleared := current.DeepCopy()
+		cleared.Status.ID = nil
+		Expect(crClient.Status().Patch(ctx, cleared, client.MergeFrom(current))).To(Succeed())
+
+		By("Waiting until the operator creates again and gets the same remote Alert")
+		again := waitForAlertGenerated(ctx, crClient, adoptName)
+		if again != id {
+			createdIDs = append(createdIDs, again)
+		}
+		Expect(again).To(Equal(id), "the operator made a second remote Alert instead of finding the first")
+
+		Expect(crClient.Delete(ctx, adopted)).To(Succeed())
 		Eventually(func() bool {
 			_, httpResp, err := apiClient.AlertDefsServiceGetAlertDef(ctx, id).Execute()
 			return cxsdk.IsNotFound(cxsdk.NewAPIError(httpResp, err))

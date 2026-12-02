@@ -59,7 +59,8 @@
                 "phantomMode": false,
                 "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
                 "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
-              }
+              },
+              "requestId": "<id-1>"
             }
           ]
         },
@@ -77,7 +78,7 @@
       "status": {
         "alerts": [
           {
-            "id": "<id-1>",
+            "id": "<id-2>",
             "key": "first",
             "state": "Synced"
           }
@@ -142,7 +143,7 @@
                 "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
                 "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
               },
-              "id": "<id-1>"
+              "id": "<id-2>"
             }
           ]
         },
@@ -160,7 +161,7 @@
       "status": {
         "alerts": [
           {
-            "id": "<id-1>",
+            "id": "<id-2>",
             "key": "first",
             "state": "Synced"
           }
@@ -225,7 +226,7 @@
                 "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
                 "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
               },
-              "id": "<id-1>"
+              "id": "<id-2>"
             }
           ]
         },
@@ -243,7 +244,7 @@
       "status": {
         "alerts": [
           {
-            "id": "<id-1>",
+            "id": "<id-2>",
             "key": "first",
             "state": "Synced"
           }
@@ -304,7 +305,7 @@
                 "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
                 "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
               },
-              "id": "<id-1>"
+              "id": "<id-2>"
             }
           ]
         },
@@ -322,7 +323,7 @@
       "status": {
         "alerts": [
           {
-            "id": "<id-1>",
+            "id": "<id-2>",
             "key": "first",
             "state": "Synced"
           }
@@ -352,7 +353,7 @@
       "status": {
         "alerts": [
           {
-            "id": "<id-1>",
+            "id": "<id-2>",
             "key": "first",
             "state": "Synced"
           }
@@ -370,7 +371,7 @@
     },
     "remote": [
       {
-        "id": "<id-1>",
+        "id": "<id-2>",
         "name": "baseline first"
       }
     ]

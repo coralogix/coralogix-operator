@@ -20,6 +20,7 @@ package e2e
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"time"
 
@@ -50,6 +51,8 @@ var _ = Describe("BulkThing (generated)", Ordered, func() {
 		name      string
 		cr        *coralogixv1alpha1.BulkThing
 		ids       = map[string]string{} // the remote id of each key that the test saw
+		// extraIDs holds a remote id that a failed adoption step made, for the cleanup.
+		extraIDs []string
 	)
 
 	BeforeAll(func() {
@@ -59,6 +62,9 @@ var _ = Describe("BulkThing (generated)", Ordered, func() {
 		DeferCleanup(func(ctx context.Context) {
 			_ = crClient.Delete(ctx, &coralogixv1alpha1.BulkThing{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}})
 			for _, id := range ids {
+				removeBulkThingRemote(ctx, apiClient, id)
+			}
+			for _, id := range extraIDs {
 				removeBulkThingRemote(ctx, apiClient, id)
 			}
 		})
@@ -94,6 +100,34 @@ var _ = Describe("BulkThing (generated)", Ordered, func() {
 		for _, item := range cr.Spec.Things {
 			expectBulkThingRemote(ctx, apiClient, ids[item.Key], bulkthingFieldOf(item))
 		}
+	})
+
+	// The idempotency key of an item is fixed by the UID of the CR and the key of the item. A bulk
+	// Create whose ids the operator lost, such as after a failed status write, must find the remote
+	// thing again.
+	It("adopts the remote thing when the status loses its id", func(ctx context.Context) {
+		key := cr.Spec.Things[0].Key
+
+		By("Removing the status of one item, as a status write that fails after the bulk Create does")
+		current := &coralogixv1alpha1.BulkThing{}
+		Expect(crClient.Get(ctx, types.NamespacedName{Name: name, Namespace: testNamespace}, current)).To(Succeed())
+		cleared := current.DeepCopy()
+		cleared.Status.Things = nil
+		for _, status := range current.Status.Things {
+			if status.Key != key {
+				cleared.Status.Things = append(cleared.Status.Things, status)
+			}
+		}
+		Expect(crClient.Status().Patch(ctx, cleared, client.MergeFrom(current))).To(Succeed())
+
+		By("Waiting until the operator creates the item again and gets the same remote thing")
+		wait(ctx, func(g Gomega, fetched *coralogixv1alpha1.BulkThing, statuses map[string]coralogixv1alpha1.BulkThingItemStatus) {
+			g.Expect(statuses[key].ID).NotTo(BeNil())
+			if got := *statuses[key].ID; got != ids[key] && !slices.Contains(extraIDs, got) {
+				extraIDs = append(extraIDs, got)
+			}
+			g.Expect(*statuses[key].ID).To(Equal(ids[key]), "the operator made a second remote thing instead of finding the first")
+		})
 	})
 
 	It("uses the key as the identity when the items are reordered and one changes", func(ctx context.Context) {

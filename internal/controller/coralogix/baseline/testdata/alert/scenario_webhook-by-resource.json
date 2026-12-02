@@ -64,7 +64,8 @@
             "phantomMode": false,
             "priority": "ALERT_DEF_PRIORITY_P3",
             "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
-          }
+          },
+          "requestId": "<id-1>"
         },
         "status": 200
       }
@@ -86,7 +87,7 @@
             "type": "RemoteSynced"
           }
         ],
-        "id": "<id-1>",
+        "id": "<id-2>",
         "printableStatus": "RemoteSynced"
       }
     }
