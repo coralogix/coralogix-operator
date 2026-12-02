@@ -54,6 +54,7 @@ var _ = Describe("HookThing (generated)", Ordered, func() {
 		apiClient   *hookthingsservice.HookThingsServiceAPIService
 		fullName    string
 		minimalName string
+		adoptName   string
 		fullID      string
 		full        *coralogixv1alpha1.HookThing
 		// createdIDs holds the API id of every HookThing that a step created, for the backstop in the cleanup.
@@ -65,8 +66,9 @@ var _ = Describe("HookThing (generated)", Ordered, func() {
 		apiClient = newOpenAPIClientSet().HookThings()
 		fullName = uniqueName("e2e-hookthing")
 		minimalName = uniqueName("e2e-hookthing-min")
+		adoptName = uniqueName("e2e-hookthing-adopt")
 		DeferCleanup(func(ctx context.Context) {
-			for _, name := range []string{fullName, minimalName} {
+			for _, name := range []string{fullName, minimalName, adoptName} {
 				_ = crClient.Delete(ctx, &coralogixv1alpha1.HookThing{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}})
 			}
 			for _, id := range createdIDs {
@@ -120,6 +122,35 @@ var _ = Describe("HookThing (generated)", Ordered, func() {
 		createdIDs = append(createdIDs, id)
 
 		Expect(crClient.Delete(ctx, minimal)).To(Succeed())
+		Eventually(func() bool {
+			_, httpResp, err := apiClient.HookThingsServiceGetHookThing(ctx, id).Execute()
+			return cxsdk.IsNotFound(cxsdk.NewAPIError(httpResp, err))
+		}, time.Minute, time.Second).Should(BeTrue())
+	})
+
+	// The idempotency key of Create is fixed by the UID of the CR. A Create whose id the operator
+	// lost, such as after a failed status write, must find the remote HookThing again.
+	It("adopts the remote HookThing when the status id is lost", func(ctx context.Context) {
+		adopted := newHookThingGenerated(adoptName, hookThingMinimalSpec)
+		Expect(crClient.Create(ctx, adopted)).To(Succeed())
+		id := waitForHookThingGenerated(ctx, crClient, adoptName)
+		createdIDs = append(createdIDs, id)
+
+		By("Clearing status.id, as a status write that fails after Create does")
+		current := &coralogixv1alpha1.HookThing{}
+		Expect(crClient.Get(ctx, types.NamespacedName{Name: adoptName, Namespace: testNamespace}, current)).To(Succeed())
+		cleared := current.DeepCopy()
+		cleared.Status.ID = nil
+		Expect(crClient.Status().Patch(ctx, cleared, client.MergeFrom(current))).To(Succeed())
+
+		By("Waiting until the operator creates again and gets the same remote HookThing")
+		again := waitForHookThingGenerated(ctx, crClient, adoptName)
+		if again != id {
+			createdIDs = append(createdIDs, again)
+		}
+		Expect(again).To(Equal(id), "the operator made a second remote HookThing instead of finding the first")
+
+		Expect(crClient.Delete(ctx, adopted)).To(Succeed())
 		Eventually(func() bool {
 			_, httpResp, err := apiClient.HookThingsServiceGetHookThing(ctx, id).Execute()
 			return cxsdk.IsNotFound(cxsdk.NewAPIError(httpResp, err))

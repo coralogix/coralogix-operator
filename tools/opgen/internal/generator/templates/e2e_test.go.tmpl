@@ -50,6 +50,9 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 		apiClient   *{{.SDKAlias}}.{{.Client}}
 		fullName    string
 		minimalName string
+{{- if .CreateRequestID}}
+		adoptName   string
+{{- end}}
 		fullID      {{if .IDBits}}{{.IDGoType}}{{else}}string{{end}}
 		full        *{{.APIAlias}}.{{.Kind}}
 		// createdIDs holds the API id of every {{.Kind}} that a step created, for the backstop in the cleanup.
@@ -67,6 +70,9 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 		apiClient = newOpenAPIClientSet().{{.Accessor}}()
 		fullName = uniqueName("e2e-{{.Lower}}")
 		minimalName = uniqueName("e2e-{{.Lower}}-min")
+{{- if .CreateRequestID}}
+		adoptName = uniqueName("e2e-{{.Lower}}-adopt")
+{{- end}}
 {{- if .GetClearExprs}}
 		// The API keeps the {{.Kind}} of the team, so a {{.Kind}} that an earlier run left would make a create fail.
 		clear{{.Kind}}Generated(ctx, apiClient)
@@ -87,7 +93,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 		}
 {{- end}}
 		DeferCleanup(func(ctx context.Context) {
-			for _, name := range []string{fullName, minimalName} {
+			for _, name := range []string{fullName, minimalName{{if .CreateRequestID}}, adoptName{{end}}} {
 				_ = crClient.Delete(ctx, &{{.APIAlias}}.{{.Kind}}{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}})
 			}
 			for _, id := range createdIDs {
@@ -187,6 +193,37 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 			return cxsdk.IsNotFound(cxsdk.NewAPIError(httpResp, err))
 		}, time.Minute, time.Second).Should(BeTrue())
 	})
+{{- if .CreateRequestID}}
+
+	// The idempotency key of Create is fixed by the UID of the CR. A Create whose id the operator
+	// lost, such as after a failed status write, must find the remote {{.Kind}} again.
+	It("adopts the remote {{.Kind}} when the status id is lost", func(ctx context.Context) {
+		adopted := new{{.Kind}}Generated(adoptName, {{lowerFirst .Kind}}MinimalSpec)
+		Expect(crClient.Create(ctx, adopted)).To(Succeed())
+		id := waitFor{{.Kind}}Generated(ctx, crClient, adoptName)
+		createdIDs = append(createdIDs, id)
+
+		By("Clearing status.id, as a status write that fails after Create does")
+		current := &{{.APIAlias}}.{{.Kind}}{}
+		Expect(crClient.Get(ctx, types.NamespacedName{Name: adoptName, Namespace: testNamespace}, current)).To(Succeed())
+		cleared := current.DeepCopy()
+		cleared.Status.ID = nil
+		Expect(crClient.Status().Patch(ctx, cleared, client.MergeFrom(current))).To(Succeed())
+
+		By("Waiting until the operator creates again and gets the same remote {{.Kind}}")
+		again := waitFor{{.Kind}}Generated(ctx, crClient, adoptName)
+		if again != id {
+			createdIDs = append(createdIDs, again)
+		}
+		Expect(again).To(Equal(id), "the operator made a second remote {{.Kind}} instead of finding the first")
+
+		Expect(crClient.Delete(ctx, adopted)).To(Succeed())
+		Eventually(func() bool {
+			_, httpResp, err := {{$.GetCall "id"}}.Execute()
+			return cxsdk.IsNotFound(cxsdk.NewAPIError(httpResp, err))
+		}, time.Minute, time.Second).Should(BeTrue())
+	})
+{{- end}}
 })
 
 // remove{{.Kind}}Generated is the backstop of a test that fails. It waits until the operator has

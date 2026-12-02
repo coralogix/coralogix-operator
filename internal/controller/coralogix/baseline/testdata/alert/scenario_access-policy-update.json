@@ -36,7 +36,8 @@
             "phantomMode": false,
             "priority": "ALERT_DEF_PRIORITY_P3",
             "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
-          }
+          },
+          "requestId": "<id-1>"
         },
         "status": 200
       }
@@ -58,7 +59,7 @@
             "type": "RemoteSynced"
           }
         ],
-        "id": "<id-1>",
+        "id": "<id-2>",
         "printableStatus": "RemoteSynced"
       }
     }
@@ -103,7 +104,7 @@
             "priority": "ALERT_DEF_PRIORITY_P3",
             "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
           },
-          "id": "<id-1>"
+          "id": "<id-2>"
         },
         "status": 200
       }
@@ -125,7 +126,7 @@
             "type": "RemoteSynced"
           }
         ],
-        "id": "<id-1>",
+        "id": "<id-2>",
         "printableStatus": "RemoteSynced"
       }
     }
@@ -166,7 +167,7 @@
             "priority": "ALERT_DEF_PRIORITY_P3",
             "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
           },
-          "id": "<id-1>"
+          "id": "<id-2>"
         },
         "status": 200
       }
@@ -188,7 +189,7 @@
             "type": "RemoteSynced"
           }
         ],
-        "id": "<id-1>",
+        "id": "<id-2>",
         "printableStatus": "RemoteSynced"
       }
     }
@@ -212,12 +213,12 @@
             "type": "RemoteSynced"
           }
         ],
-        "id": "<id-1>",
+        "id": "<id-2>",
         "printableStatus": "RemoteSynced"
       }
     },
     "remote": {
-      "<id-1>": {
+      "<id-2>": {
         "accessPolicy": "{\"default\":{\"permissions\":{\"alerts:LogsReadConfig\":\"grant\",\"alerts:LogsUpdateConfig\":\"grant\",\"alerts:MetricsReadConfig\":\"deny\",\"alerts:MetricsUpdateConfig\":\"deny\",\"alerts:ReadAccessPolicy\":\"grant\",\"alerts:ReadConfig\":\"grant\",\"alerts:SloMgmtReadConfig\":\"deny\",\"alerts:SloMgmtUpdateConfig\":\"deny\",\"alerts:SnowbitCreateSecurityAlert\":\"deny\",\"alerts:SnowbitRead\":\"deny\",\"alerts:SpansReadConfig\":\"deny\",\"alerts:SpansUpdateConfig\":\"deny\",\"alerts:UpdateAccessPolicy\":\"grant\",\"alerts:UpdateConfig\":\"grant\"}},\"rules\":[],\"version\":\"2025-01-01\"}",
         "alertDefProperties": {
           "dataSources": [],
@@ -286,7 +287,7 @@
             "priority": "ALERT_DEF_PRIORITY_P3",
             "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
           },
-          "id": "<id-1>"
+          "id": "<id-2>"
         },
         "status": 200
       }
@@ -308,7 +309,7 @@
             "type": "RemoteSynced"
           }
         ],
-        "id": "<id-1>",
+        "id": "<id-2>",
         "printableStatus": "RemoteSynced"
       }
     }
@@ -332,12 +333,12 @@
             "type": "RemoteSynced"
           }
         ],
-        "id": "<id-1>",
+        "id": "<id-2>",
         "printableStatus": "RemoteSynced"
       }
     },
     "remote": {
-      "<id-1>": {
+      "<id-2>": {
         "alertDefProperties": {
           "dataSources": [],
           "deleted": false,

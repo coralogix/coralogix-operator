@@ -70,7 +70,8 @@
               }
             },
             "type": "ALERT_DEF_TYPE_SLO_THRESHOLD"
-          }
+          },
+          "requestId": "<id-1>"
         },
         "status": 200
       }
@@ -92,7 +93,7 @@
             "type": "RemoteSynced"
           }
         ],
-        "id": "<id-1>",
+        "id": "<id-2>",
         "printableStatus": "RemoteSynced"
       }
     }

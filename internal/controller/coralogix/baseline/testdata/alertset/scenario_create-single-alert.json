@@ -59,7 +59,8 @@
                 "phantomMode": false,
                 "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
                 "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
-              }
+              },
+              "requestId": "<id-1>"
             }
           ]
         },
@@ -77,7 +78,7 @@
       "status": {
         "alerts": [
           {
-            "id": "<id-1>",
+            "id": "<id-2>",
             "key": "only",
             "state": "Synced"
           }
@@ -119,7 +120,7 @@
                 "priority": "ALERT_DEF_PRIORITY_P5_OR_UNSPECIFIED",
                 "type": "ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED"
               },
-              "id": "<id-1>"
+              "id": "<id-2>"
             }
           ]
         },
@@ -137,7 +138,7 @@
       "status": {
         "alerts": [
           {
-            "id": "<id-1>",
+            "id": "<id-2>",
             "key": "only",
             "state": "Synced"
           }

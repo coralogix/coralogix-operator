@@ -121,7 +121,8 @@
                 "phantomMode": false,
                 "priority": "ALERT_DEF_PRIORITY_P2",
                 "type": "ALERT_DEF_TYPE_METRIC_THRESHOLD"
-              }
+              },
+              "requestId": "<id-1>"
             },
             {
               "alertDefProperties": {
@@ -155,7 +156,8 @@
                 "phantomMode": false,
                 "priority": "ALERT_DEF_PRIORITY_P3",
                 "type": "ALERT_DEF_TYPE_METRIC_THRESHOLD"
-              }
+              },
+              "requestId": "<id-2>"
             }
           ]
         },
@@ -173,12 +175,12 @@
       "status": {
         "alerts": [
           {
-            "id": "<id-1>",
+            "id": "<id-3>",
             "key": "high-error-rate",
             "state": "Synced"
           },
           {
-            "id": "<id-2>",
+            "id": "<id-4>",
             "key": "high-latency",
             "state": "Synced"
           }
@@ -236,7 +238,7 @@
                 "priority": "ALERT_DEF_PRIORITY_P2",
                 "type": "ALERT_DEF_TYPE_METRIC_THRESHOLD"
               },
-              "id": "<id-1>"
+              "id": "<id-3>"
             },
             {
               "alertDefProperties": {
@@ -271,7 +273,7 @@
                 "priority": "ALERT_DEF_PRIORITY_P3",
                 "type": "ALERT_DEF_TYPE_METRIC_THRESHOLD"
               },
-              "id": "<id-2>"
+              "id": "<id-4>"
             }
           ]
         },
@@ -289,12 +291,12 @@
       "status": {
         "alerts": [
           {
-            "id": "<id-1>",
+            "id": "<id-3>",
             "key": "high-error-rate",
             "state": "Synced"
           },
           {
-            "id": "<id-2>",
+            "id": "<id-4>",
             "key": "high-latency",
             "state": "Synced"
           }

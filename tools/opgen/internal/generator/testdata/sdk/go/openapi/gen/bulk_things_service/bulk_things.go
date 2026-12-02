@@ -14,8 +14,9 @@ type BulkThing struct {
 }
 
 type ThingToCreate struct {
-	Name string `json:"name"`
-	Kind string `json:"kind"`
+	Name      string  `json:"name"`
+	Kind      string  `json:"kind"`
+	RequestId *string `json:"requestId,omitempty"`
 }
 
 type ThingToReplace struct {

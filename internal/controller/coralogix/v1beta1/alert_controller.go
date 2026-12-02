@@ -34,6 +34,7 @@ import (
 	coralogixv1beta1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1beta1"
 	"github.com/coralogix/coralogix-operator/v2/internal/config"
 	coralogixreconciler "github.com/coralogix/coralogix-operator/v2/internal/controller/coralogix/coralogix-reconciler"
+	"github.com/coralogix/coralogix-operator/v2/internal/requestid"
 )
 
 // AlertReconciler reconciles a Alert object.
@@ -83,6 +84,14 @@ func (r *AlertReconciler) HandleCreation(ctx context.Context, log logr.Logger, o
 	if err := r.beforeCreate(ctx, log, cr, body); err != nil {
 		return coralogixreconciler.NewHookError(fmt.Errorf("beforeCreate hook of Alert failed: %w", err))
 	}
+	// RequestId is the idempotency key of Create. The UID of the CR fixes it, so a Create
+	// whose answer was lost, such as after a failed status write, finds the remote Alert again
+	// and makes no second one. It is set after the hooks, so no hook changes it.
+	requestID, err := requestid.ForObject(cr.UID)
+	if err != nil {
+		return fmt.Errorf("error on building the create request of Alert: %w", err)
+	}
+	body.RequestId = ptr.To(requestID)
 	log.Info("Creating remote Alert")
 	resp, httpResp, err := r.Client.AlertDefsServiceCreateAlertDef(ctx).CreateAlertDefinitionRequest(*body).Execute()
 	if err != nil {

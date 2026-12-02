@@ -228,6 +228,9 @@ type collectionData struct {
 	RemoteSteps  []string // the JSON path of Remote, split
 	FieldGoName  string
 	DeleteSingle string
+	// CreateRequestID is the SDK field of the idempotency key of a create item, "" when the item has
+	// none. BuildCreate sets it from the UID of the CR and the key of the item.
+	CreateRequestID string
 }
 
 type collectionItemData struct {
@@ -542,17 +545,18 @@ func (s *sdkShape) setter(builder *types.Named, request string) {
 	}
 }
 
-// checkCollectionSDK loads the SDK packages and checks every name of the file against them.
-func checkCollectionSDK(f *collectionFile, sdkModule, loadDir string) error {
+// checkCollectionSDK loads the SDK packages and checks every name of the file against them. It
+// returns the SDK field of the idempotency key of a create item, "" when the item has none.
+func checkCollectionSDK(f *collectionFile, sdkModule, loadDir string) (string, error) {
 	pkgPath := sdkModule + "/go/openapi/gen/" + f.SDK.Package
 	cxsdkPath := sdkModule + "/go/openapi/cxsdk"
 	loaded, err := sdkcheck.Load([]sdkcheck.Ref{{Pkg: pkgPath}, {Pkg: cxsdkPath}}, loadDir)
 	if err != nil {
-		return err
+		return "", err
 	}
 	s := &sdkShape{pkg: loaded[pkgPath], cxsdk: loaded[cxsdkPath]}
 	if s.pkg == nil || s.cxsdk == nil {
-		return &shapeError{code: codeCollectionSDK, path: "sdk", msg: "the SDK package " + pkgPath + " is not in the pinned SDK"}
+		return "", &shapeError{code: codeCollectionSDK, path: "sdk", msg: "the SDK package " + pkgPath + " is not in the pinned SDK"}
 	}
 	client := s.named(f.SDK.Client)
 
@@ -602,6 +606,11 @@ func checkCollectionSDK(f *collectionFile, sdkModule, loadDir string) error {
 		s.stringField(failed, replace.Failed.Reason)
 	}
 	s.stringList(response, replace.NotFound)
+	requestID := ""
+	if len(s.problem) == 0 {
+		// The item types exist: the checks above found them.
+		requestID = s.requestIDField(s.named(create.Item), s.named(replace.Item))
+	}
 
 	// Delete.
 	del := f.Delete
@@ -617,14 +626,48 @@ func checkCollectionSDK(f *collectionFile, sdkModule, loadDir string) error {
 	s.checkOneObjectOperation(client, f.E2E.Get, "e2e.get")
 
 	if len(s.problem) == 0 {
-		return nil
+		return requestID, nil
 	}
 	slices.Sort(s.problem)
 	var errs []error
 	for _, p := range s.problem {
 		errs = append(errs, &shapeError{code: codeCollectionSDK, path: "sdk", msg: p})
 	}
-	return errors.Join(errs...)
+	return "", errors.Join(errs...)
+}
+
+// requestIDField returns the SDK field of the idempotency key of a create item (AIP-155), "" when
+// the item has none. The key is the optional string RequestId that the replace item does not have,
+// the rule of the shared model for a single Create. The generated BuildCreate sets it from the UID
+// of the CR and the key of the item.
+func (s *sdkShape) requestIDField(create, replace *types.Named) string {
+	const name = "RequestId"
+	if !structHasField(create, name) || structHasField(replace, name) {
+		return ""
+	}
+	t := s.field(create, name)
+	if p, ok := t.(*types.Pointer); !ok || !isString(p.Elem()) {
+		s.failf("%s.%s is %s; the idempotency key of a create item must be an optional string", create.Obj().Name(), name, t)
+		return ""
+	}
+	return name
+}
+
+// structHasField reports whether the struct type has the field.
+func structHasField(owner *types.Named, name string) bool {
+	if owner == nil {
+		return false
+	}
+	st, ok := owner.Underlying().(*types.Struct)
+	if !ok {
+		return false
+	}
+	for f := range st.Fields() {
+		if f.Name() == name {
+			return true
+		}
+	}
+	return false
 }
 
 // checkOneObjectOperation checks the operation that takes the id of one object and has the usual
@@ -651,7 +694,7 @@ func (s *sdkShape) checkOneObjectOperation(client *types.Named, operation, path 
 }
 
 // buildCollection turns the file into the data of the templates.
-func buildCollection(entry kindEntry, f *collectionFile, sdkModule, module string) (*collectionData, error) {
+func buildCollection(entry kindEntry, f *collectionFile, sdkModule, module, requestID string) (*collectionData, error) {
 	d := &collectionData{
 		Header: version.GoHeader, Kind: entry.Kind, Lower: strings.ToLower(entry.Kind), Plural: plural(entry.Kind),
 		Module: module, Finalizer: kebab(entry.Kind) + ".coralogix.com/finalizer", Noun: f.Noun,
@@ -661,6 +704,7 @@ func buildCollection(entry kindEntry, f *collectionFile, sdkModule, module strin
 		RemoteSteps: strings.Split(f.E2E.Remote, "."), FieldGoName: goName(f.E2E.Field),
 		DeleteSingle: f.Delete.Single, SDKPath: sdkModule + "/go/openapi/gen/" + f.SDK.Package,
 		SDKAlias: sdkAlias(f.SDK.Package), CxsdkPath: sdkModule + "/go/openapi/cxsdk",
+		CreateRequestID: requestID,
 	}
 	d.APIAlias = "coralogix" + d.Version
 	if f.Finalizer != "" {
@@ -716,10 +760,11 @@ func validateCollection(root string, entry kindEntry, sdkModule, module, loadDir
 	if err := checkCollectionFile(entry, f); err != nil {
 		return nil, collectionEligibility(entry, err)
 	}
-	if err := checkCollectionSDK(f, sdkModule, loadDir); err != nil {
+	requestID, err := checkCollectionSDK(f, sdkModule, loadDir)
+	if err != nil {
 		return nil, collectionEligibility(entry, err)
 	}
-	d, err := buildCollection(entry, f, sdkModule, module)
+	d, err := buildCollection(entry, f, sdkModule, module, requestID)
 	if err != nil {
 		return nil, asEligibility(entry, err)
 	}

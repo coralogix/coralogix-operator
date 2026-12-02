@@ -103,6 +103,16 @@ func IsNotFound(err error) bool {
 	return errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound
 }
 
+// Code returns the HTTP status of an API error, 0 for another error. The shared SDK check asks for it
+// when a Create has an idempotency key.
+func Code(err error) int {
+	var apiErr *APIError
+	if errors.As(err, &apiErr) {
+		return apiErr.StatusCode
+	}
+	return 0
+}
+
 func (c *ClientSet) HookThings() *hookthings.HookThingsServiceAPIService {
 	return hookthings.NewHookThingsServiceAPIService()
 }

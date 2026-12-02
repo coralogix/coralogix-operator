@@ -14,8 +14,9 @@ type HookThing struct {
 }
 
 type CreateHookThingRequest struct {
-	Name  string `json:"name"`
-	Limit *int32 `json:"limit,omitempty"`
+	Name      string  `json:"name"`
+	Limit     *int32  `json:"limit,omitempty"`
+	RequestId *string `json:"requestId,omitempty"`
 }
 
 type ReplaceHookThingRequest struct {

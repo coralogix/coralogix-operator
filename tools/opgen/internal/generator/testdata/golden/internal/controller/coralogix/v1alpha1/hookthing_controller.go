@@ -34,6 +34,7 @@ import (
 	coralogixv1alpha1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1alpha1"
 	"github.com/coralogix/coralogix-operator/v2/internal/config"
 	coralogixreconciler "github.com/coralogix/coralogix-operator/v2/internal/controller/coralogix/coralogix-reconciler"
+	"github.com/coralogix/coralogix-operator/v2/internal/requestid"
 )
 
 // HookThingReconciler reconciles a HookThing object.
@@ -87,6 +88,14 @@ func (r *HookThingReconciler) HandleCreationWithFollowUp(ctx context.Context, lo
 	if err := r.beforeCreate(ctx, log, cr, body); err != nil {
 		return nil, coralogixreconciler.NewHookError(fmt.Errorf("beforeCreate hook of HookThing failed: %w", err))
 	}
+	// RequestId is the idempotency key of Create. The UID of the CR fixes it, so a Create
+	// whose answer was lost, such as after a failed status write, finds the remote HookThing again
+	// and makes no second one. It is set after the hooks, so no hook changes it.
+	requestID, err := requestid.ForObject(cr.UID)
+	if err != nil {
+		return nil, fmt.Errorf("error on building the create request of HookThing: %w", err)
+	}
+	body.RequestId = ptr.To(requestID)
 	log.Info("Creating remote HookThing")
 	resp, httpResp, err := r.Client.HookThingsServiceCreateHookThing(ctx).CreateHookThingRequest(*body).Execute()
 	if err != nil {

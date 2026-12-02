@@ -99,7 +99,8 @@
             "phantomMode": false,
             "priority": "ALERT_DEF_PRIORITY_P2",
             "type": "ALERT_DEF_TYPE_LOGS_THRESHOLD"
-          }
+          },
+          "requestId": "<id-1>"
         },
         "status": 200
       }
@@ -121,7 +122,7 @@
             "type": "RemoteSynced"
           }
         ],
-        "id": "<id-1>",
+        "id": "<id-2>",
         "printableStatus": "RemoteSynced"
       }
     }
@@ -201,7 +202,7 @@
             "priority": "ALERT_DEF_PRIORITY_P4",
             "type": "ALERT_DEF_TYPE_LOGS_THRESHOLD"
           },
-          "id": "<id-1>"
+          "id": "<id-2>"
         },
         "status": 200
       }
@@ -223,7 +224,7 @@
             "type": "RemoteSynced"
           }
         ],
-        "id": "<id-1>",
+        "id": "<id-2>",
         "printableStatus": "RemoteSynced"
       }
     }
@@ -247,12 +248,12 @@
             "type": "RemoteSynced"
           }
         ],
-        "id": "<id-1>",
+        "id": "<id-2>",
         "printableStatus": "RemoteSynced"
       }
     },
     "remote": {
-      "<id-1>": {
+      "<id-2>": {
         "accessPolicy": "{\"default\":{\"permissions\":{\"alerts:LogsReadConfig\":\"grant\",\"alerts:LogsUpdateConfig\":\"grant\",\"alerts:MetricsReadConfig\":\"grant\",\"alerts:MetricsUpdateConfig\":\"grant\",\"alerts:ReadAccessPolicy\":\"grant\",\"alerts:ReadConfig\":\"grant\",\"alerts:SloMgmtReadConfig\":\"grant\",\"alerts:SloMgmtUpdateConfig\":\"grant\",\"alerts:SnowbitCreateSecurityAlert\":\"grant\",\"alerts:SnowbitRead\":\"grant\",\"alerts:SpansReadConfig\":\"grant\",\"alerts:SpansUpdateConfig\":\"grant\",\"alerts:UpdateAccessPolicy\":\"grant\",\"alerts:UpdateConfig\":\"grant\"}}}",
         "alertDefProperties": {
           "dataSources": [],

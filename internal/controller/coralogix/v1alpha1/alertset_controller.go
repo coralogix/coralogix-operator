@@ -33,6 +33,7 @@ import (
 	coralogixv1alpha1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1alpha1"
 	"github.com/coralogix/coralogix-operator/v2/internal/config"
 	"github.com/coralogix/coralogix-operator/v2/internal/controller/coralogix/bulkcollection"
+	"github.com/coralogix/coralogix-operator/v2/internal/requestid"
 	"github.com/coralogix/coralogix-operator/v2/internal/utils"
 )
 
@@ -131,7 +132,20 @@ func (b alertsetBackend) BuildCreate(ctx context.Context, cr *coralogixv1alpha1.
 	if err != nil {
 		return alertdefinitionsservice.AlertDefToCreate{}, err
 	}
-	return b.r.createItem(ctx, logr.FromContextOrDiscard(ctx), cr, item)
+	created, err := b.r.createItem(ctx, logr.FromContextOrDiscard(ctx), cr, item)
+	if err != nil {
+		return alertdefinitionsservice.AlertDefToCreate{}, err
+	}
+	// RequestId is the idempotency key of the item. The UID of the CR and the key of the
+	// item fix it, so a bulk Create whose answer was lost, such as after a failed status write, finds
+	// the remote alert again and makes no second one. Item keys are unique, so no two items of
+	// one request share a key.
+	requestID, err := requestid.ForItem(cr.UID, key)
+	if err != nil {
+		return alertdefinitionsservice.AlertDefToCreate{}, err
+	}
+	created.RequestId = ptr.To(requestID)
+	return created, nil
 }
 
 func (b alertsetBackend) BuildReplace(ctx context.Context, cr *coralogixv1alpha1.AlertSet, key, id string) (alertdefinitionsservice.AlertDefToReplace, error) {

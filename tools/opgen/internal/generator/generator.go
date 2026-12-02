@@ -564,7 +564,8 @@ func checkRequestValues(doc docType, r *model.Resource, file *overrides.File) er
 		}
 		for _, name := range sortedKeys(properties) {
 			property := properties[name]
-			if name == r.Policy.RequestWrapper || (request.name == "update" && r.Policy.UpdateIDInBody && name == r.ID()) ||
+			if name == r.Policy.RequestWrapper || (request.name == "create" && name == r.CreateRequestID) ||
+				(request.name == "update" && r.Policy.UpdateIDInBody && name == r.ID()) ||
 				(request.name == "update" && r.MaskInBody && name == r.UpdateMask) ||
 				(property.Schema() != nil && property.Schema().ReadOnly != nil && *property.Schema().ReadOnly) {
 				continue

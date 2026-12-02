@@ -116,6 +116,9 @@ type kindData struct {
 	MaskBodyValue              bool
 	CreateValues, UpdateValues []requestValueData
 	HasUUID                    bool
+	// CreateRequestID is the SDK field (a *string) of the idempotency key of Create, "" when the
+	// contract has none. The generated Create sets it to a key that the UID of the CR fixes.
+	CreateRequestID string
 	// SecretRefs is set when a CR field can read its value from a Secret (secretRef): the
 	// controller reads and watches Secrets.
 	SecretRefs    bool
@@ -466,6 +469,9 @@ func buildKind(r *model.Resource, refs []sdkcheck.Ref, entry kindEntry, module s
 		return nil, err
 	}
 	if err := b.requests(r, d); err != nil {
+		return nil, err
+	}
+	if err := b.createRequestID(r, d); err != nil {
 		return nil, err
 	}
 	if b.secretRefs {
