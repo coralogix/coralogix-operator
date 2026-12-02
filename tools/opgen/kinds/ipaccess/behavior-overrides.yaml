@@ -34,4 +34,6 @@ types:
       ipRange: {required: true}
 enums:
   CoralogixCustomerSupportAccess:
+    # The released CRD accepts the zero value. The generated sweep never sends it, so
+    # tests/e2e/ip_access_unspecified_test.go sends it to the real API.
     zero: unspecified
