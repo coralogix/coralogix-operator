@@ -15585,6 +15585,8 @@ Group is the Schema for the groups API.
         <td>object</td>
         <td>
           GroupSpec defines the desired state of a Group.<br/>
+          <br/>
+            <i>Validations</i>:<li>!has(self.membersPolicy) || self.membersPolicy != 'unmanaged' || !has(self.members) || size(self.members) == 0: spec.members must be empty when spec.membersPolicy is unmanaged</li>
         </td>
         <td>false</td>
       </tr><tr>
@@ -15658,6 +15660,15 @@ customRole when set, otherwise the first customRoles entry.<br/>
         <td>[]object</td>
         <td>
           Members of the group.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>membersPolicy</b></td>
+        <td>enum</td>
+        <td>
+          Who owns the member list. managed (the default) makes spec.members the complete list, so an omitted list removes every member. unmanaged leaves the remote members alone, for a group whose members are kept in the Coralogix UI or by another tool; spec.members must then be empty.<br/>
+          <br/>
+            <i>Enum</i>: managed, unmanaged<br/>
         </td>
         <td>false</td>
       </tr><tr>

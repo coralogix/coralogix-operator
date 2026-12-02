@@ -16,6 +16,7 @@ package v1alpha1
 
 import (
 	"context"
+	"errors"
 
 	"github.com/go-logr/logr"
 
@@ -30,10 +31,21 @@ import (
 
 // +kubebuilder:rbac:groups=coralogix.com,resources=customroles;scopes,verbs=get
 
+// An unmanaged Group sends no members, so a member list beside it would be silently ignored.
+func (r *GroupReconciler) validate(_ context.Context, _ logr.Logger, cr *coralogixv1alpha1.Group) error {
+	if cr.MembersUnmanaged() && len(cr.Spec.Members) > 0 {
+		return errors.New("spec.members must be empty when spec.membersPolicy is unmanaged")
+	}
+	return nil
+}
+
 func (r *GroupReconciler) beforeCreate(ctx context.Context, _ logr.Logger, cr *coralogixv1alpha1.Group, body *groups.CreateTeamGroupRequest) error {
-	userIDs, err := resolveMemberUserIDs(ctx, r.ClientSet.Users(), cr.Spec.Members)
-	if err != nil {
-		return err
+	var userIDs []string
+	if !cr.MembersUnmanaged() {
+		var err error
+		if userIDs, err = resolveMemberUserIDs(ctx, r.ClientSet.Users(), cr.Spec.Members); err != nil {
+			return err
+		}
 	}
 	roleID, err := cr.ExtractRoleId(ctx)
 	if err != nil {
@@ -50,9 +62,19 @@ func (r *GroupReconciler) beforeCreate(ctx context.Context, _ logr.Logger, cr *c
 }
 
 func (r *GroupReconciler) beforeUpdate(ctx context.Context, _ logr.Logger, cr *coralogixv1alpha1.Group, body *groups.UpdateTeamGroupRequest) error {
-	userIDs, err := resolveMemberUserIDs(ctx, r.ClientSet.Users(), cr.Spec.Members)
-	if err != nil {
-		return err
+	// An unmanaged Group sends no user update, so the API keeps the remote members.
+	body.UserUpdates = nil
+	if !cr.MembersUnmanaged() {
+		userIDs, err := resolveMemberUserIDs(ctx, r.ClientSet.Users(), cr.Spec.Members)
+		if err != nil {
+			return err
+		}
+		body.UserUpdates = &groups.UserUpdates{
+			Operation: &groups.UserUpdatesOperation{
+				OperationType: "set",
+				Set:           &groups.UserIdList{UserIds: userIDs},
+			},
+		}
 	}
 	roleID, err := cr.ExtractRoleId(ctx)
 	if err != nil {
@@ -61,12 +83,6 @@ func (r *GroupReconciler) beforeUpdate(ctx context.Context, _ logr.Logger, cr *c
 	scopeID, err := cr.ExtractScopeId(ctx)
 	if err != nil {
 		return err
-	}
-	body.UserUpdates = &groups.UserUpdates{
-		Operation: &groups.UserUpdatesOperation{
-			OperationType: "set",
-			Set:           &groups.UserIdList{UserIds: userIDs},
-		},
 	}
 	// Without a custom role reference, the remote role stays: role id 0 does not exist, and the
 	// API rejects it with 403.

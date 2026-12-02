@@ -78,6 +78,11 @@ spec:
                   - userName
                   type: object
                 type: array
+              membersPolicy:
+                enum:
+                - managed
+                - unmanaged
+                type: string
               name:
                 type: string
               scope:
@@ -97,6 +102,10 @@ spec:
             required:
             - name
             type: object
+            x-kubernetes-validations:
+            - message: spec.members must be empty when spec.membersPolicy is unmanaged
+              rule: '!has(self.membersPolicy) || self.membersPolicy != ''unmanaged''
+                || !has(self.members) || size(self.members) == 0'
           status:
             properties:
               conditions:
