@@ -217,7 +217,7 @@ func (v *sampleValues) buildListItem(f *crField, path string, full bool) (item a
 
 // padDistinct gives a padded copy of an item the next unused value of each distinct field below the
 // list, so the padded items differ.
-func (v *sampleValues) padDistinct(f *crField, path string, clone any, items []any) error {
+func (v *sampleValues) padDistinct(path string, clone any, items []any) error {
 	for _, fieldPath := range v.distinct.lists[path] {
 		field, _, _ := resolvePath(v.root, fieldPath)
 		segments := strings.Split(strings.TrimPrefix(fieldPath, path+"."), ".")

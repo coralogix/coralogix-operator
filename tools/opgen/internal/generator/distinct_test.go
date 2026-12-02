@@ -126,8 +126,8 @@ func slicesContains(list []string, want string) bool {
 
 func TestDistinctListWithMoreMinimumItemsThanValuesIsRejected(t *testing.T) {
 	d := distinctSpec()
-	min := int64(4)
-	d.Spec.Fields[0].typ.MinItems = &min
+	minItems := int64(4)
+	d.Spec.Fields[0].typ.MinItems = &minItems
 	_, _, err := specsOf(t, d, &e2eFile{Distinct: []string{"rules.override.priority"}})
 	shape := shapeOf(t, err, codeE2EDistinctTooFew)
 	if !strings.Contains(shape.msg, "needs at least 4 items") {
@@ -137,8 +137,8 @@ func TestDistinctListWithMoreMinimumItemsThanValuesIsRejected(t *testing.T) {
 
 func TestDistinctPadsAListToItsMinimumWithOtherValues(t *testing.T) {
 	d := distinctSpec()
-	min := int64(3)
-	d.Spec.Fields[0].typ.MinItems = &min
+	minItems := int64(3)
+	d.Spec.Fields[0].typ.MinItems = &minItems
 	d.Spec.Fields[0].Optional = false
 	v := &sampleValues{file: &e2eFile{Distinct: []string{"rules.override.priority"}}, used: map[string]bool{}}
 	full, minimal, _, err := v.specs(d)
@@ -153,7 +153,10 @@ func TestDistinctPadsAListToItsMinimumWithOtherValues(t *testing.T) {
 				} `json:"override"`
 			} `json:"rules"`
 		}
-		data, _ := json.Marshal(spec)
+		data, err := json.Marshal(spec)
+		if err != nil {
+			t.Fatal(err)
+		}
 		if err := json.Unmarshal(data, &got); err != nil {
 			t.Fatal(err)
 		}

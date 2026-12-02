@@ -821,7 +821,7 @@ func (v *sampleValues) list(f *crField, path string, full bool) (any, error) {
 			return nil, err
 		}
 		if v.distinct != nil && len(v.distinct.lists[path]) != 0 {
-			if err := v.padDistinct(f, path, item, items); err != nil {
+			if err := v.padDistinct(path, item, items); err != nil {
 				return nil, err
 			}
 		}
