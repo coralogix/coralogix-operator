@@ -124,6 +124,16 @@ cd tools/opgen && go run ./cmd/opgen check \
       - match: {aggs.aggType: [min, max]}     # a list item: set only paths below aggs
         set: {aggs.aggMetadata: {}}
     ```
+- `distinct` in `e2e.yaml` lists enum fields below the items of a list. The generated specs give each item of that list another value of the field, in contract order. Use it when the API rejects two items with the same value, such as the priority of the rules of an alert. Paths are CR paths with no index.
+  - A sweep takes an open value first, and an item that finds no unused value is dropped, so the list never holds more items than the field has usable values. More items go into more copies. A skipped value is not used. The zero value is used only when the field has no other value.
+  - A list that is below its contract minimum is padded with items that take the next unused value.
+  - A path that names no field, a field that is not below a list, or the list itself fails with `E2E_DISTINCT_UNUSED`. A field that is not a scalar enum, a field with a collection between it and its list, a path that `values`, `omit`, or a `when` entry also names, and a path listed twice fail with `E2E_DISTINCT_INVALID`. A list with a contract minimum above the number of usable values fails with `E2E_DISTINCT_TOO_FEW_VALUES`.
+  - A list that `values` fixes as a whole is not changed by the key.
+
+    ```yaml
+    distinct:
+      - alertType.logsThreshold.rules.override.priority   # each rule takes another priority
+    ```
 - Each generated kind gets two kinds of coverage test.
   - An offline test, `internal/controller/coralogix/v1alpha1/<kind>_coverage_test.go`. It runs in `make unit-tests` with no key. It sends each spec through CRD admission in envtest, then builds the Create request and checks that each counted value and arm is in it.
     - `make unit-tests` uses envtest 1.30.3, but the live CI cluster is older (Kind with Kubernetes 1.25). An empty-object oneOf arm passes on 1.30.3 and fails on 1.25. To check an older version, run the test with `KUBEBUILDER_ASSETS` set to the 1.28.3 assets of `bin/k8s`, which fail the same way.

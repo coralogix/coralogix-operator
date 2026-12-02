@@ -57,6 +57,10 @@ type e2eFile struct {
 	SkipValues map[string]e2eSkipValues `yaml:"skipValues"`
 	// SkipChoices lists oneOf arms that no test sends, by component, with the reason.
 	SkipChoices map[string]e2eSkipChoices `yaml:"skipChoices"`
+	// Distinct lists enum fields below the items of a list. The generated specs give each item of
+	// the list another value of the field, in contract order, for an API that rejects two items with
+	// the same value, such as the priority of the rules of an alert. A path has no index.
+	Distinct []string `yaml:"distinct"`
 	// DeleteClears lists the fields of the resource, by CR name, that a Delete clears while the API
 	// keeps the resource, such as the settings of a team: Get still answers 200, with these fields
 	// empty. The live tests read such an answer as a missing resource, and clear the fields before
@@ -303,6 +307,11 @@ type sampleValues struct {
 	// The last layer wins. items are the overlays of the list items that a copy plans, by list path.
 	layers []*overlay
 	items  map[string][]*overlay
+	// root is the spec type. distinct holds the fields that take another value in each item of a
+	// list, and scopes the values that the items of the lists in the making have taken.
+	root     *crType
+	distinct *distinctPlan
+	scopes   map[string]*distinctScope
 }
 
 // buildValues makes up the full and the minimal spec from the contract and e2e.yaml.
@@ -492,6 +501,10 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 // enum value or oneOf arm is neither sent nor skipped.
 func (v *sampleValues) specs(d *kindData) (full, minimal *omap, steps [][]sweepCopy, err error) {
 	if v.cov, err = newCoverage(d, v.file); err != nil {
+		return nil, nil, nil, err
+	}
+	v.root = d.Spec
+	if v.distinct, err = newDistinctPlan(d.Spec, v.file, v.cov); err != nil {
 		return nil, nil, nil, err
 	}
 	v.record = true
@@ -747,6 +760,9 @@ func (v *sampleValues) enumName(f *crField, path string) string {
 // enumNames returns up to limit CR spellings. A sweep returns the open values first, and the
 // default does not look at them.
 func (v *sampleValues) enumNames(f *crField, path string, limit int) []string {
+	if scope := v.distinctScopeOf(path); scope != nil && limit == 1 {
+		return []string{v.pickDistinct(f, path, scope)}
+	}
 	var open, usable []enumValue
 	for _, value := range f.enum.Values {
 		key := coverageKey{"enum", f.enum.schema, value.sent()}
@@ -803,6 +819,11 @@ func (v *sampleValues) list(f *crField, path string, full bool) (any, error) {
 		item, err := v.padItem(f, path, full, items)
 		if err != nil {
 			return nil, err
+		}
+		if v.distinct != nil && len(v.distinct.lists[path]) != 0 {
+			if err := v.padDistinct(f, path, item, items); err != nil {
+				return nil, err
+			}
 		}
 		v.uniqueKey(f, path, items, item, true) // a repeated item gets a key of its own, when it can
 		items = append(items, item)
@@ -890,8 +911,11 @@ func cloneSpecValue(value any) any {
 }
 
 func (v *sampleValues) listItems(f *crField, path string, full bool) (any, error) {
+	if done := v.beginDistinct(path); done != nil {
+		defer done()
+	}
 	if !v.sweeping || !v.record {
-		item, err := v.item(f, f.typ.Elem, path, full)
+		item, _, err := v.buildListItem(f, path, full)
 		return []any{item}, err
 	}
 	if f.typ.Elem.Kind == model.Enum && f.enum != nil {
@@ -908,7 +932,7 @@ func (v *sampleValues) listItems(f *crField, path string, full bool) (any, error
 	if planned := v.items[path]; len(planned) != 0 {
 		return v.plannedItems(f, path, full, planned)
 	}
-	first, err := v.item(f, f.typ.Elem, path, full)
+	first, _, err := v.buildListItem(f, path, full)
 	if err != nil {
 		return nil, err
 	}
@@ -919,12 +943,14 @@ func (v *sampleValues) listItems(f *crField, path string, full bool) (any, error
 		}
 		before := len(v.cov.covered)
 		trial := v.cov.snapshot()
-		item, err := v.item(f, f.typ.Elem, path, full)
+		taken := v.snapshotDistinct(path)
+		item, fits, err := v.buildListItem(f, path, full)
 		if err != nil {
 			return nil, err
 		}
-		if len(v.cov.covered) == before || !v.uniqueKey(f, path, items, item, false) {
-			v.cov.restore(trial) // the item adds nothing, or has no free key: drop it, and what it would have recorded
+		if len(v.cov.covered) == before || !fits || !v.uniqueKey(f, path, items, item, false) {
+			v.cov.restore(trial) // the item adds nothing, has no free key, or has no free value: drop it, and what it would have recorded
+			v.restoreDistinct(path, taken)
 			break
 		}
 		items = append(items, item)
@@ -939,14 +965,16 @@ func (v *sampleValues) plannedItems(f *crField, path string, full bool, planned 
 	for _, layer := range planned {
 		v.layers = append(v.layers, layer)
 		trial := v.cov.snapshot()
-		item, err := v.item(f, f.typ.Elem, path, full)
-		fits := err == nil && v.uniqueKey(f, path, items, item, false) // the layer still holds the keys that the entry sets
+		taken := v.snapshotDistinct(path)
+		item, free, err := v.buildListItem(f, path, full)
+		fits := err == nil && free && v.uniqueKey(f, path, items, item, false) // the layer still holds the keys that the entry sets
 		v.layers = v.layers[:len(v.layers)-1]
 		if err != nil {
 			return nil, err
 		}
 		if !fits {
-			v.cov.restore(trial) // no free key: the entry waits, and records nothing
+			v.cov.restore(trial) // no free key or value: the entry waits, and records nothing
+			v.restoreDistinct(path, taken)
 			continue
 		}
 		items = append(items, item)
