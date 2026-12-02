@@ -2,6 +2,11 @@ resource: TeamGroup
 mode: existing
 validators:
   inferred: true
+  fields:
+    # An unmanaged group leaves the remote members alone, so a member list has no meaning. The
+    # validate hook keeps the same check for objects that skip admission.
+    spec:
+      add: ['+kubebuilder:validation:XValidation:rule="!has(self.membersPolicy) || self.membersPolicy != ''unmanaged'' || !has(self.members) || size(self.members) == 0",message="spec.members must be empty when spec.membersPolicy is unmanaged"']
 api:
   # Get is on /team-groups/v2/id/{id}, Update and Delete are on /team-groups/v2/{id}.
   operations:
@@ -36,10 +41,17 @@ types:
 # The released spec fields that the hooks read (group_fields.go).
 spec:
   members: {type: GroupMembers, value: true}
+  membersPolicy:
+    type: GroupMembersPolicy
+    description: >-
+      Who owns the member list. managed (the default) makes spec.members the complete list, so an
+      omitted list removes every member. unmanaged leaves the remote members alone, for a group
+      whose members are kept in the Coralogix UI or by another tool; spec.members must then be
+      empty.
   customRole: {type: GroupCustomRole}
   customRoles: {type: GroupCustomRoles, value: true}
   scope: {type: GroupScope}
-hooks: [beforeCreate, beforeUpdate]
+hooks: [validate, beforeCreate, beforeUpdate]
 enums:
   GroupType:
     # The released CRD accepts unspecified. The API stores it as open.

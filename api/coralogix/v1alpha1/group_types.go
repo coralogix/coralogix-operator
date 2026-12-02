@@ -22,6 +22,7 @@ import (
 )
 
 // GroupSpec defines the desired state of a Group.
+// +kubebuilder:validation:XValidation:rule="!has(self.membersPolicy) || self.membersPolicy != 'unmanaged' || !has(self.members) || size(self.members) == 0",message="spec.members must be empty when spec.membersPolicy is unmanaged"
 type GroupSpec struct {
 	// Description of the group.
 	// +optional
@@ -43,6 +44,10 @@ type GroupSpec struct {
 
 	// +optional
 	Members GroupMembers `json:"members,omitempty"`
+
+	// Who owns the member list. managed (the default) makes spec.members the complete list, so an omitted list removes every member. unmanaged leaves the remote members alone, for a group whose members are kept in the Coralogix UI or by another tool; spec.members must then be empty.
+	// +optional
+	MembersPolicy *GroupMembersPolicy `json:"membersPolicy,omitempty"`
 
 	// +optional
 	Scope *GroupScope `json:"scope,omitempty"`

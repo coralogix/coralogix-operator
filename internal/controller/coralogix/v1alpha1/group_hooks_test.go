@@ -29,6 +29,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	openapicxsdk "github.com/coralogix/coralogix-management-sdk/go/openapi/cxsdk"
+	groups "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/team_groups_management_service"
 
 	coralogixv1alpha1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1alpha1"
 	"github.com/coralogix/coralogix-operator/v2/internal/config"
@@ -137,4 +138,50 @@ func TestGroupHooksFailForABrokenReference(t *testing.T) {
 	update, err := cr.UpdateRequest(ctx)
 	require.NoError(t, err)
 	require.Error(t, r.beforeUpdate(ctx, logr.Discard(), cr, update))
+}
+
+// An unmanaged Group sends no members: Create has no user ids, and Update has no user update, so
+// the API keeps the remote members. The Users API is not called, and the other fields still go out.
+func TestGroupHooksLeaveUnmanagedMembersAlone(t *testing.T) {
+	cr := groupWithReferences(t)
+	cr.Spec.Members = nil
+	cr.Spec.MembersPolicy = ptr.To(coralogixv1alpha1.GroupMembersUnmanaged)
+	r := &GroupReconciler{} // no ClientSet: a call to the Users API would panic
+	ctx := context.Background()
+
+	require.NoError(t, r.validate(ctx, logr.Discard(), cr))
+
+	create, err := cr.CreateRequest(ctx)
+	require.NoError(t, err)
+	require.NoError(t, r.beforeCreate(ctx, logr.Discard(), cr, create))
+	require.JSONEq(t, `{"name":"group","roleId":7001,"scope":{"scopeId":"scope-id"}}`, marshalGroupBody(t, create))
+
+	update, err := cr.UpdateRequest(ctx)
+	require.NoError(t, err)
+	// A body that an earlier run filled gets no user update either.
+	update.UserUpdates = &groups.UserUpdates{}
+	require.NoError(t, r.beforeUpdate(ctx, logr.Discard(), cr, update))
+	want := `{"name":"group",` +
+		`"roleUpdate":{"action":{"actionType":"set_role_id","setRoleId":{"value":7001}}},` +
+		`"scopeUpdate":{"action":{"actionType":"set_scope_id","setScopeId":{"value":"scope-id"}}}}`
+	require.JSONEq(t, want, marshalGroupBody(t, update))
+	require.NoError(t, r.beforeUpdate(ctx, logr.Discard(), cr, update))
+	require.JSONEq(t, want, marshalGroupBody(t, update), "a second run must not change the body")
+}
+
+// An explicit managed policy behaves as the default, and members beside unmanaged are rejected.
+func TestGroupMembersPolicyValidation(t *testing.T) {
+	r := &GroupReconciler{}
+	ctx := context.Background()
+	members := coralogixv1alpha1.GroupMembers{{UserName: "alice@example.com"}}
+
+	managed := &coralogixv1alpha1.Group{Spec: coralogixv1alpha1.GroupSpec{
+		Members: members, MembersPolicy: ptr.To(coralogixv1alpha1.GroupMembersManaged)}}
+	require.False(t, managed.MembersUnmanaged())
+	require.NoError(t, r.validate(ctx, logr.Discard(), managed))
+
+	unmanaged := &coralogixv1alpha1.Group{Spec: coralogixv1alpha1.GroupSpec{
+		Members: members, MembersPolicy: ptr.To(coralogixv1alpha1.GroupMembersUnmanaged)}}
+	require.True(t, unmanaged.MembersUnmanaged())
+	require.Error(t, r.validate(ctx, logr.Discard(), unmanaged))
 }
