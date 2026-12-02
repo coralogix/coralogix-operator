@@ -62,7 +62,6 @@ rules:
       - alerts
       - customenrichments
       - enrichments
-      - ipaccesses
     verbs:
       - create
       - delete
@@ -77,7 +76,6 @@ rules:
       - alerts/finalizers
       - customenrichments/finalizers
       - enrichments/finalizers
-      - ipaccesses/finalizers
     verbs:
       - update
   - apiGroups:
@@ -86,7 +84,6 @@ rules:
       - alerts/status
       - customenrichments/status
       - enrichments/status
-      - ipaccesses/status
     verbs:
       - get
       - patch
@@ -118,6 +115,7 @@ rules:
       - events2metrics
       - globalrouters
       - groups
+      - ipaccesses
       - integrations
       - outboundwebhooks
       - presets
@@ -161,6 +159,7 @@ rules:
       - events2metrics/finalizers
       - globalrouters/finalizers
       - groups/finalizers
+      - ipaccesses/finalizers
       - integrations/finalizers
       - outboundwebhooks/finalizers
       - presets/finalizers
@@ -198,6 +197,7 @@ rules:
       - events2metrics/status
       - globalrouters/status
       - groups/status
+      - ipaccesses/status
       - integrations/status
       - outboundwebhooks/status
       - presets/status

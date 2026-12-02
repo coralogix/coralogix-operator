@@ -34,6 +34,7 @@ const (
 	Events2MetricKind            = "Events2Metric"
 	GlobalRouterKind             = "GlobalRouter"
 	GroupKind                    = "Group"
+	IPAccessKind                 = "IPAccess"
 	IntegrationKind              = "Integration"
 	OutboundWebhookKind          = "OutboundWebhook"
 	PresetKind                   = "Preset"

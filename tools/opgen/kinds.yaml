@@ -58,6 +58,8 @@ kinds:
     resource: Connector
   - kind: Group
     resource: TeamGroup
+  - kind: IPAccess
+    resource: CompanyIpAccessSettings
   - kind: RecordingRuleGroupSet
     resource: OutRuleGroupSet
   - kind: RuleGroup

@@ -3,7 +3,6 @@
 # It should be run by config/default
 resources:
   - bases/coralogix.com_alerts.yaml
-  - bases/coralogix.com_ipaccesses.yaml
   - bases/coralogix.com_customenrichments.yaml
   - bases/coralogix.com_enrichments.yaml
   # BEGIN generated kinds
@@ -22,6 +21,7 @@ resources:
   - bases/coralogix.com_events2metrics.yaml
   - bases/coralogix.com_globalrouters.yaml
   - bases/coralogix.com_groups.yaml
+  - bases/coralogix.com_ipaccesses.yaml
   - bases/coralogix.com_integrations.yaml
   - bases/coralogix.com_outboundwebhooks.yaml
   - bases/coralogix.com_presets.yaml
