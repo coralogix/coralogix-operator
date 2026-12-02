@@ -70,6 +70,8 @@ jobs:
         run: |
           make ginkgo
           scripts/check-coverage-shards.sh
+      - name: Test the SDK ref resolver of the regeneration workflow
+        run: bash scripts/resolve-sdk-ref_test.sh
       - name: Test the generator version check
         run: bash tools/opgen/scripts/check-version-change_test.sh
       - name: Require a new generator version when its output changes
