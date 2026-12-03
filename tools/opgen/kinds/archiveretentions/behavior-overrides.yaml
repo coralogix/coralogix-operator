@@ -1,7 +1,5 @@
 resource: GetRetentionsResponse
 mode: new
-validators:
-  inferred: true
 api:
   overwrite: {writeReturnsResource: true}
   operations:
