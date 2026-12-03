@@ -21,7 +21,8 @@ type CreateBoxedIdThingResponse struct {
 }
 
 type CreateBoxedIdThingRequest struct {
-	Name string `json:"name"`
+	Name      string  `json:"name"`
+	RequestId *string `json:"requestId,omitempty"`
 }
 
 type UpdateBoxedIdThingRequest struct {

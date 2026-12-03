@@ -104,6 +104,14 @@ func TestGoneAnswerIsReadAsAMissingResource(t *testing.T) {
 			t.Errorf("the e2e test misses %q", want)
 		}
 	}
+	// Every wait for a deletion reads the gone answer, the adoption step included: the kind has an
+	// idempotency key, so it has that step.
+	if !strings.Contains(test, "adopts the remote BoxedIdThing") {
+		t.Fatal("the kind has no adoption step to check")
+	}
+	if strings.Contains(test, "return cxsdk.IsNotFound(cxsdk.NewAPIError(httpResp, err))") {
+		t.Error("a wait for a deletion reads only a 404, and ignores the gone key")
+	}
 	plain, err := renderBoxedIDThing(t, boxedIDThingOverrides)
 	if err != nil {
 		t.Fatal(err)

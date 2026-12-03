@@ -220,7 +220,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 		Expect(crClient.Delete(ctx, adopted)).To(Succeed())
 		Eventually(func() bool {
 			_, httpResp, err := {{$.GetCall "id"}}.Execute()
-			return cxsdk.IsNotFound(cxsdk.NewAPIError(httpResp, err))
+			return {{.GoneCheck}}
 		}, time.Minute, time.Second).Should(BeTrue())
 	})
 {{- end}}

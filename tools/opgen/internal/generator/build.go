@@ -101,11 +101,11 @@ type kindData struct {
 	// GetClearExprs are the Go expressions of the fields that a Delete clears while the API keeps
 	// the resource (e2e.yaml deleteClears), in a Get response named got. Get then reads a resource
 	// with all of them empty as missing. GetResponseType is the SDK type of the Get response.
-	GetClearExprs   []string
+	GetClearExprs []string
 	// GoneStatus and GoneMessage are the status and the lower-case message text of the answer of
 	// a Get of a deleted resource that is not a 404 (e2e.yaml gone). GoneStatus is 0 otherwise.
-	GoneStatus  int
-	GoneMessage string
+	GoneStatus      int
+	GoneMessage     string
 	GetResponseType string
 	// GetFromList: no operation reads one resource by its id, and Get is the List (api.getFromList).
 	// The e2e test reads the List and selects the item whose id is the status id. GetListField is
