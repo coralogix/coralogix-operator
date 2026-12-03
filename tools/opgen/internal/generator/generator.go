@@ -216,6 +216,9 @@ func validate(doc docType, entry kindEntry, sdkModule, module string, e2e *e2eFi
 	if err := applyImmutable(r, file); err != nil {
 		return nil, asEligibility(entry, err)
 	}
+	if err := undeclaredServerOwned(r, file); err != nil {
+		return nil, asEligibility(entry, err)
+	}
 	if err := nestedSkipIssues(doc, entry, file, policy); err != nil {
 		return nil, asEligibility(entry, err)
 	}
@@ -511,6 +514,29 @@ func getOnlySkipIssues(doc docType, entry kindEntry, file *overrides.File, polic
 		if !used {
 			return &shapeError{code: codeOverrideUnused, path: overrides.FileName + ":" + line.String() + ".skip",
 				msg: "Create and Update already omit this field, and the contract checks pass without the skip"}
+		}
+	}
+	return nil
+}
+
+// undeclaredServerOwned stops the run for an overwrite resource whose items have a field that the
+// server owns, when the kind's file does not say so (serverOwned). Get marks the field readOnly and
+// the write requires it, as for the id of a tag that only a write by id can rename. Without the
+// line the CR asks the user for the value, and Delete sends an empty list that the API rejects or
+// takes as a removal. The shape must never come out wrong without a word.
+func undeclaredServerOwned(r *model.Resource, file *overrides.File) error {
+	if !r.Overwrite || file.HasServerOwned() {
+		return nil
+	}
+	for _, f := range r.Fields {
+		if f.Create == nil || f.Type == nil || f.Type.Kind != model.List || f.Type.Elem == nil {
+			continue
+		}
+		for _, item := range f.Type.Elem.Fields {
+			if item.Attrs.ReadOnly && item.Update != nil && item.Update.Required {
+				return &shapeError{code: "SERVER_OWNED_FIELD_UNDECLARED", path: "resource." + f.Name + "." + item.Name,
+					msg: fmt.Sprintf("Get marks %s of an item of %s readOnly, and the write requires it: the server owns it. Without a line the CR asks for the value, and Delete sends an empty list. Add types.%s.fields.%s: {serverOwned: true} to behavior-overrides.yaml", item.Name, f.Name, f.Type.Elem.Schema, item.Name)}
+			}
 		}
 	}
 	return nil
