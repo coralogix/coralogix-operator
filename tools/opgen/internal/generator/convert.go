@@ -314,6 +314,9 @@ func (b *builder) overwriteOperations(r *model.Resource, d *kindData) error {
 			return err
 		}
 		if !strings.HasPrefix(ref.Want, "[]") && !strings.HasPrefix(ref.Want, "map[") {
+			if r.DeleteMakesNoCall {
+				continue // Delete makes no call, so it sends no field empty
+			}
 			return unsupported("resource."+f.Name, "the write of an overwrite resource sends a list or a map, got %s", ref.Want)
 		}
 		d.WriteFields = append(d.WriteFields, writeField{Field: ref.Name, Empty: qualify(ref.Want, b.alias) + "{}"})

@@ -18,6 +18,8 @@ github.com/client9/misspell v0.3.4/go.mod h1:qj6jICC3Q7zFZvVWo7KLAzC3yx5G7kyvSDk
 github.com/cncf/udpa/go v0.0.0-20191209042840-269d4d468f6f/go.mod h1:M8M6+tZqaGXZJjfX53e64911xZQV5JYwmTeXPW+k8Sc=
 github.com/coralogix/coralogix-management-sdk v1.9.4-0.20261202135428-484a88dd0f91 h1:oiOpe3HcfLOclAe6Ee37mwMjKXa2LsP9/2IfEk2CC5A=
 github.com/coralogix/coralogix-management-sdk v1.9.4-0.20261202135428-484a88dd0f91/go.mod h1:6kG2AtM4thg2A4gyUHFHoLOLSuXZvSeoJhZ8+hKFYc0=
+github.com/coralogix/coralogix-management-sdk v1.9.4-0.20261203122829-86bd43b2513f h1:whgb+aVQgJ5huwWVek0Kn1l5TI5lGiyZcod9Xx8dlKA=
+github.com/coralogix/coralogix-management-sdk v1.9.4-0.20261203122829-86bd43b2513f/go.mod h1:6kG2AtM4thg2A4gyUHFHoLOLSuXZvSeoJhZ8+hKFYc0=
 github.com/coralogix/grpc-gateway/v2 v2.0.0-20251015134251-4d8694a21a7c h1:aOfG9Pwe7Fp/m+tdybObODwgeK5st/+9df/QUw0dzBQ=
 github.com/coralogix/grpc-gateway/v2 v2.0.0-20251015134251-4d8694a21a7c/go.mod h1:bqGO/kNOHTFiDIfPmXLQcox10aWQs5Q3b9sXUFoaFFk=
 github.com/coreos/go-semver v0.3.1 h1:yi21YpKnrx1gt5R+la8n5WgS0kCrsPp33dmEyHReZr4=
