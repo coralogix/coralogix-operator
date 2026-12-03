@@ -1,0 +1,21 @@
+{
+  "formatVersion": 1,
+  "component": "v2.Action",
+  "target": {"type":"object","apiVersion":"coralogix.com/v1alpha1","kind":"Action"},
+  "fields": [
+    {"path":"applicationNames","target":"applicationNames","collection":"list"},
+    {"path":"createdBy","omit":"computed"},
+    {"path":"description","target":"description"},
+    {"path":"dpxlFilter","target":"dpxlFilter"},
+    {"path":"id","omit":"identity"},
+    {"path":"isHidden","target":"isHidden","default":false},
+    {"path":"isPrivate","target":"isPrivate","default":false},
+    {"path":"name","target":"name"},
+    {"path":"sourceType","target":"sourceType","enum":{"SOURCE_TYPE_DATA_MAP":"dataMap","SOURCE_TYPE_LOG":"log","SOURCE_TYPE_UNSPECIFIED":null}},
+    {"path":"subsystemNames","target":"subsystemNames","collection":"list"},
+    {"path":"url","target":"url"},
+    {"path":"urlFields","target":"urlFields","collection":"list"},
+    {"path":"urlFields[].name","target":"urlFields[].name"},
+    {"path":"urlFields[].required","target":"urlFields[].required","absent":"zero"}
+  ]
+}

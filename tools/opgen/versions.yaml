@@ -2,6 +2,7 @@
 # The generator version of each generated kind.
 AICustomEvaluation: v0.1.0-beta.57
 AIEvaluation: v0.1.0-beta.57
+Action: v0.1.0-beta.57
 Alert: v0.1.0-beta.57
 AlertScheduler: v0.1.0-beta.57
 AlertSet: v0.1.0-beta.57
