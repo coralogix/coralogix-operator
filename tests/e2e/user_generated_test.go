@@ -271,7 +271,7 @@ var userCoverageSteps = [][]string{
 		`{
   "accessType": {
     "temporaryAccess": {
-      "expireAt": "2024-01-01T00:00:00Z"
+      "expireAt": "2099-01-01T00:00:00Z"
     }
   },
   "allowedLoginMode": [

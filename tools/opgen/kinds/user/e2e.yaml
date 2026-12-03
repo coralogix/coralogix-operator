@@ -4,6 +4,9 @@
 # deactivated. Each run makes up an address of its own, on a reserved test domain.
 values:
   username: sample-user@example.com
+  # The API refuses an access that has expired already (HTTP 400), so the temporary access of the
+  # coverage step needs a date in the future.
+  accessType.temporaryAccess.expireAt: '2099-01-01T00:00:00Z'
 substitutions:
   sample-user@example.com: '@{run}@example.com'
 update:
