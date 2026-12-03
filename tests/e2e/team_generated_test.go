@@ -21,6 +21,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -51,7 +52,7 @@ const (
 }`
 )
 
-var _ = Describe("Team (generated)", Ordered, func() {
+var _ = Describe("Team (generated)", Ordered, Label("org-key"), func() {
 	var (
 		crClient    client.Client
 		apiClient   *teamsservice.TeamsServiceAPIService
@@ -131,11 +132,15 @@ var _ = Describe("Team (generated)", Ordered, func() {
 	})
 })
 
-// skipTeamWhenForbidden skips the specs when the API key may not use the Team API. An id that no
-// Team has answers 404 for a key that may, and 403 for a key that may not.
+// skipTeamWhenForbidden skips the specs when the API key may not use the Team API, and fails
+// them in CI, where the job that runs them must have the right key. An id that no Team has
+// answers 404 for a key that may, and 403 for a key that may not.
 func skipTeamWhenForbidden(ctx context.Context, apiClient *teamsservice.TeamsServiceAPIService) {
 	_, httpResp, err := apiClient.TeamServiceGetTeam(ctx, int64(1)).Execute()
 	if err != nil && cxsdk.Code(cxsdk.NewAPIError(httpResp, err)) == http.StatusForbidden {
+		if os.Getenv("CI") != "" {
+			Fail("the API key of this job may not use the Team API: " + "the Teams API accepts only an API key of the organization, and this key belongs to a team")
+		}
 		Skip("the Teams API accepts only an API key of the organization, and this key belongs to a team")
 	}
 }

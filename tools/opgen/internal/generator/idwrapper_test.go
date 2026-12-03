@@ -193,6 +193,11 @@ func TestSkipOnForbiddenSkipsTheLiveTests(t *testing.T) {
 		"int64(1)).Execute()",
 		"== http.StatusForbidden",
 		`Skip("the API takes only an organization key")`,
+		// A 403 in CI means a misconfigured key: the tests fail there, and skip only locally.
+		`if os.Getenv("CI") != "" {`,
+		`Fail("the API key of this job may not use the BoxedIdThing API: " + "the API takes only an organization key")`,
+		// The specs leave the shared jobs: make e2e-tests filters this label out.
+		`Label("org-key")`,
 	} {
 		if !strings.Contains(test, want) {
 			t.Errorf("the e2e test misses %q", want)

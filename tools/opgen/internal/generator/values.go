@@ -82,8 +82,10 @@ type e2eFile struct {
 	// SkipOnForbidden is the reason that the live tests skip when the API key may not use the
 	// API of the kind: a Get of an id that does not exist answers 403 instead of a 404. Use it for
 	// an API that only a key of a certain kind may call, such as the Teams API, which takes only
-	// a key of the organization. A skip never fails a run, so an account with the right key still
-	// runs the tests.
+	// a key of the organization. The tests carry the label org-key, which `make e2e-tests` leaves
+	// out, so a job with the right key runs them with that label. A run with the wrong key skips
+	// them locally and fails them when CI is set, like a missing env variable, so a misconfigured
+	// key never passes silently. Coverage steps of such a kind are not supported yet.
 	SkipOnForbidden string `yaml:"skipOnForbidden"`
 	// Env lists environment variables that the live tests read. A substitution, a fixture spec, or
 	// the upgrade spec or the upgrade value names one as @{env.NAME}, for an account value that the public repository
@@ -539,6 +541,9 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 	if raw := file.SkipOnForbidden; raw != "" {
 		if strings.TrimSpace(raw) == "" {
 			return nil, nil, nil, &shapeError{code: codeE2EInvalid, path: e2eFileName + ":skipOnForbidden", msg: "the reason is blank"}
+		}
+		if len(e2e.Steps) != 0 {
+			return nil, nil, nil, &shapeError{code: codeE2EInvalid, path: e2eFileName + ":skipOnForbidden", msg: "the kind has coverage steps, and the coverage shards would run them with a key that may not use the API; the shards do not leave out a label yet"}
 		}
 		d.SkipOnForbidden = strings.TrimSpace(raw)
 	}

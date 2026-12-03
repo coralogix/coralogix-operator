@@ -14,7 +14,7 @@ import (
 {{- if or .GetFromList .GetClearExprs .GoneStatus .SkipOnForbidden}}
 	"net/http"
 {{- end}}
-{{- if .E2E.Env}}
+{{- if or .E2E.Env .SkipOnForbidden}}
 	"os"
 {{- end}}
 	"strconv"
@@ -50,7 +50,7 @@ const (
 	{{lowerFirst .Kind}}MinimalSpec = {{.E2E.MinimalJSON}}
 )
 
-var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end}}, func() {
+var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end}}{{if .SkipOnForbidden}}, Label("org-key"){{end}}, func() {
 	var (
 		crClient    client.Client
 		apiClient   *{{.SDKAlias}}.{{.Client}}
@@ -237,11 +237,15 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 
 {{- if .SkipOnForbidden}}
 
-// skip{{.Kind}}WhenForbidden skips the specs when the API key may not use the {{.Kind}} API. An id that no
-// {{.Kind}} has answers 404 for a key that may, and 403 for a key that may not.
+// skip{{.Kind}}WhenForbidden skips the specs when the API key may not use the {{.Kind}} API, and fails
+// them in CI, where the job that runs them must have the right key. An id that no {{.Kind}} has
+// answers 404 for a key that may, and 403 for a key that may not.
 func skip{{.Kind}}WhenForbidden(ctx context.Context, apiClient *{{.SDKAlias}}.{{.Client}}) {
 	_, httpResp, err := {{$.GetCall .ProbeID}}.Execute()
 	if err != nil && cxsdk.Code(cxsdk.NewAPIError(httpResp, err)) == http.StatusForbidden {
+		if os.Getenv("CI") != "" {
+			Fail("the API key of this job may not use the {{.Kind}} API: " + {{printf "%q" .SkipOnForbidden}})
+		}
 		Skip({{printf "%q" .SkipOnForbidden}})
 	}
 }

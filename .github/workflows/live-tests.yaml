@@ -343,6 +343,19 @@ jobs:
       aws_region: ${{ secrets.AWS_REGION }}
       ai_prefix: ${{ secrets.OPERATOR_CI_AI_APPLICATION_PREFIX }}
 
+  org-key-e2e:
+    name: Organization key e2e
+    # The Teams API takes only an organization key, so this suite has a secret of its own and no
+    # numbered account: it needs no preparation.
+    needs: [changes]
+    if: ${{ needs.changes.result == 'success' && needs.changes.outputs.code_outside_charts == 'true' }}
+    permissions:
+      contents: read
+      actions: write
+    uses: ./.github/workflows/org-key-e2e-tests.yaml
+    secrets:
+      api_key: ${{ secrets.OPERATOR_CI_ORG_API_KEY }}
+
   live-tests-result:
     # Branch protection requires this check name. Keep it stable.
     name: Live tests result
@@ -368,6 +381,7 @@ jobs:
       - upgrade-2-0
       - group-scim
       - coverage
+      - org-key-e2e
     permissions: {}
     runs-on: ubuntu-latest
     steps:
@@ -397,6 +411,7 @@ jobs:
       - upgrade-2-0
       - group-scim
       - coverage
+      - org-key-e2e
     permissions:
       contents: read
     runs-on: ubuntu-latest
