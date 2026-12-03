@@ -202,7 +202,7 @@ ActionSpec defines the desired state of a Action.
         <td><b>isHidden</b></td>
         <td>boolean</td>
         <td>
-          A per-user UI preference. The API ignores a changed value, so the action stays visible.<br/>
+          A per-user UI preference that hides the action. Replace requires it and ignores a changed value, and Create does not take it. Defaults to false.<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>

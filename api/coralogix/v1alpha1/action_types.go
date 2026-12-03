@@ -39,7 +39,7 @@ type ActionSpec struct {
 	// +kubebuilder:validation:MaxLength=65535
 	DpxlFilter *string `json:"dpxlFilter,omitempty"`
 
-	// A per-user UI preference. The API ignores a changed value, so the action stays visible.
+	// A per-user UI preference that hides the action. Replace requires it and ignores a changed value, and Create does not take it. Defaults to false.
 	// +optional
 	// +kubebuilder:default=false
 	IsHidden *bool `json:"isHidden,omitempty"`

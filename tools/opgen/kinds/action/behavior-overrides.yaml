@@ -34,9 +34,6 @@ types:
       sourceType: {required: true}
       isPrivate:
         description: Whether only the creating user sees the action. The operator uses an API key, and a private action needs a user, so the API accepts only false. The value cannot change after Create. Defaults to false.
-      # Replace requires isHidden and Create does not take it. The API ignores a changed value.
-      isHidden:
-        description: A per-user UI preference. The API ignores a changed value, so the action stays visible.
       # Replace keeps the stored value of an omitted description or filter.
       description: {sendNullAsEmpty: true}
       dpxlFilter: {sendNullAsEmpty: true}

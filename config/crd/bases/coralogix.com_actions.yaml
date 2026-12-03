@@ -65,8 +65,9 @@ spec:
                 type: string
               isHidden:
                 default: false
-                description: A per-user UI preference. The API ignores a changed value,
-                  so the action stays visible.
+                description: A per-user UI preference that hides the action. Replace
+                  requires it and ignores a changed value, and Create does not take
+                  it. Defaults to false.
                 type: boolean
               isPrivate:
                 default: false
