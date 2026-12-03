@@ -16,6 +16,10 @@ If that is more access than you want, choose a mode with `coralogixOperator.secr
 
 The other kinds work as before in every mode. A resource that sets its value inline, with no Secret, needs no Secret access. This includes an `OutboundWebhook`, a `Connector` and an `Integration`.
 
+## Existing ApiKeys
+
+A mode that does not allow the namespace of an `ApiKey` does not remove the key. The key stays in Coralogix, and the Secret `<name>-secret` that holds its value stays in the cluster. But the operator no longer reconciles the resource: every reconcile fails with `ValidationFailed`, so a change to the `ApiKey` (its name, permissions or active flag) never reaches Coralogix, and the Secret is not refreshed. Deleting the `ApiKey` still deletes the key in Coralogix. To change a key again, allow its namespace first.
+
 ## Examples
 
 Only the Secrets of the namespace of the operator:
