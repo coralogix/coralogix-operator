@@ -1,0 +1,30 @@
+# Where Team differs from the API contract. The contract of the teams API does not state the
+# lifecycle: Create answers only the id of the team, and Update answers an empty object.
+resource: GetTeamResponse
+mode: existing
+validators:
+  inferred: true
+api:
+  operations:
+    create: TeamService_CreateTeamInOrg
+    get: TeamService_GetTeam
+    update: TeamService_UpdateTeam
+    delete: TeamService_DeleteTeam
+  idProperty: teamId
+  createResponseOnlyIDProperty: teamId
+unwrap: [v2.TeamId]
+types:
+  GetTeamResponse:
+    fields:
+      # Create takes the admins of a new team, and no other call has them. The CR leaves them to
+      # the Group kind.
+      teamAdminsEmail: {skip: true}
+      # Create leaves the quota optional, and Get always returns it, so without this line the
+      # check stops with FIELD_SERVER_DEFAULT_UNDECLARED: the contract does not say what the API
+      # stores for a team that sets none. The CR states the quota instead. A quota of 0.01 or less
+      # is still admitted: Create stores 0.02 for it, and the delete hook raises that quota before
+      # it deletes the team.
+      dailyQuota: {required: true}
+# The API moves the quota between the team and the default team, and answers a gone team with a 400.
+# The hooks are in internal/controller/coralogix/v1alpha1/team_hooks.go.
+hooks: [beforeUpdate, delete]

@@ -104,8 +104,11 @@ type kindData struct {
 	GetClearExprs []string
 	// GoneStatus and GoneMessage are the status and the lower-case message text of the answer of
 	// a Get of a deleted resource that is not a 404 (e2e.yaml gone). GoneStatus is 0 otherwise.
-	GoneStatus      int
-	GoneMessage     string
+	GoneStatus  int
+	GoneMessage string
+	// SkipOnForbidden is the reason the live tests skip when a Get of an unused id answers 403
+	// (e2e.yaml skipOnForbidden), "" otherwise.
+	SkipOnForbidden string
 	GetResponseType string
 	// GetFromList: no operation reads one resource by its id, and Get is the List (api.getFromList).
 	// The e2e test reads the List and selects the item whose id is the status id. GetListField is

@@ -79,6 +79,15 @@ type e2eFile struct {
 	// Gone states how the API answers a Get of a resource that was deleted, when it is not a 404.
 	// The live tests then also read that answer as a missing resource, besides a 404.
 	Gone *e2eGone `yaml:"gone"`
+	// SkipOnForbidden is the reason that the live tests skip when the API key may not use the
+	// API of the kind: a Get of an id that does not exist answers 403 instead of a 404. Use it for
+	// an API that only a key of a certain kind may call, such as the Teams API, which takes only
+	// a key of the organization. The tests carry the label org-key, which `make e2e-tests` leaves
+	// out, so a job with the right key runs them with that label. A run with the wrong key skips
+	// them locally and fails them when CI is set, like a missing env variable, so a misconfigured
+	// key never passes silently. The coverage steps of the kind carry the label too: the coverage
+	// shards leave them out, and the same job runs them.
+	SkipOnForbidden string `yaml:"skipOnForbidden"`
 	// Env lists environment variables that the live tests read. A substitution, a fixture spec, or
 	// the upgrade spec or the upgrade value names one as @{env.NAME}, for an account value that the public repository
 	// cannot hold, such as a resource that only the test account has. A value cannot: it reaches
@@ -128,7 +137,9 @@ type e2eUpgrade struct {
 // e2eUpdate changes one scalar field that Update sends. A field in a root group uses a dotted path.
 type e2eUpdate struct {
 	Field string `yaml:"field"`
-	Value any    `yaml:"value"`
+	// Value is the new value. A string can name @{run}, the name of the CR, for a value that the
+	// API keeps unique.
+	Value any `yaml:"value"`
 	// Check is the property of the resource that the update step compares, for a kind with the
 	// content key: the step sets json to Value and reads Check from the JSON of the Get response.
 	Check string `yaml:"check"`
@@ -529,6 +540,12 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 	}
 	if err := gone(d, file); err != nil {
 		return nil, nil, nil, err
+	}
+	if raw := file.SkipOnForbidden; raw != "" {
+		if strings.TrimSpace(raw) == "" {
+			return nil, nil, nil, &shapeError{code: codeE2EInvalid, path: e2eFileName + ":skipOnForbidden", msg: "the reason is blank"}
+		}
+		d.SkipOnForbidden = strings.TrimSpace(raw)
 	}
 	if len(d.GetClearExprs) != 0 {
 		e2e.Serial = true // a Delete clears the settings that the team holds once
@@ -1608,6 +1625,11 @@ func updateValue(f *crField, current any, file *e2eFile, nameField bool) (string
 	if file.Update != nil {
 		switch value := file.Update.Value.(type) {
 		case string:
+			// @{run} is the name of the CR, as in a substitution: a value that the API keeps unique,
+			// such as a name, then differs in every run.
+			if strings.Contains(value, "@{run}") {
+				return fmt.Sprintf("strings.ReplaceAll(%s, \"@{run}\", fullName)", strconv.Quote(value)), nil
+			}
 			return strconv.Quote(value), nil
 		case bool:
 			return strconv.FormatBool(value), nil

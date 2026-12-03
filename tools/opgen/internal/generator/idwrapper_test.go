@@ -178,6 +178,45 @@ func TestGoneMessageIsQuotedInTheGeneratedGo(t *testing.T) {
 
 func strconvQuote(s string) string { return strconv.Quote(strings.ToLower(s)) }
 
+// An API that only a key of a certain kind may call answers 403 to any other key. skipOnForbidden
+// makes the live tests skip then, so a run with the wrong key does not fail.
+func TestSkipOnForbiddenSkipsTheLiveTests(t *testing.T) {
+	reason := "the API takes only an organization key"
+	files, err := renderBoxedIDThingE2E(t, boxedIDThingOverrides, &e2eFile{SkipOnForbidden: reason})
+	if err != nil {
+		t.Fatal(err)
+	}
+	test := string(files["tests/e2e/boxedidthing_generated_test.go"])
+	for _, want := range []string{
+		"skipBoxedIdThingWhenForbidden(ctx, apiClient)",
+		"func skipBoxedIdThingWhenForbidden(ctx context.Context, apiClient ",
+		"int64(1)).Execute()",
+		"== http.StatusForbidden",
+		`Skip("the API takes only an organization key")`,
+		// A 403 in CI means a misconfigured key: the tests fail there, and skip only locally.
+		`if os.Getenv("CI") != "" {`,
+		`Fail("the API key of this job may not use the BoxedIdThing API: " + "the API takes only an organization key")`,
+		// The specs leave the shared jobs: make e2e-tests filters this label out.
+		`Label("org-key")`,
+	} {
+		if !strings.Contains(test, want) {
+			t.Errorf("the e2e test misses %q", want)
+		}
+	}
+	if _, err := parser.ParseFile(token.NewFileSet(), "e2e.go", test, parser.AllErrors); err != nil {
+		t.Errorf("the e2e test does not parse: %v", err)
+	}
+	plain, err := renderBoxedIDThing(t, boxedIDThingOverrides)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(plain["tests/e2e/boxedidthing_generated_test.go"]), "WhenForbidden") {
+		t.Error("a kind with no skipOnForbidden key skips nothing")
+	}
+	_, err = renderBoxedIDThingE2E(t, boxedIDThingOverrides, &e2eFile{SkipOnForbidden: "   "})
+	wantCode(t, err, codeE2EInvalid)
+}
+
 func TestGoneNeedsAClientErrorAndAMessage(t *testing.T) {
 	for name, gone := range map[string]*e2eGone{
 		"404 is read already":     {Status: 404, Message: "not found"},
@@ -189,5 +228,34 @@ func TestGoneNeedsAClientErrorAndAMessage(t *testing.T) {
 			_, err := renderBoxedIDThingE2E(t, boxedIDThingOverrides, &e2eFile{Gone: gone})
 			wantCode(t, err, codeE2EInvalid)
 		})
+	}
+}
+
+// A kind that only an organization key may use keeps its coverage steps. They carry the label
+// org-key too: the shards leave it out and the org-key job runs it. Thing has coverage steps.
+func TestSkipOnForbiddenLabelsTheCoverageSpecsToo(t *testing.T) {
+	root, input := syntheticRoot(t)
+	writeThingE2E(t, root, "values:\n  destinations: [https://example.com]\nskipOnForbidden: the API takes only an organization key\n")
+	if err := generateFromInput(input, root, root); err != nil {
+		t.Fatal(err)
+	}
+	test := readGenerated(t, root, "tests/e2e/thing_generated_test.go")
+	for _, want := range []string{
+		`Describe("Thing (generated)", Ordered, Label("org-key"), func() {`,
+		`Describe("Thing (coverage)", Ordered, Label("coverage", "org-key"), func() {`,
+	} {
+		if !strings.Contains(test, want) {
+			t.Errorf("the e2e test misses %q", want)
+		}
+	}
+	if n := strings.Count(test, "skipThingWhenForbidden(ctx, apiClient)"); n != 2 {
+		t.Errorf("both Describes must check the access, got %d calls", n)
+	}
+	shards := readGenerated(t, root, "tests/e2e/coverage-shards.yaml")
+	if strings.Contains(shards, "coverage-thing-") {
+		t.Errorf("a shard lists a step of the org-key kind:\n%s", shards)
+	}
+	if !strings.Contains(shards, "coverage && !org-key") {
+		t.Errorf("the rest shard must leave out the org-key label:\n%s", shards)
 	}
 }

@@ -322,6 +322,14 @@ func (d *kindData) ControllerGoneCheck(apiErr string) string {
 // GetCall is the Go expression that builds the Get request of the resource with the id. A batch
 // Get (api.getByIDs) has no id in its path: it sends the id as the one item of its id list. A Get
 // that is the List (api.getFromList) is the helper of the e2e test that selects the item.
+// ProbeID is the Go expression of an id that no resource has, for the check of access.
+func (d *kindData) ProbeID() string {
+	if d.IDBits != 0 {
+		return d.IDGoType + "(1)"
+	}
+	return `"1"`
+}
+
 func (d *kindData) GetCall(id string) string {
 	switch {
 	case d.GetFromList:

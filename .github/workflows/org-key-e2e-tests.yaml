@@ -1,0 +1,52 @@
+name: org-key-e2e-tests
+
+# Runs the e2e specs that need an API key of the organization (label org-key, today the Team
+# specs) against a Kind cluster with the operator deployed by `make deploy`. The shared CI
+# accounts have team keys, which the Teams API answers with 403, so these specs run here with a
+# key of their own. With a team key they fail in CI: skipOnForbidden of e2e.yaml.
+# Called by live-tests.yaml, which owns the triggers, the shared Coralogix concurrency group,
+# the code-change filter, and the result job that branch protection requires.
+on:
+  workflow_call:
+    secrets:
+      api_key:
+        required: true
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  tests:
+    name: Organization key e2e tests
+    runs-on: ubuntu-latest
+    env:
+      IMG: coralogix-operator-image:latest
+      CORALOGIX_REGION: EU2
+      CORALOGIX_API_KEY: ${{ secrets.api_key }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Cache Makefile tool binaries
+        uses: actions/cache@v4
+        with:
+          path: bin
+          key: ${{ runner.os }}-tools-${{ github.workflow }}-${{ hashFiles('Makefile', 'go.sum') }}
+      - name: Build the controller-manager image
+        uses: ./.github/actions/build-operator-image
+        with:
+          image: ${{ env.IMG }}
+      - name: Create k8s Kind Cluster
+        uses: helm/kind-action@v1.4.0
+      - name: Load the controller-manager image into Kind
+        run: |
+          kind load docker-image ${{ env.IMG }} --name chart-testing
+      - name: Deploy the controller-manager
+        run: |
+          make deploy
+      - name: Run the org-key e2e Tests
+        run: make e2e-tests E2E_GINKGO_LABEL_FILTER=org-key
+      - name: Collect Operator Logs
+        if: always()
+        run: |
+          scripts/collect-logs.sh

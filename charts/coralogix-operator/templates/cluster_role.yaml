@@ -131,6 +131,7 @@ rules:
       - tcologspolicies
       - tcorumpolicies
       - tcotracespolicies
+      - teams
       - users
       - views
       - viewfolders
@@ -179,6 +180,7 @@ rules:
       - tcologspolicies/finalizers
       - tcorumpolicies/finalizers
       - tcotracespolicies/finalizers
+      - teams/finalizers
       - users/finalizers
       - views/finalizers
       - viewfolders/finalizers
@@ -221,6 +223,7 @@ rules:
       - tcologspolicies/status
       - tcorumpolicies/status
       - tcotracespolicies/status
+      - teams/status
       - users/status
       - views/status
       - viewfolders/status

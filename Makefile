@@ -235,7 +235,9 @@ integration-tests:
 E2E_PROCS ?= 4
 E2E_TIMEOUT ?= 30m
 # The coverage specs are generated and run in their own shards (tests/e2e/coverage-shards.yaml).
-E2E_GINKGO_LABEL_FILTER ?= !scim-migration && !coverage
+# org-key marks the specs of an API that takes only an organization API key (the Team specs). The
+# shared CI accounts have team keys, so the org-key job runs them: E2E_GINKGO_LABEL_FILTER=org-key.
+E2E_GINKGO_LABEL_FILTER ?= !scim-migration && !coverage && !org-key
 .PHONY: e2e-tests
 e2e-tests: ginkgo
 	$(GINKGO) --procs=$(E2E_PROCS) --timeout=$(E2E_TIMEOUT) --label-filter="$(E2E_GINKGO_LABEL_FILTER)" -v ./tests/e2e/
