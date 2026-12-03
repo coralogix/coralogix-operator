@@ -332,3 +332,63 @@ func mutateAccessType(t *testing.T, spec []byte, change func(accessType map[stri
 	}
 	return out
 }
+
+// An arm with no fields is a map with no properties (kind-level emptyArms: map), and it is a struct
+// again as soon as the API gives it a field, with no line to change. The kind states no line for it.
+func TestUserEmptyArmGainsAField(t *testing.T) {
+	input, file, e2e := userInputs(t)
+	derived, err := renderUser(input, file, e2e, input.OpenAPI)
+	if err != nil {
+		t.Fatal(err)
+	}
+	types := string(derived["api/coralogix/v1alpha1/user_types.go"])
+	if !strings.Contains(types, "PermanentAccess *map[string]string") {
+		t.Error("the empty arm is not a map")
+	}
+	// The field line that the key replaces generates the same files.
+	explicit := *file
+	explicit.EmptyArms = ""
+	explicit.Types = map[string]overrides.Type{}
+	for name, typ := range file.Types {
+		explicit.Types[name] = typ
+	}
+	explicit.Types["AccessType"] = overrides.Type{Fields: map[string]overrides.Field{"permanentAccess": {EmptyObject: "map"}}}
+	lines, err := renderUser(input, &explicit, e2e, input.OpenAPI)
+	if err != nil {
+		t.Fatalf("with the line: %v", err)
+	}
+	for name, content := range derived {
+		if string(lines[name]) != string(content) {
+			t.Errorf("%s differs from the one that the line generates", name)
+		}
+	}
+
+	// The API gives the arm a field: it becomes a struct, and the kind still generates.
+	files, err := renderUser(input, file, e2e, mutateSchemas(t, input.OpenAPI, func(schemas map[string]any) {
+		schemas["PermanentAccess"].(map[string]any)["properties"] = map[string]any{
+			"note": map[string]any{"type": "string", "minLength": 0, "maxLength": 20, "description": "A probe field."},
+		}
+	}))
+	if err != nil {
+		t.Fatalf("an arm with a field: %v", err)
+	}
+	grown := normalizeSpace(string(files["api/coralogix/v1alpha1/user_types.go"]))
+	if !strings.Contains(grown, normalizeSpace("PermanentAccess *UserPermanentAccess")) || !strings.Contains(grown, normalizeSpace("Note *string")) {
+		t.Error("the arm with a field is not a struct with the field")
+	}
+}
+
+// mutateSchemas changes the components of a copy of the contract.
+func mutateSchemas(t *testing.T, spec []byte, change func(schemas map[string]any)) []byte {
+	t.Helper()
+	var doc map[string]any
+	if err := yaml.Unmarshal(spec, &doc); err != nil {
+		t.Fatal(err)
+	}
+	change(doc["components"].(map[string]any)["schemas"].(map[string]any))
+	out, err := yaml.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}

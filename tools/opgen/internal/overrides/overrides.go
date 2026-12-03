@@ -94,6 +94,12 @@ type File struct {
 	// contract does not set a minimum length. The CR keeps them required and sends them as they
 	// are. Mode existing only.
 	RequiredMayBeEmpty []EmptyAccepted `yaml:"requiredMayBeEmpty"`
+	// EmptyArms: map shows each oneOf arm whose component has no fields as a map with no properties
+	// (MaxProperties=0), the form whose oneOf rules stay valid on Kubernetes 1.28 and older. An arm that
+	// gains a field becomes a struct with no line to change. A stored {} is valid in both forms. It is
+	// the kind-level form of the emptyObject field line, which a field of the kind can still state.
+	// Existing kinds only.
+	EmptyArms string `yaml:"emptyArms"`
 
 	// SingletonID is the status id of a singleton: the API has one resource per team and no id.
 	// It is an operator key. Mode existing only.
@@ -832,6 +838,9 @@ func (f *File) check() error {
 		return err
 	}
 	if err := f.checkUnsupportedArms(); err != nil {
+		return err
+	}
+	if err := f.checkEmptyArms(); err != nil {
 		return err
 	}
 	if err := f.checkRequiredMayBeEmpty(); err != nil {
@@ -1776,6 +1785,19 @@ func (f *File) checkUpdateMask() error {
 		return errors.New("updateMask: omit needs api.updateMaskInBody: true or api.methods.update: POST")
 	case f.API.UpdateMask != nil:
 		return errors.New("updateMask: omit sends no mask, so api.updateMask has no paths to change")
+	}
+	return nil
+}
+
+// checkEmptyArms checks the kind-level emptyArms key.
+func (f *File) checkEmptyArms() error {
+	switch {
+	case f.EmptyArms == "":
+		return nil
+	case f.EmptyArms != "map":
+		return fmt.Errorf("emptyArms: %q is not supported, want map", f.EmptyArms)
+	case f.Mode != ModeExisting:
+		return errors.New("emptyArms: a new kind follows the contract")
 	}
 	return nil
 }

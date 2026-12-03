@@ -203,6 +203,7 @@ func validate(doc docType, entry kindEntry, sdkModule, module string, e2e *e2eFi
 	if err != nil {
 		return nil, asEligibility(entry, err)
 	}
+	file = deriveEmptyArms(doc, entry, file)
 	if err := overrideIssues(doc, entry, file); err != nil {
 		return nil, asEligibility(entry, err)
 	}

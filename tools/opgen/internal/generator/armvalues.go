@@ -187,3 +187,77 @@ func referenceOf(proxy *base.SchemaProxy) string {
 	}
 	return ""
 }
+
+// deriveEmptyArms applies the kind-level emptyArms: map. For each oneOf arm of the contract whose
+// component has no fields, it gives the arm the emptyObject: map line, unless the file states one.
+// The arm is a struct again as soon as its component has a field, with no line to change. The
+// returned file is a copy, and a file without emptyArms comes back unchanged.
+func deriveEmptyArms(doc docType, entry kindEntry, file *overrides.File) *overrides.File {
+	if file == nil || file.EmptyArms != "map" || doc.Components == nil || doc.Components.Schemas == nil {
+		return file
+	}
+	arms := emptyArmsOf(doc, entry.Resource)
+	if len(arms) == 0 {
+		return file
+	}
+	out := *file
+	out.Types = maps.Clone(file.Types)
+	if out.Types == nil {
+		out.Types = map[string]overrides.Type{}
+	}
+	for _, component := range slices.Sorted(maps.Keys(arms)) {
+		typ := out.Types[component]
+		typ.Fields = maps.Clone(typ.Fields)
+		if typ.Fields == nil {
+			typ.Fields = map[string]overrides.Field{}
+		}
+		for _, arm := range arms[component] {
+			line := typ.Fields[arm]
+			if line.EmptyObject == "" {
+				line.EmptyObject = "map"
+				typ.Fields[arm] = line
+			}
+		}
+		out.Types[component] = typ
+	}
+	return &out
+}
+
+// emptyArmsOf returns, for each component that the resource reaches, its oneOf arms whose component
+// is an object with no properties. An arm is a property that a oneOf branch of the component names
+// as its one required property.
+func emptyArmsOf(doc docType, resource string) map[string][]string {
+	out := map[string][]string{}
+	seen := map[string]bool{}
+	var visit func(name string)
+	visit = func(name string) {
+		if name == "" || seen[name] {
+			return
+		}
+		seen[name] = true
+		proxy := doc.Components.Schemas.GetOrZero(name)
+		if proxy == nil || proxy.Schema() == nil || proxy.Schema().Properties == nil {
+			return
+		}
+		schema := proxy.Schema()
+		for _, branch := range schema.OneOf {
+			if branch == nil || branch.Schema() == nil || branch.Schema().Not != nil || len(branch.Schema().Required) != 1 {
+				continue
+			}
+			arm := branch.Schema().Required[0]
+			property := schema.Properties.GetOrZero(arm)
+			target := doc.Components.Schemas.GetOrZero(referenceOf(property))
+			if target == nil || target.Schema() == nil || !slices.Contains(target.Schema().Type, "object") {
+				continue
+			}
+			if props := target.Schema().Properties; props == nil || props.Len() == 0 {
+				out[name] = append(out[name], arm)
+			}
+		}
+		for _, child := range schema.Properties.FromOldest() {
+			visit(referenceOf(child))
+		}
+	}
+	visit(resource)
+	return out
+}

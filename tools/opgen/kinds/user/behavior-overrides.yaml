@@ -1,5 +1,8 @@
 resource: rbac.v2.User
 mode: existing
+# An arm with no fields is a map with no properties, which keeps the oneOf rule of the access type valid on
+# Kubernetes 1.28 and older. The arm is a struct again when the API gives it a field.
+emptyArms: map
 validators:
   inferred: true
   fields:
@@ -58,10 +61,3 @@ types:
           Unique username. When a user with this name exists already, the operator adopts it and
           writes the spec over it, also a user that the operator did not create. Deleting the
           resource deactivates the user; the API has no remove.
-  AccessType:
-    fields:
-      # The value that each arm needs in accessType, the exactly-one rule, and the empty discriminator
-      # come from the requires knob on each arm of the contract (opgen derives them), so no line
-      # states them. A new arm needs only its own knob in the API.
-      # The arm has no fields: the map form (MaxProperties=0) keeps the arm rules valid on Kubernetes 1.28 and older.
-      permanentAccess: {emptyObject: map}
