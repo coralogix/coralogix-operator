@@ -1,0 +1,63 @@
+resource: rbac.v2.User
+mode: existing
+# An arm with no fields is a map with no properties, which keeps the oneOf rule of the access type valid on
+# Kubernetes 1.28 and older. The arm is a struct again when the API gives it a field.
+emptyArms: map
+validators:
+  inferred: true
+  fields:
+    spec.username:
+      add:
+        - '+kubebuilder:validation:XValidation:rule="self == oldSelf",message="spec.username is immutable: the API ignores a change of the username"'
+    spec.status:
+      add: ['+kubebuilder:default=active']
+api:
+  # The request template and the resource are different messages: the template has no real limits,
+  # the resource has them (a username of 1 to 255 characters, at most two login modes). The CR holds
+  # none of the limits that differ, and the API enforces its own. Any field whose limits differ keeps
+  # that behavior, so a new field needs no line. When the API gives the template the same limits, the
+  # contract drives them in the CR.
+  releasedLimits: true
+  getFromList:
+    filters: {username: username}
+  idProperty: userId
+  updateIDInBody: true
+  updateIDOutsideWrapper: true
+  operations:
+    create: UsersMgmtService_CreateUsers
+    get: UsersMgmtService_SearchUsers
+    update: UsersMgmtService_UpdateUsers
+    delete: UsersMgmtService_UpdateUsersStatuses
+  delete:
+    ids: userIds
+    values:
+      status: USER_STATUS_INACTIVE
+  batchWrite:
+    createResult:
+      resource: user
+      status: status
+      created:
+        - CREATE_USER_STATUS_CREATED
+        - CREATE_USER_STATUS_INVITED
+      message: message
+      matchUsername: username
+  # A user that exists already is adopted: a retry after a lost status write, and a CR applied again
+  # after its user was only deactivated, both sync. The Update response lists the users that the API
+  # updated, and Update fails when it does not list this one.
+  adoptStatuses: [CREATE_USER_STATUS_ALREADY_EXISTS]
+  updateResultItems: users
+  requestWrapper: userTemplate
+  requestValues:
+    update:
+      userAccountId: {source: omit}
+  createValues:
+    onboardingMode: ONBOARDING_MODE_NO_INVITE
+types:
+  rbac.v2.User:
+    fields:
+      username:
+        required: true
+        description: >-
+          Unique username. When a user with this name exists already, the operator adopts it and
+          writes the spec over it, also a user that the operator did not create. Deleting the
+          resource deactivates the user; the API has no remove.
