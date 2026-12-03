@@ -10,6 +10,9 @@ import (
 	{{- if .IDBits}}
 	"strconv"
 	{{- end}}
+	{{- if and .BatchResult .BatchResult.MatchField}}
+	"strings"
+	{{- end}}
 	"time"
 
 	"github.com/go-logr/logr"
@@ -176,7 +179,7 @@ func (r *{{.Kind}}Reconciler) HandleCreation(ctx context.Context, log logr.Logge
 	body.{{.CreateRequestID}} = ptr.To(requestID)
 {{- end}}
 	log.Info("Creating remote {{.Kind}}")
-	resp, httpResp, err := r.Client.{{.CreateMethod}}(ctx).{{.CreateSetter}}(*body).Execute()
+	resp, httpResp, err := r.Client.{{.CreateMethod}}(ctx).{{.CreateSetter}}({{if .CreateBatch}}[]{{.SDKAlias}}.{{.CreateBody}}{*body}{{else}}*body{{end}}).Execute()
 	if err != nil {
 		return {{$.CreateReturn}}fmt.Errorf("error on creating remote {{.Kind}}: %w", cxsdk.NewAPIError(httpResp, err))
 	}
@@ -191,6 +194,37 @@ func (r *{{.Kind}}Reconciler) HandleCreation(ctx context.Context, log logr.Logge
 {{- if .Singleton}}
 	// The API has one {{.Kind}} per team and no id, so status.id is fixed.
 	id := "{{.SingletonID}}"
+{{- else if .BatchResult}}
+	// The API answers with one result per request item. The result says whether the {{.Kind}} was
+	// created, and holds it. Its status is an API enum: the message of the result is never copied into
+	// an error, because the API may echo what the request held.
+	var created *{{.SDKAlias}}.{{.BatchResult.ResultType}}
+{{- if .BatchResult.MatchField}}
+	for i := range resp.{{.BatchResult.Items}} {
+		if strings.EqualFold({{if .BatchResult.MatchValue}}resp.{{.BatchResult.Items}}[i].{{.BatchResult.MatchField}}{{else}}ptr.Deref(resp.{{.BatchResult.Items}}[i].{{.BatchResult.MatchField}}, ""){{end}}, {{.BatchResult.RequestMatch}}) {
+			created = &resp.{{.BatchResult.Items}}[i]
+			break
+		}
+	}
+{{- end}}
+	if created == nil && len(resp.{{.BatchResult.Items}}) == 1 {
+		created = &resp.{{.BatchResult.Items}}[0]
+	}
+	if created == nil {
+		return {{$.CreateReturn}}fmt.Errorf("the create response of {{.Kind}} has no result for the item")
+	}
+	if status := {{if .BatchResult.StatusValue}}created.{{.BatchResult.StatusField}}{{else}}ptr.Deref(created.{{.BatchResult.StatusField}}, ""){{end}}; {{range $i, $c := .BatchResult.Created}}{{if $i}} && {{end}}status != {{$c}}{{end}} {
+		return {{$.CreateReturn}}fmt.Errorf("remote {{.Kind}} was not created: the API answered with status %s", status)
+	}
+{{- if .BatchResult.ResourceValue}}
+	createdResource := created.{{.BatchResult.ResourceField}}
+{{- else}}
+	if created.{{.BatchResult.ResourceField}} == nil {
+		return {{$.CreateReturn}}fmt.Errorf("the create response of {{.Kind}} has no resource: the API created no {{.Kind}} that has an id")
+	}
+	createdResource := created.{{.BatchResult.ResourceField}}
+{{- end}}
+	id := {{if .IDValue}}createdResource.{{.IDField}}{{else}}ptr.Deref(createdResource.{{.IDField}}, ""){{end}}
 {{- else if .CreateResponseIDField}}
 	{{- if .IDBits}}
 	{{- if .CreateResponseIDValue}}
@@ -311,7 +345,7 @@ func (r *{{.Kind}}Reconciler) HandleUpdate(ctx context.Context, log logr.Logger,
 	}
 {{- else}}
 	log.Info("Updating remote {{.Kind}}"{{if not .StatuslessSingleton}}, "id", id{{end}})
-	{{if .Hooks.AfterUpdate}}resp{{else}}_{{end}}, httpResp, err := r.Client.{{.UpdateMethod}}(ctx{{if not (or .UpdateIDInBody .Singleton)}}, {{if .IDBits}}backendID{{else}}id{{end}}{{end}}).{{.UpdateSetter}}(*body){{if .MaskSetter}}.{{.MaskSetter}}({{if .MaskArms}}cr.UpdateMask(){{else}}{{.APIAlias}}.{{.Kind}}UpdateMask{{end}}){{end}}.Execute()
+	{{if .Hooks.AfterUpdate}}resp{{else}}_{{end}}, httpResp, err := r.Client.{{.UpdateMethod}}(ctx{{if not (or .UpdateIDInBody .Singleton)}}, {{if .IDBits}}backendID{{else}}id{{end}}{{end}}).{{.UpdateSetter}}({{if .UpdateBatch}}[]{{.SDKAlias}}.{{.UpdateBody}}{*body}{{else}}*body{{end}}){{if .MaskSetter}}.{{.MaskSetter}}({{if .MaskArms}}cr.UpdateMask(){{else}}{{.APIAlias}}.{{.Kind}}UpdateMask{{end}}){{end}}.Execute()
 	if err != nil {
 		return fmt.Errorf("error on updating remote {{.Kind}}{{if not .StatuslessSingleton}} %s{{end}}: %w"{{if not .StatuslessSingleton}}, id{{end}}, cxsdk.NewAPIError(httpResp, err))
 	}
@@ -386,6 +420,27 @@ func (r *{{.Kind}}Reconciler) HandleDeletion(ctx context.Context, log logr.Logge
 {{- else if .Singleton}}
 	// The API cannot remove the {{.Kind}} of the team, so it keeps its last configuration.
 	log.Info("The API keeps the remote {{.Kind}}: it has no Delete", "id", ptr.Deref(cr.Status.ID, ""))
+	return nil
+}
+{{- else if .DeleteIDs}}
+	id := ptr.Deref(cr.Status.ID, "")
+	// The API has no DELETE: a call that names the id in its body, with fixed values, removes the
+	// {{.Kind}}. The remote {{.Kind}} stays, and the API reads it as removed.
+	log.Info("Removing remote {{.Kind}}", "id", id)
+	body := {{.SDKAlias}}.{{.DeleteIDs.Body}}{
+		{{.DeleteIDs.IDsField}}: []string{id},
+{{- range .DeleteIDs.Values}}
+		{{.Field}}: {{if .Pointer}}ptr.To({{.Expr}}){{else}}{{.Expr}}{{end}},
+{{- end}}
+	}
+	_, httpResp, err := r.Client.{{.DeleteMethod}}(ctx).{{.DeleteIDs.Setter}}(body).Execute()
+	if err != nil {
+		// A confirmed missing resource is deleted. A 404 of a missing route is an error.
+		if apiErr := cxsdk.NewAPIError(httpResp, err); !cxsdk.IsNotFound(apiErr) {
+			return fmt.Errorf("error on removing remote {{.Kind}} %s: %w", id, apiErr)
+		}
+	}
+	log.Info("Remote {{.Kind}} removed", "id", id)
 	return nil
 }
 {{- else}}

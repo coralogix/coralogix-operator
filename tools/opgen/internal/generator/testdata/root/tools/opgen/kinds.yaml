@@ -39,3 +39,5 @@ kinds:
     collection: true
   - kind: DisableThing
     resource: DisableThing
+  - kind: MemberThing
+    resource: MemberThing

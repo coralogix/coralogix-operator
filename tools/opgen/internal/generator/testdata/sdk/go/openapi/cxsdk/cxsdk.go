@@ -7,6 +7,7 @@ import (
 	bulkthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/bulk_things_service"
 	disablethings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/disable_things_service"
 	listthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/list_things_service"
+	memberthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/member_things_service"
 	ownpaththings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/own_path_things_service"
 	queryidthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/query_id_things_service"
 	"net/http"
@@ -151,4 +152,8 @@ func (c *ClientSet) QueryIdThings() *queryidthings.QueryIdThingsServiceAPIServic
 
 func (c *ClientSet) DisableThings() *disablethings.DisableThingsServiceAPIService {
 	return disablethings.NewDisableThingsServiceAPIService()
+}
+
+func (c *ClientSet) MemberThings() *memberthings.MemberThingsServiceAPIService {
+	return memberthings.NewMemberThingsServiceAPIService()
 }

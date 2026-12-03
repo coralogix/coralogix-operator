@@ -61,6 +61,12 @@ func (b *builder) operations(r *model.Resource, d *kindData) error {
 		}
 		*op.body, *op.setter = body.Name, setter.Name
 	}
+	d.CreateBatch, d.UpdateBatch = r.Create.BodyItems, r.Update.BodyItems
+	if r.Policy.DeleteIDs != "" {
+		if err := b.deleteIDs(r, d, client.Name); err != nil {
+			return err
+		}
+	}
 	resource, err := b.ix.typeRef("fields")
 	if err != nil {
 		return err
@@ -183,6 +189,11 @@ func (b *builder) operations(r *model.Resource, d *kindData) error {
 			}
 			// The wrapper holds the resource, or a request component of its own.
 			*request.field, *request.value, *request.inner = ref.Name, !strings.HasPrefix(ref.Want, "*"), strings.TrimPrefix(ref.Want, "*")
+		}
+	}
+	if r.Create.Response.Result != nil {
+		if err := b.batchResult(r, d, resource.Name); err != nil {
+			return err
 		}
 	}
 	return b.updateMask(r, d)
@@ -513,6 +524,21 @@ func (b *builder) requests(r *model.Resource, d *kindData) error {
 }
 
 func (b *builder) requestValues(r *model.Resource, d *kindData) error {
+	// The properties beside the request wrapper that Create always sends (api.createValues).
+	for _, v := range r.CreateValues {
+		ref, err := b.ix.field(d.CreateBody, v.Name)
+		if err != nil {
+			return unsupported("api.createValues."+v.Name, "%s", err)
+		}
+		expr, err := b.fixedValueExpr(v)
+		if err != nil {
+			return unsupported("api.createValues."+v.Name, "%s", err)
+		}
+		if strings.HasPrefix(ref.Want, "*") {
+			expr = "ptr.To(" + expr + ")"
+		}
+		d.CreateValues = append(d.CreateValues, requestValueData{Field: ref.Name, Expr: expr})
+	}
 	if b.file == nil {
 		return nil
 	}
@@ -1518,12 +1544,6 @@ func arg(src string) string {
 // or query parameter of the List yet.
 func (b *builder) getFromList(r *model.Resource, d *kindData) error {
 	switch {
-	case len(r.PageParameters) != 0 || r.NextPage != nil:
-		return unsupported("api.getFromList", "the List of %s has paging parameters; the e2e test reads one page", r.Name)
-	case len(r.ListFilters) != 0:
-		return unsupported("api.getFromList.filters", "the e2e test sends no filter of the List")
-	case len(r.GetQuery) != 0:
-		return unsupported("api.getFromList.query", "the e2e test sends no query value of the List")
 	case !r.Get.Response.Items || d.GetResponseField == "":
 		return unsupported("api.getFromList", "Get does not return a list of the resource")
 	}
@@ -1542,8 +1562,218 @@ func (b *builder) getFromList(r *model.Resource, d *kindData) error {
 	if field.Want != "[]"+resource.Name {
 		return unsupported("api.getFromList", "the List field %s is %s, not a slice of %s", field.Name, field.Want, resource.Name)
 	}
+	if err := b.getList(r, d); err != nil {
+		return err
+	}
 	d.GetFromList, d.GetListField, d.GetItemType = true, field.Name, resource.Name
 	// The e2e test reads the item that the List holds, not a field of a Get response.
 	d.GetResponseField, d.GetResponseValue = "", false
+	return nil
+}
+
+// deleteIDs reads the SDK names of a Delete that sends the id in an array of its body, with fixed
+// values beside it (api.delete.ids), such as the PATCH that sets the status of users.
+func (b *builder) deleteIDs(r *model.Resource, d *kindData, client string) error {
+	body, err := b.ix.typeRef("delete.body")
+	if err != nil {
+		return unsupported("api.delete.ids", "the Delete request has no body")
+	}
+	builderType, err := b.ix.typeRef("delete")
+	if err != nil {
+		return err
+	}
+	setter, err := b.ix.method("delete.body", builderType.Name)
+	if err != nil {
+		return err
+	}
+	ids, err := b.ix.field(body.Name, r.Policy.DeleteIDs)
+	if err != nil {
+		return err
+	}
+	data := &deleteIDsData{Body: body.Name, Setter: setter.Name, IDsField: ids.Name}
+	for _, v := range r.DeleteValues {
+		field, err := b.ix.field(body.Name, v.Name)
+		if err != nil {
+			return err
+		}
+		expr, err := b.fixedValueExpr(v)
+		if err != nil {
+			return unsupported("api.delete.values."+v.Name, "%s", err)
+		}
+		data.Values = append(data.Values, deleteValue{Field: field.Name, Expr: expr, Pointer: strings.HasPrefix(field.Want, "*")})
+	}
+	d.DeleteIDs = data
+	return nil
+}
+
+// fixedValueExpr is the Go expression of a value that a call always sends: an enum constant or a
+// string. The expression has the type of the value, never a pointer.
+func (b *builder) fixedValueExpr(v model.QueryValue) (string, error) {
+	switch v.Type.Kind {
+	case model.Enum:
+		enumType, err := b.ix.schemaType(v.Type.Schema)
+		if err != nil {
+			return "", err
+		}
+		constant, err := b.ix.enumConst(enumType, v.Value)
+		if err != nil {
+			return "", err
+		}
+		return b.alias + "." + constant, nil
+	case model.String:
+		return strconv.Quote(v.Value), nil
+	}
+	return "", fmt.Errorf("the value of a %s property is not supported", v.Type.Kind)
+}
+
+// batchResult reads the SDK names of the answer of a batch Create: one result per request item, in
+// request order. A result holds the created resource, and the status says whether it was created.
+func (b *builder) batchResult(r *model.Resource, d *kindData, resource string) error {
+	result := r.Create.Response.Result
+	response, err := b.ix.typeRef("create.response")
+	if err != nil {
+		return err
+	}
+	items, err := b.ix.field(response.Name, result.Items)
+	if err != nil {
+		return err
+	}
+	resultType, err := b.ix.typeRef("create.result")
+	if err != nil {
+		return err
+	}
+	res, err := b.ix.field(resultType.Name, result.Resource)
+	if err != nil {
+		return err
+	}
+	status, err := b.ix.field(resultType.Name, result.Status)
+	if err != nil {
+		return err
+	}
+	data := &batchResultData{Items: items.Name, ResultType: resultType.Name,
+		ResourceField: res.Name, ResourceValue: !strings.HasPrefix(res.Want, "*"),
+		StatusField: status.Name, StatusValue: !strings.HasPrefix(status.Want, "*")}
+	statusType, err := b.ix.schemaType(result.StatusType.Schema)
+	if err != nil {
+		return err
+	}
+	for _, value := range result.Created {
+		constant, err := b.ix.enumConst(statusType, value)
+		if err != nil {
+			return err
+		}
+		data.Created = append(data.Created, b.alias+"."+constant)
+	}
+	if result.MatchUsername != "" {
+		match, err := b.ix.field(resultType.Name, result.MatchUsername)
+		if err != nil {
+			return err
+		}
+		data.MatchField, data.MatchValue = match.Name, !strings.HasPrefix(match.Want, "*")
+		// The request item holds the username in the resource of the request wrapper.
+		owner, path := d.CreateBody, "body."
+		if r.Policy.RequestWrapper != "" {
+			owner = d.CreateResourceBody
+			wrapper := "body." + d.CreateWrapperField
+			path = wrapper + "."
+		}
+		// The result property echoes the request field of the same name.
+		username, err := b.ix.field(owner, result.MatchUsername)
+		if err != nil {
+			return unsupported("api.batchWrite.createResult.matchUsername", "the request item has no field %s that the result echoes: %s", result.MatchUsername, err)
+		}
+		data.RequestMatch = path + username.Name
+		if strings.HasPrefix(username.Want, "*") {
+			data.RequestMatch = "ptr.Deref(" + data.RequestMatch + ", \"\")"
+		}
+	}
+	d.BatchResult = data
+	return nil
+}
+
+// getList reads the SDK names of what the e2e read of a List sends: the fixed query values of
+// api.getFromList.query, and the paging. The read asks for the page size that fits the List and
+// follows the token of the next page until the response has none.
+func (b *builder) getList(r *model.Resource, d *kindData) error {
+	if len(r.GetQuery) == 0 && len(r.PageParameters) == 0 && r.NextPage == nil && len(r.ListFilters) == 0 {
+		return nil
+	}
+	builderType, err := b.ix.typeRef("get")
+	if err != nil {
+		return err
+	}
+	data := &getListData{}
+	for _, q := range r.GetQuery {
+		setter, err := b.ix.method("get.query."+q.Name, builderType.Name)
+		if err != nil {
+			return err
+		}
+		expr, err := b.fixedValueExpr(q)
+		if err != nil {
+			return unsupported("api.getFromList.query."+q.Name, "%s", err)
+		}
+		data.Query = append(data.Query, listCall{Setter: setter.Name, Expr: expr})
+	}
+	if len(r.ListFilters) > 1 {
+		return unsupported("api.getFromList.filters", "the e2e test narrows the List by one filter")
+	}
+	for _, f := range r.ListFilters {
+		if f.Type == nil || f.Type.Kind != model.String {
+			return unsupported("api.getFromList.filters."+f.Param, "the e2e test sends a filter of a string field")
+		}
+		setter, err := b.ix.method("get.filter."+f.Param, builderType.Name)
+		if err != nil {
+			return err
+		}
+		i := slices.IndexFunc(d.Spec.Fields, func(c *crField) bool { return c.API == f.Field })
+		if i < 0 {
+			return unsupported("api.getFromList.filters."+f.Param, "the spec has no field %s", f.Field)
+		}
+		spec := "cr.Spec." + d.Spec.Fields[i].GoName
+		if d.Spec.Fields[i].Optional {
+			spec = "ptr.Deref(" + spec + ", \"\")"
+		}
+		data.FilterSetter, data.FilterSpec = setter.Name, spec
+	}
+	if len(r.PageParameters) != 0 || r.NextPage != nil {
+		if r.NextPage == nil {
+			return unsupported("api.getFromList", "the List of %s has paging parameters and no token of the next page", r.Name)
+		}
+		for _, p := range r.PageParameters {
+			setter, err := b.ix.method("get.page."+p.Name, builderType.Name)
+			if err != nil {
+				return err
+			}
+			name := strings.ToLower(strings.ReplaceAll(p.Name, "_", ""))
+			switch {
+			case strings.HasSuffix(name, "size") || strings.HasSuffix(name, "limit"):
+				if p.Type.Kind != model.Integer || data.PageSize != nil {
+					return unsupported("api.getFromList", "the page size %s of the List must be the one integer parameter", p.Name)
+				}
+				data.PageSize = &listCall{Setter: setter.Name, Expr: p.Type.Format + "(100)"}
+			default:
+				if data.TokenSetter != "" {
+					return unsupported("api.getFromList", "the List of %s has more than one page token parameter", r.Name)
+				}
+				data.TokenSetter = setter.Name
+			}
+		}
+		if data.TokenSetter == "" {
+			return unsupported("api.getFromList", "the List of %s has no page token parameter", r.Name)
+		}
+		response, err := b.ix.typeRef("get.response")
+		if err != nil {
+			return err
+		}
+		next, err := b.ix.field(response.Name, r.NextPage.Name)
+		if err != nil {
+			return err
+		}
+		if !strings.HasPrefix(next.Want, "*") {
+			return unsupported("api.getFromList", "the token of the next page %s must be optional", r.NextPage.Name)
+		}
+		data.Next, data.TokenType = next.Name, strings.TrimPrefix(next.Want, "*")
+	}
+	d.GetList = data
 	return nil
 }

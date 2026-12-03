@@ -16,6 +16,9 @@ import (
 {{- end}}
 	"strconv"
 	"strings"
+{{- if and .GetList .GetList.FilterSetter}}
+	"sync"
+{{- end}}
 	"time"
 
 
@@ -288,6 +291,12 @@ func ({{lowerFirst .Kind}}Cleared) Model() interface{} { return nil }
 {{- end}}
 {{- if .GetFromList}}
 
+{{- if and .GetList .GetList.FilterSetter}}
+// {{lowerFirst .Kind}}ListHints holds, for each id that the test created, the value that narrows the
+// List to the {{.Kind}}. The List of a team can hold very many items, and the id match stays authoritative.
+var {{lowerFirst .Kind}}ListHints sync.Map
+
+{{- end}}
 // {{lowerFirst .Kind}}GetFromList reads the {{.Kind}} with the id from the List: no call of the API
 // reads one {{.Kind}} by its id. A {{.Kind}} that the List does not hold is a 404, as a Get would
 // answer.
@@ -298,15 +307,75 @@ type {{lowerFirst .Kind}}GetFromList struct {
 }
 
 func (g {{lowerFirst .Kind}}GetFromList) Execute() (*{{.SDKAlias}}.{{.GetItemType}}, *http.Response, error) {
+{{- if and .GetList .GetList.TokenSetter}}
+	var token *{{.GetList.TokenType}}
+	// The List is paged: read each page until the response has no token of a next page.
+	for page := 0; page < 10000; page++ {
+		request := g.apiClient.{{.GetMethod}}(g.ctx)
+{{- range .GetList.Query}}
+		request = request.{{.Setter}}({{.Expr}})
+{{- end}}
+{{- with .GetList.PageSize}}
+		request = request.{{.Setter}}({{.Expr}})
+{{- end}}
+{{- if .GetList.FilterSetter}}
+		if hint, ok := {{lowerFirst .Kind}}ListHints.Load(g.id); ok {
+			request = request.{{.GetList.FilterSetter}}(hint.(string))
+		}
+{{- end}}
+		if token != nil {
+			request = request.{{.GetList.TokenSetter}}(*token)
+		}
+		list, httpResp, err := request.Execute()
+		if err != nil {
+			return nil, httpResp, err
+		}
+		for i := range list.{{.GetListField}} {
+			if {{if .IDValue}}list.{{.GetListField}}[i].{{.IDField}}{{else}}ptr.Deref(list.{{.GetListField}}[i].{{.IDField}}, {{if .IDBits}}0{{else}}""{{end}}){{end}} == g.id {
+{{- if .GetList.RemovedField}}
+				if {{if .GetList.RemovedPointer}}ptr.Deref(list.{{.GetListField}}[i].{{.GetList.RemovedField}}, ""){{else}}list.{{.GetListField}}[i].{{.GetList.RemovedField}}{{end}} == {{.GetList.RemovedConst}} {
+					// A remove keeps the item in the List, marked as removed: it is a missing {{.Kind}}.
+					return nil, &http.Response{StatusCode: http.StatusNotFound}, {{lowerFirst .Kind}}NotInList{}
+				}
+{{- end}}
+				return &list.{{.GetListField}}[i], httpResp, nil
+			}
+		}
+		if list.{{.GetList.Next}} == nil {
+			break
+		}
+		token = list.{{.GetList.Next}}
+	}
+{{- else}}
+	{{- if .GetList}}
+	request := g.apiClient.{{.GetMethod}}(g.ctx)
+{{- range .GetList.Query}}
+	request = request.{{.Setter}}({{.Expr}})
+{{- end}}
+{{- if .GetList.FilterSetter}}
+	if hint, ok := {{lowerFirst .Kind}}ListHints.Load(g.id); ok {
+		request = request.{{.GetList.FilterSetter}}(hint.(string))
+	}
+{{- end}}
+	list, httpResp, err := request.Execute()
+	{{- else}}
 	list, httpResp, err := g.apiClient.{{.GetMethod}}(g.ctx).Execute()
+	{{- end}}
 	if err != nil {
 		return nil, httpResp, err
 	}
 	for i := range list.{{.GetListField}} {
 		if {{if .IDValue}}list.{{.GetListField}}[i].{{.IDField}}{{else}}ptr.Deref(list.{{.GetListField}}[i].{{.IDField}}, {{if .IDBits}}0{{else}}""{{end}}){{end}} == g.id {
+{{- if and .GetList .GetList.RemovedField}}
+			if {{if .GetList.RemovedPointer}}ptr.Deref(list.{{.GetListField}}[i].{{.GetList.RemovedField}}, ""){{else}}list.{{.GetListField}}[i].{{.GetList.RemovedField}}{{end}} == {{.GetList.RemovedConst}} {
+				// A remove keeps the item in the List, marked as removed: it is a missing {{.Kind}}.
+				return nil, &http.Response{StatusCode: http.StatusNotFound}, {{lowerFirst .Kind}}NotInList{}
+			}
+{{- end}}
 			return &list.{{.GetListField}}[i], httpResp, nil
 		}
 	}
+{{- end}}
 	return nil, &http.Response{StatusCode: http.StatusNotFound}, {{lowerFirst .Kind}}NotInList{}
 }
 
@@ -378,6 +447,9 @@ func waitFor{{.Kind}}Generated(ctx context.Context, crClient client.Client, name
 		g.Expect(synced.Status).To(Equal(metav1.ConditionTrue), "{{.Kind}} %s is not synced: %s: %s", name, synced.Reason, synced.Message)
 		g.Expect(cr.Status.ID).NotTo(BeNil())
 		id = *cr.Status.ID
+{{- if and .GetList .GetList.FilterSetter}}
+		{{lowerFirst .Kind}}ListHints.Store(id, {{.GetList.FilterSpec}})
+{{- end}}
 	}, time.Minute, time.Second).Should(Succeed())
 {{- if .IDBits}}
 	parsedID, err := strconv.ParseInt(id, 10, {{.IDBits}})

@@ -1,0 +1,12 @@
+{
+  "formatVersion": 1,
+  "component": "MemberThing",
+  "target": {"type":"object","apiVersion":"coralogix.com/v1alpha1","kind":"MemberThing"},
+  "fields": [
+    {"path":"displayName","target":"displayName","default":""},
+    {"path":"login","target":"login"},
+    {"path":"memberId","omit":"identity"},
+    {"path":"status","target":"status","enum":{"MEMBER_THING_STATUS_ACTIVE":"active","MEMBER_THING_STATUS_INACTIVE":"inactive","MEMBER_THING_STATUS_UNSPECIFIED":null}},
+    {"path":"tags","target":"tags","collection":"list"}
+  ]
+}

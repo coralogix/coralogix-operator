@@ -553,7 +553,12 @@ func requestBodySchema(doc docType, operation model.Operation) *base.Schema {
 	if media == nil || media.Schema == nil {
 		return nil
 	}
-	return media.Schema.Schema()
+	schema := media.Schema.Schema()
+	if operation.BodyItems && schema != nil && schema.Items != nil && schema.Items.IsA() {
+		// A batch write sends an array of one request item: the item has the fields.
+		return schema.Items.A.Schema()
+	}
+	return schema
 }
 
 func checkRequestValues(doc docType, r *model.Resource, file *overrides.File) error {
@@ -586,7 +591,7 @@ func checkRequestValues(doc docType, r *model.Resource, file *overrides.File) er
 				(property.Schema() != nil && property.Schema().ReadOnly != nil && *property.Schema().ReadOnly) {
 				continue
 			}
-			if _, ok := values[name]; !ok {
+			if _, ok := values[name]; !ok && !(request.name == "create" && slices.ContainsFunc(r.CreateValues, func(v model.QueryValue) bool { return v.Name == name })) {
 				return unsupported("api."+request.name+"."+name, "the request field beside the wrapper needs api.requestValues.%s.%s", request.name, name)
 			}
 		}

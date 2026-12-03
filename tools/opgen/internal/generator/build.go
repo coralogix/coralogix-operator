@@ -102,9 +102,12 @@ type kindData struct {
 	// GetFromList: no operation reads one resource by its id, and Get is the List (api.getFromList).
 	// The e2e test reads the List and selects the item whose id is the status id. GetListField is
 	// the slice of the List response, and GetItemType the SDK type of an item.
-	GetFromList                bool
-	GetListField               string
-	GetItemType                string
+	GetFromList  bool
+	GetListField string
+	GetItemType  string
+	// GetList holds what the List call sends: its fixed query values (api.getFromList.query) and its
+	// paging. It is nil for a List with neither.
+	GetList                    *getListData
 	CreateWrapperField         string // the request field that wraps the resource
 	CreateWrapperValue         bool
 	UpdateWrapperField         string
@@ -116,10 +119,19 @@ type kindData struct {
 	MaskBodyField              string
 	MaskBodyValue              bool
 	CreateValues, UpdateValues []requestValueData
-	HasUUID                    bool
 	// CreateRequestID is the SDK field (a *string) of the idempotency key of Create, "" when the
 	// contract has none. The generated Create sets it to a key that the UID of the CR fixes.
 	CreateRequestID string
+	// CreateBatch and UpdateBatch: the SDK body is an array of the request item (api.batchWrite).
+	// The request builders return the item, and the controller sends a one-item array.
+	CreateBatch, UpdateBatch bool
+	// BatchResult reads the id of the created resource from the one result per request item that a
+	// batch Create answers with (api.batchWrite.createResult).
+	BatchResult *batchResultData
+	// DeleteIDs removes the resource through a body that holds the id in an array and fixed values
+	// (api.delete.ids), such as deactivating a user. The remote resource stays.
+	DeleteIDs *deleteIDsData
+	HasUUID   bool
 	// SecretRefs is set when a CR field can read its value from a Secret (secretRef): the
 	// controller reads and watches Secrets.
 	SecretRefs    bool
@@ -318,6 +330,54 @@ type writeField struct {
 	Field, Empty string
 }
 
+// batchResultData holds the SDK names of the answer of a batch Create. A Value is true when the SDK
+// field is a plain value, false when it is a pointer.
+type batchResultData struct {
+	Items         string // the slice of results in the response
+	ResourceField string // the field of a result that holds the created resource
+	ResourceValue bool
+	StatusField   string
+	StatusValue   bool
+	Created       []string // the SDK constants of the status values that mean created
+	MatchField    string   // the field of a result that echoes the username, "" for none
+	MatchValue    bool
+	RequestMatch  string // the Go expression of the username of the request item, as a string
+	ResultType    string
+}
+
+// getListData holds the calls that the e2e read of a List sends beyond the call itself.
+type getListData struct {
+	Query    []listCall // the fixed query values: Setter(Expr)
+	PageSize *listCall  // the page size parameter, with the size that the read asks for
+	// Token is the setter of the page token, and Next the response field that holds the token of the
+	// next page, a pointer.
+	TokenSetter, Next, TokenType string
+	// FilterSetter is the setter of the List filter that narrows the read by a string field of the
+	// spec, and FilterSpec the Go expression of that field of a CR named cr. The read is a hint: the
+	// id match stays authoritative.
+	FilterSetter, FilterSpec string
+	// RemovedField, RemovedPointer, and RemovedConst mark an item that a remove kept in the List
+	// (e2e.yaml removedWhen): the item is a missing resource.
+	RemovedField, RemovedConst string
+	RemovedPointer             bool
+}
+
+// listCall is a setter of the List builder and the Go expression of its argument.
+type listCall struct{ Setter, Expr string }
+
+// deleteIDsData holds the SDK names of a Delete through a body that holds the ids in an array.
+type deleteIDsData struct {
+	Body, Setter string
+	IDsField     string
+	Values       []deleteValue
+}
+
+// deleteValue is a fixed property of the Delete body: an enum constant.
+type deleteValue struct {
+	Field, Expr string
+	Pointer     bool
+}
+
 type requestValueData struct {
 	Field string
 	Expr  string
@@ -514,6 +574,11 @@ func buildKind(r *model.Resource, refs []sdkcheck.Ref, entry kindEntry, module s
 			// the response to a list.
 			b.used[line] = true
 		}
+		if file.Field(line.Component, line.Field).ReleasedLimits {
+			// The shared model compares the Create, Update, and response types without the limits,
+			// and refuses a line that the contract does not need (RELEASED_LIMITS_UNUSED).
+			b.used[line] = true
+		}
 		if file.Field(line.Component, line.Field).Immutable {
 			// applyImmutable checked that Update had the field, and removed it.
 			b.used[line] = true
@@ -634,7 +699,7 @@ func checkLifecycle(r *model.Resource, file *overrides.File) error {
 		return unsupported("resource", "a numeric id must be int32 or int64")
 	case r.IDType.Kind != model.String && r.IDType.Kind != model.Integer:
 		return unsupported("resource", "the id must be a string, int32, or int64")
-	case !r.Create.Response.Direct && r.Create.Response.Field == "" && r.Create.Response.ID == "":
+	case !r.Create.Response.Direct && r.Create.Response.Field == "" && r.Create.Response.ID == "" && r.Create.Response.Result == nil:
 		return unsupported("create.response", "Create must return the resource directly, in a field, or its id (api.createResponseOnlyIDProperty)")
 	}
 	return nil

@@ -80,7 +80,7 @@ func TestGeneratedKindsBuildInTheOperator(t *testing.T) {
 	run(t, sandbox, "go", "vet", "./api/...", "./internal/controller/...", "./internal/utils/...", "./cmd/...", "./tests/e2e/")
 
 	golden := filepath.Join("testdata", "crd")
-	for _, name := range []string{"coralogix.com_things.yaml", "coralogix.com_patchthings.yaml", "coralogix.com_refthings.yaml", "coralogix.com_bodyidthings.yaml", "coralogix.com_wrappedthings.yaml", "coralogix.com_hookthings.yaml", "coralogix.com_hookdeletethings.yaml", "coralogix.com_thingpolicies.yaml", "coralogix.com_contentthings.yaml", "coralogix.com_maskthings.yaml", "coralogix.com_settingthings.yaml", "coralogix.com_batchthings.yaml", "coralogix.com_listthings.yaml", "coralogix.com_keythings.yaml", "coralogix.com_armthings.yaml", "coralogix.com_secretthings.yaml", "coralogix.com_ownpaththings.yaml", "coralogix.com_betathings.yaml", "coralogix.com_disablethings.yaml", "coralogix.com_queryidthings.yaml", "coralogix.com_bulkthings.yaml"} {
+	for _, name := range []string{"coralogix.com_things.yaml", "coralogix.com_patchthings.yaml", "coralogix.com_refthings.yaml", "coralogix.com_bodyidthings.yaml", "coralogix.com_wrappedthings.yaml", "coralogix.com_hookthings.yaml", "coralogix.com_hookdeletethings.yaml", "coralogix.com_thingpolicies.yaml", "coralogix.com_contentthings.yaml", "coralogix.com_maskthings.yaml", "coralogix.com_settingthings.yaml", "coralogix.com_batchthings.yaml", "coralogix.com_listthings.yaml", "coralogix.com_keythings.yaml", "coralogix.com_armthings.yaml", "coralogix.com_secretthings.yaml", "coralogix.com_ownpaththings.yaml", "coralogix.com_betathings.yaml", "coralogix.com_disablethings.yaml", "coralogix.com_queryidthings.yaml", "coralogix.com_bulkthings.yaml", "coralogix.com_memberthings.yaml"} {
 		got, err := os.ReadFile(filepath.Join(sandbox, "config", "crd", "bases", name))
 		if err != nil {
 			t.Fatal(err)
@@ -190,7 +190,7 @@ func overlaySDK(t *testing.T, pinned, dir string) {
 	linkExcept(t, filepath.Join(pinned, openapi), filepath.Join(dir, openapi), "gen", "cxsdk")
 	linkExcept(t, filepath.Join(pinned, openapi, "gen"), filepath.Join(dir, openapi, "gen"))
 	linkExcept(t, filepath.Join(pinned, openapi, "cxsdk"), filepath.Join(dir, openapi, "cxsdk"))
-	for _, pkg := range []string{"things_service", "patch_things_service", "ref_things_service", "body_id_things_service", "wrapped_things_service", "hook_things_service", "hook_delete_things_service", "thing_policies_service", "content_things_service", "mask_things_service", "setting_things_service", "batch_things_service", "list_things_service", "key_things_service", "arm_things_service", "secret_things_service", "own_path_things_service", "disable_things_service", "query_id_things_service", "bulk_things_service"} {
+	for _, pkg := range []string{"things_service", "patch_things_service", "ref_things_service", "body_id_things_service", "wrapped_things_service", "hook_things_service", "hook_delete_things_service", "thing_policies_service", "content_things_service", "mask_things_service", "setting_things_service", "batch_things_service", "list_things_service", "key_things_service", "arm_things_service", "secret_things_service", "own_path_things_service", "disable_things_service", "query_id_things_service", "bulk_things_service", "member_things_service"} {
 		if err := copyTree(filepath.Join("testdata", "sdk", openapi, "gen", pkg), filepath.Join(dir, openapi, "gen", pkg)); err != nil {
 			t.Fatal(err)
 		}
@@ -209,6 +209,7 @@ import (
 	batchthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/batch_things_service"
 	bulkthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/bulk_things_service"
 	listthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/list_things_service"
+	memberthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/member_things_service"
 	bodyidthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/body_id_things_service"
 	contentthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/content_things_service"
 	hookdeletethings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/hook_delete_things_service"
@@ -268,6 +269,10 @@ func (c *ClientSet) BulkThings() *bulkthings.BulkThingsServiceAPIService {
 
 func (c *ClientSet) ListThings() *listthings.ListThingsServiceAPIService {
 	return listthings.NewListThingsServiceAPIService()
+}
+
+func (c *ClientSet) MemberThings() *memberthings.MemberThingsServiceAPIService {
+	return memberthings.NewMemberThingsServiceAPIService()
 }
 
 func (c *ClientSet) BodyIDThings() *bodyidthings.BodyIDThingsServiceAPIService {

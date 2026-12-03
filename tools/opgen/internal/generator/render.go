@@ -322,6 +322,19 @@ func (d *kindData) GetItem() string {
 // client expression. With api.idInQuery the method takes only the context, and the id goes in the
 // query setter of the builder.
 func (d *kindData) DeleteCall(client, id string) string {
+	if d.DeleteIDs != nil {
+		var body strings.Builder
+		fmt.Fprintf(&body, "%s.%s{%s: []string{%s}", d.SDKAlias, d.DeleteIDs.Body, d.DeleteIDs.IDsField, id)
+		for _, v := range d.DeleteIDs.Values {
+			expr := v.Expr
+			if v.Pointer {
+				expr = "ptr.To(" + expr + ")"
+			}
+			fmt.Fprintf(&body, ", %s: %s", v.Field, expr)
+		}
+		body.WriteString("}")
+		return fmt.Sprintf("%s.%s(ctx).%s(%s)", client, d.DeleteMethod, d.DeleteIDs.Setter, body.String())
+	}
 	if d.IDQuerySetter != "" {
 		return fmt.Sprintf("%s.%s(ctx).%s(%s)", client, d.DeleteMethod, d.IDQuerySetter, id)
 	}

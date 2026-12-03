@@ -1,0 +1,3 @@
+removedWhen:
+  field: status
+  value: MEMBER_THING_STATUS_INACTIVE

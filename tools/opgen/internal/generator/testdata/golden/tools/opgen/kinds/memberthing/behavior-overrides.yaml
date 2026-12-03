@@ -1,0 +1,37 @@
+# MemberThing: a kind that users already have, as the users API has it. Create and Update take an
+# array of one request item, and Create answers one result per item (api.batchWrite). No operation
+# reads one MemberThing by its id: Get is the paged List (api.getFromList). A remove sets the status
+# of the ids in a body (api.delete.ids), and keeps the member in the List.
+resource: MemberThing
+mode: existing
+validators:
+  inferred: true
+api:
+  operations:
+    create: MemberThingsService_CreateMemberThings
+    get: MemberThingsService_SearchMemberThings
+    update: MemberThingsService_UpdateMemberThings
+    delete: MemberThingsService_UpdateMemberThingStatuses
+  idProperty: memberId
+  updateIDInBody: true
+  updateIDOutsideWrapper: true
+  requestWrapper: template
+  batchWrite:
+    createResult:
+      resource: member
+      status: status
+      created: [CREATE_MEMBER_THING_STATUS_CREATED, CREATE_MEMBER_THING_STATUS_INVITED]
+      message: message
+      matchUsername: login
+  createValues:
+    onboardingMode: MEMBER_ONBOARDING_MODE_NO_INVITE
+  getFromList:
+    filters: {login: login}
+  delete:
+    ids: memberIds
+    values: {status: MEMBER_THING_STATUS_INACTIVE}
+types:
+  MemberThing:
+    fields:
+      login: {required: true, releasedLimits: true}
+      tags: {releasedLimits: true}
