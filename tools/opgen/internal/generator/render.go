@@ -300,6 +300,15 @@ func (d *kindData) GoneCheck() string {
 	return "cxsdk.IsNotFound(cxsdk.NewAPIError(httpResp, err))"
 }
 
+// ControllerGoneCheck is the Go expression that reads the API error named apiErr as a missing
+// resource in the generated controller.
+func (d *kindData) ControllerGoneCheck(apiErr string) string {
+	if d.GoneStatus != 0 {
+		return lowerFirst(d.Kind) + "Gone(" + apiErr + ")"
+	}
+	return "cxsdk.IsNotFound(" + apiErr + ")"
+}
+
 func (d *kindData) GetCall(id string) string {
 	switch {
 	case d.GetFromList:

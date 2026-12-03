@@ -246,13 +246,13 @@ func remove{{.Kind}}Generated(ctx context.Context, apiClient *{{.SDKAlias}}.{{.C
 {{- if .GoneStatus}}
 
 // {{lowerFirst .Kind}}Gone reads the answer of a Get as a missing {{.Kind}}. The API answers a 404 for an
-// id that it never had, and {{.GoneStatus}} with "{{.GoneMessage}}" in the message for a {{.Kind}} that was deleted.
+// id that it never had, and {{.GoneStatus}} with {{printf "%q" .GoneMessage}} in the message for a {{.Kind}} that was deleted.
 func {{lowerFirst .Kind}}Gone(httpResp *http.Response, err error) bool {
 	apiErr := cxsdk.NewAPIError(httpResp, err)
 	if cxsdk.IsNotFound(apiErr) {
 		return true
 	}
-	return cxsdk.Code(apiErr) == {{.GoneStatus}} && strings.Contains(strings.ToLower(string(cxsdk.Body(apiErr))), "{{.GoneMessage}}")
+	return cxsdk.Code(apiErr) == {{.GoneStatus}} && strings.Contains(strings.ToLower(string(cxsdk.Body(apiErr))), {{printf "%q" .GoneMessage}})
 }
 {{- end}}
 {{- if .GetClearExprs}}

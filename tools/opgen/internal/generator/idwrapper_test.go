@@ -1,8 +1,11 @@
 package generator
 
 import (
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -120,6 +123,60 @@ func TestGoneAnswerIsReadAsAMissingResource(t *testing.T) {
 		t.Error("a kind with no gone key reads only a 404 as missing")
 	}
 }
+
+// The controller reads the answer too: a CR whose remote was deleted must delete, and a remote that
+// disappears while the CR stays must be created again. Without the key only a 404 counts.
+func TestGoneAnswerIsReadByTheController(t *testing.T) {
+	files, err := renderBoxedIDThingE2E(t, boxedIDThingOverrides, &e2eFile{Gone: &e2eGone{Status: 400, Message: "not found"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	controller := string(files["internal/controller/coralogix/v1alpha1/boxedidthing_controller.go"])
+	update := functionBody(t, controller, ") HandleUpdate")
+	del := functionBody(t, controller, ") HandleDeletion")
+	for name, want := range map[string]struct{ body, text string }{
+		"the helper":    {controller, "func boxedIdThingGone(apiErr error) bool {"},
+		"the status":    {controller, "cxsdk.Code(apiErr) == 400"},
+		"update marker": {update, "errors.Join(coralogixreconciler.ErrRemoteResourceNotFound, apiErr)"},
+		"update check":  {update, "if boxedIdThingGone(apiErr) {"},
+		"delete check":  {del, "!boxedIdThingGone(apiErr)"},
+	} {
+		if !strings.Contains(want.body, want.text) {
+			t.Errorf("%s: the controller misses %q", name, want.text)
+		}
+	}
+	plain, err := renderBoxedIDThing(t, boxedIDThingOverrides)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other := string(plain["internal/controller/coralogix/v1alpha1/boxedidthing_controller.go"])
+	if strings.Contains(other, "Gone(") || strings.Contains(other, "ErrRemoteResourceNotFound") {
+		t.Error("a kind with no gone key reads only a 404 as missing")
+	}
+	if !strings.Contains(functionBody(t, other, ") HandleDeletion"), "!cxsdk.IsNotFound(apiErr)") {
+		t.Error("a kind with no gone key must keep the 404 check on Delete")
+	}
+}
+
+// The message is written into Go source, so a quote or a backslash in it must not break the file.
+func TestGoneMessageIsQuotedInTheGeneratedGo(t *testing.T) {
+	message := `no "such" team \ gone`
+	files, err := renderBoxedIDThingE2E(t, boxedIDThingOverrides, &e2eFile{Gone: &e2eGone{Status: 400, Message: message}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"tests/e2e/boxedidthing_generated_test.go", "internal/controller/coralogix/v1alpha1/boxedidthing_controller.go"} {
+		src := files[path]
+		if _, err := parser.ParseFile(token.NewFileSet(), path, src, parser.AllErrors); err != nil {
+			t.Errorf("%s does not parse: %v", path, err)
+		}
+		if !strings.Contains(string(src), `"no \"such\" team \\\\ gone"`) && !strings.Contains(string(src), strconvQuote(message)) {
+			t.Errorf("%s does not hold the quoted message", path)
+		}
+	}
+}
+
+func strconvQuote(s string) string { return strconv.Quote(strings.ToLower(s)) }
 
 func TestGoneNeedsAClientErrorAndAMessage(t *testing.T) {
 	for name, gone := range map[string]*e2eGone{
