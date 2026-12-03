@@ -38,14 +38,17 @@ import (
 //   - A quota change of 0.01 or less is rejected with a 400, and lowering the quota keeps 0.01 on
 //     the team: a team set to 0.03 reads back 0.04. Resending the spec every interval would then
 //     fail for ever. beforeUpdate leaves the quota out of the request when the team is within the
-//     step of the spec.
+//     step of the spec. A quota of 0.01 or less (0, or a negative value, that Create accepts) is
+//     left out as well: Create ignores it and stores 0.02, and Update answers 400 for it.
 //   - A team that has a quota above 0.01 and below 0.03 cannot be deleted: the API refuses to move
 //     that little quota back (400). delete raises the quota first. A team created with a quota
 //     of 0 or 0.01 is stored with 0.02, so it is in that range; a stored 0.01 deletes fine.
-//   - A team that is gone answers a Get with a 400 ("not found"), not a 404, a second Delete with
-//     another 400, and an Update with a 200 that changes nothing. delete reads the team first and
-//     treats a gone team as deleted; beforeUpdate fails for a gone team, so that the CR does not
-//     look synced.
+//   - A team that is gone answers a Get with a 400 ("not found"), not a 404, and a second Delete
+//     with another 400 whose message is about the quota, not about a missing team, so the
+//     generated DELETE cannot read it as gone. That is why this is a delete hook and not a
+//     beforeDelete: it reads the team first and makes no Delete call for a gone team. An Update of
+//     a gone team changes nothing (it answered 200 right after the delete, and 412 later), so
+//     beforeUpdate reports the team as gone and the shared reconciler creates it again.
 
 const (
 	// teamQuotaStep is the smallest quota change that the API accepts: a change of this size or
@@ -100,7 +103,7 @@ func (r *TeamReconciler) beforeUpdate(ctx context.Context, _ logr.Logger, cr *co
 		}
 		return err
 	}
-	if body.DailyQuota != nil && math.Abs(got.DailyQuota-*body.DailyQuota) <= teamQuotaStep {
+	if body.DailyQuota != nil && (*body.DailyQuota <= teamQuotaStep || math.Abs(got.DailyQuota-*body.DailyQuota) <= teamQuotaStep) {
 		body.DailyQuota = nil
 	}
 	return nil

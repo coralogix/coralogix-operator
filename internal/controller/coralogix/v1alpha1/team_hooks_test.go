@@ -113,6 +113,10 @@ func TestTeamBeforeUpdateLeavesOutAQuotaWithinTheStep(t *testing.T) {
 		"a rise of one step":             {remote: 0.04, spec: 0.05, sent: false},
 		"a rise above the step":          {remote: 0.04, spec: 0.06, sent: true},
 		"a drop above the step":          {remote: 0.5, spec: 0.1, sent: true},
+		// Create ignores a quota of 0.01 or less and stores 0.02, and Update rejects it.
+		"a spec of zero":     {remote: 0.02, spec: 0, sent: false},
+		"a negative spec":    {remote: 0.02, spec: -1, sent: false},
+		"a spec of the step": {remote: 0.5, spec: 0.01, sent: false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			r, cr := newTeamHooks(t, &teamAPI{quota: tc.remote})

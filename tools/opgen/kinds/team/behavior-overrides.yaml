@@ -19,9 +19,11 @@ types:
       # Create takes the admins of a new team, and no other call has them. The CR leaves them to
       # the Group kind.
       teamAdminsEmail: {skip: true}
-      # Create gives a team that sets no quota, or 0.01 or less, the minimum quota. The API cannot
-      # delete such a team: it gives the quota back to the default team and refuses to move 0.01
-      # or less. The CR sets a quota, so that its deletion works.
+      # Create leaves the quota optional, and Get always returns it, so without this line the
+      # check stops with FIELD_SERVER_DEFAULT_UNDECLARED: the contract does not say what the API
+      # stores for a team that sets none. The CR states the quota instead. A quota of 0.01 or less
+      # is still admitted: Create stores 0.02 for it, and the delete hook raises that quota before
+      # it deletes the team.
       dailyQuota: {required: true}
 # The API moves the quota between the team and the default team, and answers a gone team with a 400.
 # The hooks are in internal/controller/coralogix/v1alpha1/team_hooks.go.
