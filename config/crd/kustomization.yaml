@@ -13,6 +13,7 @@ resources:
   - bases/coralogix.com_apikeys.yaml
   - bases/coralogix.com_archivelogstargets.yaml
   - bases/coralogix.com_archivemetricstargets.yaml
+  - bases/coralogix.com_archiveretentions.yaml
   - bases/coralogix.com_configurationgroups.yaml
   - bases/coralogix.com_connectors.yaml
   - bases/coralogix.com_customroles.yaml

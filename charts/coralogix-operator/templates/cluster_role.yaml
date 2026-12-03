@@ -105,6 +105,7 @@ rules:
       - apikeys
       - archivelogstargets
       - archivemetricstargets
+      - archiveretentions
       - configurationgroups
       - connectors
       - customroles
@@ -150,6 +151,7 @@ rules:
       - apikeys/finalizers
       - archivelogstargets/finalizers
       - archivemetricstargets/finalizers
+      - archiveretentions/finalizers
       - configurationgroups/finalizers
       - connectors/finalizers
       - customroles/finalizers
@@ -189,6 +191,7 @@ rules:
       - apikeys/status
       - archivelogstargets/status
       - archivemetricstargets/status
+      - archiveretentions/status
       - configurationgroups/status
       - connectors/status
       - customroles/status
