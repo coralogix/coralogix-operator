@@ -51,6 +51,8 @@ func renderKind(d *kindData, full *omap) (map[string][]byte, error) {
 	files := map[string][]byte{}
 	e2eTemplate := "e2e_test.go.tmpl"
 	switch {
+	case d.Overwrite && d.ServerOwned != nil:
+		e2eTemplate = "e2e_fixedlist_test.go.tmpl"
 	case d.Overwrite:
 		e2eTemplate = "e2e_overwrite_test.go.tmpl"
 	case d.Singleton:

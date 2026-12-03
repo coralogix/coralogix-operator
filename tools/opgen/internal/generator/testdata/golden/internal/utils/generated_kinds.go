@@ -39,5 +39,6 @@ const (
 	SettingThingKind    = "SettingThing"
 	ThingKind           = "Thing"
 	ThingPoliciesKind   = "ThingPolicies"
+	ThingTagsKind       = "ThingTags"
 	WrappedThingKind    = "WrappedThing"
 )

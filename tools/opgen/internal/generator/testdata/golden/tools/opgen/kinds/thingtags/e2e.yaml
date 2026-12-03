@@ -1,0 +1,10 @@
+# The first tag keeps its name, and the API rejects two tags with one name.
+values:
+  tags:
+    - name: Default
+    - name: sample-tag-2
+    - name: sample-tag-3
+minimal:
+  tags:
+    - name: Default
+    - name: sample-tag-2

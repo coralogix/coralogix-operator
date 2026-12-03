@@ -230,6 +230,9 @@ type e2eData struct {
 	Steps [][]sweepCopy
 	// Overwrite is the e2e test of an overwrite resource, nil for another resource.
 	Overwrite *overwriteData
+	// FixedList is the e2e test of an overwrite resource whose items the server owns, nil for
+	// another resource.
+	FixedList *fixedListData
 	// Env are the environment variables that the live tests read.
 	Env []string
 	// UUID is true when a substitution names @{uuid}: the live tests import the uuid package.
@@ -249,6 +252,19 @@ type overwriteData struct {
 	NameGetPtr      bool   // the Get name is a pointer
 	Field, FieldGet string // the Go field that the update step changes, in the spec and in the Get response
 	Set, Want, Got  string
+}
+
+// fixedListData is the e2e test of an overwrite resource whose items the server owns (serverOwned).
+// The write only updates the items, and Delete leaves them, so the test reads the list before it
+// starts, checks each write against the list that Get returns, and writes the first values back.
+type fixedListData struct {
+	List, ListGet string // the Go field of the list in the spec and in the Get response
+	Name, NameGet string // the Go field of the name of an item in the spec and in the Get response
+	NamePtr       bool   // the spec name is a pointer
+	NameGetPtr    bool   // the Get name is a pointer
+	GetItem       string // the element type of the list that Get returns, as the SDK writes it
+	BodyItemType  string // the SDK type of an item of the write
+	BodyList      string // the list field of the write body
 }
 
 // coverageSpecData is one spec of the offline coverage test. Expect holds Go string literals.
@@ -488,6 +504,16 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 		return nil, nil, nil, err
 	}
 	e2e.Env = file.Env
+	if d.Overwrite && d.ServerOwned != nil {
+		if e2e.FixedList, err = fixedListStep(d, ix, file); err != nil {
+			return nil, nil, nil, err
+		}
+		if len(file.Fixtures) != 0 || len(steps) != 0 {
+			return nil, nil, nil, unsupported("e2e", "the e2e test of an overwrite resource with a serverOwned field has no fixtures or coverage steps yet")
+		}
+		e2e.Serial = true // every write changes the items of the whole account
+		return full, minimal, e2e, nil
+	}
 	if d.Overwrite {
 		if e2e.Overwrite, err = overwriteStep(d, ix, file, full); err != nil {
 			return nil, nil, nil, err
@@ -1432,6 +1458,52 @@ func listUpdateStep(d *kindData, ix *refIndex, file *e2eFile, resourceName strin
 			ListGet: read, Match: match + " == " + specKey}, nil
 	}
 	return nil, nil
+}
+
+// fixedListStep builds the e2e test of an overwrite resource whose items the server owns: the list
+// field and the name of an item. The update step renames the last item of the list.
+func fixedListStep(d *kindData, ix *refIndex, file *e2eFile) (*fixedListData, error) {
+	if file.Update != nil {
+		return nil, &shapeError{code: codeE2EInvalid, path: e2eFileName + ":update", msg: "the update step of an overwrite resource with a serverOwned field renames the last item; it takes no update line"}
+	}
+	var list *crField
+	for _, f := range d.Spec.Fields {
+		if f.object != nil && strings.HasPrefix(f.GoType, "[]") {
+			if list != nil {
+				return nil, unsupported("spec", "the e2e test of an overwrite resource needs one list of objects")
+			}
+			list = f
+		}
+	}
+	if list == nil {
+		return nil, unsupported("spec", "the e2e test of an overwrite resource needs a list of objects")
+	}
+	resource, err := ix.typeRef("fields")
+	if err != nil {
+		return nil, err
+	}
+	listGet, err := ix.field(resource.Name, list.API)
+	if err != nil {
+		return nil, err
+	}
+	itemGet := strings.TrimPrefix(strings.TrimPrefix(listGet.Want, "[]"), "*")
+	d.ItemGetType = itemGet
+	out := &fixedListData{List: list.GoName, ListGet: listGet.Name, GetItem: qualify(strings.TrimPrefix(listGet.Want, "[]"), d.SDKAlias),
+		BodyItemType: d.ServerOwned.BodyItemType, BodyList: d.ServerOwned.BodyList}
+	for _, f := range list.object.Fields {
+		if f.API != "name" || f.typ.Kind != model.String || f.joinedBy != "" {
+			continue
+		}
+		got, err := ix.field(itemGet, f.API)
+		if err != nil {
+			return nil, err
+		}
+		out.Name, out.NamePtr, out.NameGet, out.NameGetPtr = f.GoName, f.Optional, got.Name, strings.HasPrefix(got.Want, "*")
+	}
+	if out.Name == "" {
+		return nil, unsupported(list.JSON, "the e2e test of an overwrite resource with a serverOwned field needs a string name in each item")
+	}
+	return out, nil
 }
 
 // overwriteStep builds the e2e test of an overwrite resource: the list field, the name of an item,

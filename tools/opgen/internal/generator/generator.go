@@ -206,7 +206,7 @@ func validate(doc docType, entry kindEntry, sdkModule, module string, e2e *e2eFi
 	if err := getOnlySkipIssues(doc, entry, file, policy); err != nil {
 		return nil, asEligibility(entry, err)
 	}
-	if report := emptyAcceptedIssues(hookFieldIssues(maskIssues(model.ValidateWithPolicy(doc, entry.Resource, model.OperationIDs{}, policy), file), entry, file), file); len(report) != 0 {
+	if report := emptyAcceptedIssues(hookFieldIssues(overwriteIssues(maskIssues(model.ValidateWithPolicy(doc, entry.Resource, model.OperationIDs{}, policy), file), file), entry, file), file); len(report) != 0 {
 		return nil, &EligibilityError{Report: located(entry, report)}
 	}
 	r, err := model.BuildWithPolicy(doc, entry.Resource, model.OperationIDs{}, policy)
@@ -269,6 +269,26 @@ func applyImmutable(r *model.Resource, file *overrides.File) error {
 		r.Fields[i].Behavior = model.Immutable
 	}
 	return nil
+}
+
+// overwriteIssues drops the issues that the one write of a new overwrite resource always has: Create,
+// Update, and Delete are one operation, so Update reuses the Create request schema, and the write
+// answers with its own response component instead of the resource. The shared model checks that
+// the response has the fields of the resource (api.overwrite.writeReturnsResource), so only the
+// wrapper issue of the write is dropped, never the one of Get.
+func overwriteIssues(report issue.Report, file *overrides.File) issue.Report {
+	if file == nil || file.Mode != overrides.ModeNew || file.API.Overwrite == nil || !file.API.Overwrite.WriteReturnsResource {
+		return report
+	}
+	return slices.DeleteFunc(report, func(i issue.Issue) bool {
+		switch i.Code {
+		case "REQUEST_SCHEMA_REUSED":
+			return strings.HasPrefix(i.Location, "paths.update.")
+		case "RESPONSE_WRAPPER_UNSUPPORTED":
+			return strings.HasPrefix(i.Location, "paths.create.") || strings.HasPrefix(i.Location, "paths.update.")
+		}
+		return false
+	})
 }
 
 // maskIssues drops the update-mask issues that updateMask: omit settles. Update then sends no mask,

@@ -32,6 +32,11 @@
 # CR shows inline. The response has the other arm too, which no request sends. Its enabled is
 # disabled in the request, and its tags are one string of comma-separated values (joinedBy). Its
 # level is an enum, so the e2e test has a coverage step.
+# ThingTags: a new overwrite resource whose items the server owns, as the archive retentions API has
+# it. A GET lists the tags and one POST renames them by id, so the id of a tag is the server's: the CR
+# has no id, and Update reads the list with Get and sends each tag with the id at its position
+# (serverOwned). The API cannot add or remove a tag, so Delete makes no call. The write names its list
+# tagUpdates, and answers with the tags it renamed.
 # MaskThing: a kind that users already have, with a PATCH whose API rejects the bare path of its
 # required rule object (api.updateMask.nested). The rule has plain fields and a oneOf that
 # requires one arm, so the mask names rule.enabled, rule.note, and the arm that the CR sets.
@@ -885,6 +890,37 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/OverwriteThingPoliciesResponse'}
+  /thing-tags:
+    get:
+      tags: [Thing Tags Service]
+      operationId: ThingTagsService_GetThingTags
+      responses:
+        '200':
+          description: Found
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GetThingTagsResponse'}
+    post:
+      tags: [Thing Tags Service]
+      operationId: ThingTagsService_UpdateThingTags
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              title: UpdateThingTagsRequest
+              type: object
+              required: [tagUpdates]
+              properties:
+                tagUpdates:
+                  type: array
+                  items: {$ref: '#/components/schemas/ThingTagUpdate'}
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UpdateThingTagsResponse'}
   /mask-things:
     post:
       tags: [Mask Things Service]
@@ -1745,6 +1781,34 @@ components:
         id: {type: string, readOnly: true}
         name: {type: string, minLength: 1, maxLength: 100, x-coralogix-presence: true, description: The name.}
         limit: {type: integer, format: int32, minimum: 1, maximum: 5, x-coralogix-presence: true}
+    GetThingTagsResponse:
+      type: object
+      required: [tags]
+      properties:
+        tags:
+          type: array
+          items: {$ref: '#/components/schemas/ThingTag'}
+    UpdateThingTagsResponse:
+      type: object
+      required: [tags]
+      properties:
+        tags:
+          type: array
+          items: {$ref: '#/components/schemas/ThingTag'}
+    ThingTag:
+      type: object
+      required: [id, order, name, editable]
+      properties:
+        id: {type: string, minLength: 1, readOnly: true, x-coralogix-presence: true, description: The id. The service sets it.}
+        order: {type: integer, format: int32, readOnly: true, x-coralogix-presence: true, description: The position.}
+        name: {type: string, minLength: 1, maxLength: 255, pattern: '^[a-zA-Z0-9_-]+$', x-coralogix-presence: true, description: The name.}
+        editable: {type: boolean, readOnly: true, x-coralogix-presence: true, description: Whether the name can change.}
+    ThingTagUpdate:
+      type: object
+      required: [id, name]
+      properties:
+        id: {type: string, minLength: 1, x-coralogix-presence: true, description: The id of an existing tag.}
+        name: {type: string, minLength: 1, maxLength: 255, pattern: '^[a-zA-Z0-9_-]+$', x-coralogix-presence: true, description: The new name.}
     GetThingPoliciesResponse:
       type: object
       required: [policies]

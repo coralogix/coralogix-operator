@@ -302,7 +302,14 @@ func (b *builder) overwriteOperations(r *model.Resource, d *kindData) error {
 		if f.Create == nil {
 			continue
 		}
-		ref, err := b.ix.field(d.CreateBody, f.Name)
+		name := f.Name
+		if path := f.RequestPathOf(false); path != "" {
+			if strings.Contains(path, ".") {
+				return unsupported("resource."+f.Name, "the write of an overwrite resource sends a field at the top of the body, not at %s", path)
+			}
+			name = path
+		}
+		ref, err := b.ix.field(d.CreateBody, name)
 		if err != nil {
 			return err
 		}
@@ -314,6 +321,68 @@ func (b *builder) overwriteOperations(r *model.Resource, d *kindData) error {
 	if len(d.WriteFields) == 0 {
 		return unsupported("resource", "the write of an overwrite resource sends no field")
 	}
+	if b.file.HasServerOwned() {
+		return b.serverOwned(r, d)
+	}
+	return nil
+}
+
+// serverOwned reads the SDK names of a serverOwned field of the items of the written list. The
+// write must send one list, and the field must have the same name in an item of the write and in an
+// item of Get.
+func (b *builder) serverOwned(r *model.Resource, d *kindData) error {
+	var lines []overrides.Line
+	for _, line := range b.file.Lines() {
+		if b.file.Field(line.Component, line.Field).ServerOwned {
+			lines = append(lines, line)
+		}
+	}
+	if len(lines) != 1 || len(d.WriteFields) != 1 {
+		return unsupported("serverOwned", "an overwrite resource supports one serverOwned field, and a write of one list")
+	}
+	line := lines[0]
+	resource, err := b.ix.typeRef("fields")
+	if err != nil {
+		return err
+	}
+	var list *model.ResourceField
+	for _, f := range r.Fields {
+		if f.Create != nil {
+			list = f
+		}
+	}
+	listGet, err := b.ix.field(resource.Name, list.Name)
+	if err != nil {
+		return err
+	}
+	name := list.Name
+	if path := list.RequestPathOf(false); path != "" {
+		name = path
+	}
+	listBody, err := b.ix.field(d.CreateBody, name)
+	if err != nil {
+		return err
+	}
+	out := &serverOwnedData{BodyList: listBody.Name, GetList: listGet.Name}
+	out.GetItemType = strings.TrimPrefix(strings.TrimPrefix(listGet.Want, "[]"), "*")
+	out.BodyItemType = strings.TrimPrefix(strings.TrimPrefix(listBody.Want, "[]"), "*")
+	if !strings.HasPrefix(listGet.Want, "[]") {
+		return unsupported("serverOwned", "Get returns %s, not a list", listGet.Want)
+	}
+	owned, err := b.ix.field(out.BodyItemType, line.Field)
+	if err != nil {
+		return unsupported(line.String(), "the items of the write have no field %s: %v", line.Field, err)
+	}
+	got, err := b.ix.field(out.GetItemType, line.Field)
+	if err != nil {
+		return unsupported(line.String(), "the items of Get have no field %s: %v", line.Field, err)
+	}
+	if strings.TrimPrefix(owned.Want, "*") != strings.TrimPrefix(got.Want, "*") {
+		return unsupported(line.String(), "the write field is %s and the Get field is %s", owned.Want, got.Want)
+	}
+	out.Field, out.FieldValue = owned.Name, !strings.HasPrefix(owned.Want, "*")
+	out.GetField, out.GetFieldValue = got.Name, !strings.HasPrefix(got.Want, "*")
+	d.ServerOwned = out
 	return nil
 }
 
