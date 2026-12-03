@@ -66,6 +66,8 @@ kinds:
     resource: RuleGroup
   - kind: ArchiveMetricsTarget
     resource: TenantConfigV2
+  - kind: Team
+    resource: GetTeamResponse
   - kind: AlertSet
     collection: true
   - kind: Alert

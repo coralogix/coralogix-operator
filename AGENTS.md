@@ -31,6 +31,8 @@ Most resource controllers delegate lifecycle flow to `internal/controller/coralo
 
 `internal/utils/` holds kind constants, labels/annotations, condition reasons, and small shared helpers. `internal/monitoring/` owns operator/resource metrics.
 
+`Team` manages teams of the organization with the Teams OpenAPI. That API accepts only an API key that belongs to the organization: a key of a team answers 403. `spec.dailyQuota` is required, because a team that has the minimum quota cannot be deleted. The API moves the quota between the team and the default team of the organization, rejects a change of 0.01 or less, keeps 0.01 on a team whose quota was lowered, answers a Get of a deleted team with a 400 ("not found"), and cannot delete a team with a quota from 0.02 to below 0.03. `internal/controller/coralogix/v1alpha1/team_hooks.go` handles these cases: read it before you change the lifecycle of `Team`.
+
 `Group` has no User CRD. Member emails are resolved with the Users Search OpenAPI, which takes the team from the API key, then written on Team Groups OpenAPI. `spec.customRoles` is a read fallback for Groups created against Helm chart 1.0; prefer `spec.customRole`.
 
 ## API and Codegen
@@ -473,7 +475,7 @@ Use this map to choose the smallest useful reading set before opening broad dire
 Primary resource kinds:
 
 - `v1beta1`: `Alert`.
-- `v1alpha1`: `AIEvaluation`, `AlertScheduler`, `ApiKey`, `ArchiveLogsTarget`, `ArchiveMetricsTarget`, `Connector`, `CustomEnrichment`, `CustomRole`, `Dashboard`, `DashboardsFolder`, `Enrichment`, `Events2Metric`, `GlobalRouter`, `Group`, `Integration`, `IPAccess`, `OutboundWebhook`, `Preset`, `QuotaAllocationRuleSet`, `RecordingRuleGroupSet`, `RuleGroup`, `Scope`, `SLO`, `TCOLogsPolicies`, `TCORumPolicies`, `TCOTracesPolicies`, `View`, `ViewFolder`.
+- `v1alpha1`: `AIEvaluation`, `AlertScheduler`, `ApiKey`, `ArchiveLogsTarget`, `ArchiveMetricsTarget`, `Connector`, `CustomEnrichment`, `CustomRole`, `Dashboard`, `DashboardsFolder`, `Enrichment`, `Events2Metric`, `GlobalRouter`, `Group`, `Integration`, `IPAccess`, `OutboundWebhook`, `Preset`, `QuotaAllocationRuleSet`, `RecordingRuleGroupSet`, `RuleGroup`, `Scope`, `SLO`, `TCOLogsPolicies`, `TCORumPolicies`, `TCOTracesPolicies`, `Team`, `View`, `ViewFolder`.
 
 Quick navigation:
 
