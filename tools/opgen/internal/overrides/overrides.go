@@ -577,9 +577,9 @@ type Field struct {
 	// sets. Mode existing only.
 	InArms []string `yaml:"inArms"`
 	// ReleasedLimits states that the Create, Update, and response schemas of the field carry
-	// different limits, and that the CR holds the limits of the response. The API enforces the
-	// limits of the request itself. It is a fact of the contract, so the shared iac module reads
-	// the key. Mode existing only.
+	// different limits, and that the CR holds none of them. The API enforces the limits of the
+	// request itself, and the kind states the limits that the CR needs with validators.fields. It
+	// is a fact of the contract, so the shared iac module reads the key. Mode existing only.
 	ReleasedLimits bool `yaml:"releasedLimits"`
 	// ResponseMap says that the requests send this field of the resource as a list, while the
 	// response holds the same items as a map from an id that the server makes. opgen gives the shared

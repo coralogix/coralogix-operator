@@ -1750,12 +1750,21 @@ func (b *builder) getList(r *model.Resource, d *kindData) error {
 				if p.Type.Kind != model.Integer || data.PageSize != nil {
 					return unsupported("api.getFromList", "the page size %s of the List must be the one integer parameter", p.Name)
 				}
-				data.PageSize = &listCall{Setter: setter.Name, Expr: p.Type.Format + "(100)"}
-			default:
+				// Ask for 100 items, or for the largest page that the contract allows.
+				size := 100.0
+				if p.Type.Maximum != nil && *p.Type.Maximum < size {
+					size = *p.Type.Maximum
+				}
+				data.PageSize = &listCall{Setter: setter.Name, Expr: fmt.Sprintf("%s(%d)", p.Type.Format, int64(size))}
+			case strings.Contains(name, "token") || strings.Contains(name, "cursor"):
 				if data.TokenSetter != "" {
 					return unsupported("api.getFromList", "the List of %s has more than one page token parameter", r.Name)
 				}
 				data.TokenSetter = setter.Name
+			default:
+				// An offset or a page number is not a token that the response hands back: the e2e
+				// read would send the wrong value, so the run stops instead of guessing.
+				return unsupported("api.getFromList", "the parameter %s of the List of %s is neither a page size, a limit, nor a page token", p.Name, r.Name)
 			}
 		}
 		if data.TokenSetter == "" {

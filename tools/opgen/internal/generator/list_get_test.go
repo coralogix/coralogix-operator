@@ -65,6 +65,12 @@ func TestGetFromListPagesAndQuery(t *testing.T) {
 		t.Fatalf("a paged List: %v", err)
 	}
 	wantCode(t, checkMask(t, "ListThing", head+"  getFromList: {}\n"+inline, pagedNoToken), codeShapeUnsupported)
+	// A parameter that is not a page size, a limit, or a token (an offset) is no token that the
+	// response hands back: the run stops instead of sending the wrong value.
+	offset := func(s string) string {
+		return strings.Replace(paged(s), "{name: pageToken, in: query, schema: {type: string}}", "{name: offset, in: query, schema: {type: string}}", 1)
+	}
+	wantCode(t, checkMask(t, "ListThing", head+"  getFromList: {}\n"+inline, offset), codeShapeUnsupported)
 	if err := checkMask(t, "ListThing", head+"  getFromList: {}\n"+inline, nil); err != nil {
 		t.Fatalf("the golden override: %v", err)
 	}
