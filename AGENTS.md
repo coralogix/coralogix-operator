@@ -9,9 +9,11 @@ This is the public `coralogix/coralogix-operator` repo. Keep internal ticket IDs
 Use generic, public-safe names in examples and fixtures.
 
 Do not log full API requests or responses. Any resource body can contain a credential. API errors can also contain credentials in response bodies or URLs. Keep raw errors out of logs and resource conditions.
-For error diagnostics, use fixed operation and category labels and numeric status codes. Do not copy raw error text or response bodies into logs or conditions.
+For error diagnostics, use fixed operation and category labels and numeric status codes. Do not copy raw error text or response bodies into logs or conditions. The one exception is opt-in: with `-api-error-details` (chart value `coralogixOperator.apiErrorDetails.enabled`, off by default), `SafeReconcileError` adds the `message` field of the JSON body of an API error, on one line and bounded, and nothing else of the error.
 
 When a custom resource reads a Secret, watch that Secret so a value change triggers reconciliation. Resolve the value on every create and update, and reject two sources for the same field.
+
+The operator never caches a type that every cluster has in large numbers, such as Secret. A cache holds every object of the type in the cluster, with its data, so memory grows with the cluster and not with the custom resources. Watch such a type with metadata only (`WatchesMetadata`): an event needs only the name. Read the value from the API server: the type is in `config.UncachedObjects()`, which the manager client and the test harness both use.
 
 ## Architecture
 

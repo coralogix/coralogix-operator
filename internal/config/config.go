@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/go-logr/logr"
+	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/utils/strings/slices"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -56,6 +57,9 @@ type Config struct {
 	LeaderElectionID            string
 	SecureMetrics               bool
 	EnableHTTP2                 bool
+	// APIErrorDetails adds the message of an API error to the reconcile error and the RemoteSynced
+	// condition. It is off by default: an API error can repeat a request value.
+	APIErrorDetails bool
 }
 
 func InitConfig(setupLog logr.Logger) *Config {
@@ -71,6 +75,9 @@ func InitConfig(setupLog logr.Logger) *Config {
 			"If set, the metrics endpoint is served securely via HTTPS. Use --metrics-secure=false to use HTTP instead.")
 		flag.BoolVar(&cfg.EnableHTTP2, "enable-http2", false,
 			"If set, HTTP/2 will be enabled for the metrics and webhook servers")
+		flag.BoolVar(&cfg.APIErrorDetails, "api-error-details", false,
+			"If set, the reconcile error log and the RemoteSynced condition include the message of an API error. "+
+				"An API error can repeat a request value, so enable it only where the readers of the logs and of the resources may see those values.")
 		flag.BoolVar(&cfg.PrometheusRuleController, "prometheus-rule-controller", true,
 			"Determine if the prometheus rule controller should be started. Default is true.")
 		flag.StringVar(&cfg.RecordingRuleGroupSetSuffix, "recording-rule-group-set-suffix", "",
@@ -211,6 +218,13 @@ func InitClient(c client.Client) {
 
 func InitScheme(s *runtime.Scheme) {
 	scheme = s
+}
+
+// UncachedObjects lists the types that the client of the manager reads from the API server. A cached
+// read of a Secret would start an informer that holds every Secret of the cluster with its data. The
+// controllers watch Secret metadata only, and a write reads the value that it needs directly.
+func UncachedObjects() []client.Object {
+	return []client.Object{&corev1.Secret{}}
 }
 
 func GetClient() client.Client {

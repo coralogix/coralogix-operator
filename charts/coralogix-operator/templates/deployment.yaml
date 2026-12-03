@@ -53,6 +53,7 @@ spec:
         - -leader-elect={{.Values.coralogixOperator.leaderElection.enabled}}
         - -leader-election-id={{ include "coralogixOperator.fullname" . }}
         - -prometheus-rule-controller={{.Values.coralogixOperator.prometheusRules.enabled}}
+        - -api-error-details={{.Values.coralogixOperator.apiErrorDetails.enabled}}
         - -label-selector={{ .Values.coralogixOperator.labelSelector | toJson }}
         - -namespace-selector={{ .Values.coralogixOperator.namespaceSelector | toJson }}
 {{- range $key, $value := .Values.coralogixOperator.reconcileIntervalSeconds }}

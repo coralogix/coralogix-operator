@@ -123,6 +123,8 @@ func (r *SecretThingReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	// The selector filters the resources only: a Secret has no labels of the selector.
 	return ctrl.NewControllerManagedBy(mgr).
 		For(&coralogixv1alpha1.SecretThing{}, builder.WithPredicates(config.GetConfig().Selector.Predicate())).
-		Watches(&corev1.Secret{}, secrets).
+		// Metadata only: a Secret event needs only the name, and the value is read from the API
+		// server when a write needs it, so the cache holds no Secret data.
+		WatchesMetadata(&corev1.Secret{}, secrets).
 		Complete(r)
 }

@@ -114,6 +114,12 @@ coralogixOperator:
   prometheusRules:
     enabled: true
 
+  # Add the message of an API error to the reconcile error log and to the RemoteSynced condition of the
+  # resource. Off by default: an API error can repeat a request value, and anyone who can read the
+  # resource can read its condition.
+  apiErrorDetails:
+    enabled: false
+
   # --  Coralogix operator Image
   image:
     repository: coralogixrepo/coralogix-operator
