@@ -16,13 +16,10 @@ package v1alpha1
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
-	"net/http"
 	"strconv"
-	"strings"
 
 	"github.com/go-logr/logr"
 	"k8s.io/utils/ptr"
@@ -41,8 +38,9 @@ import (
 //     the team: a team set to 0.03 reads back 0.04. Resending the spec every interval would then
 //     fail for ever. beforeUpdate leaves the quota out of the request when the team is within the
 //     step of the spec.
-//   - A team that has a quota of at least 0.02 and below 0.03 cannot be deleted: the API refuses
-//     to move that little quota back (400). delete raises the quota first.
+//   - A team that has a quota above 0.01 and below 0.03 cannot be deleted: the API refuses to move
+//     that little quota back (400). delete raises the quota first. A team created with a quota
+//     of 0 or 0.01 is stored with 0.02, so it is in that range; a stored 0.01 deletes fine.
 //   - A team that is gone answers a Get with a 400 ("not found"), not a 404, a second Delete with
 //     another 400, and an Update with a 200 that changes nothing. delete reads the team first and
 //     treats a gone team as deleted; beforeUpdate fails for a gone team, so that the CR does not
@@ -60,25 +58,6 @@ const (
 
 var errTeamGone = errors.New("the remote Team does not exist")
 
-// isTeamGone reports whether the error says that the team does not exist. The API answers a 404 for
-// an id that never existed, and a 400 for a team that was deleted.
-func isTeamGone(err error) bool {
-	if cxsdk.IsNotFound(err) {
-		return true
-	}
-	if cxsdk.Code(err) != http.StatusBadRequest {
-		return false
-	}
-	message := string(cxsdk.Body(err))
-	var body struct {
-		Message string `json:"message"`
-	}
-	if json.Unmarshal(cxsdk.Body(err), &body) == nil && body.Message != "" {
-		message = body.Message
-	}
-	return strings.Contains(strings.ToLower(message), "not found")
-}
-
 func teamBackendID(cr *coralogixv1alpha1.Team) (int64, error) {
 	id := ptr.Deref(cr.Status.ID, "")
 	parsed, err := strconv.ParseInt(id, 10, 64)
@@ -93,7 +72,7 @@ func (r *TeamReconciler) readTeam(ctx context.Context, id int64) (*teamsservice.
 	got, httpResp, err := r.Client.TeamServiceGetTeam(ctx, id).Execute()
 	if err != nil {
 		apiErr := cxsdk.NewAPIError(httpResp, err)
-		if isTeamGone(apiErr) {
+		if teamGone(apiErr) {
 			return nil, errTeamGone
 		}
 		return nil, fmt.Errorf("error reading the remote Team %d: %w", id, apiErr)
@@ -150,7 +129,7 @@ func (r *TeamReconciler) delete(ctx context.Context, log logr.Logger, cr *coralo
 	_, httpResp, err := r.Client.TeamServiceDeleteTeam(ctx, id).Execute()
 	if err != nil {
 		apiErr := cxsdk.NewAPIError(httpResp, err)
-		if isTeamGone(apiErr) {
+		if teamGone(apiErr) {
 			return nil
 		}
 		return fmt.Errorf("error on deleting remote Team %d: %w", id, apiErr)

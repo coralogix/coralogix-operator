@@ -79,6 +79,12 @@ type e2eFile struct {
 	// Gone states how the API answers a Get of a resource that was deleted, when it is not a 404.
 	// The live tests then also read that answer as a missing resource, besides a 404.
 	Gone *e2eGone `yaml:"gone"`
+	// SkipOnForbidden is the reason that the live tests skip when the API key may not use the
+	// API of the kind: a Get of an id that does not exist answers 403 instead of a 404. Use it for
+	// an API that only a key of a certain kind may call, such as the Teams API, which takes only
+	// a key of the organization. A skip never fails a run, so an account with the right key still
+	// runs the tests.
+	SkipOnForbidden string `yaml:"skipOnForbidden"`
 	// Env lists environment variables that the live tests read. A substitution, a fixture spec, or
 	// the upgrade spec or the upgrade value names one as @{env.NAME}, for an account value that the public repository
 	// cannot hold, such as a resource that only the test account has. A value cannot: it reaches
@@ -529,6 +535,12 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 	}
 	if err := gone(d, file); err != nil {
 		return nil, nil, nil, err
+	}
+	if raw := file.SkipOnForbidden; raw != "" {
+		if strings.TrimSpace(raw) == "" {
+			return nil, nil, nil, &shapeError{code: codeE2EInvalid, path: e2eFileName + ":skipOnForbidden", msg: "the reason is blank"}
+		}
+		d.SkipOnForbidden = strings.TrimSpace(raw)
 	}
 	if len(d.GetClearExprs) != 0 {
 		e2e.Serial = true // a Delete clears the settings that the team holds once

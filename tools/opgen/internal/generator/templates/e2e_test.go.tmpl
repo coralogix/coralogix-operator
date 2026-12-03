@@ -11,7 +11,7 @@ import (
 	"errors"
 {{- end}}
 	"fmt"
-{{- if or .GetFromList .GetClearExprs .GoneStatus}}
+{{- if or .GetFromList .GetClearExprs .GoneStatus .SkipOnForbidden}}
 	"net/http"
 {{- end}}
 {{- if .E2E.Env}}
@@ -65,7 +65,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 		createdIDs []{{if .IDBits}}{{.IDGoType}}{{else}}string{{end}}
 	)
 
-	BeforeAll(func{{if or .E2E.Fixtures .Requires .GetClearExprs}}(ctx context.Context){{else}}(){{end}} {
+	BeforeAll(func{{if or .E2E.Fixtures .Requires .GetClearExprs .SkipOnForbidden}}(ctx context.Context){{else}}(){{end}} {
 {{- if .Requires}}
 		ensure{{.Requires}}EnabledGenerated(ctx)
 {{- end}}
@@ -74,6 +74,9 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 {{- end}}
 		crClient = ClientsInstance.GetControllerRuntimeClient()
 		apiClient = newOpenAPIClientSet().{{.Accessor}}()
+{{- if .SkipOnForbidden}}
+		skip{{.Kind}}WhenForbidden(ctx, apiClient)
+{{- end}}
 		fullName = uniqueName("e2e-{{.Lower}}")
 		minimalName = uniqueName("e2e-{{.Lower}}-min")
 {{- if .CreateRequestID}}
@@ -231,6 +234,18 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 	})
 {{- end}}
 })
+
+{{- if .SkipOnForbidden}}
+
+// skip{{.Kind}}WhenForbidden skips the specs when the API key may not use the {{.Kind}} API. An id that no
+// {{.Kind}} has answers 404 for a key that may, and 403 for a key that may not.
+func skip{{.Kind}}WhenForbidden(ctx context.Context, apiClient *{{.SDKAlias}}.{{.Client}}) {
+	_, httpResp, err := {{$.GetCall .ProbeID}}.Execute()
+	if err != nil && cxsdk.Code(cxsdk.NewAPIError(httpResp, err)) == http.StatusForbidden {
+		Skip({{printf "%q" .SkipOnForbidden}})
+	}
+}
+{{- end}}
 
 // remove{{.Kind}}Generated is the backstop of a test that fails. It waits until the operator has
 // deleted the {{.Kind}}. When the operator does not, it deletes the {{.Kind}} through the API. A
@@ -525,7 +540,7 @@ var _ = Describe("{{.Kind}} (coverage)", Ordered{{if .E2E.Serial}}, Serial{{end}
 		base      string
 	)
 
-	BeforeAll(func{{if or .Requires .GetClearExprs}}(ctx context.Context){{else}}(){{end}} {
+	BeforeAll(func{{if or .Requires .GetClearExprs .SkipOnForbidden}}(ctx context.Context){{else}}(){{end}} {
 {{- if .Requires}}
 		ensure{{.Requires}}EnabledGenerated(ctx)
 {{- end}}
@@ -534,6 +549,9 @@ var _ = Describe("{{.Kind}} (coverage)", Ordered{{if .E2E.Serial}}, Serial{{end}
 {{- end}}
 		crClient = ClientsInstance.GetControllerRuntimeClient()
 		apiClient = newOpenAPIClientSet().{{.Accessor}}()
+{{- if .SkipOnForbidden}}
+		skip{{.Kind}}WhenForbidden(ctx, apiClient)
+{{- end}}
 		base = uniqueName("e2e-{{.Lower}}-cov")
 {{- if .GetClearExprs}}
 		// Settings that an earlier run left would make a create fail.

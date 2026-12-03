@@ -63,9 +63,10 @@ var _ = Describe("Team (generated)", Ordered, func() {
 		createdIDs []int64
 	)
 
-	BeforeAll(func() {
+	BeforeAll(func(ctx context.Context) {
 		crClient = ClientsInstance.GetControllerRuntimeClient()
 		apiClient = newOpenAPIClientSet().Teams()
+		skipTeamWhenForbidden(ctx, apiClient)
 		fullName = uniqueName("e2e-team")
 		minimalName = uniqueName("e2e-team-min")
 		DeferCleanup(func(ctx context.Context) {
@@ -129,6 +130,15 @@ var _ = Describe("Team (generated)", Ordered, func() {
 		}, time.Minute, time.Second).Should(BeTrue())
 	})
 })
+
+// skipTeamWhenForbidden skips the specs when the API key may not use the Team API. An id that no
+// Team has answers 404 for a key that may, and 403 for a key that may not.
+func skipTeamWhenForbidden(ctx context.Context, apiClient *teamsservice.TeamsServiceAPIService) {
+	_, httpResp, err := apiClient.TeamServiceGetTeam(ctx, int64(1)).Execute()
+	if err != nil && cxsdk.Code(cxsdk.NewAPIError(httpResp, err)) == http.StatusForbidden {
+		Skip("the Teams API accepts only an API key of the organization, and this key belongs to a team")
+	}
+}
 
 // removeTeamGenerated is the backstop of a test that fails. It waits until the operator has
 // deleted the Team. When the operator does not, it deletes the Team through the API. A

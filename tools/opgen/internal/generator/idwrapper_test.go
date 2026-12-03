@@ -178,6 +178,40 @@ func TestGoneMessageIsQuotedInTheGeneratedGo(t *testing.T) {
 
 func strconvQuote(s string) string { return strconv.Quote(strings.ToLower(s)) }
 
+// An API that only a key of a certain kind may call answers 403 to any other key. skipOnForbidden
+// makes the live tests skip then, so a run with the wrong key does not fail.
+func TestSkipOnForbiddenSkipsTheLiveTests(t *testing.T) {
+	reason := "the API takes only an organization key"
+	files, err := renderBoxedIDThingE2E(t, boxedIDThingOverrides, &e2eFile{SkipOnForbidden: reason})
+	if err != nil {
+		t.Fatal(err)
+	}
+	test := string(files["tests/e2e/boxedidthing_generated_test.go"])
+	for _, want := range []string{
+		"skipBoxedIdThingWhenForbidden(ctx, apiClient)",
+		"func skipBoxedIdThingWhenForbidden(ctx context.Context, apiClient ",
+		"int64(1)).Execute()",
+		"== http.StatusForbidden",
+		`Skip("the API takes only an organization key")`,
+	} {
+		if !strings.Contains(test, want) {
+			t.Errorf("the e2e test misses %q", want)
+		}
+	}
+	if _, err := parser.ParseFile(token.NewFileSet(), "e2e.go", test, parser.AllErrors); err != nil {
+		t.Errorf("the e2e test does not parse: %v", err)
+	}
+	plain, err := renderBoxedIDThing(t, boxedIDThingOverrides)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(plain["tests/e2e/boxedidthing_generated_test.go"]), "WhenForbidden") {
+		t.Error("a kind with no skipOnForbidden key skips nothing")
+	}
+	_, err = renderBoxedIDThingE2E(t, boxedIDThingOverrides, &e2eFile{SkipOnForbidden: "   "})
+	wantCode(t, err, codeE2EInvalid)
+}
+
 func TestGoneNeedsAClientErrorAndAMessage(t *testing.T) {
 	for name, gone := range map[string]*e2eGone{
 		"404 is read already":     {Status: 404, Message: "not found"},

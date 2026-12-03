@@ -19,8 +19,10 @@ package v1alpha1
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-logr/logr"
@@ -106,7 +108,13 @@ func (r *TeamReconciler) HandleUpdate(ctx context.Context, log logr.Logger, obj 
 	log.Info("Updating remote Team", "id", id)
 	_, httpResp, err := r.Client.TeamServiceUpdateTeam(ctx, backendID).TeamServiceUpdateTeamRequest(*body).Execute()
 	if err != nil {
-		return fmt.Errorf("error on updating remote Team %s: %w", id, cxsdk.NewAPIError(httpResp, err))
+		apiErr := cxsdk.NewAPIError(httpResp, err)
+		if teamGone(apiErr) {
+			// The API answers a 400 for a deleted Team (e2e.yaml gone). The shared reconciler reads
+			// the marker as a missing remote resource: it removes status.id, so the next run creates it again.
+			apiErr = errors.Join(coralogixreconciler.ErrRemoteResourceNotFound, apiErr)
+		}
+		return fmt.Errorf("error on updating remote Team %s: %w", id, apiErr)
 	}
 	log.Info("Remote Team updated", "id", id)
 	return nil
@@ -136,4 +144,13 @@ func (r *TeamReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		For(&coralogixv1alpha1.Team{}).
 		WithEventFilter(config.GetConfig().Selector.Predicate()).
 		Complete(r)
+}
+
+// teamGone reads an API error as a missing Team. The API answers a 404 for an id that it
+// never had, and 400 with "not found" in the message for a Team that was deleted.
+func teamGone(apiErr error) bool {
+	if cxsdk.IsNotFound(apiErr) {
+		return true
+	}
+	return cxsdk.Code(apiErr) == 400 && strings.Contains(strings.ToLower(string(cxsdk.Body(apiErr))), "not found")
 }

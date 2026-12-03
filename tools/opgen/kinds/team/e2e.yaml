@@ -14,3 +14,4 @@ update:
 gone:
   status: 400
   message: not found
+skipOnForbidden: the Teams API accepts only an API key of the organization, and this key belongs to a team

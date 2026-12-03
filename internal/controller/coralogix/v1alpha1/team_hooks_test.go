@@ -179,7 +179,7 @@ func TestTeamGoneReadsABadRequestAboutAMissingTeam(t *testing.T) {
 			cs := cxsdk.NewClientSet(cxsdk.NewConfigBuilder().WithURL(server.URL + "/mgmt/openapi/5").Build())
 			_, httpResp, err := cs.Teams().TeamServiceGetTeam(context.Background(), 9).Execute()
 			require.Error(t, err)
-			require.Equal(t, tc.gone, isTeamGone(cxsdk.NewAPIError(httpResp, err)), strings.ToLower(name))
+			require.Equal(t, tc.gone, teamGone(cxsdk.NewAPIError(httpResp, err)), strings.ToLower(name))
 		})
 	}
 }
