@@ -193,7 +193,21 @@ func (r *{{.Kind}}Reconciler) HandleCreation(ctx context.Context, log logr.Logge
 	id := "{{.SingletonID}}"
 {{- else if .CreateResponseIDField}}
 	{{- if .IDBits}}
-	{{- if .CreateResponseIDValue}}
+	{{- if .IDWrapperField}}
+	{{- if not .CreateResponseIDValue}}
+	if resp.{{.CreateResponseIDField}} == nil {
+		return {{$.CreateReturn}}fmt.Errorf("the create response of {{.Kind}} has no id")
+	}
+	{{- end}}
+	{{- if .IDWrapperValue}}
+	idValue := resp.{{.CreateResponseIDField}}.{{.IDWrapperField}}
+	{{- else}}
+	if resp.{{.CreateResponseIDField}}.{{.IDWrapperField}} == nil {
+		return {{$.CreateReturn}}fmt.Errorf("the create response of {{.Kind}} has no id")
+	}
+	idValue := *resp.{{.CreateResponseIDField}}.{{.IDWrapperField}}
+	{{- end}}
+	{{- else if .CreateResponseIDValue}}
 	idValue := resp.{{.CreateResponseIDField}}
 	{{- else}}
 	if resp.{{.CreateResponseIDField}} == nil {

@@ -120,6 +120,8 @@ func checkKindShape(d *kindData, file *overrides.File) error {
 		return cannotShow("spec", "the CR has fields of its own that a hook reads")
 	case file != nil && hasFieldSource(file):
 		return cannotShow("api.requestValues", "the CR holds a request value as a spec field")
+	case d.IDWrapperField != "":
+		return cannotShow("resource.id", "the API holds the id inside a wrapper object, and the format has no path into it")
 	case file != nil && len(file.ResponseMapFields()) != 0:
 		return cannotShow("responseMap", "the API answers a field as a map from a server id, while the model holds a list, and the format cannot state that change")
 	}

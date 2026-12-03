@@ -8,7 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-{{- if or .GetFromList .GetClearExprs}}
+{{- if or .GetFromList .GetClearExprs .GoneStatus}}
 	"net/http"
 {{- end}}
 {{- if .E2E.Env}}
@@ -177,7 +177,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 		By("Waiting until the API no longer finds the {{.Kind}}")
 		Eventually(func() bool {
 			_, httpResp, err := {{$.GetCall "fullID"}}.Execute()
-			return cxsdk.IsNotFound(cxsdk.NewAPIError(httpResp, err))
+			return {{.GoneCheck}}
 		}, time.Minute, time.Second).Should(BeTrue())
 	})
 
@@ -190,7 +190,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 		Expect(crClient.Delete(ctx, minimal)).To(Succeed())
 		Eventually(func() bool {
 			_, httpResp, err := {{$.GetCall "id"}}.Execute()
-			return cxsdk.IsNotFound(cxsdk.NewAPIError(httpResp, err))
+			return {{.GoneCheck}}
 		}, time.Minute, time.Second).Should(BeTrue())
 	})
 {{- if .CreateRequestID}}
@@ -233,7 +233,7 @@ func remove{{.Kind}}Generated(ctx context.Context, apiClient *{{.SDKAlias}}.{{.C
 	deadline := time.Now().Add(time.Minute)
 	for time.Now().Before(deadline) {
 		_, httpResp, err := {{$.GetCall "id"}}.Execute()
-		if cxsdk.IsNotFound(cxsdk.NewAPIError(httpResp, err)) {
+		if {{.GoneCheck}} {
 			return
 		}
 		time.Sleep(time.Second)
@@ -243,6 +243,18 @@ func remove{{.Kind}}Generated(ctx context.Context, apiClient *{{.SDKAlias}}.{{.C
 		Expect(apiErr).To(Succeed())
 	}
 }
+{{- if .GoneStatus}}
+
+// {{lowerFirst .Kind}}Gone reads the answer of a Get as a missing {{.Kind}}. The API answers a 404 for an
+// id that it never had, and {{.GoneStatus}} with "{{.GoneMessage}}" in the message for a {{.Kind}} that was deleted.
+func {{lowerFirst .Kind}}Gone(httpResp *http.Response, err error) bool {
+	apiErr := cxsdk.NewAPIError(httpResp, err)
+	if cxsdk.IsNotFound(apiErr) {
+		return true
+	}
+	return cxsdk.Code(apiErr) == {{.GoneStatus}} && strings.Contains(strings.ToLower(string(cxsdk.Body(apiErr))), "{{.GoneMessage}}")
+}
+{{- end}}
 {{- if .GetClearExprs}}
 
 // clear{{.Kind}}Generated clears the {{.Kind}} of the team before a run. A team that has none yet
@@ -480,7 +492,7 @@ var _ = Describe("{{.Kind}} (coverage)", Ordered{{if .E2E.Serial}}, Serial{{end}
 			for _, id := range ids {
 				Eventually(func() bool {
 					_, httpResp, err := {{$.GetCall "id"}}.Execute()
-					return cxsdk.IsNotFound(cxsdk.NewAPIError(httpResp, err))
+					return {{$.GoneCheck}}
 				}, time.Minute, time.Second).Should(BeTrue())
 			}
 		})
