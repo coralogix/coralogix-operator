@@ -115,6 +115,7 @@ func main() {
 		Client: client.Options{
 			Cache: &client.CacheOptions{
 				Unstructured: true,
+				DisableFor:   config.UncachedObjects(),
 			},
 		},
 		HealthProbeBindAddress: cfg.ProbeAddr,

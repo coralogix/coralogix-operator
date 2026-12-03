@@ -16,9 +16,11 @@ package coralogixreconciler
 
 import (
 	"context"
+	"encoding/json"
 	stderrors "errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-logr/logr"
@@ -305,7 +307,8 @@ func ManageErrorWithRequeue(ctx context.Context, obj coralogix.Object, operation
 	return reconcile.Result{}, err
 }
 
-// SafeReconcileError keeps fixed diagnostic labels and drops raw error text.
+// SafeReconcileError keeps fixed diagnostic labels and drops raw error text. With the api-error-details
+// flag, it also keeps the message field of an API error.
 func SafeReconcileError(operation, reason string, err error) error {
 	code := oapisdk.Code(err)
 	category := "unknown"
@@ -326,10 +329,40 @@ func SafeReconcileError(operation, reason string, err error) error {
 		category = "transport"
 	}
 
+	labels := fmt.Sprintf("operation=%s, category=%s", operation, category)
 	if code != 0 {
-		return fmt.Errorf("%s (operation=%s, category=%s, HTTP %d)", reason, operation, category, code)
+		labels += fmt.Sprintf(", HTTP %d", code)
 	}
-	return fmt.Errorf("%s (operation=%s, category=%s)", reason, operation, category)
+	if config.GetConfig().APIErrorDetails {
+		if message := apiErrorMessage(err); message != "" {
+			return fmt.Errorf("%s (%s): %s", reason, labels, message)
+		}
+	}
+	return fmt.Errorf("%s (%s)", reason, labels)
+}
+
+// maxAPIErrorMessage bounds the API error message that a condition holds.
+const maxAPIErrorMessage = 512
+
+// apiErrorMessage returns the message field of the JSON body of an API error, on one line and at most
+// maxAPIErrorMessage characters long, or "" when err has no such message. It reads only that field: the
+// rest of the body and the transport error are never shown.
+func apiErrorMessage(err error) string {
+	var apiErr *oapisdk.APIError
+	if !stderrors.As(err, &apiErr) || len(apiErr.Body) == 0 {
+		return ""
+	}
+	var body struct {
+		Message string `json:"message"`
+	}
+	if json.Unmarshal(apiErr.Body, &body) != nil {
+		return ""
+	}
+	message := strings.Join(strings.Fields(body.Message), " ")
+	if runes := []rune(message); len(runes) > maxAPIErrorMessage {
+		message = string(runes[:maxAPIErrorMessage]) + "..."
+	}
+	return message
 }
 
 func ManageSuccessWithRequeue(ctx context.Context, obj coralogix.Object, interval time.Duration) (reconcile.Result, error) {

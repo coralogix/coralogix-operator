@@ -586,6 +586,7 @@ func (h *harness) startManager() {
 		Metrics:                metricsserver.Options{BindAddress: "0"},
 		HealthProbeBindAddress: "0",
 		Cache:                  cache.Options{DefaultNamespaces: map[string]cache.Config{h.namespace: {}}},
+		Client:                 client.Options{Cache: &client.CacheOptions{DisableFor: config.UncachedObjects()}},
 		Controller:             ctrlconfig.Controller{SkipNameValidation: ptr.To(true)},
 	})
 	if err != nil {

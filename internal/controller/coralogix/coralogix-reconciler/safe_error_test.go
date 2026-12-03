@@ -16,6 +16,7 @@ package coralogixreconciler
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -24,6 +25,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 
+	"github.com/coralogix/coralogix-operator/v2/internal/config"
 	"github.com/coralogix/coralogix-operator/v2/internal/utils"
 )
 
@@ -44,6 +46,42 @@ func TestSafeReconcileErrorOmitsRawError(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			got := SafeReconcileError(test.operation, test.reason, test.err).Error()
+			if got != test.want || strings.Contains(got, fakeValue) {
+				t.Fatalf("safe error = %q, want %q", got, test.want)
+			}
+		})
+	}
+}
+
+// The api-error-details flag adds the message field of an API error, and nothing else of the error.
+func TestSafeReconcileErrorWithAPIErrorDetails(t *testing.T) {
+	const fakeValue = "fake-sensitive-value"
+	apiError := func(body string) error {
+		return &oapisdk.APIError{Err: errors.New(fakeValue), StatusCode: http.StatusBadRequest, Body: []byte(body)}
+	}
+	const labels = "RemoteUpdateFailed (operation=update, category=remote-api, HTTP 400)"
+	long := strings.Repeat("a", maxAPIErrorMessage+10)
+	for _, test := range []struct {
+		name    string
+		enabled bool
+		err     error
+		want    string
+	}{
+		{name: "off", err: apiError(`{"code":3,"message":"alert name must not be empty"}`), want: labels},
+		{name: "message", enabled: true, err: apiError(`{"code":3,"message":"alert name must not be empty","details":["` + fakeValue + `"]}`), want: labels + ": alert name must not be empty"},
+		{name: "wrapped", enabled: true, err: fmt.Errorf("error on updating Alert: %w", apiError(`{"message":"alert name must not be empty"}`)), want: labels + ": alert name must not be empty"},
+		{name: "one line", enabled: true, err: apiError(`{"message":"first line\n  second\tline"}`), want: labels + ": first line second line"},
+		{name: "bounded", enabled: true, err: apiError(`{"message":"` + long + `"}`), want: labels + ": " + long[:maxAPIErrorMessage] + "..."},
+		{name: "not JSON", enabled: true, err: apiError(fakeValue), want: labels},
+		{name: "no message", enabled: true, err: apiError(`{"code":3,"details":"` + fakeValue + `"}`), want: labels},
+		{name: "transport", enabled: true, err: &oapisdk.APIError{Err: errors.New(fakeValue)}, want: "RemoteUpdateFailed (operation=update, category=transport)"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			previous := config.GetConfig().APIErrorDetails
+			config.GetConfig().APIErrorDetails = test.enabled
+			t.Cleanup(func() { config.GetConfig().APIErrorDetails = previous })
+
+			got := SafeReconcileError("update", utils.ReasonRemoteUpdateFailed, test.err).Error()
 			if got != test.want || strings.Contains(got, fakeValue) {
 				t.Fatalf("safe error = %q, want %q", got, test.want)
 			}

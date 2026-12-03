@@ -40,7 +40,7 @@ func TestSecretRefReadsTheSecretAndWatchesIt(t *testing.T) {
 	controller := readGenerated(t, root, controllerDir+"/armthing_controller.go")
 	for _, want := range []string{
 		`// +kubebuilder:rbac:groups="",resources=secrets,verbs=get;list;watch`,
-		"Watches(&corev1.Secret{}, handler.EnqueueRequestsFromMapFunc(r.forSecret))",
+		"WatchesMetadata(&corev1.Secret{}, handler.EnqueueRequestsFromMapFunc(r.forSecret))",
 		"For(&coralogixv1alpha1.ArmThing{}, builder.WithPredicates(config.GetConfig().Selector.Predicate()))",
 		"client.MatchingFields{armthingSecretIndex: obj.GetName()}",
 	} {

@@ -193,7 +193,9 @@ func (r *OutboundWebhookReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	}
 	return ctrl.NewControllerManagedBy(mgr).
 		For(&coralogixv1alpha1.OutboundWebhook{}, builder.WithPredicates(config.GetConfig().Selector.Predicate())).
-		Watches(&corev1.Secret{}, handler.EnqueueRequestsFromMapFunc(r.forSecret)).
+		// Metadata only: a Secret event needs only the name, and the value is read from the API
+		// server when a write needs it, so the cache holds no Secret data.
+		WatchesMetadata(&corev1.Secret{}, handler.EnqueueRequestsFromMapFunc(r.forSecret)).
 		Complete(r)
 }
 
