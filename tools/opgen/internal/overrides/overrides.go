@@ -1593,6 +1593,11 @@ func (f *File) Policy() model.Policy {
 		exceptions.Fields[line.Component][line.Field] = iacoverrides.Field{Skip: field.Skip, ReadOnly: field.ReadOnly, Optional: field.Optional, ReleasedLimits: field.ReleasedLimits, Unwrap: field.Unwrap, CreateAs: field.CreateAs, RequestAs: field.RequestAs, UpdateAs: field.UpdateAs, UpdateDefault: field.UpdateDefault, ItemName: field.ItemName}
 	}
 	p := exceptions.Policy()
+	if f.HasServerOwned() {
+		// The API cannot remove an item, so Delete makes no call and a field of the write can be
+		// any type.
+		p.DeleteMakesNoCall = true
+	}
 	if f.Upserts() {
 		p.Operations = f.UpsertOperations()
 	}

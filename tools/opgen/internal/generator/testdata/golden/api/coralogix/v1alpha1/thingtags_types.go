@@ -29,6 +29,12 @@ type ThingTagsSpec struct {
 	// +optional
 	// +kubebuilder:validation:items:MinLength=1
 	Notes []string `json:"notes,omitempty"`
+
+	// The title.
+	// +optional
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=100
+	Title *string `json:"title,omitempty"`
 }
 
 // ThingTagsThingTag is the ThingTag object of the API.

@@ -1,0 +1,9 @@
+# The e2e values of ArchiveRetentions that the contract cannot state.
+#
+# The first retention is named Default and the API rejects another name for it. A write renames the
+# retentions that it lists, by position, and the API rejects two retentions with one name, so the
+# test names each retention after the first one itself. The values state only the first name and
+# no whole list: a whole list would hide the enum values and oneOf arms of a retention from the
+# coverage sweep.
+values:
+  retentions.name: Default

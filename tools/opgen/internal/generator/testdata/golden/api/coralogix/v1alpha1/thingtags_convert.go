@@ -92,6 +92,7 @@ func (in *ThingTagsSpec) toUpdateThingTagsRequest(ctx context.Context, namespace
 	if len(in.Notes) != 0 {
 		out.Notes = in.Notes
 	}
+	out.Title = in.Title
 	return out, nil
 }
 

@@ -50,6 +50,7 @@ rules:
   - apikeys
   - archivelogstargets
   - archivemetricstargets
+  - archiveretentions
   - configurationgroups
   - connectors
   - customenrichments
@@ -99,6 +100,7 @@ rules:
   - apikeys/finalizers
   - archivelogstargets/finalizers
   - archivemetricstargets/finalizers
+  - archiveretentions/finalizers
   - configurationgroups/finalizers
   - connectors/finalizers
   - customenrichments/finalizers
@@ -142,6 +144,7 @@ rules:
   - apikeys/status
   - archivelogstargets/status
   - archivemetricstargets/status
+  - archiveretentions/status
   - configurationgroups/status
   - connectors/status
   - customenrichments/status
