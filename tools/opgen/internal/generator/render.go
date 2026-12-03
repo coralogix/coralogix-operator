@@ -21,7 +21,7 @@ import (
 //go:embed templates/*.tmpl
 var templateFS embed.FS
 
-var templates = template.Must(template.New("").Funcs(template.FuncMap{"lowerFirst": lowerFirst, "maskPaths": maskPaths, "goName": goName}).ParseFS(templateFS, "templates/*.tmpl"))
+var templates = template.Must(template.New("").Funcs(template.FuncMap{"lowerFirst": lowerFirst, "maskPaths": maskPaths, "goName": goName, "join": strings.Join}).ParseFS(templateFS, "templates/*.tmpl"))
 
 // Paths of the generated files, relative to the operator root. The directories that hold a kind
 // depend on its API version.

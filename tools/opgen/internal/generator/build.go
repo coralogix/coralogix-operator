@@ -162,6 +162,10 @@ type kindData struct {
 	// (serverOwned): the write only updates items. Update reads the list with Get, and sends each
 	// item with the owned field of the item at the same position. Delete makes no call.
 	ServerOwned *serverOwnedData
+	// NotWritten are the JSON names of the top-level fields of the write that the CR does not have,
+	// because the shared model takes only lists and maps there (withoutScalarWrites). The type
+	// documents them, so a new one changes a generated file and shows in the regeneration PR.
+	NotWritten []string
 
 	// Singleton: the API has one resource per team and no id (api.operations with delete: none).
 	// Create and Update call the Set operation, Create writes SingletonID to status.id, and the
@@ -342,7 +346,7 @@ func (v enumValue) sent() string {
 // serverOwnedData holds the SDK names that the generated Update needs to copy a server-owned field
 // of the items of the list that Get returns into the items of the write.
 type serverOwnedData struct {
-	ListAPI string // the API name of the list that holds the items with the owned field
+	ListAPI       string // the API name of the list that holds the items with the owned field
 	BodyList      string // the list field of the write body
 	GetList       string // the list field of the Get response
 	Field         string // the owned field of an item of the write

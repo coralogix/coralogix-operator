@@ -790,6 +790,7 @@ func renderOne(v *validated, module string) (map[string][]byte, *kindData, error
 		return nil, nil, err
 	}
 	d.E2E = e2e
+	d.NotWritten = v.notWritten
 	if v.requires != nil {
 		d.Requires = v.requires.entry.Kind
 	}

@@ -87,6 +87,10 @@ func (in *{{.Kind}}) HasIDInStatus() bool {
 // remove, or reorder an item, and an item that the spec leaves out keeps its last value. The
 // position is the position in the list that the API returns, so this assumes that the API returns
 // the items in a stable order. Deleting the {{.Kind}} leaves the items as they are.
+{{- if .NotWritten}}
+// The API also has {{if gt (len .NotWritten) 1}}the fields{{else}}the field{{end}} {{join .NotWritten ", "}} next to the items. The {{.Kind}} does not manage
+// {{if gt (len .NotWritten) 1}}them{{else}}it{{end}} yet.
+{{- end}}
 {{- else if .Overwrite}}
 // NOTE: The {{.Kind}} is the whole list of the API. Each write replaces every item of the list,
 // so an item that the spec does not have is removed. Deleting the {{.Kind}} removes every item.

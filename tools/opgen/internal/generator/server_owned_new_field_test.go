@@ -111,6 +111,16 @@ type ThingTagPrefix struct {`)
 	if strings.Contains(types, "Description") {
 		t.Error("the CR has the top-level description, which the shared model cannot take yet")
 	}
+	// The type documents the left-out field, so a new one changes a generated file: the regeneration
+	// PR opens, and its diff, the CRD, and the API docs show the field.
+	if !strings.Contains(strings.Join(strings.Fields(strings.ReplaceAll(types, "//", " ")), " "), "The API also has the field description next to the items. The ThingTags does not manage it yet.") {
+		t.Errorf("the type does not document the field that the CR leaves out:\n%s", types)
+	}
+	if golden, err := os.ReadFile(filepath.Join("testdata", "golden", apiDir, "thingtags_types.go")); err != nil {
+		t.Fatal(err)
+	} else if string(golden) == types {
+		t.Error("a new top-level field must change the generated type")
+	}
 	if !strings.Contains(notes.String(), `ThingTags has no CR field for "description"`) {
 		t.Errorf("the run does not say that it left the field out:\n%s", notes.String())
 	}
