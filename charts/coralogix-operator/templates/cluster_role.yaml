@@ -99,6 +99,7 @@ rules:
     resources:
       - aicustomevaluations
       - aievaluations
+      - actions
       - alerts
       - alertschedulers
       - alertsets
@@ -145,6 +146,7 @@ rules:
     resources:
       - aicustomevaluations/finalizers
       - aievaluations/finalizers
+      - actions/finalizers
       - alerts/finalizers
       - alertschedulers/finalizers
       - alertsets/finalizers
@@ -185,6 +187,7 @@ rules:
     resources:
       - aicustomevaluations/status
       - aievaluations/status
+      - actions/status
       - alerts/status
       - alertschedulers/status
       - alertsets/status

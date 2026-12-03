@@ -21,6 +21,7 @@ package utils
 const (
 	AICustomEvaluationKind       = "AICustomEvaluation"
 	AIEvaluationKind             = "AIEvaluation"
+	ActionKind                   = "Action"
 	AlertKind                    = "Alert"
 	AlertSchedulerKind           = "AlertScheduler"
 	AlertSetKind                 = "AlertSet"

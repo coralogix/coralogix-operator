@@ -45,6 +45,12 @@ func SetupGeneratedControllers(mgr ctrl.Manager, clientSet *cxsdk.ClientSet, int
 	}).SetupWithManager(mgr); err != nil {
 		return fmt.Errorf("unable to create the controller of %s: %w", utils.AIEvaluationKind, err)
 	}
+	if err := (&ActionReconciler{
+		Client:   clientSet.Actions(),
+		Interval: intervals[utils.ActionKind],
+	}).SetupWithManager(mgr); err != nil {
+		return fmt.Errorf("unable to create the controller of %s: %w", utils.ActionKind, err)
+	}
 	if err := (&AlertSchedulerReconciler{
 		Client:    clientSet.AlertScheduler(),
 		ClientSet: clientSet,
