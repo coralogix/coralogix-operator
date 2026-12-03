@@ -87,10 +87,6 @@ type ThingTagPrefix struct {`)
 `)
 	input.OpenAPI = []byte(spec)
 
-	var notes strings.Builder
-	previous := notesWriter
-	notesWriter = &notes
-	t.Cleanup(func() { notesWriter = previous })
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatalf("a new field in an item, or a new optional field of the write, stops the generator: %v", err)
 	}
@@ -106,22 +102,9 @@ type ThingTagPrefix struct {`)
 			t.Errorf("the CR type lacks %q", want)
 		}
 	}
-	// The shared model of an overwrite resource takes only lists and maps in the write, so the new
-	// top-level string does not reach the CR yet. The run says so instead of stopping.
-	if strings.Contains(types, "Description") {
-		t.Error("the CR has the top-level description, which the shared model cannot take yet")
-	}
-	// The type documents the left-out field, so a new one changes a generated file: the regeneration
-	// PR opens, and its diff, the CRD, and the API docs show the field.
-	if !strings.Contains(strings.Join(strings.Fields(strings.ReplaceAll(types, "//", " ")), " "), "The API also has the field description next to the items. The ThingTags does not manage it yet.") {
-		t.Errorf("the type does not document the field that the CR leaves out:\n%s", types)
-	}
-	if golden, err := os.ReadFile(filepath.Join("testdata", "golden", apiDir, "thingtags_types.go")); err != nil {
-		t.Fatal(err)
-	} else if string(golden) == types {
-		t.Error("a new top-level field must change the generated type")
-	}
-	if !strings.Contains(notes.String(), `ThingTags has no CR field for "description"`) {
-		t.Errorf("the run does not say that it left the field out:\n%s", notes.String())
+	// The write may send a field that is not a list or a map: Delete makes no call, so it sends no
+	// field empty, and the new top-level string reaches the CR.
+	if !strings.Contains(types, "Description") {
+		t.Error("the CR type lacks the top-level description")
 	}
 }

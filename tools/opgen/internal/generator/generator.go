@@ -55,9 +55,6 @@ type validated struct {
 	updateIDOutsideWrapper bool
 	createFlat             bool
 	wrapperFields          []wrapperField
-	// notWritten are the top-level fields of the write that the shared model cannot take for a list
-	// whose ids the server owns, and that the CR therefore leaves out (withoutScalarWrites).
-	notWritten []string
 
 	// feature is the feature that the 412 response of Create says is off, "" for none: the
 	// description "Product Analytics is not enabled for this team" gives "Product Analytics".
@@ -206,7 +203,6 @@ func validate(doc docType, entry kindEntry, sdkModule, module string, e2e *e2eFi
 		return nil, asEligibility(entry, err)
 	}
 	policy := withUpdateIDPlacement(doc, entry, withFoldKept(doc, entry, file, withHookEnums(doc, entry, file, file.Policy())))
-	policy, notWritten := withoutScalarWrites(doc, entry, file, policy)
 	if err := getOnlySkipIssues(doc, entry, file, policy); err != nil {
 		return nil, asEligibility(entry, err)
 	}
@@ -218,6 +214,9 @@ func validate(doc docType, entry kindEntry, sdkModule, module string, e2e *e2eFi
 		return nil, fmt.Errorf("%s: build the validated resource: %w", entry.Kind, err)
 	}
 	if err := applyImmutable(r, file); err != nil {
+		return nil, asEligibility(entry, err)
+	}
+	if err := undeclaredServerOwned(r, file); err != nil {
 		return nil, asEligibility(entry, err)
 	}
 	if err := nestedSkipIssues(doc, entry, file, policy); err != nil {
@@ -241,7 +240,7 @@ func validate(doc docType, entry kindEntry, sdkModule, module string, e2e *e2eFi
 		return nil, asEligibility(entry, &shapeError{code: "SDK_SHAPE_UNSUPPORTED", path: "resource", msg: err.Error()})
 	}
 	v := &validated{entry: entry, resource: r, refs: refs, e2e: e2e, file: file, updateIDOutsideWrapper: outside, createFlat: flat, wrapperFields: fields,
-		feature: disabledFeature(doc, r), switchText: enableSwitchText(r), notWritten: notWritten}
+		feature: disabledFeature(doc, r), switchText: enableSwitchText(r)}
 	if _, err := renderAll([]*validated{v}, sdkModule, module); err != nil {
 		return nil, err
 	}
@@ -407,38 +406,6 @@ func withFoldKept(doc docType, entry kindEntry, file *overrides.File, policy mod
 	return policy
 }
 
-// withoutScalarWrites leaves out the top-level fields of the resource that are not a list or a map,
-// for a list whose ids the server owns (serverOwned). The shared model of an overwrite resource
-// stops the run for such a field (OVERWRITE_FIELD_NOT_COLLECTION), because it assumes that Delete
-// sends every field empty. A new optional field of the contract would then stop the regeneration
-// of the kind. The CR does not get the field until the shared model takes it; the run says which
-// fields it left out. The names are returned, in contract order.
-func withoutScalarWrites(doc docType, entry kindEntry, file *overrides.File, policy model.Policy) (model.Policy, []string) {
-	if file == nil || !file.HasServerOwned() || doc.Components == nil || doc.Components.Schemas == nil {
-		return policy, nil
-	}
-	resource := doc.Components.Schemas.GetOrZero(entry.Resource)
-	if resource == nil || resource.Schema() == nil || resource.Schema().Properties == nil {
-		return policy, nil
-	}
-	var left []string
-	for name, property := range resource.Schema().Properties.FromOldest() {
-		schema := property.Schema()
-		if schema == nil || slices.Contains(schema.Type, "array") || schema.AdditionalProperties != nil && schema.AdditionalProperties.IsA() && slices.Contains(schema.Type, "object") {
-			continue
-		}
-		left = append(left, name)
-	}
-	if len(left) == 0 {
-		return policy, nil
-	}
-	policy.Skip = slices.Clone(policy.Skip)
-	for _, name := range left {
-		policy.Skip = append(policy.Skip, entry.Resource+"."+name)
-	}
-	return policy, left
-}
-
 // componentName is the component that a schema proxy references, or "" for an inline schema.
 func componentName(proxy *base.SchemaProxy) string {
 	return strings.TrimPrefix(proxy.GetReference(), "#/components/schemas/")
@@ -547,6 +514,29 @@ func getOnlySkipIssues(doc docType, entry kindEntry, file *overrides.File, polic
 		if !used {
 			return &shapeError{code: codeOverrideUnused, path: overrides.FileName + ":" + line.String() + ".skip",
 				msg: "Create and Update already omit this field, and the contract checks pass without the skip"}
+		}
+	}
+	return nil
+}
+
+// undeclaredServerOwned stops the run for an overwrite resource whose items have a field that the
+// server owns, when the kind's file does not say so (serverOwned). Get marks the field readOnly and
+// the write requires it, as for the id of a tag that only a write by id can rename. Without the
+// line the CR asks the user for the value, and Delete sends an empty list that the API rejects or
+// takes as a removal. The shape must never come out wrong without a word.
+func undeclaredServerOwned(r *model.Resource, file *overrides.File) error {
+	if !r.Overwrite || file.HasServerOwned() {
+		return nil
+	}
+	for _, f := range r.Fields {
+		if f.Create == nil || f.Type == nil || f.Type.Kind != model.List || f.Type.Elem == nil {
+			continue
+		}
+		for _, item := range f.Type.Elem.Fields {
+			if item.Attrs.ReadOnly && item.Update != nil && item.Update.Required {
+				return &shapeError{code: "SERVER_OWNED_FIELD_UNDECLARED", path: "resource." + f.Name + "." + item.Name,
+					msg: fmt.Sprintf("Get marks %s of an item of %s readOnly, and the write requires it: the server owns it. Without a line the CR asks for the value, and Delete sends an empty list. Add types.%s.fields.%s: {serverOwned: true} to behavior-overrides.yaml", item.Name, f.Name, f.Type.Elem.Schema, item.Name)}
+			}
 		}
 	}
 	return nil
@@ -745,9 +735,6 @@ func renderEverything(all []*validated, collections []*collectionKind, sdkModule
 		if d.NoManifest != "" {
 			out.notes = append(out.notes, fmt.Sprintf("no manifest for %s: %s", d.Kind, d.NoManifest))
 		}
-		for _, name := range v.notWritten {
-			out.notes = append(out.notes, fmt.Sprintf("%s has no CR field for %q: the shared model of an overwrite resource takes only lists and maps in the write", d.Kind, name))
-		}
 	}
 	for _, c := range collections {
 		files, err := renderCollection(c)
@@ -790,7 +777,6 @@ func renderOne(v *validated, module string) (map[string][]byte, *kindData, error
 		return nil, nil, err
 	}
 	d.E2E = e2e
-	d.NotWritten = v.notWritten
 	if v.requires != nil {
 		d.Requires = v.requires.entry.Kind
 	}

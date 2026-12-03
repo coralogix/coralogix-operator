@@ -13,3 +13,4 @@ spec:
           - sample-values
   notes:
     - sample-notes
+  title: sample-title

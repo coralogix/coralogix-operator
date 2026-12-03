@@ -1,6 +1,8 @@
 package generator
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -84,5 +86,29 @@ func TestServerOwnedKeyRules(t *testing.T) {
 				t.Fatalf("want an error with %q, got %v", tc.want, err)
 			}
 		})
+	}
+}
+
+// Get marks the id of a tag readOnly and the write requires it: the server owns it. A kind file
+// without the serverOwned line would build a CR that asks for the id, and a Delete that sends an
+// empty list, so the run stops and names the line to add.
+func TestUndeclaredServerOwnedFieldStopsTheRun(t *testing.T) {
+	root, input := syntheticRoot(t)
+	file := filepath.Join(root, "tools", "opgen", "kinds", "thingtags", "behavior-overrides.yaml")
+	raw, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	without := replaceOnce(t, string(raw), "  ThingTag:\n    fields:\n      id: {serverOwned: true}\n", "")
+	// The synthetic kind has a top-level string next to the list. Without the serverOwned line,
+	// opgen does not state that Delete makes no call, so the file states it to reach the check.
+	without = replaceOnce(t, without, "overwrite: {writeReturnsResource: true}", "overwrite: {writeReturnsResource: true, deleteMakesNoCall: true}")
+	if err := os.WriteFile(file, []byte(without), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	err = generateFromInput(input, root, root)
+	wantCode(t, err, "SERVER_OWNED_FIELD_UNDECLARED")
+	if !strings.Contains(err.Error(), "types.ThingTag.fields.id: {serverOwned: true}") {
+		t.Errorf("the error does not name the line to add:\n%v", err)
 	}
 }
