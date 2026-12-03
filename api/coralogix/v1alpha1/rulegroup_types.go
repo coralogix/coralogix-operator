@@ -179,6 +179,11 @@ type RuleGroupExtractTimestampParameters struct {
 	// +kubebuilder:validation:Enum=Strftime;JavaSDF;Golang;SecondTS;MilliTS;MicroTS;NanoTS
 	FieldFormatStandard string `json:"fieldFormatStandard"`
 
+	// IANA time zone name, for example Europe/London, applied when the timestamp has no zone of its own. Empty means UTC.
+	// +optional
+	// +kubebuilder:validation:MaxLength=64
+	Timezone *string `json:"timezone,omitempty"`
+
 	// The field the rule reads: `text`, a `text.<field>` path, or one of `applicationName`, `subsystemName`, `computerName`, `category`, `className`, `methodName`, `threadId`, and `severity`. A rule that deletes its source field must read a `text.<field>` path.
 	SourceField string `json:"sourceField"`
 }

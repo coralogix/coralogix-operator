@@ -61,6 +61,7 @@ func (in *RuleGroupExtractTimestampParameters) toExtractTimestampParameters(ctx 
 		return nil, fmt.Errorf("spec.subgroups[].rules[].extractTimestamp.fieldFormatStandard: %w", err)
 	}
 	out.Standard = &v11
+	out.Timezone = in.Timezone
 	return out, nil
 }
 
