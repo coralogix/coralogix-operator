@@ -61,15 +61,12 @@ type UserSpec struct {
 type UserAccessType struct {
 	// Permanent access configuration - user has indefinite access
 	// +optional
-	PermanentAccess *UserPermanentAccess `json:"permanentAccess,omitempty"`
+	// +kubebuilder:validation:MaxProperties=0
+	PermanentAccess *map[string]string `json:"permanentAccess,omitempty"`
 
 	// Temporary access configuration - user access expires at a specified time
 	// +optional
 	TemporaryAccess *UserTemporaryAccess `json:"temporaryAccess,omitempty"`
-}
-
-// UserPermanentAccess is the PermanentAccess object of the API.
-type UserPermanentAccess struct {
 }
 
 // UserTemporaryAccess is the TemporaryAccess object of the API.

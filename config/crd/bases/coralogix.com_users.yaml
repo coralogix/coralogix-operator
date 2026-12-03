@@ -51,8 +51,11 @@ spec:
                   is permanent or temporary with expiration
                 properties:
                   permanentAccess:
+                    additionalProperties:
+                      type: string
                     description: Permanent access configuration - user has indefinite
                       access
+                    maxProperties: 0
                     type: object
                   temporaryAccess:
                     description: Temporary access configuration - user access expires

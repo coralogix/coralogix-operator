@@ -62,7 +62,8 @@ types:
     fields:
       accessType: {requestValueBy: {permanentAccess: permanent, temporaryAccess: temporary}}
       # A set accessType names one arm: the discriminator comes from it, so an empty object cannot reconcile.
-      permanentAccess: {requireOne: true}
+      # The arm has no fields: the map form (MaxProperties=0) keeps the arm rules valid on Kubernetes 1.28 and older.
+      permanentAccess: {requireOne: true, emptyObject: map}
 requiredMayBeEmpty:
   - path: create.accessType
     reason: the discriminator of the access type; Create and Update set it from the selected arm

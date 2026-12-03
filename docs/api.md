@@ -26436,7 +26436,7 @@ Access type configuration - defines whether user access is permanent or temporar
     </thead>
     <tbody><tr>
         <td><b>permanentAccess</b></td>
-        <td>object</td>
+        <td>map[string]string</td>
         <td>
           Permanent access configuration - user has indefinite access<br/>
         </td>
