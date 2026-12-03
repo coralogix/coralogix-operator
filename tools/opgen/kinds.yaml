@@ -73,3 +73,5 @@ kinds:
   - kind: Alert
     resource: AlertDef
     version: v1beta1
+  - kind: Action
+    resource: v2.Action

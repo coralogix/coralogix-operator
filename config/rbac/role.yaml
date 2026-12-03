@@ -41,6 +41,7 @@ rules:
 - apiGroups:
   - coralogix.com
   resources:
+  - actions
   - aicustomevaluations
   - aievaluations
   - alerts
@@ -89,6 +90,7 @@ rules:
 - apiGroups:
   - coralogix.com
   resources:
+  - actions/finalizers
   - aicustomevaluations/finalizers
   - aievaluations/finalizers
   - alerts/finalizers
@@ -131,6 +133,7 @@ rules:
 - apiGroups:
   - coralogix.com
   resources:
+  - actions/status
   - aicustomevaluations/status
   - aievaluations/status
   - alerts/status

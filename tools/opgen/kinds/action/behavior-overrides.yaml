@@ -1,0 +1,39 @@
+resource: v2.Action
+mode: existing
+validators:
+  inferred: true
+  fields:
+    # The API rejects a URL that does not start with http:// or https://, and the contract pattern
+    # is not inferred for an existing-mode kind.
+    spec.url:
+      add: ['+kubebuilder:validation:Pattern=`^https?://.*$`']
+    # The operator calls the API with an API key, and a private action needs a user: the API
+    # answers 400 to a private Create. Replace answers 412 to a changed value.
+    spec.isPrivate:
+      remove: ['+kubebuilder:default=true']
+      add:
+        - '+kubebuilder:default=false'
+        - '+kubebuilder:validation:XValidation:rule="self == oldSelf",message="isPrivate is immutable"'
+api:
+  operations:
+    create: ActionsService_CreateAction
+    get: ActionsService_GetAction
+    update: ActionsService_ReplaceAction
+    delete: ActionsService_DeleteAction
+  # Create takes the fields flat, and Replace takes them in the action property with the id.
+  requestWrapper: action
+  updateIDInBody: true
+  serverSetID: true
+types:
+  v2.Action:
+    fields:
+      id: {readOnly: true}
+      # The contract does not mark the fields that the API requires.
+      name: {required: true}
+      url: {required: true}
+      sourceType: {required: true}
+      isPrivate:
+        description: Whether only the creating user sees the action. The operator uses an API key, and a private action needs a user, so the API accepts only false. The value cannot change after Create. Defaults to false.
+      # Replace keeps the stored value of an omitted description or filter.
+      description: {sendNullAsEmpty: true}
+      dpxlFilter: {sendNullAsEmpty: true}
