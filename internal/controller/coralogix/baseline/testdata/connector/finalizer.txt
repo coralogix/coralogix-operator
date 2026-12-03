@@ -1,1 +1,0 @@
-connector.coralogix.com/finalizer

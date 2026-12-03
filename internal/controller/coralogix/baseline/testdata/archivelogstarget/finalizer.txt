@@ -1,1 +1,0 @@
-archivelogstarget.coralogix.com/finalizer

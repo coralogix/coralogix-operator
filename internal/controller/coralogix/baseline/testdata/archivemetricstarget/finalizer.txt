@@ -1,1 +1,0 @@
-archivemetricstarget.coralogix.com/finalizer
