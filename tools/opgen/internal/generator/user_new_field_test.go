@@ -137,3 +137,55 @@ func withNestedProbe(t *testing.T, spec []byte) []byte {
 	}
 	return out
 }
+
+// The request template and the resource are different messages with different limits, and the kind
+// states releasedLimits once (api.releasedLimits). Two changes of the contract must generate with
+// no new line: a new field whose limits only the resource has, and the API aligning the limits of
+// the template with the resource, which used to make a field line report itself unused.
+func TestUserLimitsDriftWithoutOverrides(t *testing.T) {
+	input, render := userRenderer(t)
+	before := render(input.OpenAPI)
+
+	// A new field with real limits on the resource and none on the template, as username has.
+	limited := render(mutateUserContract(t, input.OpenAPI, func(template, resource map[string]any) {
+		template["limitedNote"] = map[string]any{"type": "string", "minLength": 0}
+		resource["limitedNote"] = map[string]any{"type": "string", "minLength": 1, "maxLength": 20}
+	}))
+	types := normalizeSpace(string(limited["api/coralogix/v1alpha1/user_types.go"]))
+	if !strings.Contains(types, normalizeSpace("LimitedNote *string `json:\"limitedNote,omitempty\"`")) {
+		t.Error("the new field with limits only on the resource has no spec field")
+	}
+	for name, content := range limited {
+		if removed := removedLines(string(before[name]), string(content)); len(removed) != 0 {
+			t.Errorf("%s: a new field changed existing lines: %s", name, strings.Join(removed, "; "))
+		}
+	}
+
+	// The API fixes the template: its limits now match the resource, and the kind still generates.
+	aligned := render(mutateUserContract(t, input.OpenAPI, func(template, resource map[string]any) {
+		template["username"] = map[string]any{"type": "string", "minLength": 1, "maxLength": 255}
+		template["allowedLoginMode"].(map[string]any)["maxItems"] = 2
+	}))
+	if len(aligned["api/coralogix/v1alpha1/user_types.go"]) == 0 {
+		t.Error("the kind does not generate once the template limits match the resource")
+	}
+}
+
+// mutateUserContract changes the properties of the UserTemplate and of rbac.v2.User in a copy of the
+// contract.
+func mutateUserContract(t *testing.T, spec []byte, change func(template, resource map[string]any)) []byte {
+	t.Helper()
+	var doc map[string]any
+	if err := yaml.Unmarshal(spec, &doc); err != nil {
+		t.Fatal(err)
+	}
+	properties := func(name string) map[string]any {
+		return doc["components"].(map[string]any)["schemas"].(map[string]any)[name].(map[string]any)["properties"].(map[string]any)
+	}
+	change(properties("UserTemplate"), properties("rbac.v2.User"))
+	out, err := yaml.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}

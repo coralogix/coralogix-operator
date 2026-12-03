@@ -5,14 +5,16 @@ validators:
   fields:
     spec.username:
       add:
-        - '+kubebuilder:validation:MinLength=1'
-        - '+kubebuilder:validation:MaxLength=255'
         - '+kubebuilder:validation:XValidation:rule="self == oldSelf",message="spec.username is immutable: the API ignores a change of the username"'
-    spec.allowedLoginMode:
-      add: ['+kubebuilder:validation:MaxItems=2']
     spec.status:
       add: ['+kubebuilder:default=active']
 api:
+  # The request template and the resource are different messages: the template has no real limits,
+  # the resource has them (a username of 1 to 255 characters, at most two login modes). The CR holds
+  # none of the limits that differ, and the API enforces its own. Any field whose limits differ keeps
+  # that behavior, so a new field needs no line. When the API gives the template the same limits, the
+  # contract drives them in the CR.
+  releasedLimits: true
   getFromList:
     filters: {username: username}
   idProperty: userId
@@ -52,12 +54,10 @@ types:
     fields:
       username:
         required: true
-        releasedLimits: true
         description: >-
           Unique username. When a user with this name exists already, the operator adopts it and
           writes the spec over it, also a user that the operator did not create. Deleting the
           resource deactivates the user; the API has no remove.
-      allowedLoginMode: {releasedLimits: true}
   AccessType:
     fields:
       accessType: {requestValueBy: {permanentAccess: permanent, temporaryAccess: temporary}}

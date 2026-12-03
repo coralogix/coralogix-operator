@@ -83,7 +83,6 @@ spec:
                   - sso
                   - local
                   type: string
-                maxItems: 2
                 type: array
               firstName:
                 default: ""
@@ -105,8 +104,6 @@ spec:
                   the operator adopts it and writes the spec over it, also a user
                   that the operator did not create. Deleting the resource deactivates
                   the user; the API has no remove.
-                maxLength: 255
-                minLength: 1
                 type: string
                 x-kubernetes-validations:
                 - message: 'spec.username is immutable: the API ignores a change of

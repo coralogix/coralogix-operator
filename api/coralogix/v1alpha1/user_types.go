@@ -30,7 +30,6 @@ type UserSpec struct {
 	// List of allowed login modes. Can include SSO, local authentication, or both.
 	// +optional
 	// +kubebuilder:validation:items:Enum=sso;local
-	// +kubebuilder:validation:MaxItems=2
 	AllowedLoginMode []string `json:"allowedLoginMode,omitempty"`
 
 	// User first name. Omitted when the user has no first name.
@@ -50,8 +49,6 @@ type UserSpec struct {
 	Status *string `json:"status,omitempty"`
 
 	// Unique username. When a user with this name exists already, the operator adopts it and writes the spec over it, also a user that the operator did not create. Deleting the resource deactivates the user; the API has no remove.
-	// +kubebuilder:validation:MinLength=1
-	// +kubebuilder:validation:MaxLength=255
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="spec.username is immutable: the API ignores a change of the username"
 	Username string `json:"username"`
 }
