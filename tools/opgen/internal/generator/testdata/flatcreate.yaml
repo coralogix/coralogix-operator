@@ -1,0 +1,60 @@
+openapi: 3.1.0
+info: {title: flat create test, version: 1.0.0}
+# FlatCreateThing: Create takes the fields flat, and Replace takes them in the "item" property
+# beside nothing else, with the id inside the resource. Replace has the flag "hidden", which Create
+# does not take; the contract gives it a default.
+paths:
+  /flat-create-things:
+    post:
+      tags: [Wrapped Things Service]
+      operationId: WrappedThingsService_CreateFlatCreateThing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              title: CreateFlatCreateThingRequest
+              type: object
+              properties:
+                name: {type: string, minLength: 1, x-coralogix-presence: true}
+      responses:
+        '200': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/FlatCreateThingResponse'}}}}
+    put:
+      tags: [Wrapped Things Service]
+      operationId: WrappedThingsService_ReplaceFlatCreateThing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              title: ReplaceFlatCreateThingRequest
+              type: object
+              properties:
+                item: {$ref: '#/components/schemas/FlatCreateThing'}
+      responses:
+        '200': {description: Replaced, content: {application/json: {schema: {$ref: '#/components/schemas/FlatCreateThingResponse'}}}}
+  /flat-create-things/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    get:
+      tags: [Wrapped Things Service]
+      operationId: WrappedThingsService_GetFlatCreateThing
+      responses:
+        '200': {description: Found, content: {application/json: {schema: {$ref: '#/components/schemas/FlatCreateThingResponse'}}}}
+    delete:
+      tags: [Wrapped Things Service]
+      operationId: WrappedThingsService_DeleteFlatCreateThing
+      responses:
+        '200': {description: Deleted, content: {application/json: {schema: {type: object}}}}
+components:
+  schemas:
+    FlatCreateThingResponse:
+      type: object
+      properties:
+        item: {$ref: '#/components/schemas/FlatCreateThing'}
+    FlatCreateThing:
+      type: object
+      properties:
+        id: {type: string, x-coralogix-presence: true}
+        name: {type: string, minLength: 1, x-coralogix-presence: true}
+        hidden: {type: boolean, default: false, x-coralogix-presence: true}

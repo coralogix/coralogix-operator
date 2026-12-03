@@ -38,12 +38,12 @@ func checkUpdateOnly(t *testing.T, overrides string) error {
 	return Check(CheckOptions{Resource: "BodyIDThing", OpenAPIPath: openAPI, OverridesPath: override})
 }
 
-// A field that only Update has must not vanish without a word.
-func TestUpdateOnlyFieldStopsGeneration(t *testing.T) {
-	err := checkUpdateOnly(t, updateOnlyOverrides)
-	wantCode(t, err, codeUpdateOnlyField)
-	if !strings.Contains(err.Error(), "types.BodyIDThing.fields.limit") || !strings.Contains(err.Error(), "skip: true") {
-		t.Errorf("the report must name the field and the skip line:\n%v", err)
+// A field that only Update has, and whose Update body declares the default that Create stores, is
+// in the CR: Create leaves it out and Update sends it. Without that default the shared model
+// already rejects the field, and a skip line leaves it out of both requests.
+func TestUpdateOnlyFieldWithContractDefaultIsInTheCR(t *testing.T) {
+	if err := checkUpdateOnly(t, updateOnlyOverrides); err != nil {
+		t.Fatalf("an Update-only field with a contract default must pass: %v", err)
 	}
 }
 

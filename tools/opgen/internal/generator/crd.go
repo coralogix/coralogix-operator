@@ -25,10 +25,10 @@ func (b *builder) spec(r *model.Resource) (*crType, error) {
 		}
 	}
 	for _, f := range r.Fields {
-		// A field that only Update can set is in the CR when an updateDefault line gives the value
-		// that Create stores: Create leaves it out, and Update sends it.
+		// A field that only Update can set is in the CR when Update declares the default that Create
+		// stores, or an updateDefault line gives it: Create leaves it out, and Update sends it.
 		updateOnly := f.Behavior != model.Computed && f.Create == nil && f.Update != nil
-		if updateOnly && (f.Update.Default == nil || b.file.Field(r.Name, f.Name).UpdateDefault == "") {
+		if updateOnly && f.Update.Default == nil {
 			return nil, &shapeError{code: codeUpdateOnlyField, path: "types." + r.Name + ".fields." + f.Name,
 				msg: "the Update request has the field " + f.Name + ", but the Create request does not; the renderer cannot send a field in only one of them"}
 		}

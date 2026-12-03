@@ -53,6 +53,7 @@ type validated struct {
 	e2e                    *e2eFile
 	file                   *overrides.File // nil for a kind without a behavior-overrides file
 	updateIDOutsideWrapper bool
+	createFlat             bool
 	wrapperFields          []wrapperField
 
 	// feature is the feature that the 412 response of Create says is off, "" for none: the
@@ -230,11 +231,12 @@ func validate(doc docType, entry kindEntry, sdkModule, module string, e2e *e2eFi
 		return nil, asEligibility(entry, &shapeError{code: "OPERATION_TAG_INCOMPATIBLE", path: "paths", msg: err.Error()})
 	}
 	outside := updateIDOutsideWrapper(doc, r)
+	flat := createWithoutWrapper(doc, r)
 	refs, err := resolveSDKNames(r, tag, sdkModule, outside, file)
 	if err != nil {
 		return nil, asEligibility(entry, &shapeError{code: "SDK_SHAPE_UNSUPPORTED", path: "resource", msg: err.Error()})
 	}
-	v := &validated{entry: entry, resource: r, refs: refs, e2e: e2e, file: file, updateIDOutsideWrapper: outside, wrapperFields: fields,
+	v := &validated{entry: entry, resource: r, refs: refs, e2e: e2e, file: file, updateIDOutsideWrapper: outside, createFlat: flat, wrapperFields: fields,
 		feature: disabledFeature(doc, r), switchText: enableSwitchText(r)}
 	if _, err := renderAll([]*validated{v}, sdkModule, module); err != nil {
 		return nil, err
@@ -524,6 +526,17 @@ func updateIDOutsideWrapper(doc docType, r *model.Resource) bool {
 	return hasRequestProperty(requestBodySchema(doc, r.Update), r.ID())
 }
 
+// createWithoutWrapper checks whether Create sends the fields of the resource itself while Update
+// holds them in the request wrapper, as an API whose Replace takes {"action": {...}} and whose
+// Create takes the fields flat.
+func createWithoutWrapper(doc docType, r *model.Resource) bool {
+	if r.Policy.RequestWrapper == "" {
+		return false
+	}
+	body := requestBodySchema(doc, r.Create)
+	return body != nil && requestProperties(body)[r.Policy.RequestWrapper] == nil
+}
+
 func requestBodySchema(doc docType, operation model.Operation) *base.Schema {
 	if doc.Paths == nil || doc.Paths.PathItems == nil {
 		return nil
@@ -551,6 +564,9 @@ func checkRequestValues(doc docType, r *model.Resource, file *overrides.File) er
 		name string
 		op   model.Operation
 	}{{"create", r.Create}, {"update", r.Update}} {
+		if request.name == "create" && createWithoutWrapper(doc, r) {
+			continue // the body is the resource: it has no field beside a wrapper
+		}
 		properties := requestProperties(requestBodySchema(doc, request.op))
 		values := map[string]overrides.RequestValue{}
 		if file != nil {
@@ -697,7 +713,7 @@ func renderEverything(all []*validated, collections []*collectionKind, sdkModule
 }
 
 func renderOne(v *validated, module string) (map[string][]byte, *kindData, error) {
-	d, err := buildKind(v.resource, v.refs, v.entry, module, v.file, v.updateIDOutsideWrapper, v.wrapperFields)
+	d, err := buildKind(v.resource, v.refs, v.entry, module, v.file, v.updateIDOutsideWrapper, v.createFlat, v.wrapperFields)
 	if err != nil {
 		return nil, nil, err
 	}
