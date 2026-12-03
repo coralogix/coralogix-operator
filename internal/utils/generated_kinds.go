@@ -51,6 +51,7 @@ const (
 	TCOLogsPoliciesKind          = "TCOLogsPolicies"
 	TCORumPoliciesKind           = "TCORumPolicies"
 	TCOTracesPoliciesKind        = "TCOTracesPolicies"
+	UserKind                     = "User"
 	ViewKind                     = "View"
 	ViewFolderKind               = "ViewFolder"
 )

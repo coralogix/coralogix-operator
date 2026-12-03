@@ -71,3 +71,5 @@ kinds:
   - kind: Alert
     resource: AlertDef
     version: v1beta1
+  - kind: User
+    resource: rbac.v2.User

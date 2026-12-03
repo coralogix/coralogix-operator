@@ -1,0 +1,15 @@
+# The e2e values of User that the contract cannot state.
+#
+# A username is an email address, and the API keeps it for good: a user is never removed, only
+# deactivated. Each run makes up an address of its own, on a reserved test domain.
+values:
+  username: sample-user@example.com
+substitutions:
+  sample-user@example.com: '@{run}@example.com'
+update:
+  field: firstName
+  value: updated
+# The API has no remove: a user that the operator removed is deactivated, and the List still holds it.
+removedWhen:
+  field: status
+  value: USER_STATUS_INACTIVE

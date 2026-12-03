@@ -31,7 +31,7 @@ Most resource controllers delegate lifecycle flow to `internal/controller/coralo
 
 `internal/utils/` holds kind constants, labels/annotations, condition reasons, and small shared helpers. `internal/monitoring/` owns operator/resource metrics.
 
-`Group` has no User CRD. Member emails are resolved with the Users Search OpenAPI, which takes the team from the API key, then written on Team Groups OpenAPI. `spec.customRoles` is a read fallback for Groups created against Helm chart 1.0; prefer `spec.customRole`.
+`Group` members stay emails that the operator resolves with the Users Search OpenAPI, which takes the team from the API key, then writes on Team Groups OpenAPI; a `Group` never creates a user, and a `User` CR does not set group membership. A `User` CR creates one user of the team with the users API, never takes over a user that already exists (the Create fails with the API status), and on delete only deactivates the user, because the API has no remove. A team whose users an identity provider owns leaves those users without a `User` CR. `spec.customRoles` is a read fallback for Groups created against Helm chart 1.0; prefer `spec.customRole`.
 
 ## API and Codegen
 
@@ -473,7 +473,7 @@ Use this map to choose the smallest useful reading set before opening broad dire
 Primary resource kinds:
 
 - `v1beta1`: `Alert`.
-- `v1alpha1`: `AIEvaluation`, `AlertScheduler`, `ApiKey`, `ArchiveLogsTarget`, `ArchiveMetricsTarget`, `Connector`, `CustomEnrichment`, `CustomRole`, `Dashboard`, `DashboardsFolder`, `Enrichment`, `Events2Metric`, `GlobalRouter`, `Group`, `Integration`, `IPAccess`, `OutboundWebhook`, `Preset`, `QuotaAllocationRuleSet`, `RecordingRuleGroupSet`, `RuleGroup`, `Scope`, `SLO`, `TCOLogsPolicies`, `TCORumPolicies`, `TCOTracesPolicies`, `View`, `ViewFolder`.
+- `v1alpha1`: `AIEvaluation`, `AlertScheduler`, `ApiKey`, `ArchiveLogsTarget`, `ArchiveMetricsTarget`, `Connector`, `CustomEnrichment`, `CustomRole`, `Dashboard`, `DashboardsFolder`, `Enrichment`, `Events2Metric`, `GlobalRouter`, `Group`, `Integration`, `IPAccess`, `OutboundWebhook`, `Preset`, `QuotaAllocationRuleSet`, `RecordingRuleGroupSet`, `RuleGroup`, `Scope`, `SLO`, `TCOLogsPolicies`, `TCORumPolicies`, `TCOTracesPolicies`, `User`, `View`, `ViewFolder`.
 
 Quick navigation:
 
