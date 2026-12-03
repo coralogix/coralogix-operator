@@ -26374,7 +26374,7 @@ UserSpec defines the desired state of a User.
         <td>
           Access type configuration - defines whether user access is permanent or temporary with expiration<br/>
           <br/>
-            <i>Validations</i>:<li>(has(self.permanentAccess) ? 1 : 0) + (has(self.temporaryAccess) ? 1 : 0) <= 1: At most one of permanentAccess, temporaryAccess can be set</li>
+            <i>Validations</i>:<li>(has(self.permanentAccess) ? 1 : 0) + (has(self.temporaryAccess) ? 1 : 0) == 1: Exactly one of permanentAccess, temporaryAccess must be set</li>
         </td>
         <td>false</td>
       </tr><tr>

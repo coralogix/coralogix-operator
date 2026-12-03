@@ -57,7 +57,7 @@ type UserSpec struct {
 }
 
 // UserAccessType is the AccessType object of the API.
-// +kubebuilder:validation:XValidation:rule="(has(self.permanentAccess) ? 1 : 0) + (has(self.temporaryAccess) ? 1 : 0) <= 1",message="At most one of permanentAccess, temporaryAccess can be set"
+// +kubebuilder:validation:XValidation:rule="(has(self.permanentAccess) ? 1 : 0) + (has(self.temporaryAccess) ? 1 : 0) == 1",message="Exactly one of permanentAccess, temporaryAccess must be set"
 type UserAccessType struct {
 	// Permanent access configuration - user has indefinite access
 	// +optional

@@ -55,6 +55,8 @@ types:
   AccessType:
     fields:
       accessType: {requestValueBy: {permanentAccess: permanent, temporaryAccess: temporary}}
+      # A set accessType names one arm: the discriminator comes from it, so an empty object cannot reconcile.
+      permanentAccess: {requireOne: true}
 requiredMayBeEmpty:
   - path: create.accessType
     reason: the discriminator of the access type; Create and Update set it from the selected arm

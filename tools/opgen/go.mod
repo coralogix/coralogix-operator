@@ -3,7 +3,7 @@ module github.com/coralogix/coralogix-operator/v2/tools/opgen
 go 1.26.10
 
 require (
-	github.com/coralogix/coralogix-management-sdk/iac v0.0.0-20261202135428-484a88dd0f91
+	github.com/coralogix/coralogix-management-sdk/iac v0.0.0-20261203122829-86bd43b2513f
 	github.com/pb33f/libopenapi v0.40.0
 	go.yaml.in/yaml/v4 v4.0.0-rc.6
 	golang.org/x/tools v0.51.0
