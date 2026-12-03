@@ -21,7 +21,7 @@ import (
 //go:embed templates/*.tmpl
 var templateFS embed.FS
 
-var templates = template.Must(template.New("").Funcs(template.FuncMap{"lowerFirst": lowerFirst, "maskPaths": maskPaths, "goName": goName}).ParseFS(templateFS, "templates/*.tmpl"))
+var templates = template.Must(template.New("").Funcs(template.FuncMap{"lowerFirst": lowerFirst, "maskPaths": maskPaths, "goName": goName, "join": strings.Join}).ParseFS(templateFS, "templates/*.tmpl"))
 
 // Paths of the generated files, relative to the operator root. The directories that hold a kind
 // depend on its API version.
@@ -51,6 +51,8 @@ func renderKind(d *kindData, full *omap) (map[string][]byte, error) {
 	files := map[string][]byte{}
 	e2eTemplate := "e2e_test.go.tmpl"
 	switch {
+	case d.Overwrite && d.ServerOwned != nil:
+		e2eTemplate = "e2e_fixedlist_test.go.tmpl"
 	case d.Overwrite:
 		e2eTemplate = "e2e_overwrite_test.go.tmpl"
 	case d.Singleton:

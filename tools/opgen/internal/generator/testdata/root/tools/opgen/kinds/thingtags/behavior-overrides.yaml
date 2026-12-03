@@ -1,0 +1,16 @@
+resource: GetThingTagsResponse
+mode: new
+api:
+  overwrite: {writeReturnsResource: true}
+  operations:
+    create: ThingTagsService_UpdateThingTags
+    get: ThingTagsService_GetThingTags
+    update: ThingTagsService_UpdateThingTags
+    delete: ThingTagsService_UpdateThingTags
+types:
+  GetThingTagsResponse:
+    fields:
+      tags: {requestAs: tagUpdates}
+  ThingTag:
+    fields:
+      id: {serverOwned: true}

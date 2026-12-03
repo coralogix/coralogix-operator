@@ -1,0 +1,3 @@
+# The API rejects another name for the first tag. The test names every other item itself.
+values:
+  tags.name: Default

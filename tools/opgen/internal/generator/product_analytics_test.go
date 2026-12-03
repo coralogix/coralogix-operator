@@ -67,6 +67,11 @@ func TestPluralKeepsAPluralNoun(t *testing.T) {
 		"TCOLogsPolicies":          "tcologspolicies",
 		"SavedFunnel":              "savedfunnels",
 		"Scope":                    "scopes",
+		"ArchiveRetentions":        "archiveretentions",
+		"ThingTags":                "thingtags",
+		// A singular noun that ends in s keeps its es.
+		"Status":  "statuses",
+		"Address": "addresses",
 	} {
 		if got := plural(kind); got != want {
 			t.Errorf("plural(%s) = %s, want %s", kind, got, want)

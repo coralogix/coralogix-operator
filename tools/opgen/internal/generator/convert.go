@@ -302,7 +302,14 @@ func (b *builder) overwriteOperations(r *model.Resource, d *kindData) error {
 		if f.Create == nil {
 			continue
 		}
-		ref, err := b.ix.field(d.CreateBody, f.Name)
+		name := f.Name
+		if path := f.RequestPathOf(false); path != "" {
+			if strings.Contains(path, ".") {
+				return unsupported("resource."+f.Name, "the write of an overwrite resource sends a field at the top of the body, not at %s", path)
+			}
+			name = path
+		}
+		ref, err := b.ix.field(d.CreateBody, name)
 		if err != nil {
 			return err
 		}
@@ -314,7 +321,82 @@ func (b *builder) overwriteOperations(r *model.Resource, d *kindData) error {
 	if len(d.WriteFields) == 0 {
 		return unsupported("resource", "the write of an overwrite resource sends no field")
 	}
+	if b.file.HasServerOwned() {
+		return b.serverOwned(r, d)
+	}
 	return nil
+}
+
+// serverOwned reads the SDK names of a serverOwned field of the items of the written list. The
+// list is the one whose items have the field, in the write and in Get, and its items must have it
+// under one name. The write may send other lists and maps: Update sends them as the spec holds them,
+// and Delete sends none of them.
+func (b *builder) serverOwned(r *model.Resource, d *kindData) error {
+	var lines []overrides.Line
+	for _, line := range b.file.Lines() {
+		if b.file.Field(line.Component, line.Field).ServerOwned {
+			lines = append(lines, line)
+		}
+	}
+	if len(lines) != 1 {
+		return unsupported("serverOwned", "an overwrite resource supports one serverOwned field")
+	}
+	line := lines[0]
+	resource, err := b.ix.typeRef("fields")
+	if err != nil {
+		return err
+	}
+	var found []*serverOwnedData
+	var problems []string
+	for _, list := range r.Fields {
+		if list.Create == nil {
+			continue
+		}
+		listGet, err := b.ix.field(resource.Name, list.Name)
+		if err != nil {
+			return err
+		}
+		name := list.Name
+		if path := list.RequestPathOf(false); path != "" {
+			name = path
+		}
+		listBody, err := b.ix.field(d.CreateBody, name)
+		if err != nil {
+			return err
+		}
+		if !strings.HasPrefix(listGet.Want, "[]") || !strings.HasPrefix(listBody.Want, "[]") {
+			continue // a map, or a list that Get does not return as one
+		}
+		out := &serverOwnedData{BodyList: listBody.Name, GetList: listGet.Name, ListAPI: list.Name}
+		out.GetItemType = strings.TrimPrefix(strings.TrimPrefix(listGet.Want, "[]"), "*")
+		out.BodyItemType = strings.TrimPrefix(strings.TrimPrefix(listBody.Want, "[]"), "*")
+		owned, err := b.ix.field(out.BodyItemType, line.Field)
+		if err != nil {
+			continue // the items of this list have no such field: another list
+		}
+		got, err := b.ix.field(out.GetItemType, line.Field)
+		if err != nil {
+			problems = append(problems, fmt.Sprintf("the items of Get have no field %s: %v", line.Field, err))
+			continue
+		}
+		if strings.TrimPrefix(owned.Want, "*") != strings.TrimPrefix(got.Want, "*") {
+			problems = append(problems, fmt.Sprintf("the write field is %s and the Get field is %s", owned.Want, got.Want))
+			continue
+		}
+		out.Field, out.FieldValue = owned.Name, !strings.HasPrefix(owned.Want, "*")
+		out.GetField, out.GetFieldValue = got.Name, !strings.HasPrefix(got.Want, "*")
+		found = append(found, out)
+	}
+	switch {
+	case len(found) == 1:
+		d.ServerOwned = found[0]
+		return nil
+	case len(found) > 1:
+		return unsupported(line.String(), "more than one list of the write has items with the field %s", line.Field)
+	case len(problems) != 0:
+		return unsupported(line.String(), "%s", strings.Join(problems, "; "))
+	}
+	return unsupported(line.String(), "no list of the write has items with the field %s", line.Field)
 }
 
 // specConversions writes the conversions of the spec fields to the Create and Update resources.

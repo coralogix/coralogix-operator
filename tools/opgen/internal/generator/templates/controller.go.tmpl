@@ -86,16 +86,48 @@ func (r *{{.Kind}}Reconciler) HandleCreation(ctx context.Context, log logr.Logge
 	return r.HandleUpdate(ctx, log, obj)
 }
 
+{{- if .ServerOwned}}
+// HandleUpdate updates the items of the list of the API with the spec, and adds the finalizer. The
+// server owns the {{.ServerOwned.GetField}} of each item, and the write requires it, so Update reads the list with Get and
+// sends each item with the {{.ServerOwned.GetField}} of the item at the same position. Running it again with the same
+// spec writes the same values.
+{{- else}}
 // HandleUpdate replaces the whole list of the API with the spec, and adds the finalizer. Running it
 // again with the same spec writes the same list.
+{{- end}}
 func (r *{{.Kind}}Reconciler) HandleUpdate(ctx context.Context, log logr.Logger, obj client.Object) error {
 	cr := obj.(*{{.APIAlias}}.{{.Kind}})
 	body, err := cr.UpdateRequest(ctx{{if .HasNameLookup}}, r.ClientSet{{end}})
 	if err != nil {
 		return fmt.Errorf("error on building the request of {{.Kind}}: %w", err)
 	}
+{{- with .ServerOwned}}
+	current, httpResp, err := r.Client.{{$.GetMethod}}(ctx).Execute()
+	if err != nil {
+		return fmt.Errorf("error on reading remote {{$.Kind}}: %w", cxsdk.NewAPIError(httpResp, err))
+	}
+	if current == nil {
+		return fmt.Errorf("the API returned no {{$.Kind}} to update")
+	}
+	if len(body.{{.BodyList}}) > len(current.{{.GetList}}) {
+		// The API cannot add an item, so a longer list cannot be written.
+		return fmt.Errorf("the spec of {{$.Kind}} has %d items, but the API has %d and cannot add one", len(body.{{.BodyList}}), len(current.{{.GetList}}))
+	}
+	for i := range body.{{.BodyList}} {
+{{- if .GetFieldValue}}
+		{{if .FieldValue}}body.{{.BodyList}}[i].{{.Field}} = current.{{.GetList}}[i].{{.GetField}}{{else}}owned := current.{{.GetList}}[i].{{.GetField}}
+		body.{{.BodyList}}[i].{{.Field}} = &owned{{end}}
+{{- else}}
+		if current.{{.GetList}}[i].{{.GetField}} == nil {
+			return fmt.Errorf("the API returned item %d of {{$.Kind}} without its {{.GetField}}", i+1)
+		}
+		{{if .FieldValue}}body.{{.BodyList}}[i].{{.Field}} = *current.{{.GetList}}[i].{{.GetField}}{{else}}owned := *current.{{.GetList}}[i].{{.GetField}}
+		body.{{.BodyList}}[i].{{.Field}} = &owned{{end}}
+{{- end}}
+	}
+{{- end}}
 	log.Info("Overwriting remote {{.Kind}}")
-	_, httpResp, err := r.Client.{{.UpdateMethod}}(ctx).{{.UpdateSetter}}(*body).Execute()
+	_, httpResp, err {{if .ServerOwned}}={{else}}:={{end}} r.Client.{{.UpdateMethod}}(ctx).{{.UpdateSetter}}(*body).Execute()
 	if err != nil {
 		return fmt.Errorf("error on overwriting remote {{.Kind}}: %w", cxsdk.NewAPIError(httpResp, err))
 	}
@@ -103,6 +135,14 @@ func (r *{{.Kind}}Reconciler) HandleUpdate(ctx context.Context, log logr.Logger,
 	return coralogixreconciler.AddFinalizer(ctx, log, cr, r)
 }
 
+{{if .ServerOwned -}}
+// HandleDeletion makes no call: the API owns the items and cannot remove one, so they keep their
+// last values. It runs on deletion, on a selector mismatch, and again after a failure.
+func (r *{{.Kind}}Reconciler) HandleDeletion(ctx context.Context, log logr.Logger, _ client.Object) error {
+	log.Info("Remote {{.Kind}} keeps its items: the API cannot remove them")
+	return nil
+}
+{{- else -}}
 // HandleDeletion writes an empty list, which removes every item. It runs on deletion, on a selector
 // mismatch, and again after a failure.
 func (r *{{.Kind}}Reconciler) HandleDeletion(ctx context.Context, log logr.Logger, _ client.Object) error {
@@ -121,6 +161,7 @@ func (r *{{.Kind}}Reconciler) HandleDeletion(ctx context.Context, log logr.Logge
 	log.Info("Remote {{.Kind}} deleted")
 	return nil
 }
+{{- end}}
 {{- else}}
 {{if .StatuslessSingleton}}
 // HasIDInStatus is always true, so the shared reconciler takes the Update path.

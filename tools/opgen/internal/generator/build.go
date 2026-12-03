@@ -158,6 +158,14 @@ type kindData struct {
 	Overwrite   bool
 	WriteFields []writeField
 	ItemGetType string // the SDK type of an item of the list that Get returns
+	// ServerOwned is set when the items of the written list have a field that the server owns
+	// (serverOwned): the write only updates items. Update reads the list with Get, and sends each
+	// item with the owned field of the item at the same position. Delete makes no call.
+	ServerOwned *serverOwnedData
+	// NotWritten are the JSON names of the top-level fields of the write that the CR does not have,
+	// because the shared model takes only lists and maps there (withoutScalarWrites). The type
+	// documents them, so a new one changes a generated file and shows in the regeneration PR.
+	NotWritten []string
 
 	// Singleton: the API has one resource per team and no id (api.operations with delete: none).
 	// Create and Update call the Set operation, Create writes SingletonID to status.id, and the
@@ -333,6 +341,22 @@ func (v enumValue) sent() string {
 		return v.Send
 	}
 	return v.API
+}
+
+// serverOwnedData holds the SDK names that the generated Update needs to copy a server-owned field
+// of the items of the list that Get returns into the items of the write.
+type serverOwnedData struct {
+	ListAPI       string // the API name of the list that holds the items with the owned field
+	BodyList      string // the list field of the write body
+	GetList       string // the list field of the Get response
+	Field         string // the owned field of an item of the write
+	FieldValue    bool   // the write field is a plain value, not a pointer
+	GetField      string // the owned field of an item of Get
+	GetFieldValue bool   // the Get field is a plain value, not a pointer
+	// Item types of the write and of Get, and the spec items that carry the other fields.
+	BodyItemType, GetItemType string
+	NameField, GetNameField   string // the name of an item in the write and in Get, for the e2e test
+	NameValue, GetNameValue   bool
 }
 
 // writeField is a field of the write of an overwrite resource, with its empty value.
@@ -724,9 +748,8 @@ func checkLifecycle(r *model.Resource, file *overrides.File) error {
 // checkOverwrite checks an overwrite resource (api.overwrite): one write replaces the whole list.
 // The CR is the list, so its spec has the fields of the write, and the status has no id.
 func checkOverwrite(r *model.Resource) error {
-	if r.WriteReturnsResource {
-		return unsupported("api.overwrite.writeReturnsResource", "the operator does not read the write response")
-	}
+	// writeReturnsResource only states what the contract says: the shared model has checked that the
+	// write response has the fields of the resource. The operator never reads the response.
 	for _, f := range r.Fields {
 		if f.Create != nil && f.Type.Kind != model.List && f.Type.Kind != model.Set && f.Type.Kind != model.Map {
 			return unsupported("resource."+f.Name, "the write of an overwrite resource sends a list or a map")

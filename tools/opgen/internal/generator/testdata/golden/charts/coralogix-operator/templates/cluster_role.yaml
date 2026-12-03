@@ -34,6 +34,7 @@ rules:
       - settingthings
       - things
       - thingpolicies
+      - thingtags
       - wrappedthings
     verbs:
       - create
@@ -66,6 +67,7 @@ rules:
       - settingthings/finalizers
       - things/finalizers
       - thingpolicies/finalizers
+      - thingtags/finalizers
       - wrappedthings/finalizers
     verbs:
       - update
@@ -92,6 +94,7 @@ rules:
       - settingthings/status
       - things/status
       - thingpolicies/status
+      - thingtags/status
       - wrappedthings/status
     verbs:
       - get

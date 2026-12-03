@@ -54,9 +54,9 @@ func kebab(kind string) string {
 func plural(kind string) string {
 	s := strings.ToLower(kind)
 	switch {
-	case strings.HasSuffix(s, "ies"), strings.HasSuffix(s, "settings"):
-		// A kind that is already plural, such as TCOLogsPolicies, keeps its name, as kubebuilder does.
-		// A kind that ends in Settings is a plural noun too: ProductAnalyticsSettings, not Settingses.
+	case alreadyPlural(s):
+		// A kind that is already plural, such as TCOLogsPolicies, ProductAnalyticsSettings, or
+		// ArchiveRetentions, keeps its name, as kubebuilder does for the first.
 		return s
 	case strings.HasSuffix(s, "s"), strings.HasSuffix(s, "x"), strings.HasSuffix(s, "z"),
 		strings.HasSuffix(s, "ch"), strings.HasSuffix(s, "sh"):
@@ -65,6 +65,20 @@ func plural(kind string) string {
 		return s[:len(s)-1] + "ies"
 	}
 	return s + "s"
+}
+
+// alreadyPlural reports whether a lower-case kind name is a plural noun: it ends in s, but not in
+// ss, us, is, or as, where the s belongs to a singular noun such as Address or Status.
+func alreadyPlural(s string) bool {
+	if !strings.HasSuffix(s, "s") {
+		return false
+	}
+	for _, singular := range []string{"ss", "us", "is", "as"} {
+		if strings.HasSuffix(s, singular) {
+			return false
+		}
+	}
+	return true
 }
 
 // enumName is the spelling of an API enum value in a custom resource: the value after the prefix

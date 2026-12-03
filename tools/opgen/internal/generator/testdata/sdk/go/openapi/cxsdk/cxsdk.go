@@ -25,6 +25,7 @@ import (
 	secretthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/secret_things_service"
 	settingthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/setting_things_service"
 	thingpolicies "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/thing_policies_service"
+	thingtags "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/thing_tags_service"
 	things "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/things_service"
 	wrappedthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/wrapped_things_service"
 )
@@ -141,6 +142,10 @@ func (c *ClientSet) SettingThings() *settingthings.SettingThingsServiceAPIServic
 
 func (c *ClientSet) ThingPolicies() *thingpolicies.ThingPoliciesServiceAPIService {
 	return thingpolicies.NewThingPoliciesServiceAPIService()
+}
+
+func (c *ClientSet) ThingTags() *thingtags.ThingTagsServiceAPIService {
+	return thingtags.NewThingTagsServiceAPIService()
 }
 
 func (c *ClientSet) OwnPathThings() *ownpaththings.OwnPathThingsServiceAPIService {

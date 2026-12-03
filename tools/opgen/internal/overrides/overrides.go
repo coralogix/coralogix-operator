@@ -570,6 +570,12 @@ type Field struct {
 	// Update always build the objects of its requestAs path, so the hook finds them. It applies
 	// to a field of the resource in an existing kind, and the line can set only requestAs.
 	SetByHook bool `yaml:"setByHook"`
+	// ServerOwned marks a field of an item of the list that an overwrite resource writes, such as the
+	// id of a retention tag: the server sets it, and the write requires it. The CR has no field for
+	// it. The generated Update reads the list with Get and copies the field from the item at the
+	// same position. Such a write can only update the items, never add or remove one, so Delete
+	// makes no call. It applies to a field of a nested component, in both modes.
+	ServerOwned bool `yaml:"serverOwned"`
 	// Inline shows the fields of an optional object beside the other fields of its component, as the
 	// released CR does. Create and Update rebuild the object when the CR sets one of them. Mode
 	// existing only.
@@ -750,7 +756,30 @@ func Parse(data []byte) (*File, error) {
 	if err := f.check(); err != nil {
 		return nil, fmt.Errorf("%s: %w", FileName, err)
 	}
+	f.leaveServerOwnedOut()
 	return &f, nil
+}
+
+// leaveServerOwnedOut gives a serverOwned field the rest of the setByHook treatment: the CR and the
+// generated conversions leave it out. The generated controller sets it from Get.
+func (f *File) leaveServerOwnedOut() {
+	for _, line := range f.Lines() {
+		if field := f.Types[line.Component].Fields[line.Field]; field.ServerOwned {
+			field.SetByHook = true
+			f.Types[line.Component].Fields[line.Field] = field
+		}
+	}
+}
+
+// HasServerOwned reports whether a field of the written list is owned by the server
+// (serverOwned). The write then only updates items: it cannot add or remove one.
+func (f *File) HasServerOwned() bool {
+	for _, line := range f.Lines() {
+		if f.Field(line.Component, line.Field).ServerOwned {
+			return true
+		}
+	}
+	return false
 }
 
 func (f *File) check() error {
@@ -810,7 +839,7 @@ func (f *File) check() error {
 	}
 	for _, line := range f.Lines() {
 		field := f.Types[line.Component].Fields[line.Field]
-		if !field.Skip && !field.ReleasedLimits && !field.SendNullAsEmpty && len(field.CreateAs) == 0 && field.Ref == nil && !field.ReadOnly && !field.Required && !field.Optional && !field.OmitEmptyInRequest && field.Name == "" && !field.RequireOne && field.Unwrap == nil && len(field.RequestValueBy) == 0 && field.Collection == "" && field.ListMapKey == "" && field.EmptyObject == "" && field.RequestAs == "" && field.UpdateAs == "" && field.UpdateDefault == "" && field.ItemName == "" && !field.Inline && field.JoinedBy == "" && field.Description == "" && !field.Immutable && len(field.IntegerNames) == 0 && !field.SetByHook && !field.SecretRef && len(field.InArms) == 0 && field.ValueFrom == nil && !field.NumericString && field.DropItemWhen == nil && !field.ResponseMap {
+		if !field.Skip && !field.ReleasedLimits && !field.SendNullAsEmpty && len(field.CreateAs) == 0 && field.Ref == nil && !field.ReadOnly && !field.Required && !field.Optional && !field.OmitEmptyInRequest && field.Name == "" && !field.RequireOne && field.Unwrap == nil && len(field.RequestValueBy) == 0 && field.Collection == "" && field.ListMapKey == "" && field.EmptyObject == "" && field.RequestAs == "" && field.UpdateAs == "" && field.UpdateDefault == "" && field.ItemName == "" && !field.Inline && field.JoinedBy == "" && field.Description == "" && !field.Immutable && len(field.IntegerNames) == 0 && !field.SetByHook && !field.ServerOwned && !field.SecretRef && len(field.InArms) == 0 && field.ValueFrom == nil && !field.NumericString && field.DropItemWhen == nil && !field.ResponseMap {
 			return fmt.Errorf("%s: the line sets no key", line)
 		}
 		if field.DropItemWhen != nil {
@@ -823,8 +852,18 @@ func (f *File) check() error {
 				return fmt.Errorf("%s.dropItemWhen: the line cannot set another key", line)
 			}
 		}
-		if field.Skip && (field.ReleasedLimits || field.SendNullAsEmpty || len(field.CreateAs) != 0 || field.Ref != nil || field.ReadOnly || field.Required || field.Optional || field.OmitEmptyInRequest || field.Name != "" || field.RequireOne || field.Unwrap != nil || len(field.RequestValueBy) != 0 || field.Collection != "" || field.ListMapKey != "" || field.EmptyObject != "" || field.RequestAs != "" || field.UpdateAs != "" || field.UpdateDefault != "" || field.ItemName != "" || field.Inline || field.JoinedBy != "" || field.Description != "" || field.Immutable || len(field.IntegerNames) != 0 || field.SetByHook || field.SecretRef || len(field.InArms) != 0 || field.ValueFrom != nil || field.NumericString || field.ResponseMap) {
+		if field.Skip && (field.ReleasedLimits || field.SendNullAsEmpty || len(field.CreateAs) != 0 || field.Ref != nil || field.ReadOnly || field.Required || field.Optional || field.OmitEmptyInRequest || field.Name != "" || field.RequireOne || field.Unwrap != nil || len(field.RequestValueBy) != 0 || field.Collection != "" || field.ListMapKey != "" || field.EmptyObject != "" || field.RequestAs != "" || field.UpdateAs != "" || field.UpdateDefault != "" || field.ItemName != "" || field.Inline || field.JoinedBy != "" || field.Description != "" || field.Immutable || len(field.IntegerNames) != 0 || field.SetByHook || field.ServerOwned || field.SecretRef || len(field.InArms) != 0 || field.ValueFrom != nil || field.NumericString || field.ResponseMap) {
 			return fmt.Errorf("%s.skip: skip cannot change another property of the CR field", line)
+		}
+		if field.ServerOwned {
+			switch {
+			case line.Component == f.Resource:
+				return fmt.Errorf("%s.serverOwned: it applies to a field of an item of the written list, not to a field of the resource", line)
+			case f.API.Overwrite == nil:
+				return fmt.Errorf("%s.serverOwned: it applies to an overwrite resource (api.overwrite)", line)
+			case !reflect.DeepEqual(field, Field{ServerOwned: true}):
+				return fmt.Errorf("%s.serverOwned: the line cannot set another key", line)
+			}
 		}
 		if field.SetByHook {
 			switch {
@@ -864,7 +903,10 @@ func (f *File) check() error {
 			}
 		}
 		if field.RequestAs != "" {
-			if f.Mode != ModeExisting {
+			// A new overwrite resource states the name that the write gives its list: the contract
+			// cannot say that the list of Get is the list of the write.
+			overwriteList := f.API.Overwrite != nil && line.Component == f.Resource && !strings.Contains(field.RequestAs, ".")
+			if f.Mode != ModeExisting && !overwriteList {
 				return fmt.Errorf("%s.requestAs: a new kind follows the contract", line)
 			}
 			if line.Component != f.Resource && strings.Contains(field.RequestAs, ".") {
@@ -1420,7 +1462,10 @@ func (f *File) checkAPI() error {
 		default:
 			return fmt.Errorf("api.%s: opgen does not support this api key", key)
 		}
-		if f.Mode == ModeNew && !zeroValue(value) {
+		// A new overwrite resource states which operations are its list read and its write, and that
+		// the write replaces the list: the contract cannot say it.
+		overwriteKey := (key == "operations" || key == "overwrite") && f.API.Overwrite != nil
+		if f.Mode == ModeNew && !zeroValue(value) && !overwriteKey {
 			return fmt.Errorf("api.%s: a new kind follows the contract, so mode new sets no api key", key)
 		}
 	}
@@ -1519,9 +1564,10 @@ func (f *File) FlattenedRequestPath(component, field string) []string {
 }
 
 // Policy returns the contract rules of the kind: the rules of a released resource with the API keys
-// of the file in mode existing, and the rules of a new resource in mode new.
+// of the file in mode existing, and the rules of a new resource in mode new. A new overwrite resource
+// adds the operations and the write names that its file states.
 func (f *File) Policy() model.Policy {
-	if f == nil || f.Mode == ModeNew {
+	if f == nil || f.Mode == ModeNew && f.API.Overwrite == nil {
 		return model.Policy{}
 	}
 	exceptions := iacoverrides.Exceptions{API: f.API.API, Unwrap: f.Unwrap, Fields: map[string]map[string]iacoverrides.Field{}}
@@ -1569,6 +1615,11 @@ func (f *File) Policy() model.Policy {
 	}
 	for name := range f.Enums {
 		p.EnumAnyPrefix = append(p.EnumAnyPrefix, name)
+	}
+	if f.Mode == ModeNew {
+		// A new overwrite resource states only where its operations are. The contract checks of a
+		// new resource still apply.
+		p.Existing = false
 	}
 	return p
 }
