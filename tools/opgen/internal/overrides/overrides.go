@@ -474,6 +474,9 @@ type EmptyAccepted struct {
 	Path string `yaml:"path"`
 	// Reason says why the CR accepts the empty value.
 	Reason string `yaml:"reason"`
+	// Derived marks an entry that the generator made from the knobs of the contract, not one that
+	// the file states. It is not reported unused: a request may not have the field.
+	Derived bool `yaml:"-"`
 }
 
 // UnsupportedArm is one oneOf arm that the CR does not offer.

@@ -8,6 +8,8 @@ import (
 
 	"github.com/coralogix/coralogix-management-sdk/iac/source"
 	"go.yaml.in/yaml/v4"
+
+	"github.com/coralogix/coralogix-operator/v2/tools/opgen/internal/overrides"
 )
 
 // A new optional API field of the user template reaches every generated User surface without a new
@@ -68,6 +70,20 @@ func withUserProbeNote(t *testing.T, spec []byte) []byte {
 // a contract, with the overrides and the e2e file of the kind.
 func userRenderer(t *testing.T) (source.Input, func(spec []byte) map[string][]byte) {
 	t.Helper()
+	input, file, e2e := userInputs(t)
+	return input, func(spec []byte) map[string][]byte {
+		t.Helper()
+		files, err := renderUser(input, file, e2e, spec)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return files
+	}
+}
+
+// userInputs returns the pinned SDK input and the behavior overrides and the e2e file of the User kind.
+func userInputs(t *testing.T) (source.Input, *overrides.File, *e2eFile) {
+	t.Helper()
 	input, err := source.Resolve(".")
 	if err != nil {
 		if os.Getenv("CI") != "" {
@@ -85,22 +101,25 @@ func userRenderer(t *testing.T) (source.Input, func(spec []byte) map[string][]by
 	if err != nil {
 		t.Fatal(err)
 	}
-	return input, func(spec []byte) map[string][]byte {
-		t.Helper()
-		doc, err := (&documents{raw: spec}).forKind(entry, file)
-		if err != nil {
-			t.Fatal(err)
-		}
-		v, err := validate(doc, entry, input.SDKModule, input.Module, e2e, file)
-		if err != nil {
-			t.Fatal(err)
-		}
-		out, err := renderAll([]*validated{v}, input.SDKModule, input.Module)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return out.files
+	return input, file, e2e
+}
+
+// renderUser renders every generated User file from a contract with the given overrides.
+func renderUser(input source.Input, file *overrides.File, e2e *e2eFile, spec []byte) (map[string][]byte, error) {
+	entry := kindEntry{Kind: "User", Resource: "rbac.v2.User"}
+	doc, err := (&documents{raw: spec}).forKind(entry, file)
+	if err != nil {
+		return nil, err
 	}
+	v, err := validate(doc, entry, input.SDKModule, input.Module, e2e, file)
+	if err != nil {
+		return nil, err
+	}
+	out, err := renderAll([]*validated{v}, input.SDKModule, input.Module)
+	if err != nil {
+		return nil, err
+	}
+	return out.files, nil
 }
 
 // A new optional field inside a nested object of the access type reaches the generated type and both
@@ -183,6 +202,141 @@ func mutateUserContract(t *testing.T, spec []byte, change func(template, resourc
 		return doc["components"].(map[string]any)["schemas"].(map[string]any)[name].(map[string]any)["properties"].(map[string]any)
 	}
 	change(properties("UserTemplate"), properties("rbac.v2.User"))
+	out, err := yaml.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+// The value that an arm of the access type states for the discriminator comes from the contract: a
+// requires knob on the arm field says which value the API needs when the arm is set. With the knobs,
+// the kind needs no requestValueBy, requireOne, or requiredMayBeEmpty line, and a new arm needs only
+// its own knob in the API.
+func TestUserArmValuesFromKnobs(t *testing.T) {
+	input, file, e2e := userInputs(t)
+	baseline, err := renderUser(input, file, e2e, input.OpenAPI)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stripped := withoutArmLines(file)
+	armKnobs := func(spec map[string]any) {
+		arm(spec, "permanentAccess")["x-coralogix-iac"] = knob("permanent")
+		arm(spec, "temporaryAccess")["x-coralogix-iac"] = knob("temporary")
+	}
+
+	// Without a knob the lines are needed: the kind stops when they are gone.
+	if _, err := renderUser(input, stripped, e2e, input.OpenAPI); err == nil {
+		t.Error("the kind generates with no requestValueBy line and no knob")
+	}
+
+	// With the knobs on both arms, the generated files are the ones that the lines made.
+	files, err := renderUser(input, stripped, e2e, mutateAccessType(t, input.OpenAPI, armKnobs))
+	if err != nil {
+		t.Fatalf("with the knobs and no lines: %v", err)
+	}
+	for name, content := range baseline {
+		if string(files[name]) != string(content) {
+			t.Errorf("%s differs from the one that the lines generate", name)
+		}
+	}
+
+	// A new arm with its knob generates, and the discriminator takes its value.
+	withNewArm := func(knobbed bool) func(map[string]any) {
+		return func(spec map[string]any) {
+			armKnobs(spec)
+			addScheduledArm(spec, knobbed)
+		}
+	}
+	files, err = renderUser(input, stripped, e2e, mutateAccessType(t, input.OpenAPI, withNewArm(true)))
+	if err != nil {
+		t.Fatalf("a new arm with its knob: %v", err)
+	}
+	if !strings.Contains(string(files["api/coralogix/v1alpha1/user_convert.go"]), `:= "scheduled"`) {
+		t.Error("the new arm does not send its discriminator value")
+	}
+	if !strings.Contains(string(files["api/coralogix/v1alpha1/user_types.go"]), "ScheduledAccess") {
+		t.Error("the new arm is not in the type")
+	}
+
+	// A new arm without a knob stops the run: the API owner adds the knob with the arm.
+	if _, err := renderUser(input, stripped, e2e, mutateAccessType(t, input.OpenAPI, withNewArm(false))); err == nil || !strings.Contains(err.Error(), "requestValueBy") {
+		t.Errorf("a new arm with no knob: %v, want a stop that names requestValueBy", err)
+	}
+
+	// A line that contradicts a knob is an error, and a line that agrees is fine.
+	wrong := func(spec map[string]any) {
+		arm(spec, "permanentAccess")["x-coralogix-iac"] = knob("forever")
+		arm(spec, "temporaryAccess")["x-coralogix-iac"] = knob("temporary")
+	}
+	if _, err := renderUser(input, file, e2e, mutateAccessType(t, input.OpenAPI, wrong)); err == nil || !strings.Contains(err.Error(), "forever") {
+		t.Errorf("a line that contradicts the knob: %v, want an error that names the value", err)
+	}
+	if _, err := renderUser(input, file, e2e, mutateAccessType(t, input.OpenAPI, armKnobs)); err != nil {
+		t.Errorf("a line that agrees with the knobs: %v", err)
+	}
+}
+
+// withoutArmLines returns a copy of the overrides without the lines that the knobs replace.
+func withoutArmLines(file *overrides.File) *overrides.File {
+	out := *file
+	out.Types = map[string]overrides.Type{}
+	for name, typ := range file.Types {
+		fields := map[string]overrides.Field{}
+		for field, line := range typ.Fields {
+			line.RequestValueBy = nil
+			line.RequireOne = false
+			fields[field] = line
+		}
+		typ.Fields = fields
+		out.Types[name] = typ
+	}
+	out.RequiredMayBeEmpty = nil
+	return &out
+}
+
+// knob is the knob of an arm: the API needs the accessType to be value when the arm is set.
+func knob(value string) map[string]any {
+	return map[string]any{"requires": []any{map[string]any{"field": "accessType", "equals": value}}}
+}
+
+// arm returns the schema of an arm property of the access type.
+func arm(spec map[string]any, name string) map[string]any {
+	return spec["properties"].(map[string]any)[name].(map[string]any)
+}
+
+// addScheduledArm adds an arm to the access type, with a knob when knobbed is true.
+func addScheduledArm(spec map[string]any, knobbed bool) {
+	spec["properties"].(map[string]any)["scheduledAccess"] = map[string]any{
+		"allOf": []any{map[string]any{"$ref": "#/components/schemas/ScheduledAccess"}},
+	}
+	if knobbed {
+		arm(spec, "scheduledAccess")["x-coralogix-iac"] = knob("scheduled")
+	}
+	oneOf := spec["oneOf"].([]any)
+	// The arms come first, and the last entry says that none is set.
+	last := oneOf[len(oneOf)-1].(map[string]any)
+	last["not"].(map[string]any)["anyOf"] = append(last["not"].(map[string]any)["anyOf"].([]any),
+		map[string]any{"required": []any{"scheduledAccess"}, "type": "object"})
+	spec["oneOf"] = append(append([]any{}, oneOf[:len(oneOf)-1]...), map[string]any{"required": []any{"scheduledAccess"}, "type": "object"}, last)
+}
+
+// mutateAccessType changes the AccessType component of a copy of the contract. A new arm needs its
+// own component, which the function adds when the change names ScheduledAccess.
+func mutateAccessType(t *testing.T, spec []byte, change func(accessType map[string]any)) []byte {
+	t.Helper()
+	var doc map[string]any
+	if err := yaml.Unmarshal(spec, &doc); err != nil {
+		t.Fatal(err)
+	}
+	schemas := doc["components"].(map[string]any)["schemas"].(map[string]any)
+	change(schemas["AccessType"].(map[string]any))
+	if _, ok := schemas["AccessType"].(map[string]any)["properties"].(map[string]any)["scheduledAccess"]; ok {
+		schemas["ScheduledAccess"] = map[string]any{
+			"title": "ScheduledAccess", "type": "object",
+			"properties": map[string]any{"startAt": map[string]any{"type": "string", "format": "date-time", "minLength": 0, "x-coralogix-presence": true}},
+		}
+	}
 	out, err := yaml.Marshal(doc)
 	if err != nil {
 		t.Fatal(err)

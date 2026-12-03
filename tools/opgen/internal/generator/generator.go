@@ -199,6 +199,10 @@ var notesWriter io.Writer = os.Stderr
 
 // validate runs the contract checks of iac and the operator checks on one kind.
 func validate(doc docType, entry kindEntry, sdkModule, module string, e2e *e2eFile, file *overrides.File) (*validated, error) {
+	file, err := deriveArmValues(doc, entry, file)
+	if err != nil {
+		return nil, asEligibility(entry, err)
+	}
 	if err := overrideIssues(doc, entry, file); err != nil {
 		return nil, asEligibility(entry, err)
 	}
@@ -360,7 +364,7 @@ func emptyAcceptedIssues(report issue.Report, file *overrides.File) issue.Report
 		return false
 	})
 	for i, entry := range file.RequiredMayBeEmpty {
-		if !used[entry.Path] {
+		if !used[entry.Path] && !entry.Derived {
 			report = append(report, issue.Issue{
 				Code:        "OVERRIDE_UNUSED",
 				Location:    fmt.Sprintf("behavior-overrides.yaml:requiredMayBeEmpty[%d]", i),
