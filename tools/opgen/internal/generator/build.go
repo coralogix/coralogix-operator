@@ -109,6 +109,7 @@ type kindData struct {
 	CreateWrapperValue         bool
 	UpdateWrapperField         string
 	UpdateWrapperValue         bool
+	CreateFlat                 bool   // Create sends the fields of the resource itself and only Update has the wrapper
 	CreateResourceBody         string // the SDK type inside the Create wrapper: the resource, or a request component
 	UpdateResourceBody         string // the SDK type inside the Update wrapper
 	MaskInBody                 bool
@@ -418,7 +419,7 @@ func (b *builder) out() string {
 
 // buildKind maps the resource and its SDK names to the data of the templates. It is also the
 // renderer check of check: an error is a contract that the renderer cannot write.
-func buildKind(r *model.Resource, refs []sdkcheck.Ref, entry kindEntry, module string, file *overrides.File, updateIDOutsideWrapper bool, fields []wrapperField) (*kindData, error) {
+func buildKind(r *model.Resource, refs []sdkcheck.Ref, entry kindEntry, module string, file *overrides.File, updateIDOutsideWrapper, createFlat bool, fields []wrapperField) (*kindData, error) {
 	ix, err := indexRefs(refs)
 	if err != nil {
 		return nil, err
@@ -431,6 +432,7 @@ func buildKind(r *model.Resource, refs []sdkcheck.Ref, entry kindEntry, module s
 		SDKPath: ix.pkg.Pkg, SDKAlias: b.alias, CxsdkPath: ix.cxsdk, Replace: r.Replace,
 	}
 	d.BodyIDInWrapper = r.Policy.RequestWrapper != "" && !updateIDOutsideWrapper
+	d.CreateFlat = r.Policy.RequestWrapper != "" && createFlat
 	d.HideBodiesInLogs = file != nil && file.HideBodiesInLogs
 	d.Recorder = file != nil && file.Recorder
 	if file != nil && file.Finalizer != "" {

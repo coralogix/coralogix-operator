@@ -174,6 +174,9 @@ func (b *builder) operations(r *model.Resource, d *kindData) error {
 			value *bool
 			inner *string
 		}{{d.CreateBody, &d.CreateWrapperField, &d.CreateWrapperValue, &d.CreateResourceBody}, {d.UpdateBody, &d.UpdateWrapperField, &d.UpdateWrapperValue, &d.UpdateResourceBody}} {
+			if d.CreateFlat && request.body == d.CreateBody && request.field == &d.CreateWrapperField {
+				continue // Create sends the fields of the resource itself, with no wrapper
+			}
 			ref, err := b.ix.field(request.body, r.Policy.RequestWrapper)
 			if err != nil {
 				return err
@@ -299,6 +302,11 @@ func (b *builder) specConversions(d *kindData, create, update []*model.Field) er
 	if d.CreateResourceBody != "" {
 		createType, updateType = d.CreateResourceBody, d.UpdateResourceBody
 		createSuffix, updateSuffix = "Create", "Update"
+	}
+	if d.CreateFlat {
+		// Only Update wraps the resource: Create is the body itself.
+		createType, createSuffix = d.CreateBody, ""
+		updateType, updateSuffix = d.UpdateResourceBody, "Update"
 	}
 	var err error
 	if d.CreateConv, err = b.conversionAs(d.Spec, createType, create, "spec", createSuffix); err != nil {
