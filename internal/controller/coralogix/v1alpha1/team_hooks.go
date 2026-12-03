@@ -28,6 +28,7 @@ import (
 	teamsservice "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/teams_service"
 
 	coralogixv1alpha1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1alpha1"
+	coralogixreconciler "github.com/coralogix/coralogix-operator/v2/internal/controller/coralogix/coralogix-reconciler"
 )
 
 // The Teams API moves the daily quota between a team and the default team of the organization, and
@@ -92,7 +93,10 @@ func (r *TeamReconciler) beforeUpdate(ctx context.Context, _ logr.Logger, cr *co
 	got, err := r.readTeam(ctx, id)
 	if err != nil {
 		if errors.Is(err, errTeamGone) {
-			return fmt.Errorf("the remote Team %d no longer exists; delete the Team resource and create it again", id)
+			// The shared reconciler reads this as a missing remote resource: it removes status.id, and
+			// the next run creates the Team again. An Update of a deleted team answers 200 and changes
+			// nothing, so without this check the CR would look synced.
+			return fmt.Errorf("the remote Team %d no longer exists: %w", id, coralogixreconciler.ErrRemoteResourceGone)
 		}
 		return err
 	}

@@ -33,6 +33,7 @@ import (
 	teamsservice "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/teams_service"
 
 	coralogixv1alpha1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1alpha1"
+	coralogixreconciler "github.com/coralogix/coralogix-operator/v2/internal/controller/coralogix/coralogix-reconciler"
 )
 
 // teamAPI is a fake of the Teams API that has the behavior that the hooks answer to: a quota change
@@ -131,6 +132,8 @@ func TestTeamBeforeUpdateFailsForAGoneTeam(t *testing.T) {
 	r, cr := newTeamHooks(t, &teamAPI{quota: 0.06, gone: true})
 	err := r.beforeUpdate(context.Background(), logr.Discard(), cr, &teamsservice.TeamServiceUpdateTeamRequest{DailyQuota: ptr.To(0.06)})
 	require.ErrorContains(t, err, "no longer exists")
+	// The shared reconciler reads this marker as a missing remote resource and creates the Team again.
+	require.ErrorIs(t, err, coralogixreconciler.ErrRemoteResourceGone)
 }
 
 func TestTeamDeleteRaisesAQuotaThatCannotBeMovedBack(t *testing.T) {
