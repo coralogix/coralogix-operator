@@ -174,3 +174,37 @@ func TestApiKeyAfterUpdateErrorHoldsNoKeyValue(t *testing.T) {
 	require.NotContains(t, err.Error(), "secret-value-1")
 	require.Contains(t, err.Error(), "status 200")
 }
+
+// validate refuses an ApiKey in a namespace that the secret access of the operator does not allow, so
+// no remote key is made without a Secret to hold its value. It makes no call, so repeating it gives
+// the same answer.
+func TestApiKeyValidateChecksTheSecretAccess(t *testing.T) {
+	previous := config.GetConfig().SecretAccess
+	t.Cleanup(func() { config.GetConfig().SecretAccess = previous })
+	r := &ApiKeyReconciler{}
+	cr := &coralogixv1alpha1.ApiKey{ObjectMeta: metav1.ObjectMeta{Name: "key", Namespace: "team"}}
+
+	tests := []struct {
+		name    string
+		access  config.SecretAccess
+		wantErr string
+	}{
+		{name: "all", access: config.SecretAccess{Mode: config.SecretAccessAll}},
+		{name: "allowed namespace", access: config.SecretAccess{Mode: config.SecretAccessNamespaces, Namespaces: []string{"team"}}},
+		{name: "other namespace", access: config.SecretAccess{Mode: config.SecretAccessNamespaces, Namespaces: []string{"ops"}}, wantErr: `"team" is not one of them`},
+		{name: "none", access: config.SecretAccess{Mode: config.SecretAccessNone}, wantErr: "secret access is disabled"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			config.GetConfig().SecretAccess = test.access
+			for range 2 {
+				err := r.validate(context.Background(), logr.Discard(), cr)
+				if test.wantErr == "" {
+					require.NoError(t, err)
+				} else {
+					require.ErrorContains(t, err, test.wantErr)
+				}
+			}
+		})
+	}
+}

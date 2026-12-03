@@ -57,6 +57,14 @@ spec:
 {{- if .Values.coralogixOperator.apiErrorDetails.enabled }}
         - -api-error-details=true
 {{- end }}
+{{- /* Only when limited: an operator image older than the flags stops on an unknown flag. */}}
+{{- $secretAccess := include "coralogixOperator.secretAccess" . }}
+{{- if ne $secretAccess "all" }}
+        - -secret-access={{ $secretAccess }}
+{{- if eq $secretAccess "namespaces" }}
+        - -secret-namespaces={{ include "coralogixOperator.secretNamespaces" . }}
+{{- end }}
+{{- end }}
         - -label-selector={{ .Values.coralogixOperator.labelSelector | toJson }}
         - -namespace-selector={{ .Values.coralogixOperator.namespaceSelector | toJson }}
 {{- range $key, $value := .Values.coralogixOperator.reconcileIntervalSeconds }}

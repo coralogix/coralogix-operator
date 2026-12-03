@@ -184,3 +184,29 @@ func stringParamsByKey(params []integrations.Parameter) map[string]string {
 	}
 	return out
 }
+
+// An Integration with a parametersFromSecret fails before a read when the secret access of the
+// operator does not allow its namespace. One without it never reads a Secret.
+func TestExtractParametersChecksTheSecretAccess(t *testing.T) {
+	previousClient := config.GetClient()
+	previousAccess := config.GetConfig().SecretAccess
+	t.Cleanup(func() {
+		config.InitClient(previousClient)
+		config.GetConfig().SecretAccess = previousAccess
+	})
+	config.InitClient(nil)
+	config.GetConfig().SecretAccess = config.SecretAccess{Mode: config.SecretAccessNone}
+
+	withSecret := IntegrationSpec{ParametersFromSecret: map[string]corev1.SecretKeySelector{
+		"Token": {LocalObjectReference: corev1.LocalObjectReference{Name: "creds"}, Key: "token"},
+	}}
+	if _, err := withSecret.ExtractParameters(context.Background(), "default"); err == nil {
+		t.Fatal("a Secret read was allowed with no secret access")
+	}
+
+	inline := IntegrationSpec{Parameters: IntegrationParameters{RawExtension: runtime.RawExtension{Raw: []byte(`{"AppName":"prod"}`)}}}
+	params, err := inline.ExtractParameters(context.Background(), "default")
+	if err != nil || len(params) != 1 {
+		t.Fatalf("an Integration with literal parameters must work with no secret access: %v, %d parameters", err, len(params))
+	}
+}

@@ -48,6 +48,7 @@ type Config struct {
 	CoralogixApiKey             string
 	CoralogixOpenApiUrl         string
 	Selector                    Selector
+	SecretAccess                SecretAccess
 	ReconcileIntervals          map[string]time.Duration
 	PrometheusRuleController    bool
 	RecordingRuleGroupSetSuffix string
@@ -98,6 +99,16 @@ func InitConfig(setupLog logr.Logger) *Config {
 		namespaceSelector := os.Getenv("NAMESPACE_SELECTOR")
 		flag.StringVar(&namespaceSelector, "namespace-selector", namespaceSelector, "A labelsSelector structure to filter resources by their namespaces' labels.")
 
+		secretAccess := os.Getenv("SECRET_ACCESS")
+		flag.StringVar(&secretAccess, "secret-access", secretAccess,
+			fmt.Sprintf("Where the operator may use Secrets: %q (default), %q, or %q. With %q the Secret watch lists only the "+
+				"namespaces of -secret-namespaces; with %q no controller watches Secrets, and a resource that reads or writes one fails.",
+				SecretAccessAll, SecretAccessNamespaces, SecretAccessNone, SecretAccessNamespaces, SecretAccessNone))
+
+		secretNamespaces := os.Getenv("SECRET_NAMESPACES")
+		flag.StringVar(&secretNamespaces, "secret-namespaces", secretNamespaces,
+			"Comma separated namespaces whose Secrets the operator may use. Needs -secret-access=namespaces.")
+
 		reconcileIntervals := getReconcileIntervals()
 
 		opts := zap.Options{}
@@ -124,6 +135,12 @@ func InitConfig(setupLog logr.Logger) *Config {
 			os.Exit(1)
 		}
 		cfg.Selector = *selector
+
+		cfg.SecretAccess, err = ParseSecretAccess(secretAccess, secretNamespaces)
+		if err != nil {
+			setupLog.Info("invalid arguments for running operator", "reason", err.Error())
+			os.Exit(1)
+		}
 
 		cfg.ReconcileIntervals, err = parseReconcileIntervals(reconcileIntervals)
 		if err != nil {

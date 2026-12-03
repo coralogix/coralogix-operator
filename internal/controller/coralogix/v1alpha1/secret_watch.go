@@ -23,6 +23,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/meta"
 	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
@@ -43,6 +44,18 @@ func watchSecrets(mgr ctrl.Manager, obj client.Object, list client.ObjectList) (
 	return handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, secret client.Object) []reconcile.Request {
 		return requestsForSecret(ctx, list.DeepCopyObject().(client.ObjectList), secret)
 	}), nil
+}
+
+// watchSecretMetadata makes the controller of b watch Secrets with h, as far as the secret access of
+// the operator allows. Metadata only: a Secret event needs only the name, and the value is read from
+// the API server when a write needs it, so the cache holds no Secret data. The watch lists the
+// namespaces of the secret access (see config.SecretAccess), and with no secret access it is not
+// added: it could only fail to list Secrets. A resource that names a Secret then fails when it reads it.
+func watchSecretMetadata(b *builder.Builder, h handler.EventHandler) *builder.Builder {
+	if !config.GetConfig().SecretAccess.Watches() {
+		return b
+	}
+	return b.WatchesMetadata(&corev1.Secret{}, h)
 }
 
 // requestsForSecret lists the resources in the namespace of secret that reference it and that the

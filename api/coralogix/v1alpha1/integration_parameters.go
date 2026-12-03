@@ -73,6 +73,11 @@ func (s *IntegrationSpec) ExtractParameters(ctx context.Context, namespace strin
 		}
 	}
 
+	if len(s.ParametersFromSecret) > 0 {
+		if err := config.GetConfig().SecretAccess.Allows(namespace); err != nil {
+			return nil, err
+		}
+	}
 	for key, ref := range s.ParametersFromSecret {
 		if _, exists := rawParams[key]; exists {
 			return nil, fmt.Errorf("parameter %q is set in both parameters and parametersFromSecret; only one source is allowed", key)

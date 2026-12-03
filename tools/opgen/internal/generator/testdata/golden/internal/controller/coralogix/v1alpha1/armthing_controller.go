@@ -23,7 +23,6 @@ import (
 	"time"
 
 	"github.com/go-logr/logr"
-	corev1 "k8s.io/api/core/v1"
 	"k8s.io/utils/ptr"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/builder"
@@ -127,12 +126,11 @@ func (r *ArmThingReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	}); err != nil {
 		return fmt.Errorf("index the Secrets of ArmThing: %w", err)
 	}
-	return ctrl.NewControllerManagedBy(mgr).
-		For(&coralogixv1alpha1.ArmThing{}, builder.WithPredicates(config.GetConfig().Selector.Predicate())).
-		// Metadata only: a Secret event needs only the name, and the value is read from the API
-		// server when a write needs it, so the cache holds no Secret data.
-		WatchesMetadata(&corev1.Secret{}, handler.EnqueueRequestsFromMapFunc(r.forSecret)).
-		Complete(r)
+	return watchSecretMetadata(
+		ctrl.NewControllerManagedBy(mgr).
+			For(&coralogixv1alpha1.ArmThing{}, builder.WithPredicates(config.GetConfig().Selector.Predicate())),
+		handler.EnqueueRequestsFromMapFunc(r.forSecret),
+	).Complete(r)
 }
 
 // forSecret returns a request for each ArmThing of the namespace of the Secret that reads it and
