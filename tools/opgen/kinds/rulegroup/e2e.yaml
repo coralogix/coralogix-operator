@@ -1,5 +1,5 @@
 # The released CRD needs an order of at least 1. The values are the ones that the live API accepted
-# in the baseline recording: a rule of every type, every destination field, every timestamp
+# in live probes: a rule of every type, every destination field, every timestamp
 # standard, and every severity.
 values:
   order: 1

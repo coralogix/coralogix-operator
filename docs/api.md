@@ -81,6 +81,8 @@ Resource Types:
 
 - [Team](#team)
 
+- [User](#user)
+
 - [ViewFolder](#viewfolder)
 
 - [View](#view)
@@ -26956,6 +26958,315 @@ TeamStatus defines the observed state of a Team.
 
 ### Team.status.conditions[index]
 <sup><sup>[↩ Parent](#teamstatus)</sup></sup>
+
+
+
+Condition contains details for one aspect of the current state of this API Resource.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>lastTransitionTime</b></td>
+        <td>string</td>
+        <td>
+          lastTransitionTime is the last time the condition transitioned from one status to another.
+This should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.<br/>
+          <br/>
+            <i>Format</i>: date-time<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>message</b></td>
+        <td>string</td>
+        <td>
+          message is a human readable message indicating details about the transition.
+This may be an empty string.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>reason</b></td>
+        <td>string</td>
+        <td>
+          reason contains a programmatic identifier indicating the reason for the condition's last transition.
+Producers of specific condition types may define expected values and meanings for this field,
+and whether the values are considered a guaranteed API.
+The value should be a CamelCase string.
+This field may not be empty.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>status</b></td>
+        <td>enum</td>
+        <td>
+          status of the condition, one of True, False, Unknown.<br/>
+          <br/>
+            <i>Enum</i>: True, False, Unknown<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>type</b></td>
+        <td>string</td>
+        <td>
+          type of condition in CamelCase or in foo.example.com/CamelCase.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>observedGeneration</b></td>
+        <td>integer</td>
+        <td>
+          observedGeneration represents the .metadata.generation that the condition was set based upon.
+For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
+with respect to the current state of the instance.<br/>
+          <br/>
+            <i>Format</i>: int64<br/>
+            <i>Minimum</i>: 0<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+## User
+<sup><sup>[↩ Parent](#coralogixcomv1alpha1 )</sup></sup>
+
+
+
+
+
+
+User is the Schema for the users API.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+      <td><b>apiVersion</b></td>
+      <td>string</td>
+      <td>coralogix.com/v1alpha1</td>
+      <td>true</td>
+      </tr>
+      <tr>
+      <td><b>kind</b></td>
+      <td>string</td>
+      <td>User</td>
+      <td>true</td>
+      </tr>
+      <tr>
+      <td><b><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#objectmeta-v1-meta">metadata</a></b></td>
+      <td>object</td>
+      <td>Refer to the Kubernetes API documentation for the fields of the `metadata` field.</td>
+      <td>true</td>
+      </tr><tr>
+        <td><b><a href="#userspec">spec</a></b></td>
+        <td>object</td>
+        <td>
+          UserSpec defines the desired state of a User.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#userstatus">status</a></b></td>
+        <td>object</td>
+        <td>
+          UserStatus defines the observed state of a User.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### User.spec
+<sup><sup>[↩ Parent](#user)</sup></sup>
+
+
+
+UserSpec defines the desired state of a User.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>username</b></td>
+        <td>string</td>
+        <td>
+          Unique username. When a user with this name exists already, the operator adopts it and writes the spec over it, also a user that the operator did not create. Deleting the resource deactivates the user; the API has no remove.<br/>
+          <br/>
+            <i>Validations</i>:<li>self == oldSelf: spec.username is immutable: the API ignores a change of the username</li>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b><a href="#userspecaccesstype">accessType</a></b></td>
+        <td>object</td>
+        <td>
+          Access type configuration - defines whether user access is permanent or temporary with expiration<br/>
+          <br/>
+            <i>Validations</i>:<li>(has(self.permanentAccess) ? 1 : 0) + (has(self.temporaryAccess) ? 1 : 0) == 1: Exactly one of permanentAccess, temporaryAccess must be set</li>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>allowedLoginMode</b></td>
+        <td>[]enum</td>
+        <td>
+          List of allowed login modes. Can include SSO, local authentication, or both.<br/>
+          <br/>
+            <i>Enum</i>: sso, local<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>firstName</b></td>
+        <td>string</td>
+        <td>
+          User first name. Omitted when the user has no first name.<br/>
+          <br/>
+            <i>Default</i>: <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>lastName</b></td>
+        <td>string</td>
+        <td>
+          User last name. Omitted when the user has no last name.<br/>
+          <br/>
+            <i>Default</i>: <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>status</b></td>
+        <td>enum</td>
+        <td>
+          User status: [Active, Inactive]<br/>
+          <br/>
+            <i>Enum</i>: active, inactive<br/>
+            <i>Default</i>: active<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### User.spec.accessType
+<sup><sup>[↩ Parent](#userspec)</sup></sup>
+
+
+
+Access type configuration - defines whether user access is permanent or temporary with expiration
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>permanentAccess</b></td>
+        <td>map[string]string</td>
+        <td>
+          Permanent access configuration - user has indefinite access<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#userspecaccesstypetemporaryaccess">temporaryAccess</a></b></td>
+        <td>object</td>
+        <td>
+          Temporary access configuration - user access expires at a specified time<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### User.spec.accessType.temporaryAccess
+<sup><sup>[↩ Parent](#userspecaccesstype)</sup></sup>
+
+
+
+Temporary access configuration - user access expires at a specified time
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>expireAt</b></td>
+        <td>string</td>
+        <td>
+          Timestamp when the user's temporary access will expire. After this time, the user will no longer be able to access the system.<br/>
+          <br/>
+            <i>Format</i>: date-time<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### User.status
+<sup><sup>[↩ Parent](#user)</sup></sup>
+
+
+
+UserStatus defines the observed state of a User.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#userstatusconditionsindex">conditions</a></b></td>
+        <td>[]object</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>id</b></td>
+        <td>string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>printableStatus</b></td>
+        <td>string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### User.status.conditions[index]
+<sup><sup>[↩ Parent](#userstatus)</sup></sup>
 
 
 

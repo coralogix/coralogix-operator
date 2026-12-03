@@ -132,6 +132,7 @@ rules:
       - tcorumpolicies
       - tcotracespolicies
       - teams
+      - users
       - views
       - viewfolders
     verbs:
@@ -180,6 +181,7 @@ rules:
       - tcorumpolicies/finalizers
       - tcotracespolicies/finalizers
       - teams/finalizers
+      - users/finalizers
       - views/finalizers
       - viewfolders/finalizers
     verbs:
@@ -222,6 +224,7 @@ rules:
       - tcorumpolicies/status
       - tcotracespolicies/status
       - teams/status
+      - users/status
       - views/status
       - viewfolders/status
     verbs:
