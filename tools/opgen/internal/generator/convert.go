@@ -63,7 +63,7 @@ func (b *builder) operations(r *model.Resource, d *kindData) error {
 	}
 	d.CreateBatch, d.UpdateBatch = r.Create.BodyItems, r.Update.BodyItems
 	if r.Policy.DeleteIDs != "" {
-		if err := b.deleteIDs(r, d, client.Name); err != nil {
+		if err := b.deleteIDs(r, d); err != nil {
 			return err
 		}
 	}
@@ -192,7 +192,7 @@ func (b *builder) operations(r *model.Resource, d *kindData) error {
 		}
 	}
 	if r.Create.Response.Result != nil {
-		if err := b.batchResult(r, d, resource.Name); err != nil {
+		if err := b.batchResult(r, d); err != nil {
 			return err
 		}
 	}
@@ -1573,7 +1573,7 @@ func (b *builder) getFromList(r *model.Resource, d *kindData) error {
 
 // deleteIDs reads the SDK names of a Delete that sends the id in an array of its body, with fixed
 // values beside it (api.delete.ids), such as the PATCH that sets the status of users.
-func (b *builder) deleteIDs(r *model.Resource, d *kindData, client string) error {
+func (b *builder) deleteIDs(r *model.Resource, d *kindData) error {
 	body, err := b.ix.typeRef("delete.body")
 	if err != nil {
 		return unsupported("api.delete.ids", "the Delete request has no body")
@@ -1609,8 +1609,10 @@ func (b *builder) deleteIDs(r *model.Resource, d *kindData, client string) error
 // fixedValueExpr is the Go expression of a value that a call always sends: an enum constant or a
 // string. The expression has the type of the value, never a pointer.
 func (b *builder) fixedValueExpr(v model.QueryValue) (string, error) {
-	switch v.Type.Kind {
-	case model.Enum:
+	if v.Type.Kind == model.String {
+		return strconv.Quote(v.Value), nil
+	}
+	if v.Type.Kind == model.Enum {
 		enumType, err := b.ix.schemaType(v.Type.Schema)
 		if err != nil {
 			return "", err
@@ -1620,15 +1622,13 @@ func (b *builder) fixedValueExpr(v model.QueryValue) (string, error) {
 			return "", err
 		}
 		return b.alias + "." + constant, nil
-	case model.String:
-		return strconv.Quote(v.Value), nil
 	}
 	return "", fmt.Errorf("the value of a %s property is not supported", v.Type.Kind)
 }
 
 // batchResult reads the SDK names of the answer of a batch Create: one result per request item, in
 // request order. A result holds the created resource, and the status says whether it was created.
-func (b *builder) batchResult(r *model.Resource, d *kindData, resource string) error {
+func (b *builder) batchResult(r *model.Resource, d *kindData) error {
 	result := r.Create.Response.Result
 	response, err := b.ix.typeRef("create.response")
 	if err != nil {
