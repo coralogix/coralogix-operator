@@ -98,7 +98,10 @@ spec:
                 - inactive
                 type: string
               username:
-                description: Unique username
+                description: Unique username. When a user with this name exists already,
+                  the operator adopts it and writes the spec over it, also a user
+                  that the operator did not create. Deleting the resource deactivates
+                  the user; the API has no remove.
                 maxLength: 255
                 minLength: 1
                 type: string

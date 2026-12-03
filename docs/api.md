@@ -26363,7 +26363,7 @@ UserSpec defines the desired state of a User.
         <td><b>username</b></td>
         <td>string</td>
         <td>
-          Unique username<br/>
+          Unique username. When a user with this name exists already, the operator adopts it and writes the spec over it, also a user that the operator did not create. Deleting the resource deactivates the user; the API has no remove.<br/>
           <br/>
             <i>Validations</i>:<li>self == oldSelf: spec.username is immutable: the API ignores a change of the username</li>
         </td>

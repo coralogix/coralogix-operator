@@ -49,7 +49,7 @@ type UserSpec struct {
 	// +kubebuilder:default=active
 	Status *string `json:"status,omitempty"`
 
-	// Unique username
+	// Unique username. When a user with this name exists already, the operator adopts it and writes the spec over it, also a user that the operator did not create. Deleting the resource deactivates the user; the API has no remove.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=255
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="spec.username is immutable: the API ignores a change of the username"
