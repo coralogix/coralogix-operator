@@ -23,6 +23,9 @@ api:
       created: [CREATE_MEMBER_THING_STATUS_CREATED, CREATE_MEMBER_THING_STATUS_INVITED]
       message: message
       matchUsername: login
+  # An existing member is adopted, and the Update response must list the member it updated.
+  adoptStatuses: [CREATE_MEMBER_THING_STATUS_ALREADY_EXISTS]
+  updateResultItems: members
   createValues:
     onboardingMode: MEMBER_ONBOARDING_MODE_NO_INVITE
   getFromList:

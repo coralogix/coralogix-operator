@@ -213,7 +213,8 @@ func (r *{{.Kind}}Reconciler) HandleCreation(ctx context.Context, log logr.Logge
 	if created == nil {
 		return {{$.CreateReturn}}fmt.Errorf("the create response of {{.Kind}} has no result for the item")
 	}
-	if status := {{if .BatchResult.StatusValue}}created.{{.BatchResult.StatusField}}{{else}}ptr.Deref(created.{{.BatchResult.StatusField}}, ""){{end}}; {{range $i, $c := .BatchResult.Created}}{{if $i}} && {{end}}status != {{$c}}{{end}} {
+	status := {{if .BatchResult.StatusValue}}created.{{.BatchResult.StatusField}}{{else}}ptr.Deref(created.{{.BatchResult.StatusField}}, ""){{end}}
+	if {{range $i, $c := .BatchResult.Created}}{{if $i}} && {{end}}status != {{$c}}{{end}}{{range .BatchResult.Existing}} && status != {{.}}{{end}} {
 		return {{$.CreateReturn}}fmt.Errorf("remote {{.Kind}} was not created: the API answered with status %s", status)
 	}
 {{- if .BatchResult.ResourceValue}}
@@ -225,6 +226,13 @@ func (r *{{.Kind}}Reconciler) HandleCreation(ctx context.Context, log logr.Logge
 	createdResource := created.{{.BatchResult.ResourceField}}
 {{- end}}
 	id := {{if .IDValue}}createdResource.{{.IDField}}{{else}}ptr.Deref(createdResource.{{.IDField}}, ""){{end}}
+{{- if .BatchResult.Existing}}
+	if {{range $i, $c := .BatchResult.Existing}}{{if $i}} || {{end}}status == {{$c}}{{end}} {
+		// The {{.Kind}} exists already: a retry after a lost status write, or a CR that was applied
+		// again after its remote resource was only deactivated. Take its id; Update writes the spec.
+		log.Info("Remote {{.Kind}} exists already: adopting it", "id", id)
+	}
+{{- end}}
 {{- else if .CreateResponseIDField}}
 	{{- if .IDBits}}
 	{{- if .CreateResponseIDValue}}
@@ -345,10 +353,26 @@ func (r *{{.Kind}}Reconciler) HandleUpdate(ctx context.Context, log logr.Logger,
 	}
 {{- else}}
 	log.Info("Updating remote {{.Kind}}"{{if not .StatuslessSingleton}}, "id", id{{end}})
-	{{if .Hooks.AfterUpdate}}resp{{else}}_{{end}}, httpResp, err := r.Client.{{.UpdateMethod}}(ctx{{if not (or .UpdateIDInBody .Singleton)}}, {{if .IDBits}}backendID{{else}}id{{end}}{{end}}).{{.UpdateSetter}}({{if .UpdateBatch}}[]{{.SDKAlias}}.{{.UpdateBody}}{*body}{{else}}*body{{end}}){{if .MaskSetter}}.{{.MaskSetter}}({{if .MaskArms}}cr.UpdateMask(){{else}}{{.APIAlias}}.{{.Kind}}UpdateMask{{end}}){{end}}.Execute()
+	{{if or .Hooks.AfterUpdate .UpdateResult}}resp{{else}}_{{end}}, httpResp, err := r.Client.{{.UpdateMethod}}(ctx{{if not (or .UpdateIDInBody .Singleton)}}, {{if .IDBits}}backendID{{else}}id{{end}}{{end}}).{{.UpdateSetter}}({{if .UpdateBatch}}[]{{.SDKAlias}}.{{.UpdateBody}}{*body}{{else}}*body{{end}}){{if .MaskSetter}}.{{.MaskSetter}}({{if .MaskArms}}cr.UpdateMask(){{else}}{{.APIAlias}}.{{.Kind}}UpdateMask{{end}}){{end}}.Execute()
 	if err != nil {
 		return fmt.Errorf("error on updating remote {{.Kind}}{{if not .StatuslessSingleton}} %s{{end}}: %w"{{if not .StatuslessSingleton}}, id{{end}}, cxsdk.NewAPIError(httpResp, err))
 	}
+{{- if .UpdateResult}}
+	// The response lists only the {{.Kind}} resources that the API updated: a response without this id
+	// means that the API did not update it, so the CR must not read as synced.
+	updated := false
+	if resp != nil {
+		for i := range resp.{{.UpdateResult.Items}} {
+			if {{if .IDValue}}resp.{{.UpdateResult.Items}}[i].{{.IDField}}{{else}}ptr.Deref(resp.{{.UpdateResult.Items}}[i].{{.IDField}}, ""){{end}} == id {
+				updated = true
+				break
+			}
+		}
+	}
+	if !updated {
+		return fmt.Errorf("the update response of {{.Kind}} %s does not list it: the API did not update it", id)
+	}
+{{- end}}
 	log.Info("Remote {{.Kind}} updated"{{if not .StatuslessSingleton}}, "id", id{{end}})
 {{- end}}
 {{- if .StatuslessSingleton}}

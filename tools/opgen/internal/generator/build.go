@@ -128,6 +128,8 @@ type kindData struct {
 	// BatchResult reads the id of the created resource from the one result per request item that a
 	// batch Create answers with (api.batchWrite.createResult).
 	BatchResult *batchResultData
+	// UpdateResult checks that the batch Update response lists the resource (api.updateResultItems).
+	UpdateResult *updateResultData
 	// DeleteIDs removes the resource through a body that holds the id in an array and fixed values
 	// (api.delete.ids), such as deactivating a user. The remote resource stays.
 	DeleteIDs *deleteIDsData
@@ -339,10 +341,16 @@ type batchResultData struct {
 	StatusField   string
 	StatusValue   bool
 	Created       []string // the SDK constants of the status values that mean created
+	Existing      []string // the SDK constants of the status values that mean it exists: Create adopts it (api.adoptStatuses)
 	MatchField    string   // the field of a result that echoes the username, "" for none
 	MatchValue    bool
 	RequestMatch  string // the Go expression of the username of the request item, as a string
 	ResultType    string
+}
+
+// updateResultData holds the SDK name of the list of resources that a batch Update answers with.
+type updateResultData struct {
+	Items string
 }
 
 // getListData holds the calls that the e2e read of a List sends beyond the call itself.

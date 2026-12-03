@@ -303,6 +303,18 @@ type API struct {
 	RequestValues map[string]map[string]RequestValue `yaml:"requestValues"`
 	// UpdateMask changes the paths of the update mask of a PATCH Update.
 	UpdateMask *UpdateMask `yaml:"updateMask"`
+	// AdoptStatuses lists the statuses of a batch Create result (api.batchWrite.createResult.status)
+	// that mean the resource already exists, such as an ALREADY_EXISTS status. The result then
+	// holds the existing resource, and Create takes its id as status.id instead of failing, so a
+	// retry after a lost status write, and a re-applied CR whose remote resource was only
+	// deactivated, both sync. The next Update writes the spec over the existing resource. Mode
+	// existing only.
+	AdoptStatuses []string `yaml:"adoptStatuses"`
+	// UpdateResultItems names the property of the batch Update response that lists the resources
+	// that the API updated, such as users. A response that does not list the id of the CR is an
+	// error: the API did not update the resource. The items have the type of the resource, and the
+	// id is a string. Mode existing only.
+	UpdateResultItems string `yaml:"updateResultItems"`
 	// GetAtOwnPath says that Get has a path of its own, such as /things/id/{id}, while Update and
 	// Delete are on the Create path plus the id, such as /things/{id}. opgen gives the shared module
 	// a contract where Get is on the item path of Update, because the generated code calls the
@@ -343,6 +355,12 @@ type RequestValue struct {
 func (a API) Check() error {
 	if err := a.API.Check(); err != nil {
 		return err
+	}
+	if len(a.AdoptStatuses) != 0 && (a.BatchWrite == nil || a.BatchWrite.CreateResult == nil) {
+		return errors.New("api.adoptStatuses names statuses of the batch Create result: set api.batchWrite.createResult")
+	}
+	if a.UpdateResultItems != "" && a.BatchWrite == nil {
+		return errors.New("api.updateResultItems is for a batch Update: set api.batchWrite")
 	}
 	if a.GetAtOwnPath {
 		switch {
@@ -1398,7 +1416,7 @@ func (f *File) checkAPI() error {
 	for i := 0; i < len(f.apiNode.Content); i += 2 {
 		key, value := f.apiNode.Content[i].Value, f.apiNode.Content[i+1]
 		switch key {
-		case "updateIDInBody", "operations", "methods", "customMethods", "serverSetID", "idProperty", "clientSetID", "delete", "updateMaskInBody", "requestWrapper", "requestValues", "overwrite", "createResponseOnlyIDProperty", "updateMask", "getByIDs", "getFromList", "getAtOwnPath", "deleteAtGetPath", "idInQuery", "updateIDOutsideWrapper", "batchWrite", "createValues":
+		case "updateIDInBody", "operations", "methods", "customMethods", "serverSetID", "idProperty", "clientSetID", "delete", "updateMaskInBody", "requestWrapper", "requestValues", "overwrite", "createResponseOnlyIDProperty", "updateMask", "getByIDs", "getFromList", "getAtOwnPath", "deleteAtGetPath", "idInQuery", "updateIDOutsideWrapper", "batchWrite", "createValues", "adoptStatuses", "updateResultItems":
 		default:
 			return fmt.Errorf("api.%s: opgen does not support this api key", key)
 		}

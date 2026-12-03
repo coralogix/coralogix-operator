@@ -196,6 +196,9 @@ func (b *builder) operations(r *model.Resource, d *kindData) error {
 			return err
 		}
 	}
+	if err := b.updateResult(d); err != nil {
+		return err
+	}
 	return b.updateMask(r, d)
 }
 
@@ -1687,7 +1690,45 @@ func (b *builder) batchResult(r *model.Resource, d *kindData) error {
 			data.RequestMatch = "ptr.Deref(" + data.RequestMatch + ", \"\")"
 		}
 	}
+	if b.file != nil {
+		for _, value := range b.file.API.AdoptStatuses {
+			if slices.Contains(result.Created, value) {
+				return unsupported("api.adoptStatuses", "%s is a created status of api.batchWrite.createResult already", value)
+			}
+			constant, err := b.ix.enumConst(statusType, value)
+			if err != nil {
+				return unsupported("api.adoptStatuses", "%s is not a value of the status enum: %s", value, err)
+			}
+			data.Existing = append(data.Existing, b.alias+"."+constant)
+		}
+	}
 	d.BatchResult = data
+	return nil
+}
+
+// updateResult reads the SDK name of the list that a batch Update answers with, which holds the
+// resources that the API updated (api.updateResultItems). The generated Update fails when the list
+// lacks the id of the CR.
+func (b *builder) updateResult(d *kindData) error {
+	if b.file == nil || b.file.API.UpdateResultItems == "" {
+		return nil
+	}
+	const key = "api.updateResultItems"
+	if !d.UpdateBatch {
+		return unsupported(key, "the Update body is not an array of one request item")
+	}
+	if d.IDBits != 0 {
+		return unsupported(key, "the id of the resource is a number: the check compares string ids")
+	}
+	response, err := b.ix.typeRef("update.response")
+	if err != nil {
+		return unsupported(key, "the Update response has no fields")
+	}
+	items, err := b.ix.field(response.Name, b.file.API.UpdateResultItems)
+	if err != nil {
+		return unsupported(key, "the Update response has no property %s", b.file.API.UpdateResultItems)
+	}
+	d.UpdateResult = &updateResultData{Items: items.Name}
 	return nil
 }
 

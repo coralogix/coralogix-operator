@@ -70,6 +70,37 @@ func resolveSDKNames(r *model.Resource, tag, module string, updateIDOutsideWrapp
 			}
 		}
 	}
+	if result := r.Create.Response.Result; result != nil && file != nil {
+		// A status that api.adoptStatuses names is not a created status, so the shared names do not
+		// list its constant.
+		status := model.GoName(result.StatusType.Schema)
+		for _, ref := range slices.Clone(refs) {
+			if ref.Path != "create.result" || ref.Kind != sdkcheck.KindType {
+				continue
+			}
+			for _, v := range file.API.AdoptStatuses {
+				refs = append(refs, sdkcheck.Ref{Path: "create.result." + result.Status + "." + v, Kind: sdkcheck.KindConst,
+					Pkg: ref.Pkg, Name: enumConstName(status, v), Rule: sdkcheck.RuleEnumValue})
+			}
+			break
+		}
+	}
+	if file != nil && file.API.UpdateResultItems != "" {
+		// The batch Update lists the updated resources: a slice of the resource type.
+		var response, resource *sdkcheck.Ref
+		for i := range refs {
+			switch {
+			case refs[i].Path == "update.response" && refs[i].Kind == sdkcheck.KindType:
+				response = &refs[i]
+			case refs[i].Path == "fields" && refs[i].Kind == sdkcheck.KindType:
+				resource = &refs[i]
+			}
+		}
+		if response != nil && resource != nil {
+			refs = append(refs, sdkcheck.Ref{Path: "update.response." + file.API.UpdateResultItems, Kind: sdkcheck.KindField,
+				Pkg: response.Pkg, Owner: response.Name, Name: model.GoName(file.API.UpdateResultItems), Want: "[]" + resource.Name, Rule: sdkcheck.RuleProperty})
+		}
+	}
 	// The client set accessor usually drops " Service" from the tag. When it does not, the check
 	// finds the one accessor that returns the client type.
 	return append(refs, sdkcheck.Ref{

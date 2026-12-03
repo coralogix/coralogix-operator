@@ -89,7 +89,8 @@ func (r *MemberThingReconciler) HandleCreation(ctx context.Context, log logr.Log
 	if created == nil {
 		return fmt.Errorf("the create response of MemberThing has no result for the item")
 	}
-	if status := ptr.Deref(created.Status, ""); status != memberthingsservice.CREATEMEMBERTHINGSTATUS_CREATE_MEMBER_THING_STATUS_CREATED && status != memberthingsservice.CREATEMEMBERTHINGSTATUS_CREATE_MEMBER_THING_STATUS_INVITED {
+	status := ptr.Deref(created.Status, "")
+	if status != memberthingsservice.CREATEMEMBERTHINGSTATUS_CREATE_MEMBER_THING_STATUS_CREATED && status != memberthingsservice.CREATEMEMBERTHINGSTATUS_CREATE_MEMBER_THING_STATUS_INVITED && status != memberthingsservice.CREATEMEMBERTHINGSTATUS_CREATE_MEMBER_THING_STATUS_ALREADY_EXISTS {
 		return fmt.Errorf("remote MemberThing was not created: the API answered with status %s", status)
 	}
 	if created.Member == nil {
@@ -97,6 +98,11 @@ func (r *MemberThingReconciler) HandleCreation(ctx context.Context, log logr.Log
 	}
 	createdResource := created.Member
 	id := createdResource.MemberId
+	if status == memberthingsservice.CREATEMEMBERTHINGSTATUS_CREATE_MEMBER_THING_STATUS_ALREADY_EXISTS {
+		// The MemberThing exists already: a retry after a lost status write, or a CR that was applied
+		// again after its remote resource was only deactivated. Take its id; Update writes the spec.
+		log.Info("Remote MemberThing exists already: adopting it", "id", id)
+	}
 	if id == "" {
 		return fmt.Errorf("the create response of MemberThing has no id")
 	}
@@ -112,9 +118,23 @@ func (r *MemberThingReconciler) HandleUpdate(ctx context.Context, log logr.Logge
 		return fmt.Errorf("error on building the update request of MemberThing: %w", err)
 	}
 	log.Info("Updating remote MemberThing", "id", id)
-	_, httpResp, err := r.Client.MemberThingsServiceUpdateMemberThings(ctx).UpdateMemberThingRequest([]memberthingsservice.UpdateMemberThingRequest{*body}).Execute()
+	resp, httpResp, err := r.Client.MemberThingsServiceUpdateMemberThings(ctx).UpdateMemberThingRequest([]memberthingsservice.UpdateMemberThingRequest{*body}).Execute()
 	if err != nil {
 		return fmt.Errorf("error on updating remote MemberThing %s: %w", id, cxsdk.NewAPIError(httpResp, err))
+	}
+	// The response lists only the MemberThing resources that the API updated: a response without this id
+	// means that the API did not update it, so the CR must not read as synced.
+	updated := false
+	if resp != nil {
+		for i := range resp.Members {
+			if resp.Members[i].MemberId == id {
+				updated = true
+				break
+			}
+		}
+	}
+	if !updated {
+		return fmt.Errorf("the update response of MemberThing %s does not list it: the API did not update it", id)
 	}
 	log.Info("Remote MemberThing updated", "id", id)
 	return nil
