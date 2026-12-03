@@ -1880,8 +1880,12 @@ func removedMark(d *kindData, ix *refIndex, file *e2eFile) error {
 	invalid := func(format string, args ...any) error {
 		return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":removedWhen", msg: fmt.Sprintf(format, args...)}
 	}
-	if !d.GetFromList || d.GetList == nil {
+	if !d.GetFromList {
 		return invalid("removedWhen needs api.getFromList: the tests read the removed resource from the List")
+	}
+	if d.GetList == nil {
+		// A plain List has no query, filter, or paging: the marker is all that the read adds.
+		d.GetList = &getListData{}
 	}
 	resource, err := ix.typeRef("fields")
 	if err != nil {

@@ -20,6 +20,7 @@ package e2e
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -116,7 +117,7 @@ var _ = Describe("MemberThing (generated)", Ordered, func() {
 
 		By("Waiting until the API no longer finds the MemberThing")
 		Eventually(func() bool {
-			_, httpResp, err := memberThingGetFromList{ctx: ctx, apiClient: apiClient, id: fullID}.Execute()
+			_, httpResp, err := memberThingGetFromList{ctx: ctx, apiClient: apiClient, id: fullID, removedAsGone: true}.Execute()
 			return cxsdk.IsNotFound(cxsdk.NewAPIError(httpResp, err))
 		}, time.Minute, time.Second).Should(BeTrue())
 	})
@@ -129,7 +130,7 @@ var _ = Describe("MemberThing (generated)", Ordered, func() {
 
 		Expect(crClient.Delete(ctx, minimal)).To(Succeed())
 		Eventually(func() bool {
-			_, httpResp, err := memberThingGetFromList{ctx: ctx, apiClient: apiClient, id: id}.Execute()
+			_, httpResp, err := memberThingGetFromList{ctx: ctx, apiClient: apiClient, id: id, removedAsGone: true}.Execute()
 			return cxsdk.IsNotFound(cxsdk.NewAPIError(httpResp, err))
 		}, time.Minute, time.Second).Should(BeTrue())
 	})
@@ -141,7 +142,7 @@ var _ = Describe("MemberThing (generated)", Ordered, func() {
 func removeMemberThingGenerated(ctx context.Context, apiClient *memberthingsservice.MemberThingsServiceAPIService, id string) {
 	deadline := time.Now().Add(time.Minute)
 	for time.Now().Before(deadline) {
-		_, httpResp, err := memberThingGetFromList{ctx: ctx, apiClient: apiClient, id: id}.Execute()
+		_, httpResp, err := memberThingGetFromList{ctx: ctx, apiClient: apiClient, id: id, removedAsGone: true}.Execute()
 		if cxsdk.IsNotFound(cxsdk.NewAPIError(httpResp, err)) {
 			return
 		}
@@ -164,16 +165,33 @@ type memberThingGetFromList struct {
 	ctx       context.Context
 	apiClient *memberthingsservice.MemberThingsServiceAPIService
 	id        string
+	// removedAsGone reads an item that the List marks as removed as a missing MemberThing. Only the
+	// checks that wait for a delete set it: the other reads return the item.
+	removedAsGone bool
 }
 
 func (g memberThingGetFromList) Execute() (*memberthingsservice.MemberThing, *http.Response, error) {
+	if hint, ok := memberThingListHints.Load(g.id); ok {
+		item, httpResp, err := g.execute(hint.(string))
+		var missing memberThingNotInList
+		if err == nil || !errors.As(err, &missing) || missing.removed {
+			return item, httpResp, err
+		}
+		// The hint is the value that the MemberThing had when the test created it. An update can change
+		// the filtered field, so the filtered List may not hold the item any more: read it again
+		// without the filter before the item counts as missing.
+	}
+	return g.execute("")
+}
+
+func (g memberThingGetFromList) execute(hint string) (*memberthingsservice.MemberThing, *http.Response, error) {
 	var token *int64
 	// The List is paged: read each page until the response has no token of a next page.
 	for page := 0; page < 10000; page++ {
 		request := g.apiClient.MemberThingsServiceSearchMemberThings(g.ctx)
 		request = request.PageSize(int64(100))
-		if hint, ok := memberThingListHints.Load(g.id); ok {
-			request = request.Login(hint.(string))
+		if hint != "" {
+			request = request.Login(hint)
 		}
 		if token != nil {
 			request = request.PageToken(*token)
@@ -184,24 +202,29 @@ func (g memberThingGetFromList) Execute() (*memberthingsservice.MemberThing, *ht
 		}
 		for i := range list.Members {
 			if list.Members[i].MemberId == g.id {
-				if ptr.Deref(list.Members[i].Status, "") == memberthingsservice.MEMBERTHINGSTATUS_MEMBER_THING_STATUS_INACTIVE {
+				if g.removedAsGone && ptr.Deref(list.Members[i].Status, "") == memberthingsservice.MEMBERTHINGSTATUS_MEMBER_THING_STATUS_INACTIVE {
 					// A remove keeps the item in the List, marked as removed: it is a missing MemberThing.
-					return nil, &http.Response{StatusCode: http.StatusNotFound}, memberThingNotInList{}
+					return nil, &http.Response{StatusCode: http.StatusNotFound}, memberThingNotInList{removed: true}
 				}
 				return &list.Members[i], httpResp, nil
 			}
 		}
-		if list.NextPageToken == nil {
+		// The last page has no token, an empty token, or the token that the request already sent.
+		next := list.NextPageToken
+		if next == nil || *next == *new(int64) || (token != nil && *next == *token) {
 			break
 		}
-		token = list.NextPageToken
+		token = next
 	}
 	return nil, &http.Response{StatusCode: http.StatusNotFound}, memberThingNotInList{}
 }
 
 // memberThingNotInList is the error of a MemberThing that the List does not hold. Its body is
 // the one of a 404 of the API, so cxsdk.IsNotFound reads it as a missing MemberThing.
-type memberThingNotInList struct{}
+type memberThingNotInList struct {
+	// removed: the List holds the item, marked as removed.
+	removed bool
+}
 
 func (memberThingNotInList) Error() string { return "the MemberThing is not in the List" }
 
@@ -304,7 +327,7 @@ var _ = Describe("MemberThing (coverage)", Ordered, Label("coverage"), func() {
 			}
 			for _, id := range ids {
 				Eventually(func() bool {
-					_, httpResp, err := memberThingGetFromList{ctx: ctx, apiClient: apiClient, id: id}.Execute()
+					_, httpResp, err := memberThingGetFromList{ctx: ctx, apiClient: apiClient, id: id, removedAsGone: true}.Execute()
 					return cxsdk.IsNotFound(cxsdk.NewAPIError(httpResp, err))
 				}, time.Minute, time.Second).Should(BeTrue())
 			}

@@ -289,6 +289,17 @@ func maskPaths(mask string) []string {
 	return strings.Split(mask, ",")
 }
 
+// GoneCall is the Get request of a check that waits until the resource is gone. A List that marks a
+// removed item (e2e.yaml removedWhen) reads such an item as missing only here: every other read
+// returns the item, so a spec that is accepted with the removed value still counts as created.
+func (d *kindData) GoneCall(id string) string {
+	call := d.GetCall(id)
+	if d.GetFromList && d.GetList != nil && d.GetList.RemovedField != "" {
+		return strings.TrimSuffix(call, "}") + ", removedAsGone: true}"
+	}
+	return call
+}
+
 // GetCall is the Go expression that builds the Get request of the resource with the id. A batch
 // Get (api.getByIDs) has no id in its path: it sends the id as the one item of its id list. A Get
 // that is the List (api.getFromList) is the helper of the e2e test that selects the item.

@@ -95,3 +95,40 @@ func TestInlineOfAnOptionalObject(t *testing.T) {
 		t.Fatalf("want the nested required error, got %v", err)
 	}
 }
+
+// The helper that reads the List keeps four rules, each one a way that a generated e2e test can
+// time out against a correct operator: a removed marker is read as "gone" only by the checks that
+// wait for a delete; a filter hint that an update made stale is dropped before an item counts as
+// missing; the paging ends at an empty or repeated token; and a plain List can state removedWhen.
+func TestGetFromListReadRules(t *testing.T) {
+	root, input := syntheticRoot(t)
+	if err := generateFromInput(input, root, root); err != nil {
+		t.Fatal(err)
+	}
+	e2e := readGenerated(t, root, e2eDir+"/memberthing_generated_test.go")
+	for _, want := range []string{
+		"removedAsGone bool",
+		"g.removedAsGone && ",
+		"memberThingNotInList{removed: true}",
+		"removedAsGone: true}.Execute()",
+		"errors.As(err, &missing) || missing.removed",
+		"return g.execute(\"\")",
+		"*next == *new(int64)",
+		"(token != nil && *next == *token)",
+	} {
+		if !strings.Contains(e2e, want) {
+			t.Errorf("the e2e test lacks %q", want)
+		}
+	}
+	// The reads that check presence never see the removed marker.
+	for _, line := range strings.Split(e2e, "\n") {
+		if strings.Contains(line, "removedAsGone: true}.Execute()") && !strings.Contains(line, "IsNotFound") && strings.Contains(line, "g.Expect") {
+			t.Errorf("a presence read waits for a delete: %s", line)
+		}
+	}
+	// A kind without the marker keeps the plain error type.
+	plain := readGenerated(t, root, e2eDir+"/listthing_generated_test.go")
+	if !strings.Contains(plain, "type listThingNotInList struct{}") || strings.Contains(plain, "removedAsGone") {
+		t.Errorf("a kind without removedWhen has no removed marker:\n%s", plain)
+	}
+}
