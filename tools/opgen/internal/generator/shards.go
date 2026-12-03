@@ -22,6 +22,9 @@ const (
 	shardMinutes = 4
 	// restShard runs every coverage spec that no label names, such as a handwritten one.
 	restShard = "coverage-rest"
+	// orgKeyLabel marks the specs of a kind that only an organization key may use (e2e.yaml
+	// skipOnForbidden). The shards use team keys, so they leave it out. The org-key job runs it.
+	orgKeyLabel = "org-key"
 )
 
 type shard struct {
@@ -47,7 +50,8 @@ func packShards(kinds []*kindData) []shard {
 	var units []shardUnit
 	var all []string
 	for _, d := range kinds {
-		if d.E2E == nil || len(d.E2E.Steps) == 0 {
+		// The steps of an org-key kind run in the org-key job, not in a shard.
+		if d.E2E == nil || len(d.E2E.Steps) == 0 || d.SkipOnForbidden != "" {
 			continue
 		}
 		var labels []string
@@ -88,10 +92,10 @@ func packShards(kinds []*kindData) []shard {
 		slices.Sort(labels)
 		out = append(out, shard{Name: fmt.Sprintf("coverage-%d", i+1), Filter: "coverage && (" + strings.Join(labels, " || ") + ")", Steps: len(labels)})
 	}
-	rest := "coverage"
+	rest := "coverage && !" + orgKeyLabel
 	if len(all) != 0 {
 		slices.Sort(all)
-		rest = "coverage && !(" + strings.Join(all, " || ") + ")"
+		rest += " && !(" + strings.Join(all, " || ") + ")"
 	}
 	return append(out, shard{Name: restShard, Filter: rest})
 }

@@ -230,3 +230,32 @@ func TestGoneNeedsAClientErrorAndAMessage(t *testing.T) {
 		})
 	}
 }
+
+// A kind that only an organization key may use keeps its coverage steps. They carry the label
+// org-key too: the shards leave it out and the org-key job runs it. Thing has coverage steps.
+func TestSkipOnForbiddenLabelsTheCoverageSpecsToo(t *testing.T) {
+	root, input := syntheticRoot(t)
+	writeThingE2E(t, root, "values:\n  destinations: [https://example.com]\nskipOnForbidden: the API takes only an organization key\n")
+	if err := generateFromInput(input, root, root); err != nil {
+		t.Fatal(err)
+	}
+	test := readGenerated(t, root, "tests/e2e/thing_generated_test.go")
+	for _, want := range []string{
+		`Describe("Thing (generated)", Ordered, Label("org-key"), func() {`,
+		`Describe("Thing (coverage)", Ordered, Label("coverage", "org-key"), func() {`,
+	} {
+		if !strings.Contains(test, want) {
+			t.Errorf("the e2e test misses %q", want)
+		}
+	}
+	if n := strings.Count(test, "skipThingWhenForbidden(ctx, apiClient)"); n != 2 {
+		t.Errorf("both Describes must check the access, got %d calls", n)
+	}
+	shards := readGenerated(t, root, "tests/e2e/coverage-shards.yaml")
+	if strings.Contains(shards, "coverage-thing-") {
+		t.Errorf("a shard lists a step of the org-key kind:\n%s", shards)
+	}
+	if !strings.Contains(shards, "coverage && !org-key") {
+		t.Errorf("the rest shard must leave out the org-key label:\n%s", shards)
+	}
+}

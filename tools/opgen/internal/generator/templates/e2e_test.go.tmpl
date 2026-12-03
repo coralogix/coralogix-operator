@@ -537,7 +537,7 @@ var {{lowerFirst .Kind}}CoverageSteps = [][]string{
 {{- end}}
 }
 
-var _ = Describe("{{.Kind}} (coverage)", Ordered{{if .E2E.Serial}}, Serial{{end}}, Label("coverage"), func() {
+var _ = Describe("{{.Kind}} (coverage)", Ordered{{if .E2E.Serial}}, Serial{{end}}, Label("coverage"{{if .SkipOnForbidden}}, "org-key"{{end}}), func() {
 	var (
 		crClient  client.Client
 		apiClient *{{.SDKAlias}}.{{.Client}}

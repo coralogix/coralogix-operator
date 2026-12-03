@@ -85,7 +85,8 @@ type e2eFile struct {
 	// a key of the organization. The tests carry the label org-key, which `make e2e-tests` leaves
 	// out, so a job with the right key runs them with that label. A run with the wrong key skips
 	// them locally and fails them when CI is set, like a missing env variable, so a misconfigured
-	// key never passes silently. Coverage steps of such a kind are not supported yet.
+	// key never passes silently. The coverage steps of the kind carry the label too: the coverage
+	// shards leave them out, and the same job runs them.
 	SkipOnForbidden string `yaml:"skipOnForbidden"`
 	// Env lists environment variables that the live tests read. A substitution, a fixture spec, or
 	// the upgrade spec or the upgrade value names one as @{env.NAME}, for an account value that the public repository
@@ -541,9 +542,6 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 	if raw := file.SkipOnForbidden; raw != "" {
 		if strings.TrimSpace(raw) == "" {
 			return nil, nil, nil, &shapeError{code: codeE2EInvalid, path: e2eFileName + ":skipOnForbidden", msg: "the reason is blank"}
-		}
-		if len(e2e.Steps) != 0 {
-			return nil, nil, nil, &shapeError{code: codeE2EInvalid, path: e2eFileName + ":skipOnForbidden", msg: "the kind has coverage steps, and the coverage shards would run them with a key that may not use the API; the shards do not leave out a label yet"}
 		}
 		d.SkipOnForbidden = strings.TrimSpace(raw)
 	}
