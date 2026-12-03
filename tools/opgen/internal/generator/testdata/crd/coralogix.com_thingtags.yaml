@@ -104,6 +104,11 @@ spec:
                     rule: '(has(self.labels) ? 1 : 0) + (has(self.prefix) ? 1 : 0)
                       == 1'
                 type: array
+              title:
+                description: The title.
+                maxLength: 100
+                minLength: 1
+                type: string
             required:
             - tags
             type: object

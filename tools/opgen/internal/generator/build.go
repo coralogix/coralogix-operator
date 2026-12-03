@@ -165,10 +165,6 @@ type kindData struct {
 	// (serverOwned): the write only updates items. Update reads the list with Get, and sends each
 	// item with the owned field of the item at the same position. Delete makes no call.
 	ServerOwned *serverOwnedData
-	// NotWritten are the JSON names of the top-level fields of the write that the CR does not have,
-	// because the shared model takes only lists and maps there (withoutScalarWrites). The type
-	// documents them, so a new one changes a generated file and shows in the regeneration PR.
-	NotWritten []string
 
 	// Singleton: the API has one resource per team and no id (api.operations with delete: none).
 	// Create and Update call the Set operation, Create writes SingletonID to status.id, and the
@@ -754,7 +750,8 @@ func checkOverwrite(r *model.Resource) error {
 	// writeReturnsResource only states what the contract says: the shared model has checked that the
 	// write response has the fields of the resource. The operator never reads the response.
 	for _, f := range r.Fields {
-		if f.Create != nil && f.Type.Kind != model.List && f.Type.Kind != model.Set && f.Type.Kind != model.Map {
+		// When Delete makes no call, it sends no field empty, so a field of the write can be any type.
+		if f.Create != nil && !r.DeleteMakesNoCall && f.Type.Kind != model.List && f.Type.Kind != model.Set && f.Type.Kind != model.Map {
 			return unsupported("resource."+f.Name, "the write of an overwrite resource sends a list or a map")
 		}
 	}

@@ -9,11 +9,13 @@ import (
 
 type GetThingTagsResponse struct {
 	Notes []string   `json:"notes,omitempty"`
+	Title *string    `json:"title,omitempty"`
 	Tags  []ThingTag `json:"tags"`
 }
 
 type UpdateThingTagsResponse struct {
 	Notes []string   `json:"notes,omitempty"`
+	Title *string    `json:"title,omitempty"`
 	Tags  []ThingTag `json:"tags"`
 }
 
@@ -46,6 +48,7 @@ type ThingTag struct {
 
 type UpdateThingTagsRequest struct {
 	Notes      []string         `json:"notes,omitempty"`
+	Title      *string          `json:"title,omitempty"`
 	TagUpdates []ThingTagUpdate `json:"tagUpdates"`
 }
 

@@ -9,6 +9,7 @@ AlertSet: v0.1.0-beta.59
 ApiKey: v0.1.0-beta.59
 ArchiveLogsTarget: v0.1.0-beta.59
 ArchiveMetricsTarget: v0.1.0-beta.59
+ArchiveRetentions: v0.1.0-beta.59
 ConfigurationGroup: v0.1.0-beta.59
 Connector: v0.1.0-beta.59
 CustomRole: v0.1.0-beta.59

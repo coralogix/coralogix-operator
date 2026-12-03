@@ -57,7 +57,8 @@ var thingTagsCoverageSpecs = []thingTagsCoverageSpec{
   ],
   "notes": [
     "sample-notes"
-  ]
+  ],
+  "title": "sample-title"
 }`,
 		expect: []string{
 			"\"labels\":",
@@ -93,7 +94,8 @@ var thingTagsCoverageSpecs = []thingTagsCoverageSpec{
   ],
   "notes": [
     "sample-notes"
-  ]
+  ],
+  "title": "sample-title"
 }`,
 		expect: []string{
 			"\"prefix\":",

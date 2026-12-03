@@ -1,0 +1,16 @@
+resource: GetRetentionsResponse
+mode: new
+api:
+  overwrite: {writeReturnsResource: true}
+  operations:
+    create: RetentionsService_UpdateRetentions
+    get: RetentionsService_GetRetentions
+    update: RetentionsService_UpdateRetentions
+    delete: RetentionsService_UpdateRetentions
+types:
+  GetRetentionsResponse:
+    fields:
+      retentions: {requestAs: retentionUpdateElements}
+  archive.v1.Retention:
+    fields:
+      id: {serverOwned: true}

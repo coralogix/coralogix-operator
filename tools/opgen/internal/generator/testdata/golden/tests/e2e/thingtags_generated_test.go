@@ -57,7 +57,8 @@ const (
   ],
   "notes": [
     "sample-notes"
-  ]
+  ],
+  "title": "sample-title"
 }`
 	thingTagsMinimalSpec = `{
   "tags": [
@@ -189,7 +190,8 @@ var thingTagsCoverageSteps = [][]string{
   ],
   "notes": [
     "sample-notes"
-  ]
+  ],
+  "title": "sample-title"
 }`,
 	},
 }
