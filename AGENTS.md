@@ -374,6 +374,7 @@ Deep-copy status values that contain slices or maps before change detection. A s
 - Exactly one of `CORALOGIX_REGION` (`AP1`, `AP2`, `AP3`, `EU1`, `EU2`, `US1`, `US2`, `US3`) or `CORALOGIX_DOMAIN` is required.
 - Optional selectors: `LABEL_SELECTOR` and `NAMESPACE_SELECTOR`.
 - Per-kind reconcile intervals use `<KIND>_RECONCILE_INTERVAL_SECONDS`; nonzero values must be at least 30 seconds.
+- The chart renders the arg of a new operator flag only when its value is not the default. An operator image older than the flag stops on an unknown flag, and a chart can run an older image (CI deploys the chart with the released image).
 
 ## Commands
 
