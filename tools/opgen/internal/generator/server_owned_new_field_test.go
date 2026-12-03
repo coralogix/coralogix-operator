@@ -9,9 +9,9 @@ import (
 )
 
 // A later contract can add an enum value, an enum field, or a oneOf arm to an item of a list whose ids
-// the server owns. ThingTags takes each of them with no new line in its kind files, as every other
-// shape does: the run passes, and the e2e test has coverage steps that send each new value and arm.
-// A guard that stops the run for this shape would fail the regeneration of ArchiveRetentions.
+// the server owns, and an optional field next to the list. ThingTags takes each of them with no new
+// line in its kind files: the run passes, and the e2e test has coverage steps that send each new value
+// and arm. A guard that stops the run for this shape would fail the regeneration of ArchiveRetentions.
 func TestServerOwnedKindTakesNewFieldsWithoutOverrides(t *testing.T) {
 	root, input := syntheticRoot(t)
 
@@ -41,6 +41,9 @@ type ThingTagSuffix struct {
 }
 
 type ThingTagPrefix struct {`)
+	for _, top := range []string{"type GetThingTagsResponse struct {\n", "type UpdateThingTagsResponse struct {\n", "type UpdateThingTagsRequest struct {\n"} {
+		patched = replaceOnce(t, patched, top, top+"\tDescription *string `json:\"description,omitempty\"`\n")
+	}
 	for _, item := range []string{"type ThingTag struct {\n", "type ThingTagUpdate struct {\n"} {
 		patched = replaceOnce(t, patched, item, item+
 			"\tSize *ThingTagSize `json:\"size,omitempty\"`\n"+
@@ -61,6 +64,15 @@ type ThingTagPrefix struct {`)
 		"enum: [THING_TAG_COLOR_UNSPECIFIED, THING_TAG_COLOR_RED, THING_TAG_COLOR_BLUE, THING_TAG_COLOR_GREEN]")
 	spec = strings.Replace(spec, "        prefix: {$ref: '#/components/schemas/ThingTagPrefix'}\n      oneOf:\n        - required: [labels]\n        - required: [prefix]\n",
 		"        prefix: {$ref: '#/components/schemas/ThingTagPrefix'}\n        suffix: {$ref: '#/components/schemas/ThingTagSuffix'}\n        size: {$ref: '#/components/schemas/ThingTagSize'}\n      oneOf:\n        - required: [labels]\n        - required: [prefix]\n        - required: [suffix]\n", 2)
+	// A new optional string at the top level of Get and of the write.
+	const note = "description: {type: string, x-coralogix-presence: true, description: A note.}\n"
+	const list = "      required: [tags]\n      properties:\n        tags:\n          type: array\n          items: {$ref: '#/components/schemas/ThingTag'}\n"
+	if strings.Count(spec, list) != 2 {
+		t.Fatalf("want the list in the two responses, got %d", strings.Count(spec, list))
+	}
+	spec = strings.ReplaceAll(spec, list, list+"        "+note)
+	const request = "                tagUpdates:\n                  type: array\n                  items: {$ref: '#/components/schemas/ThingTagUpdate'}\n"
+	spec = replaceOnce(t, spec, request, request+"                "+note)
 	spec = replaceOnce(t, spec, "    ThingTagPrefix:\n", `    ThingTagSize:
       type: string
       enum: [THING_TAG_SIZE_UNSPECIFIED, THING_TAG_SIZE_SMALL, THING_TAG_SIZE_LARGE]
@@ -73,8 +85,12 @@ type ThingTagPrefix struct {`)
 `)
 	input.OpenAPI = []byte(spec)
 
+	var notes strings.Builder
+	previous := notesWriter
+	notesWriter = &notes
+	t.Cleanup(func() { notesWriter = previous })
 	if err := generateFromInput(input, root, root); err != nil {
-		t.Fatalf("a new enum value, enum field, and oneOf arm in an item stop the generator: %v", err)
+		t.Fatalf("a new field in an item, or a new optional field of the write, stops the generator: %v", err)
 	}
 	e2e := readGenerated(t, root, e2eDir+"/thingtags_generated_test.go")
 	for _, want := range []string{"ThingTags (coverage)", "thingTagsCoverageSteps", `"green"`, `"large"`, `"suffix"`} {
@@ -87,5 +103,13 @@ type ThingTagPrefix struct {`)
 		if !strings.Contains(types, want) {
 			t.Errorf("the CR type lacks %q", want)
 		}
+	}
+	// The shared model of an overwrite resource takes only lists and maps in the write, so the new
+	// top-level string does not reach the CR yet. The run says so instead of stopping.
+	if strings.Contains(types, "Description") {
+		t.Error("the CR has the top-level description, which the shared model cannot take yet")
+	}
+	if !strings.Contains(notes.String(), `ThingTags has no CR field for "description"`) {
+		t.Errorf("the run does not say that it left the field out:\n%s", notes.String())
 	}
 }
