@@ -1,0 +1,97 @@
+# A resource whose id is inside a one-property object, as the id of a team is. Create returns only
+# that object, Get returns the resource with the object, Update and Delete take the plain integer
+# in the path, and Update answers an empty object.
+openapi: 3.1.0
+info: {title: boxedidthing, version: 1.0.0}
+paths:
+  /boxed/v1/things:
+    post:
+      tags: [Boxed Id Things Service]
+      operationId: BoxedIdThingsService_CreateBoxedIdThing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              title: Create Boxed Id Thing Request
+              type: object
+              required: [name]
+              properties:
+                name: {type: string, minLength: 1}
+                requestId: {type: string}
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CreateBoxedIdThingResponse'}
+  /boxed/v1/things/{thing_id}:
+    get:
+      tags: [Boxed Id Things Service]
+      operationId: BoxedIdThingsService_GetBoxedIdThing
+      parameters:
+        - {name: thing_id, in: path, required: true, schema: {type: integer, format: int64, minimum: 0}}
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BoxedIdThing'}
+    put:
+      tags: [Boxed Id Things Service]
+      operationId: BoxedIdThingsService_UpdateBoxedIdThing
+      parameters:
+        - {name: thing_id, in: path, required: true, schema: {type: integer, format: int64, minimum: 0}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              title: Update Boxed Id Thing Request
+              type: object
+              properties:
+                name: {type: string, minLength: 1, x-coralogix-presence: true}
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UpdateBoxedIdThingResponse'}
+    delete:
+      tags: [Boxed Id Things Service]
+      operationId: BoxedIdThingsService_DeleteBoxedIdThing
+      parameters:
+        - {name: thing_id, in: path, required: true, schema: {type: integer, format: int64, minimum: 0}}
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DeleteBoxedIdThingResponse'}
+components:
+  schemas:
+    BoxedId:
+      type: object
+      properties:
+        id: {type: integer, format: int64, minimum: 0}
+    CreateBoxedIdThingResponse:
+      type: object
+      required: [thingId]
+      properties:
+        thingId:
+          allOf:
+            - $ref: '#/components/schemas/BoxedId'
+    BoxedIdThing:
+      type: object
+      required: [thingId, name]
+      properties:
+        thingId:
+          allOf:
+            - $ref: '#/components/schemas/BoxedId'
+        name: {type: string, minLength: 1}
+    UpdateBoxedIdThingResponse:
+      type: object
+      additionalProperties: false
+    DeleteBoxedIdThingResponse:
+      type: object
+      additionalProperties: false

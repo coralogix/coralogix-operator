@@ -56,7 +56,8 @@ func resolveSDKNames(r *model.Resource, tag, module string, updateIDOutsideWrapp
 			}
 		}
 	}
-	if id := r.Create.Response.ID; id != "" {
+	// The shared check names the id of a Create response whose id is inside a wrapper.
+	if id := r.Create.Response.ID; id != "" && (r.IDType == nil || len(r.IDType.Wrappers) == 0) {
 		want, value := "*string", "string"
 		if r.IDType != nil && r.IDType.Kind == model.Integer {
 			// A required integer id is a value in the generated SDK.

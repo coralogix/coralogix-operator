@@ -74,12 +74,16 @@ type kindData struct {
 	Mask, MaskSetter           string // the update mask and its setter, "" for a full replace
 	// MaskArms are the update mask paths of oneOf arms of a nested object (api.updateMask.nested).
 	// The mask names an arm only when the spec sets it, so UpdateMask is a method, not a const.
-	MaskArms            []maskArm
-	IDField             string // the Go field of the id in the resource response
-	IDValue             bool   // the id field is a value, not a pointer
-	IDBits              int    // 32 or 64 for a numeric API id; status still stores a string
-	IDGoType            string // int32 or int64 for a numeric API id
-	IDZeroValid         bool
+	MaskArms    []maskArm
+	IDField     string // the Go field of the id in the resource response
+	IDValue     bool   // the id field is a value, not a pointer
+	IDBits      int    // 32 or 64 for a numeric API id; status still stores a string
+	IDGoType    string // int32 or int64 for a numeric API id
+	IDZeroValid bool
+	// IDWrapperField is the field that holds the id inside the wrapper object that the id field
+	// of the response is, "" when the id is not wrapped. IDWrapperValue: it is a value, not a pointer.
+	IDWrapperField      string
+	IDWrapperValue      bool
 	CreateResponseField string // the field that wraps the resource in the Create response
 	CreateResponseValue bool
 	// CreateResponseIDField is the field of a Create response that holds only the id
@@ -97,7 +101,11 @@ type kindData struct {
 	// GetClearExprs are the Go expressions of the fields that a Delete clears while the API keeps
 	// the resource (e2e.yaml deleteClears), in a Get response named got. Get then reads a resource
 	// with all of them empty as missing. GetResponseType is the SDK type of the Get response.
-	GetClearExprs   []string
+	GetClearExprs []string
+	// GoneStatus and GoneMessage are the status and the lower-case message text of the answer of
+	// a Get of a deleted resource that is not a 404 (e2e.yaml gone). GoneStatus is 0 otherwise.
+	GoneStatus      int
+	GoneMessage     string
 	GetResponseType string
 	// GetFromList: no operation reads one resource by its id, and Get is the List (api.getFromList).
 	// The e2e test reads the List and selects the item whose id is the status id. GetListField is

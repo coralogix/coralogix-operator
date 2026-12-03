@@ -6,13 +6,16 @@ package {{.APIVersion}}
 
 import (
 	"context"
+{{- if .GoneStatus}}
+	"errors"
+{{- end}}
 	"fmt"
 	{{- if .IDBits}}
 	"strconv"
 	{{- end}}
-	{{- if and .BatchResult .BatchResult.MatchField}}
+{{- if or .GoneStatus (and .BatchResult .BatchResult.MatchField)}}
 	"strings"
-	{{- end}}
+{{- end}}
 	"time"
 
 	"github.com/go-logr/logr"
@@ -235,7 +238,21 @@ func (r *{{.Kind}}Reconciler) HandleCreation(ctx context.Context, log logr.Logge
 {{- end}}
 {{- else if .CreateResponseIDField}}
 	{{- if .IDBits}}
-	{{- if .CreateResponseIDValue}}
+	{{- if .IDWrapperField}}
+	{{- if not .CreateResponseIDValue}}
+	if resp.{{.CreateResponseIDField}} == nil {
+		return {{$.CreateReturn}}fmt.Errorf("the create response of {{.Kind}} has no id")
+	}
+	{{- end}}
+	{{- if .IDWrapperValue}}
+	idValue := resp.{{.CreateResponseIDField}}.{{.IDWrapperField}}
+	{{- else}}
+	if resp.{{.CreateResponseIDField}}.{{.IDWrapperField}} == nil {
+		return {{$.CreateReturn}}fmt.Errorf("the create response of {{.Kind}} has no id")
+	}
+	idValue := *resp.{{.CreateResponseIDField}}.{{.IDWrapperField}}
+	{{- end}}
+	{{- else if .CreateResponseIDValue}}
 	idValue := resp.{{.CreateResponseIDField}}
 	{{- else}}
 	if resp.{{.CreateResponseIDField}} == nil {
@@ -355,7 +372,17 @@ func (r *{{.Kind}}Reconciler) HandleUpdate(ctx context.Context, log logr.Logger,
 	log.Info("Updating remote {{.Kind}}"{{if not .StatuslessSingleton}}, "id", id{{end}})
 	{{if or .Hooks.AfterUpdate .UpdateResult}}resp{{else}}_{{end}}, httpResp, err := r.Client.{{.UpdateMethod}}(ctx{{if not (or .UpdateIDInBody .Singleton)}}, {{if .IDBits}}backendID{{else}}id{{end}}{{end}}).{{.UpdateSetter}}({{if .UpdateBatch}}[]{{.SDKAlias}}.{{.UpdateBody}}{*body}{{else}}*body{{end}}){{if .MaskSetter}}.{{.MaskSetter}}({{if .MaskArms}}cr.UpdateMask(){{else}}{{.APIAlias}}.{{.Kind}}UpdateMask{{end}}){{end}}.Execute()
 	if err != nil {
+{{- if .GoneStatus}}
+		apiErr := cxsdk.NewAPIError(httpResp, err)
+		if {{lowerFirst .Kind}}Gone(apiErr) {
+			// The API answers a {{.GoneStatus}} for a deleted {{.Kind}} (e2e.yaml gone). The shared reconciler reads
+			// the marker as a missing remote resource: it removes status.id, so the next run creates it again.
+			apiErr = errors.Join(coralogixreconciler.ErrRemoteResourceNotFound, apiErr)
+		}
+		return fmt.Errorf("error on updating remote {{.Kind}}{{if not .StatuslessSingleton}} %s{{end}}: %w"{{if not .StatuslessSingleton}}, id{{end}}, apiErr)
+{{- else}}
 		return fmt.Errorf("error on updating remote {{.Kind}}{{if not .StatuslessSingleton}} %s{{end}}: %w"{{if not .StatuslessSingleton}}, id{{end}}, cxsdk.NewAPIError(httpResp, err))
+{{- end}}
 	}
 {{- if .UpdateResult}}
 	// The response lists only the {{.Kind}} resources that the API updated: a response without this id
@@ -460,7 +487,7 @@ func (r *{{.Kind}}Reconciler) HandleDeletion(ctx context.Context, log logr.Logge
 	_, httpResp, err := r.Client.{{.DeleteMethod}}(ctx).{{.DeleteIDs.Setter}}(body).Execute()
 	if err != nil {
 		// A confirmed missing resource is deleted. A 404 of a missing route is an error.
-		if apiErr := cxsdk.NewAPIError(httpResp, err); !cxsdk.IsNotFound(apiErr) {
+		if apiErr := cxsdk.NewAPIError(httpResp, err); !{{.ControllerGoneCheck "apiErr"}} {
 			return fmt.Errorf("error on removing remote {{.Kind}} %s: %w", id, apiErr)
 		}
 	}
@@ -480,7 +507,7 @@ func (r *{{.Kind}}Reconciler) HandleDeletion(ctx context.Context, log logr.Logge
 	_, httpResp, err := {{if .IDBits}}{{.DeleteCall "r.Client" "backendID"}}{{else}}{{.DeleteCall "r.Client" "id"}}{{end}}.Execute()
 	if err != nil {
 		// A confirmed missing resource is deleted. A 404 of a missing route is an error.
-		if apiErr := cxsdk.NewAPIError(httpResp, err); !cxsdk.IsNotFound(apiErr) {
+		if apiErr := cxsdk.NewAPIError(httpResp, err); !{{.ControllerGoneCheck "apiErr"}} {
 			return fmt.Errorf("error on deleting remote {{.Kind}} %s: %w", id, apiErr)
 		}
 	}
@@ -581,5 +608,16 @@ func (r *{{.Kind}}Reconciler) SetupWithManager(mgr ctrl.Manager) error {
 		WithEventFilter(config.GetConfig().Selector.Predicate()).
 		Complete(r)
 {{- end}}
+}
+{{- end}}
+{{- if .GoneStatus}}
+
+// {{lowerFirst .Kind}}Gone reads an API error as a missing {{.Kind}}. The API answers a 404 for an id that it
+// never had, and {{.GoneStatus}} with {{printf "%q" .GoneMessage}} in the message for a {{.Kind}} that was deleted.
+func {{lowerFirst .Kind}}Gone(apiErr error) bool {
+	if cxsdk.IsNotFound(apiErr) {
+		return true
+	}
+	return cxsdk.Code(apiErr) == {{.GoneStatus}} && strings.Contains(strings.ToLower(string(cxsdk.Body(apiErr))), {{printf "%q" .GoneMessage}})
 }
 {{- end}}

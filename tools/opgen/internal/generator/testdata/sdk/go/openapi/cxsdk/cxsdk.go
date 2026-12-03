@@ -14,6 +14,7 @@ import (
 
 	armthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/arm_things_service"
 	bodyidthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/body_id_things_service"
+	boxedidthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/boxed_id_things_service"
 	contentthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/content_things_service"
 	hookdeletethings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/hook_delete_things_service"
 	hookthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/hook_things_service"
@@ -156,4 +157,8 @@ func (c *ClientSet) DisableThings() *disablethings.DisableThingsServiceAPIServic
 
 func (c *ClientSet) MemberThings() *memberthings.MemberThingsServiceAPIService {
 	return memberthings.NewMemberThingsServiceAPIService()
+}
+
+func (c *ClientSet) BoxedIdThings() *boxedidthings.BoxedIdThingsServiceAPIService {
+	return boxedidthings.NewBoxedIdThingsServiceAPIService()
 }
