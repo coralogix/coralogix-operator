@@ -137,7 +137,9 @@ type e2eUpgrade struct {
 // e2eUpdate changes one scalar field that Update sends. A field in a root group uses a dotted path.
 type e2eUpdate struct {
 	Field string `yaml:"field"`
-	Value any    `yaml:"value"`
+	// Value is the new value. A string can name @{run}, the name of the CR, for a value that the
+	// API keeps unique.
+	Value any `yaml:"value"`
 	// Check is the property of the resource that the update step compares, for a kind with the
 	// content key: the step sets json to Value and reads Check from the JSON of the Get response.
 	Check string `yaml:"check"`
@@ -1623,6 +1625,11 @@ func updateValue(f *crField, current any, file *e2eFile, nameField bool) (string
 	if file.Update != nil {
 		switch value := file.Update.Value.(type) {
 		case string:
+			// @{run} is the name of the CR, as in a substitution: a value that the API keeps unique,
+			// such as a name, then differs in every run.
+			if strings.Contains(value, "@{run}") {
+				return fmt.Sprintf("strings.ReplaceAll(%s, \"@{run}\", fullName)", strconv.Quote(value)), nil
+			}
 			return strconv.Quote(value), nil
 		case bool:
 			return strconv.FormatBool(value), nil

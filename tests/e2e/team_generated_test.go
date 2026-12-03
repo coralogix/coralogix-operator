@@ -97,14 +97,14 @@ var _ = Describe("Team (generated)", Ordered, Label("org-key"), func() {
 		current := &coralogixv1alpha1.Team{}
 		Expect(crClient.Get(ctx, types.NamespacedName{Name: fullName, Namespace: testNamespace}, current)).To(Succeed())
 		updated := current.DeepCopy()
-		updated.Spec.TeamName = "@{run}-updated"
+		updated.Spec.TeamName = strings.ReplaceAll("@{run}-updated", "@{run}", fullName)
 		Expect(crClient.Patch(ctx, updated, client.MergeFrom(current))).To(Succeed())
 
 		By("Reading the change from the API")
 		Eventually(func(g Gomega) {
 			got, httpResp, err := apiClient.TeamServiceGetTeam(ctx, fullID).Execute()
 			g.Expect(cxsdk.NewAPIError(httpResp, err)).To(Succeed())
-			g.Expect(got.TeamName).To(Equal("@{run}-updated"))
+			g.Expect(got.TeamName).To(Equal(strings.ReplaceAll("@{run}-updated", "@{run}", fullName)))
 		}, time.Minute, time.Second).Should(Succeed())
 	})
 
