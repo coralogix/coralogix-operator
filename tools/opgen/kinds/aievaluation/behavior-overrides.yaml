@@ -17,7 +17,7 @@ hooks: [validate]
 api:
   updateMaskInBody: true
 # Update sends no updateMask, as the released kind did. The server then updates each field in the
-# body, and a config of another arm replaces the stored one (recorded in the baseline fidelity).
+# body, and a config of another arm replaces the stored one (checked with a live probe).
 updateMask: omit
 types:
   AiEvaluation:

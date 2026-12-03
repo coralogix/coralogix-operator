@@ -1,1 +1,0 @@
-scope.coralogix.com/finalizer

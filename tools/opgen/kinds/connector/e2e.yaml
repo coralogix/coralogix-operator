@@ -1,4 +1,4 @@
-# Values come from the recorded answers of the live API (internal/controller/coralogix/baseline/testdata/connector/fidelity/recorded.json).
+# Values come from the answers of the live API.
 # A Slack connector that names no integration gets the integration of the team, so no test needs an integration id.
 values:
   connectorConfig.fields:

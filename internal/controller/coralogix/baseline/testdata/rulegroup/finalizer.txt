@@ -1,1 +1,0 @@
-rulegroup.coralogix.com/finalizer

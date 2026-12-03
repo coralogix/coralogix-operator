@@ -1,1 +1,0 @@
-configurationgroup.coralogix.com/finalizer
