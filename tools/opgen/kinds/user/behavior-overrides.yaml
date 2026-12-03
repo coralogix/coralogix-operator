@@ -36,6 +36,11 @@ api:
         - CREATE_USER_STATUS_INVITED
       message: message
       matchUsername: username
+  # A user that exists already is adopted: a retry after a lost status write, and a CR applied again
+  # after its user was only deactivated, both sync. The Update response lists the users that the API
+  # updated, and Update fails when it does not list this one.
+  adoptStatuses: [CREATE_USER_STATUS_ALREADY_EXISTS]
+  updateResultItems: users
   requestWrapper: userTemplate
   requestValues:
     update:

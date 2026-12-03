@@ -89,7 +89,8 @@ func (r *UserReconciler) HandleCreation(ctx context.Context, log logr.Logger, ob
 	if created == nil {
 		return fmt.Errorf("the create response of User has no result for the item")
 	}
-	if status := ptr.Deref(created.Status, ""); status != usersmanagementservice.CREATEUSERSTATUS_CREATE_USER_STATUS_CREATED && status != usersmanagementservice.CREATEUSERSTATUS_CREATE_USER_STATUS_INVITED {
+	status := ptr.Deref(created.Status, "")
+	if status != usersmanagementservice.CREATEUSERSTATUS_CREATE_USER_STATUS_CREATED && status != usersmanagementservice.CREATEUSERSTATUS_CREATE_USER_STATUS_INVITED && status != usersmanagementservice.CREATEUSERSTATUS_CREATE_USER_STATUS_ALREADY_EXISTS {
 		return fmt.Errorf("remote User was not created: the API answered with status %s", status)
 	}
 	if created.User == nil {
@@ -97,6 +98,11 @@ func (r *UserReconciler) HandleCreation(ctx context.Context, log logr.Logger, ob
 	}
 	createdResource := created.User
 	id := createdResource.UserId
+	if status == usersmanagementservice.CREATEUSERSTATUS_CREATE_USER_STATUS_ALREADY_EXISTS {
+		// The User exists already: a retry after a lost status write, or a CR that was applied
+		// again after its remote resource was only deactivated. Take its id; Update writes the spec.
+		log.Info("Remote User exists already: adopting it", "id", id)
+	}
 	if id == "" {
 		return fmt.Errorf("the create response of User has no id")
 	}
@@ -112,9 +118,23 @@ func (r *UserReconciler) HandleUpdate(ctx context.Context, log logr.Logger, obj 
 		return fmt.Errorf("error on building the update request of User: %w", err)
 	}
 	log.Info("Updating remote User", "id", id)
-	_, httpResp, err := r.Client.UsersMgmtServiceUpdateUsers(ctx).UpdateUserRequest([]usersmanagementservice.UpdateUserRequest{*body}).Execute()
+	resp, httpResp, err := r.Client.UsersMgmtServiceUpdateUsers(ctx).UpdateUserRequest([]usersmanagementservice.UpdateUserRequest{*body}).Execute()
 	if err != nil {
 		return fmt.Errorf("error on updating remote User %s: %w", id, cxsdk.NewAPIError(httpResp, err))
+	}
+	// The response lists only the User resources that the API updated: a response without this id
+	// means that the API did not update it, so the CR must not read as synced.
+	updated := false
+	if resp != nil {
+		for i := range resp.Users {
+			if resp.Users[i].UserId == id {
+				updated = true
+				break
+			}
+		}
+	}
+	if !updated {
+		return fmt.Errorf("the update response of User %s does not list it: the API did not update it", id)
 	}
 	log.Info("Remote User updated", "id", id)
 	return nil
