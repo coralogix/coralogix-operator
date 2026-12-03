@@ -333,15 +333,17 @@ func (r *{{.Kind}}Reconciler) HandleUpdate(ctx context.Context, log logr.Logger,
 	log.Info("Updating remote {{.Kind}}"{{if not .StatuslessSingleton}}, "id", id{{end}})
 	{{if .Hooks.AfterUpdate}}resp{{else}}_{{end}}, httpResp, err := r.Client.{{.UpdateMethod}}(ctx{{if not (or .UpdateIDInBody .Singleton)}}, {{if .IDBits}}backendID{{else}}id{{end}}{{end}}).{{.UpdateSetter}}(*body){{if .MaskSetter}}.{{.MaskSetter}}({{if .MaskArms}}cr.UpdateMask(){{else}}{{.APIAlias}}.{{.Kind}}UpdateMask{{end}}){{end}}.Execute()
 	if err != nil {
-		apiErr := cxsdk.NewAPIError(httpResp, err)
 {{- if .GoneStatus}}
+		apiErr := cxsdk.NewAPIError(httpResp, err)
 		if {{lowerFirst .Kind}}Gone(apiErr) {
 			// The API answers a {{.GoneStatus}} for a deleted {{.Kind}} (e2e.yaml gone). The shared reconciler reads
 			// the marker as a missing remote resource: it removes status.id, so the next run creates it again.
 			apiErr = errors.Join(coralogixreconciler.ErrRemoteResourceNotFound, apiErr)
 		}
-{{- end}}
 		return fmt.Errorf("error on updating remote {{.Kind}}{{if not .StatuslessSingleton}} %s{{end}}: %w"{{if not .StatuslessSingleton}}, id{{end}}, apiErr)
+{{- else}}
+		return fmt.Errorf("error on updating remote {{.Kind}}{{if not .StatuslessSingleton}} %s{{end}}: %w"{{if not .StatuslessSingleton}}, id{{end}}, cxsdk.NewAPIError(httpResp, err))
+{{- end}}
 	}
 	log.Info("Remote {{.Kind}} updated"{{if not .StatuslessSingleton}}, "id", id{{end}})
 {{- end}}

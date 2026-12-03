@@ -170,7 +170,7 @@ func TestGoneMessageIsQuotedInTheGeneratedGo(t *testing.T) {
 		if _, err := parser.ParseFile(token.NewFileSet(), path, src, parser.AllErrors); err != nil {
 			t.Errorf("%s does not parse: %v", path, err)
 		}
-		if !strings.Contains(string(src), `"no \"such\" team \\\\ gone"`) && !strings.Contains(string(src), strconvQuote(message)) {
+		if !strings.Contains(string(src), strconvQuote(message)) {
 			t.Errorf("%s does not hold the quoted message", path)
 		}
 	}
