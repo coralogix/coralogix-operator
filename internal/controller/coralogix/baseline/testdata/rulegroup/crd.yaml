@@ -123,6 +123,9 @@ spec:
                                 type: string
                               timeFormat:
                                 type: string
+                              timezone:
+                                maxLength: 64
+                                type: string
                             required:
                             - fieldFormatStandard
                             - sourceField

@@ -1,6 +1,7 @@
 package generator
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -210,45 +211,36 @@ func mutateUserContract(t *testing.T, spec []byte, change func(template, resourc
 }
 
 // The value that an arm of the access type states for the discriminator comes from the contract: a
-// requires knob on the arm field says which value the API needs when the arm is set. With the knobs,
-// the kind needs no requestValueBy, requireOne, or requiredMayBeEmpty line, and a new arm needs only
-// its own knob in the API.
+// requires knob on the arm field says which value the API needs when the arm is set. The User kind
+// states no requestValueBy, requireOne, or requiredMayBeEmpty line, and a new arm needs only its own
+// knob in the API.
 func TestUserArmValuesFromKnobs(t *testing.T) {
 	input, file, e2e := userInputs(t)
-	baseline, err := renderUser(input, file, e2e, input.OpenAPI)
+	derived, err := renderUser(input, file, e2e, input.OpenAPI)
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("the contract has the knobs and the kind has no line: %v", err)
 	}
-	stripped := withoutArmLines(file)
-	armKnobs := func(spec map[string]any) {
-		arm(spec, "permanentAccess")["x-coralogix-iac"] = knob("permanent")
-		arm(spec, "temporaryAccess")["x-coralogix-iac"] = knob("temporary")
-	}
-
-	// Without a knob the lines are needed: the kind stops when they are gone.
-	if _, err := renderUser(input, stripped, e2e, input.OpenAPI); err == nil {
-		t.Error("the kind generates with no requestValueBy line and no knob")
-	}
-
-	// With the knobs on both arms, the generated files are the ones that the lines made.
-	files, err := renderUser(input, stripped, e2e, mutateAccessType(t, input.OpenAPI, armKnobs))
+	// The lines that the knobs replace, written by hand, generate the same files.
+	explicit, err := renderUser(input, withArmLines(file), e2e, input.OpenAPI)
 	if err != nil {
-		t.Fatalf("with the knobs and no lines: %v", err)
+		t.Fatalf("with the lines: %v", err)
 	}
-	for name, content := range baseline {
-		if string(files[name]) != string(content) {
+	for name, content := range derived {
+		if string(explicit[name]) != string(content) {
 			t.Errorf("%s differs from the one that the lines generate", name)
 		}
 	}
+	// The kind stops without the knobs: no arm can say its value.
+	noKnobs := func(spec map[string]any) {
+		delete(arm(spec, "permanentAccess"), "x-coralogix-iac")
+		delete(arm(spec, "temporaryAccess"), "x-coralogix-iac")
+	}
+	if _, err := renderUser(input, file, e2e, mutateAccessType(t, input.OpenAPI, noKnobs)); err == nil || !strings.Contains(err.Error(), "accessType") {
+		t.Errorf("without the knobs: %v, want a stop that names the access type", err)
+	}
 
 	// A new arm with its knob generates, and the discriminator takes its value.
-	withNewArm := func(knobbed bool) func(map[string]any) {
-		return func(spec map[string]any) {
-			armKnobs(spec)
-			addScheduledArm(spec, knobbed)
-		}
-	}
-	files, err = renderUser(input, stripped, e2e, mutateAccessType(t, input.OpenAPI, withNewArm(true)))
+	files, err := renderUser(input, file, e2e, mutateAccessType(t, input.OpenAPI, func(spec map[string]any) { addScheduledArm(spec, true) }))
 	if err != nil {
 		t.Fatalf("a new arm with its knob: %v", err)
 	}
@@ -260,38 +252,35 @@ func TestUserArmValuesFromKnobs(t *testing.T) {
 	}
 
 	// A new arm without a knob stops the run: the API owner adds the knob with the arm.
-	if _, err := renderUser(input, stripped, e2e, mutateAccessType(t, input.OpenAPI, withNewArm(false))); err == nil || !strings.Contains(err.Error(), "requestValueBy") {
+	if _, err := renderUser(input, file, e2e, mutateAccessType(t, input.OpenAPI, func(spec map[string]any) { addScheduledArm(spec, false) })); err == nil || !strings.Contains(err.Error(), "requestValueBy") {
 		t.Errorf("a new arm with no knob: %v, want a stop that names requestValueBy", err)
 	}
 
 	// A line that contradicts a knob is an error, and a line that agrees is fine.
-	wrong := func(spec map[string]any) {
-		arm(spec, "permanentAccess")["x-coralogix-iac"] = knob("forever")
-		arm(spec, "temporaryAccess")["x-coralogix-iac"] = knob("temporary")
-	}
-	if _, err := renderUser(input, file, e2e, mutateAccessType(t, input.OpenAPI, wrong)); err == nil || !strings.Contains(err.Error(), "forever") {
+	wrong := func(spec map[string]any) { arm(spec, "permanentAccess")["x-coralogix-iac"] = knob("forever") }
+	if _, err := renderUser(input, withArmLines(file), e2e, mutateAccessType(t, input.OpenAPI, wrong)); err == nil || !strings.Contains(err.Error(), "forever") {
 		t.Errorf("a line that contradicts the knob: %v, want an error that names the value", err)
-	}
-	if _, err := renderUser(input, file, e2e, mutateAccessType(t, input.OpenAPI, armKnobs)); err != nil {
-		t.Errorf("a line that agrees with the knobs: %v", err)
 	}
 }
 
-// withoutArmLines returns a copy of the overrides without the lines that the knobs replace.
-func withoutArmLines(file *overrides.File) *overrides.File {
+// withArmLines returns a copy of the overrides with the lines that the knobs replace, written by hand.
+func withArmLines(file *overrides.File) *overrides.File {
 	out := *file
 	out.Types = map[string]overrides.Type{}
 	for name, typ := range file.Types {
-		fields := map[string]overrides.Field{}
-		for field, line := range typ.Fields {
-			line.RequestValueBy = nil
-			line.RequireOne = false
-			fields[field] = line
-		}
-		typ.Fields = fields
+		typ.Fields = maps.Clone(typ.Fields)
 		out.Types[name] = typ
 	}
-	out.RequiredMayBeEmpty = nil
+	typ := out.Types["AccessType"]
+	if typ.Fields == nil {
+		typ.Fields = map[string]overrides.Field{}
+	}
+	typ.Fields["accessType"] = overrides.Field{RequestValueBy: map[string]string{"permanentAccess": "permanent", "temporaryAccess": "temporary"}}
+	permanent := typ.Fields["permanentAccess"]
+	permanent.RequireOne = true
+	typ.Fields["permanentAccess"] = permanent
+	out.Types["AccessType"] = typ
+	out.RequiredMayBeEmpty = []overrides.EmptyAccepted{{Path: "create.accessType", Reason: "the discriminator of the access type"}}
 	return &out
 }
 

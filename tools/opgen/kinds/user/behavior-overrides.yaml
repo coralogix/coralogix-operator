@@ -60,12 +60,8 @@ types:
           resource deactivates the user; the API has no remove.
   AccessType:
     fields:
-      # opgen derives this line, requireOne below, and requiredMayBeEmpty from a requires knob on each arm
-      # of the contract. The contract has no such knob yet; delete the three when it does.
-      accessType: {requestValueBy: {permanentAccess: permanent, temporaryAccess: temporary}}
-      # A set accessType names one arm: the discriminator comes from it, so an empty object cannot reconcile.
+      # The value that each arm needs in accessType, the exactly-one rule, and the empty discriminator
+      # come from the requires knob on each arm of the contract (opgen derives them), so no line
+      # states them. A new arm needs only its own knob in the API.
       # The arm has no fields: the map form (MaxProperties=0) keeps the arm rules valid on Kubernetes 1.28 and older.
-      permanentAccess: {requireOne: true, emptyObject: map}
-requiredMayBeEmpty:
-  - path: create.accessType
-    reason: the discriminator of the access type; Create and Update set it from the selected arm
+      permanentAccess: {emptyObject: map}

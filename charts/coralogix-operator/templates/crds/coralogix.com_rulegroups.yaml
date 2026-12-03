@@ -214,6 +214,12 @@ spec:
                                   names. The service accepts an empty string, for
                                   example with a standard that has no format.
                                 type: string
+                              timezone:
+                                description: IANA time zone name, for example Europe/London,
+                                  applied when the timestamp has no zone of its own.
+                                  Empty means UTC.
+                                maxLength: 64
+                                type: string
                             required:
                             - fieldFormatStandard
                             - sourceField

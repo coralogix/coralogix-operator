@@ -20141,6 +20141,13 @@ Extract timestamp parameters. Sets the log timestamp from the source field.
           The time format, in the syntax that `standard` names. The service accepts an empty string, for example with a standard that has no format.<br/>
         </td>
         <td>true</td>
+      </tr><tr>
+        <td><b>timezone</b></td>
+        <td>string</td>
+        <td>
+          IANA time zone name, for example Europe/London, applied when the timestamp has no zone of its own. Empty means UTC.<br/>
+        </td>
+        <td>false</td>
       </tr></tbody>
 </table>
 
