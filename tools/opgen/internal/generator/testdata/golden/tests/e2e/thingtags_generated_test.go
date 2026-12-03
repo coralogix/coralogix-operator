@@ -89,8 +89,17 @@ var _ = Describe("ThingTags (generated)", Ordered, Serial, func() {
 		Expect(original).NotTo(BeNil())
 		items := original.Tags
 		DeferCleanup(func(ctx context.Context) {
+			// A reconcile that is still running can write the test names after the items are
+			// restored, so the items are restored only once the operator has removed both CRs.
 			for _, name := range []string{fullName, minimalName} {
-				_ = crClient.Delete(ctx, &coralogixv1alpha1.ThingTags{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}})
+				obj := &coralogixv1alpha1.ThingTags{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}}
+				Expect(client.IgnoreNotFound(crClient.Delete(ctx, obj))).To(Succeed())
+			}
+			for _, name := range []string{fullName, minimalName} {
+				Eventually(func(g Gomega) {
+					err := crClient.Get(ctx, types.NamespacedName{Name: name, Namespace: testNamespace}, &coralogixv1alpha1.ThingTags{})
+					g.Expect(apierrors.IsNotFound(err)).To(BeTrue())
+				}, time.Minute, time.Second).Should(Succeed())
 			}
 			restoreThingTagsGenerated(ctx, apiClient, items)
 		})
