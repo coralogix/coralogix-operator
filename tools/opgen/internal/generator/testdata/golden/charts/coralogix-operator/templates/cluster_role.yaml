@@ -25,6 +25,7 @@ rules:
       - keythings
       - listthings
       - maskthings
+      - memberthings
       - ownpaththings
       - patchthings
       - queryidthings
@@ -56,6 +57,7 @@ rules:
       - keythings/finalizers
       - listthings/finalizers
       - maskthings/finalizers
+      - memberthings/finalizers
       - ownpaththings/finalizers
       - patchthings/finalizers
       - queryidthings/finalizers
@@ -81,6 +83,7 @@ rules:
       - keythings/status
       - listthings/status
       - maskthings/status
+      - memberthings/status
       - ownpaththings/status
       - patchthings/status
       - queryidthings/status

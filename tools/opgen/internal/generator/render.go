@@ -289,9 +289,17 @@ func maskPaths(mask string) []string {
 	return strings.Split(mask, ",")
 }
 
-// GetCall is the Go expression that builds the Get request of the resource with the id. A batch
-// Get (api.getByIDs) has no id in its path: it sends the id as the one item of its id list. A Get
-// that is the List (api.getFromList) is the helper of the e2e test that selects the item.
+// GoneCall is the Get request of a check that waits until the resource is gone. A List that marks a
+// removed item (e2e.yaml removedWhen) reads such an item as missing only here: every other read
+// returns the item, so a spec that is accepted with the removed value still counts as created.
+func (d *kindData) GoneCall(id string) string {
+	call := d.GetCall(id)
+	if d.GetFromList && d.GetList != nil && d.GetList.RemovedField != "" {
+		return strings.TrimSuffix(call, "}") + ", removedAsGone: true}"
+	}
+	return call
+}
+
 // GoneCheck is the Go expression that reads the answer of a Get as a missing resource.
 func (d *kindData) GoneCheck() string {
 	if d.GoneStatus != 0 {
@@ -309,6 +317,9 @@ func (d *kindData) ControllerGoneCheck(apiErr string) string {
 	return "cxsdk.IsNotFound(" + apiErr + ")"
 }
 
+// GetCall is the Go expression that builds the Get request of the resource with the id. A batch
+// Get (api.getByIDs) has no id in its path: it sends the id as the one item of its id list. A Get
+// that is the List (api.getFromList) is the helper of the e2e test that selects the item.
 func (d *kindData) GetCall(id string) string {
 	switch {
 	case d.GetFromList:
@@ -339,6 +350,19 @@ func (d *kindData) GetItem() string {
 // client expression. With api.idInQuery the method takes only the context, and the id goes in the
 // query setter of the builder.
 func (d *kindData) DeleteCall(client, id string) string {
+	if d.DeleteIDs != nil {
+		var body strings.Builder
+		fmt.Fprintf(&body, "%s.%s{%s: []string{%s}", d.SDKAlias, d.DeleteIDs.Body, d.DeleteIDs.IDsField, id)
+		for _, v := range d.DeleteIDs.Values {
+			expr := v.Expr
+			if v.Pointer {
+				expr = "ptr.To(" + expr + ")"
+			}
+			fmt.Fprintf(&body, ", %s: %s", v.Field, expr)
+		}
+		body.WriteString("}")
+		return fmt.Sprintf("%s.%s(ctx).%s(%s)", client, d.DeleteMethod, d.DeleteIDs.Setter, body.String())
+	}
 	if d.IDQuerySetter != "" {
 		return fmt.Sprintf("%s.%s(ctx).%s(%s)", client, d.DeleteMethod, d.IDQuerySetter, id)
 	}

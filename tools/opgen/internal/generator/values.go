@@ -71,6 +71,11 @@ type e2eFile struct {
 	// empty. The live tests read such an answer as a missing resource, and clear the fields before
 	// they start. It needs api.idInQuery, where Delete takes no id.
 	DeleteClears []string `yaml:"deleteClears"`
+	// RemovedWhen states that a remove keeps the resource in the List, with a field set to a value
+	// that marks it as removed, such as the status of a user that was deactivated. The live tests
+	// read such an item as a missing resource. It needs api.getFromList. The field is a field of the
+	// List item, by API name, and the value is an API enum value.
+	RemovedWhen *removedWhen `yaml:"removedWhen"`
 	// Gone states how the API answers a Get of a resource that was deleted, when it is not a 404.
 	// The live tests then also read that answer as a missing resource, besides a 404.
 	Gone *e2eGone `yaml:"gone"`
@@ -494,6 +499,9 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 		e2e.Serial = true // every CR writes the one resource of the team
 	}
 	if err := deleteClears(d, ix, file); err != nil {
+		return nil, nil, nil, err
+	}
+	if err := removedMark(d, ix, file); err != nil {
 		return nil, nil, nil, err
 	}
 	if err := gone(d, file); err != nil {
@@ -1867,6 +1875,45 @@ func deleteClears(d *kindData, ix *refIndex, file *e2eFile) error {
 		d.GetClearExprs = append(d.GetClearExprs, d.GetItem()+"."+got.Name)
 	}
 	d.GetResponseType = response.Name
+	return nil
+}
+
+// removedWhen is the removedWhen key of e2e.yaml.
+type removedWhen struct {
+	Field string `yaml:"field"`
+	Value string `yaml:"value"`
+}
+
+// removedMark reads the field and the enum value that mark an item of the List as removed
+// (e2e.yaml removedWhen), as the SDK names that the e2e read of the List compares.
+func removedMark(d *kindData, ix *refIndex, file *e2eFile) error {
+	if file.RemovedWhen == nil {
+		return nil
+	}
+	invalid := func(format string, args ...any) error {
+		return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":removedWhen", msg: fmt.Sprintf(format, args...)}
+	}
+	if !d.GetFromList {
+		return invalid("removedWhen needs api.getFromList: the tests read the removed resource from the List")
+	}
+	if d.GetList == nil {
+		// A plain List has no query, filter, or paging: the marker is all that the read adds.
+		d.GetList = &getListData{}
+	}
+	resource, err := ix.typeRef("fields")
+	if err != nil {
+		return err
+	}
+	field, err := ix.field(resource.Name, file.RemovedWhen.Field)
+	if err != nil {
+		return invalid("the List item has no field %s", file.RemovedWhen.Field)
+	}
+	enumType := strings.TrimPrefix(field.Want, "*")
+	constant, err := ix.enumConst(enumType, file.RemovedWhen.Value)
+	if err != nil {
+		return invalid("%s is not a value of the enum field %s", file.RemovedWhen.Value, file.RemovedWhen.Field)
+	}
+	d.GetList.RemovedField, d.GetList.RemovedPointer, d.GetList.RemovedConst = field.Name, strings.HasPrefix(field.Want, "*"), d.SDKAlias+"."+constant
 	return nil
 }
 

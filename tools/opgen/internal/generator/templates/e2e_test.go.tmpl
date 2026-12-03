@@ -7,6 +7,9 @@ package e2e
 import (
 	"context"
 	"encoding/json"
+{{- if and .GetList .GetList.FilterSetter}}
+	"errors"
+{{- end}}
 	"fmt"
 {{- if or .GetFromList .GetClearExprs .GoneStatus}}
 	"net/http"
@@ -16,6 +19,9 @@ import (
 {{- end}}
 	"strconv"
 	"strings"
+{{- if and .GetList .GetList.FilterSetter}}
+	"sync"
+{{- end}}
 	"time"
 
 
@@ -176,7 +182,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 
 		By("Waiting until the API no longer finds the {{.Kind}}")
 		Eventually(func() bool {
-			_, httpResp, err := {{$.GetCall "fullID"}}.Execute()
+			_, httpResp, err := {{$.GoneCall "fullID"}}.Execute()
 			return {{.GoneCheck}}
 		}, time.Minute, time.Second).Should(BeTrue())
 	})
@@ -189,7 +195,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 
 		Expect(crClient.Delete(ctx, minimal)).To(Succeed())
 		Eventually(func() bool {
-			_, httpResp, err := {{$.GetCall "id"}}.Execute()
+			_, httpResp, err := {{$.GoneCall "id"}}.Execute()
 			return {{.GoneCheck}}
 		}, time.Minute, time.Second).Should(BeTrue())
 	})
@@ -219,7 +225,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 
 		Expect(crClient.Delete(ctx, adopted)).To(Succeed())
 		Eventually(func() bool {
-			_, httpResp, err := {{$.GetCall "id"}}.Execute()
+			_, httpResp, err := {{$.GoneCall "id"}}.Execute()
 			return {{.GoneCheck}}
 		}, time.Minute, time.Second).Should(BeTrue())
 	})
@@ -232,7 +238,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 func remove{{.Kind}}Generated(ctx context.Context, apiClient *{{.SDKAlias}}.{{.Client}}, id {{if .IDBits}}{{.IDGoType}}{{else}}string{{end}}) {
 	deadline := time.Now().Add(time.Minute)
 	for time.Now().Before(deadline) {
-		_, httpResp, err := {{$.GetCall "id"}}.Execute()
+		_, httpResp, err := {{$.GoneCall "id"}}.Execute()
 		if {{.GoneCheck}} {
 			return
 		}
@@ -300,6 +306,12 @@ func ({{lowerFirst .Kind}}Cleared) Model() interface{} { return nil }
 {{- end}}
 {{- if .GetFromList}}
 
+{{- if and .GetList .GetList.FilterSetter}}
+// {{lowerFirst .Kind}}ListHints holds, for each id that the test created, the value that narrows the
+// List to the {{.Kind}}. The List of a team can hold very many items, and the id match stays authoritative.
+var {{lowerFirst .Kind}}ListHints sync.Map
+
+{{- end}}
 // {{lowerFirst .Kind}}GetFromList reads the {{.Kind}} with the id from the List: no call of the API
 // reads one {{.Kind}} by its id. A {{.Kind}} that the List does not hold is a 404, as a Get would
 // answer.
@@ -307,24 +319,114 @@ type {{lowerFirst .Kind}}GetFromList struct {
 	ctx       context.Context
 	apiClient *{{.SDKAlias}}.{{.Client}}
 	id        {{if .IDBits}}{{.IDGoType}}{{else}}string{{end}}
+{{- if and .GetList .GetList.RemovedField}}
+	// removedAsGone reads an item that the List marks as removed as a missing {{.Kind}}. Only the
+	// checks that wait for a delete set it: the other reads return the item.
+	removedAsGone bool
+{{- end}}
 }
+{{- if and .GetList .GetList.FilterSetter}}
 
 func (g {{lowerFirst .Kind}}GetFromList) Execute() (*{{.SDKAlias}}.{{.GetItemType}}, *http.Response, error) {
+	if hint, ok := {{lowerFirst .Kind}}ListHints.Load(g.id); ok {
+		item, httpResp, err := g.execute(hint.(string))
+		var missing {{lowerFirst .Kind}}NotInList
+		if err == nil || !errors.As(err, &missing){{if and .GetList .GetList.RemovedField}} || missing.removed{{end}} {
+			return item, httpResp, err
+		}
+		// The hint is the value that the {{.Kind}} had when the test created it. An update can change
+		// the filtered field, so the filtered List may not hold the item any more: read it again
+		// without the filter before the item counts as missing.
+	}
+	return g.execute("")
+}
+{{- end}}
+
+func (g {{lowerFirst .Kind}}GetFromList) {{if and .GetList .GetList.FilterSetter}}execute(hint string){{else}}Execute(){{end}} (*{{.SDKAlias}}.{{.GetItemType}}, *http.Response, error) {
+{{- if and .GetList .GetList.TokenSetter}}
+	var token *{{.GetList.TokenType}}
+	// The List is paged: read each page until the response has no token of a next page.
+	for page := 0; page < 10000; page++ {
+		request := g.apiClient.{{.GetMethod}}(g.ctx)
+{{- range .GetList.Query}}
+		request = request.{{.Setter}}({{.Expr}})
+{{- end}}
+{{- with .GetList.PageSize}}
+		request = request.{{.Setter}}({{.Expr}})
+{{- end}}
+{{- if .GetList.FilterSetter}}
+		if hint != "" {
+			request = request.{{.GetList.FilterSetter}}(hint)
+		}
+{{- end}}
+		if token != nil {
+			request = request.{{.GetList.TokenSetter}}(*token)
+		}
+		list, httpResp, err := request.Execute()
+		if err != nil {
+			return nil, httpResp, err
+		}
+		for i := range list.{{.GetListField}} {
+			if {{if .IDValue}}list.{{.GetListField}}[i].{{.IDField}}{{else}}ptr.Deref(list.{{.GetListField}}[i].{{.IDField}}, {{if .IDBits}}0{{else}}""{{end}}){{end}} == g.id {
+{{- if .GetList.RemovedField}}
+				if g.removedAsGone && {{if .GetList.RemovedPointer}}ptr.Deref(list.{{.GetListField}}[i].{{.GetList.RemovedField}}, ""){{else}}list.{{.GetListField}}[i].{{.GetList.RemovedField}}{{end}} == {{.GetList.RemovedConst}} {
+					// A remove keeps the item in the List, marked as removed: it is a missing {{.Kind}}.
+					return nil, &http.Response{StatusCode: http.StatusNotFound}, {{lowerFirst .Kind}}NotInList{removed: true}
+				}
+{{- end}}
+				return &list.{{.GetListField}}[i], httpResp, nil
+			}
+		}
+		// The last page has no token, an empty token, or the token that the request already sent.
+		next := list.{{.GetList.Next}}
+		if next == nil || *next == *new({{.GetList.TokenType}}) || (token != nil && *next == *token) {
+			break
+		}
+		token = next
+	}
+{{- else}}
+	{{- if .GetList}}
+	request := g.apiClient.{{.GetMethod}}(g.ctx)
+{{- range .GetList.Query}}
+	request = request.{{.Setter}}({{.Expr}})
+{{- end}}
+{{- if .GetList.FilterSetter}}
+	if hint != "" {
+		request = request.{{.GetList.FilterSetter}}(hint)
+	}
+{{- end}}
+	list, httpResp, err := request.Execute()
+	{{- else}}
 	list, httpResp, err := g.apiClient.{{.GetMethod}}(g.ctx).Execute()
+	{{- end}}
 	if err != nil {
 		return nil, httpResp, err
 	}
 	for i := range list.{{.GetListField}} {
 		if {{if .IDValue}}list.{{.GetListField}}[i].{{.IDField}}{{else}}ptr.Deref(list.{{.GetListField}}[i].{{.IDField}}, {{if .IDBits}}0{{else}}""{{end}}){{end}} == g.id {
+{{- if and .GetList .GetList.RemovedField}}
+			if g.removedAsGone && {{if .GetList.RemovedPointer}}ptr.Deref(list.{{.GetListField}}[i].{{.GetList.RemovedField}}, ""){{else}}list.{{.GetListField}}[i].{{.GetList.RemovedField}}{{end}} == {{.GetList.RemovedConst}} {
+				// A remove keeps the item in the List, marked as removed: it is a missing {{.Kind}}.
+				return nil, &http.Response{StatusCode: http.StatusNotFound}, {{lowerFirst .Kind}}NotInList{removed: true}
+			}
+{{- end}}
 			return &list.{{.GetListField}}[i], httpResp, nil
 		}
 	}
+{{- end}}
 	return nil, &http.Response{StatusCode: http.StatusNotFound}, {{lowerFirst .Kind}}NotInList{}
 }
 
 // {{lowerFirst .Kind}}NotInList is the error of a {{.Kind}} that the List does not hold. Its body is
 // the one of a 404 of the API, so cxsdk.IsNotFound reads it as a missing {{.Kind}}.
+{{- if and .GetList .GetList.RemovedField}}
+type {{lowerFirst .Kind}}NotInList struct {
+	// removed: the List holds the item, marked as removed.
+	removed bool
+}
+{{- else}}
 type {{lowerFirst .Kind}}NotInList struct{}
+{{- end}}
 
 func ({{lowerFirst .Kind}}NotInList) Error() string { return "the {{.Kind}} is not in the List" }
 
@@ -390,6 +492,9 @@ func waitFor{{.Kind}}Generated(ctx context.Context, crClient client.Client, name
 		g.Expect(synced.Status).To(Equal(metav1.ConditionTrue), "{{.Kind}} %s is not synced: %s: %s", name, synced.Reason, synced.Message)
 		g.Expect(cr.Status.ID).NotTo(BeNil())
 		id = *cr.Status.ID
+{{- if and .GetList .GetList.FilterSetter}}
+		{{lowerFirst .Kind}}ListHints.Store(id, {{.GetList.FilterSpec}})
+{{- end}}
 	}, time.Minute, time.Second).Should(Succeed())
 {{- if .IDBits}}
 	parsedID, err := strconv.ParseInt(id, 10, {{.IDBits}})
@@ -491,7 +596,7 @@ var _ = Describe("{{.Kind}} (coverage)", Ordered{{if .E2E.Serial}}, Serial{{end}
 			}
 			for _, id := range ids {
 				Eventually(func() bool {
-					_, httpResp, err := {{$.GetCall "id"}}.Execute()
+					_, httpResp, err := {{$.GoneCall "id"}}.Execute()
 					return {{$.GoneCheck}}
 				}, time.Minute, time.Second).Should(BeTrue())
 			}

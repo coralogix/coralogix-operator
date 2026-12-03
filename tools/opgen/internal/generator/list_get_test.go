@@ -43,19 +43,34 @@ func TestGetFromListSelectsTheItem(t *testing.T) {
 	}
 }
 
-// The e2e test reads one page of the List and sends nothing else, so a List with paging, a filter,
-// or a query value stops the run.
-func TestGetFromListNeedsAListOfOnePage(t *testing.T) {
+// The e2e test follows the pages of the List and sends its fixed query values. A paged List needs
+// a token of the next page that the response holds.
+func TestGetFromListPagesAndQuery(t *testing.T) {
 	head := "resource: ListThing\nmode: existing\nvalidators:\n  inferred: true\napi:\n  operations:\n    create: ListThingsService_CreateListThing\n    get: ListThingsService_GetListThings\n    update: ListThingsService_UpdateListThing\n    delete: ListThingsService_DeleteListThing\n  idProperty: id\n  serverSetID: true\n  updateMaskInBody: true\n"
 	inline := "types:\n  ListThing:\n    fields:\n      settings: {inline: true, required: true}\n"
-	paged := func(s string) string {
+	pagedNoToken := func(s string) string {
 		return strings.Replace(s, "      operationId: ListThingsService_GetListThings\n", "      operationId: ListThingsService_GetListThings\n      parameters:\n        - {name: pageSize, in: query, schema: {type: integer, format: int32}}\n        - {name: pageToken, in: query, schema: {type: string}}\n", 1)
+	}
+	paged := func(s string) string {
+		return strings.Replace(pagedNoToken(s), "    GetListThingsResponse:\n      type: object\n      properties:\n", "    GetListThingsResponse:\n      type: object\n      properties:\n        nextPageToken: {type: string}\n", 1)
 	}
 	withStatus := func(s string) string {
 		return strings.Replace(s, "      operationId: ListThingsService_GetListThings\n", "      operationId: ListThingsService_GetListThings\n      parameters:\n        - {name: status, in: query, schema: {type: string}}\n", 1)
 	}
-	wantCode(t, checkMask(t, "ListThing", head+"  getFromList:\n    query: {status: active}\n"+inline, withStatus), codeShapeUnsupported)
-	wantCode(t, checkMask(t, "ListThing", head+"  getFromList: {}\n"+inline, paged), codeShapeUnsupported)
+	// The e2e read follows the pages of a paged List and sends the fixed query values.
+	if err := checkMask(t, "ListThing", head+"  getFromList:\n    query: {status: active}\n"+inline, withStatus); err != nil {
+		t.Fatalf("a List with a query value: %v", err)
+	}
+	if err := checkMask(t, "ListThing", head+"  getFromList: {}\n"+inline, paged); err != nil {
+		t.Fatalf("a paged List: %v", err)
+	}
+	wantCode(t, checkMask(t, "ListThing", head+"  getFromList: {}\n"+inline, pagedNoToken), codeShapeUnsupported)
+	// A parameter that is not a page size, a limit, or a token (an offset) is no token that the
+	// response hands back: the run stops instead of sending the wrong value.
+	offset := func(s string) string {
+		return strings.Replace(paged(s), "{name: pageToken, in: query, schema: {type: string}}", "{name: offset, in: query, schema: {type: string}}", 1)
+	}
+	wantCode(t, checkMask(t, "ListThing", head+"  getFromList: {}\n"+inline, offset), codeShapeUnsupported)
 	if err := checkMask(t, "ListThing", head+"  getFromList: {}\n"+inline, nil); err != nil {
 		t.Fatalf("the golden override: %v", err)
 	}
@@ -84,5 +99,42 @@ func TestInlineOfAnOptionalObject(t *testing.T) {
 	err = checkMask(t, "MaskThing", "resource: MaskThing\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  MaskThingRule:\n    fields:\n      prefix: {inline: true, required: true}\n", nil)
 	if err == nil || !strings.Contains(err.Error(), "required applies only to an object of the resource") {
 		t.Fatalf("want the nested required error, got %v", err)
+	}
+}
+
+// The helper that reads the List keeps four rules, each one a way that a generated e2e test can
+// time out against a correct operator: a removed marker is read as "gone" only by the checks that
+// wait for a delete; a filter hint that an update made stale is dropped before an item counts as
+// missing; the paging ends at an empty or repeated token; and a plain List can state removedWhen.
+func TestGetFromListReadRules(t *testing.T) {
+	root, input := syntheticRoot(t)
+	if err := generateFromInput(input, root, root); err != nil {
+		t.Fatal(err)
+	}
+	e2e := readGenerated(t, root, e2eDir+"/memberthing_generated_test.go")
+	for _, want := range []string{
+		"removedAsGone bool",
+		"g.removedAsGone && ",
+		"memberThingNotInList{removed: true}",
+		"removedAsGone: true}.Execute()",
+		"errors.As(err, &missing) || missing.removed",
+		"return g.execute(\"\")",
+		"*next == *new(int64)",
+		"(token != nil && *next == *token)",
+	} {
+		if !strings.Contains(e2e, want) {
+			t.Errorf("the e2e test lacks %q", want)
+		}
+	}
+	// The reads that check presence never see the removed marker.
+	for _, line := range strings.Split(e2e, "\n") {
+		if strings.Contains(line, "removedAsGone: true}.Execute()") && !strings.Contains(line, "IsNotFound") && strings.Contains(line, "g.Expect") {
+			t.Errorf("a presence read waits for a delete: %s", line)
+		}
+	}
+	// A kind without the marker keeps the plain error type.
+	plain := readGenerated(t, root, e2eDir+"/listthing_generated_test.go")
+	if !strings.Contains(plain, "type listThingNotInList struct{}") || strings.Contains(plain, "removedAsGone") {
+		t.Errorf("a kind without removedWhen has no removed marker:\n%s", plain)
 	}
 }
