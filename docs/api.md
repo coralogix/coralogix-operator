@@ -9,6 +9,8 @@ Packages:
 
 Resource Types:
 
+- [Action](#action)
+
 - [AICustomEvaluation](#aicustomevaluation)
 
 - [AIEvaluation](#aievaluation)
@@ -81,6 +83,308 @@ Resource Types:
 
 
 
+
+## Action
+<sup><sup>[↩ Parent](#coralogixcomv1alpha1 )</sup></sup>
+
+
+
+
+
+
+Action is the Schema for the actions API.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+      <td><b>apiVersion</b></td>
+      <td>string</td>
+      <td>coralogix.com/v1alpha1</td>
+      <td>true</td>
+      </tr>
+      <tr>
+      <td><b>kind</b></td>
+      <td>string</td>
+      <td>Action</td>
+      <td>true</td>
+      </tr>
+      <tr>
+      <td><b><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#objectmeta-v1-meta">metadata</a></b></td>
+      <td>object</td>
+      <td>Refer to the Kubernetes API documentation for the fields of the `metadata` field.</td>
+      <td>true</td>
+      </tr><tr>
+        <td><b><a href="#actionspec">spec</a></b></td>
+        <td>object</td>
+        <td>
+          ActionSpec defines the desired state of a Action.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#actionstatus">status</a></b></td>
+        <td>object</td>
+        <td>
+          ActionStatus defines the observed state of a Action.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Action.spec
+<sup><sup>[↩ Parent](#action)</sup></sup>
+
+
+
+ActionSpec defines the desired state of a Action.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>name</b></td>
+        <td>string</td>
+        <td>
+          Display name.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>sourceType</b></td>
+        <td>enum</td>
+        <td>
+          Source type.<br/>
+          <br/>
+            <i>Enum</i>: log, dataMap<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>url</b></td>
+        <td>string</td>
+        <td>
+          URL. Must start with http:// or https://.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>applicationNames</b></td>
+        <td>[]string</td>
+        <td>
+          The application names.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>description</b></td>
+        <td>string</td>
+        <td>
+          Human-readable description.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>dpxlFilter</b></td>
+        <td>string</td>
+        <td>
+          The dpxl filter. The server stores a non-empty filter with the version prefix, for example `<v1> $d.severity == 'ERROR'`. An empty string stays empty.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>isHidden</b></td>
+        <td>boolean</td>
+        <td>
+          A per-user UI preference. The API ignores a changed value, so the action stays visible.<br/>
+          <br/>
+            <i>Default</i>: false<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>isPrivate</b></td>
+        <td>boolean</td>
+        <td>
+          Whether only the creating user sees the action. The operator uses an API key, and a private action needs a user, so the API accepts only false. The value cannot change after Create. Defaults to false.<br/>
+          <br/>
+            <i>Validations</i>:<li>self == oldSelf: isPrivate is immutable</li>
+            <i>Default</i>: false<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>subsystemNames</b></td>
+        <td>[]string</td>
+        <td>
+          The subsystem names.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#actionspecurlfieldsindex">urlFields</a></b></td>
+        <td>[]object</td>
+        <td>
+          The url fields. Each field requires both name and required, and names must be unique within the list.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Action.spec.urlFields[index]
+<sup><sup>[↩ Parent](#actionspec)</sup></sup>
+
+
+
+ActionUrlField is the UrlField object of the API.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>name</b></td>
+        <td>string</td>
+        <td>
+          Display name.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>required</b></td>
+        <td>boolean</td>
+        <td>
+          The required.<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### Action.status
+<sup><sup>[↩ Parent](#action)</sup></sup>
+
+
+
+ActionStatus defines the observed state of a Action.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#actionstatusconditionsindex">conditions</a></b></td>
+        <td>[]object</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>id</b></td>
+        <td>string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>printableStatus</b></td>
+        <td>string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Action.status.conditions[index]
+<sup><sup>[↩ Parent](#actionstatus)</sup></sup>
+
+
+
+Condition contains details for one aspect of the current state of this API Resource.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>lastTransitionTime</b></td>
+        <td>string</td>
+        <td>
+          lastTransitionTime is the last time the condition transitioned from one status to another.
+This should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.<br/>
+          <br/>
+            <i>Format</i>: date-time<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>message</b></td>
+        <td>string</td>
+        <td>
+          message is a human readable message indicating details about the transition.
+This may be an empty string.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>reason</b></td>
+        <td>string</td>
+        <td>
+          reason contains a programmatic identifier indicating the reason for the condition's last transition.
+Producers of specific condition types may define expected values and meanings for this field,
+and whether the values are considered a guaranteed API.
+The value should be a CamelCase string.
+This field may not be empty.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>status</b></td>
+        <td>enum</td>
+        <td>
+          status of the condition, one of True, False, Unknown.<br/>
+          <br/>
+            <i>Enum</i>: True, False, Unknown<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>type</b></td>
+        <td>string</td>
+        <td>
+          type of condition in CamelCase or in foo.example.com/CamelCase.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>observedGeneration</b></td>
+        <td>integer</td>
+        <td>
+          observedGeneration represents the .metadata.generation that the condition was set based upon.
+For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
+with respect to the current state of the instance.<br/>
+          <br/>
+            <i>Format</i>: int64<br/>
+            <i>Minimum</i>: 0<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
 
 ## AICustomEvaluation
 <sup><sup>[↩ Parent](#coralogixcomv1alpha1 )</sup></sup>
