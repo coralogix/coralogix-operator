@@ -71,11 +71,21 @@ type e2eFile struct {
 	// empty. The live tests read such an answer as a missing resource, and clear the fields before
 	// they start. It needs api.idInQuery, where Delete takes no id.
 	DeleteClears []string `yaml:"deleteClears"`
+	// Gone states how the API answers a Get of a resource that was deleted, when it is not a 404.
+	// The live tests then also read that answer as a missing resource, besides a 404.
+	Gone *e2eGone `yaml:"gone"`
 	// Env lists environment variables that the live tests read. A substitution, a fixture spec, or
 	// the upgrade spec or the upgrade value names one as @{env.NAME}, for an account value that the public repository
 	// cannot hold, such as a resource that only the test account has. A value cannot: it reaches
 	// the sample.
 	Env []string `yaml:"env"`
+}
+
+// e2eGone is the answer of a Get of a deleted resource: a status of 400 to 499 and a text that the
+// message of the answer holds, in any case.
+type e2eGone struct {
+	Status  int    `yaml:"status"`
+	Message string `yaml:"message"`
 }
 
 // e2eSkipValues skips API values of one enum component. A skipped value is still in the CRD: a skip
@@ -484,6 +494,9 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 		e2e.Serial = true // every CR writes the one resource of the team
 	}
 	if err := deleteClears(d, ix, file); err != nil {
+		return nil, nil, nil, err
+	}
+	if err := gone(d, file); err != nil {
 		return nil, nil, nil, err
 	}
 	if len(d.GetClearExprs) != 0 {
@@ -1854,5 +1867,24 @@ func deleteClears(d *kindData, ix *refIndex, file *e2eFile) error {
 		d.GetClearExprs = append(d.GetClearExprs, d.GetItem()+"."+got.Name)
 	}
 	d.GetResponseType = response.Name
+	return nil
+}
+
+// gone reads how the API answers a Get of a deleted resource (e2e.yaml gone). The default is a
+// 404, which cxsdk.IsNotFound reads.
+func gone(d *kindData, file *e2eFile) error {
+	if file.Gone == nil {
+		return nil
+	}
+	invalid := func(format string, args ...any) error {
+		return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":gone", msg: fmt.Sprintf(format, args...)}
+	}
+	if file.Gone.Status < 400 || file.Gone.Status > 499 || file.Gone.Status == 404 {
+		return invalid("status %d is not a client error other than 404, which the tests read already", file.Gone.Status)
+	}
+	if strings.TrimSpace(file.Gone.Message) == "" {
+		return invalid("message is empty: a status alone would read any rejected request as a missing resource")
+	}
+	d.GoneStatus, d.GoneMessage = file.Gone.Status, strings.ToLower(strings.TrimSpace(file.Gone.Message))
 	return nil
 }

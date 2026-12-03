@@ -91,7 +91,11 @@ func (b *builder) operations(r *model.Resource, d *kindData) error {
 		} else {
 			d.IDBits = 64
 		}
-		if strings.TrimPrefix(id.Want, "*") != d.IDGoType {
+		if len(r.IDType.Wrappers) != 0 {
+			if err := b.idWrapper(r, d, id); err != nil {
+				return err
+			}
+		} else if strings.TrimPrefix(id.Want, "*") != d.IDGoType {
 			return unsupported("resource.id", "the SDK id type %s does not match the API %s", id.Want, d.IDGoType)
 		}
 	} else if strings.TrimPrefix(id.Want, "*") != "string" {
@@ -120,6 +124,10 @@ func (b *builder) operations(r *model.Resource, d *kindData) error {
 		want := "string"
 		if d.IDBits != 0 {
 			want = d.IDGoType
+		}
+		if d.IDWrapperField != "" {
+			// The id is inside a one-property object, in the resource and in the Create response.
+			want = strings.TrimPrefix(id.Want, "*")
 		}
 		if strings.TrimPrefix(field.Want, "*") != want {
 			return unsupported("create.response", "the SDK id type %s of the Create response does not match the API %s", field.Want, want)
@@ -1545,5 +1553,29 @@ func (b *builder) getFromList(r *model.Resource, d *kindData) error {
 	d.GetFromList, d.GetListField, d.GetItemType = true, field.Name, resource.Name
 	// The e2e test reads the item that the List holds, not a field of a Get response.
 	d.GetResponseField, d.GetResponseValue = "", false
+	return nil
+}
+
+// idWrapper reads an id that the API holds inside a one-property object, such as {"teamId": {"id": 7}}.
+// The model shows the id as the value inside the wrapper. The generated code reads the value from
+// the response of Create, so only an API that returns the id there (api.createResponseOnlyIDProperty)
+// is supported: the operator never reads the resource from Get.
+func (b *builder) idWrapper(r *model.Resource, d *kindData, id sdkcheck.Ref) error {
+	if len(r.IDType.Wrappers) != 1 {
+		return unsupported("resource.id", "the id is inside %d nested wrappers, want one", len(r.IDType.Wrappers))
+	}
+	if r.Create.Response.ID == "" {
+		return unsupported("resource.id", "the id is inside a wrapper, and Create does not return only the id (api.createResponseOnlyIDProperty)")
+	}
+	wrapper := r.IDType.Wrappers[0]
+	owner := strings.TrimPrefix(id.Want, "*")
+	inner, err := b.ix.field(owner, wrapper.Field)
+	if err != nil {
+		return err
+	}
+	if strings.TrimPrefix(inner.Want, "*") != d.IDGoType {
+		return unsupported("resource.id", "the SDK id type %s inside the wrapper does not match the API %s", inner.Want, d.IDGoType)
+	}
+	d.IDWrapperField, d.IDWrapperValue = inner.Name, !strings.HasPrefix(inner.Want, "*")
 	return nil
 }
