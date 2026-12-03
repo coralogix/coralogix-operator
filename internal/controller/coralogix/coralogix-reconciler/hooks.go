@@ -58,11 +58,17 @@ type RemoteStatusFieldsProvider interface {
 	RemoteStatusFields() [][]string
 }
 
+// ErrRemoteResourceGone is returned, wrapped, by a hook that has found out that the remote resource
+// of its own custom resource no longer exists, such as a beforeUpdate hook that reads the resource
+// first. The shared reconciler then handles an Update like a remote NotFound: it removes status.id,
+// and the next run creates the resource again. Nothing else in a hook error has that effect.
+var ErrRemoteResourceGone = errors.New("remote resource is gone")
+
 // HookError is an error of a hook. Reason is the reason of the RemoteSynced condition.
 //
 // A hook error is never a remote NotFound. A hook can call another API and get a 404 from it. The
 // resource itself is still there, so the shared reconciler must not remove status.id and create it
-// again.
+// again. Only an explicit ErrRemoteResourceGone in the chain says that the resource is gone.
 type HookError struct {
 	Reason string
 	Err    error

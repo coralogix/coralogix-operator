@@ -68,6 +68,8 @@ kinds:
     resource: TenantConfigV2
   - kind: ArchiveRetentions
     resource: GetRetentionsResponse
+  - kind: Team
+    resource: GetTeamResponse
   - kind: AlertSet
     collection: true
   - kind: Alert

@@ -39,6 +39,7 @@ resources:
   - bases/coralogix.com_tcologspolicies.yaml
   - bases/coralogix.com_tcorumpolicies.yaml
   - bases/coralogix.com_tcotracespolicies.yaml
+  - bases/coralogix.com_teams.yaml
   - bases/coralogix.com_views.yaml
   - bases/coralogix.com_viewfolders.yaml
   # END generated kinds

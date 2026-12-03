@@ -189,3 +189,21 @@ func uuidUse(t *testing.T, name, src string) (imports, calls bool) {
 	})
 	return imports, calls
 }
+
+// An update value can name @{run}, the name of the CR, for a value that the API keeps unique, such
+// as the name of a team. The step replaces it, so each run sends another value.
+func TestE2EUpdateValueExpandsTheRunName(t *testing.T) {
+	root, input := syntheticRoot(t)
+	writeThingE2E(t, root, "values:\n  destinations: [https://example.com]\nupdate:\n  field: description\n  value: '@{run}-updated'\n")
+	if err := generateFromInput(input, root, root); err != nil {
+		t.Fatal(err)
+	}
+	test := readGenerated(t, root, "tests/e2e/thing_generated_test.go")
+	want := `strings.ReplaceAll("@{run}-updated", "@{run}", fullName)`
+	if n := strings.Count(test, want); n < 2 {
+		t.Errorf("the update step must set and compare the expanded value, found %d times %q", n, want)
+	}
+	if strings.Contains(test, `= "@{run}-updated"`) {
+		t.Error("the update step sends the placeholder as it is")
+	}
+}

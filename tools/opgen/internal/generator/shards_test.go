@@ -73,8 +73,27 @@ func TestShardsGiveALargeSerialKindItsOwnShard(t *testing.T) {
 
 func TestShardsWithNoStepsHaveOnlyTheRestShard(t *testing.T) {
 	shards := packShards([]*kindData{shardKind("none", false, 0)})
-	if len(shards) != 1 || shards[0].Filter != "coverage" {
+	if len(shards) != 1 || shards[0].Filter != "coverage && !org-key" {
 		t.Fatalf("got %+v", shards)
+	}
+}
+
+// The steps of a kind that only an organization key may use run in the org-key job. No shard lists
+// them, and the rest shard leaves the label out, so a team key never reaches them.
+func TestShardsLeaveOutTheStepsOfAnOrgKeyKind(t *testing.T) {
+	org := shardKind("team", false, 2)
+	org.SkipOnForbidden = "needs an organization key"
+	shards := packShards([]*kindData{shardKind("alpha", false, 2), org})
+	for _, s := range shards {
+		if strings.Contains(s.Filter, "coverage-team-") {
+			t.Errorf("shard %s lists a step of the org-key kind: %s", s.Name, s.Filter)
+		}
+		if s.Name == restShard && !strings.Contains(s.Filter, "!org-key") {
+			t.Errorf("the rest shard must leave out the org-key label: %s", s.Filter)
+		}
+	}
+	if len(shards) != 2 {
+		t.Fatalf("want one shard for the two steps of alpha, and the rest: %+v", shards)
 	}
 }
 

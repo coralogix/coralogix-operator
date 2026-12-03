@@ -329,6 +329,7 @@ func TestHookErrorThatWrapsNotFoundKeepsStatusID(t *testing.T) {
 		{name: "hook error keeps the id", err: NewHookError(fmt.Errorf("afterUpdate: %w", notFound)), wantID: true, wantReason: utils.ReasonHookFailed},
 		{name: "hook error wrapping safe NotFound keeps the id", err: NewHookError(safeNotFound), wantID: true, wantReason: utils.ReasonHookFailed},
 		{name: "validation error keeps the id", err: NewValidationError(fmt.Errorf("validate: %w", notFound)), wantID: true, wantReason: utils.ReasonValidationFailed},
+		{name: "hook error that states the resource is gone removes the id", err: NewHookError(fmt.Errorf("beforeUpdate: %w", ErrRemoteResourceGone)), wantID: false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			test := newHookTest(t, newDashboard(true))

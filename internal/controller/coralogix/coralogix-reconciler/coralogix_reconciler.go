@@ -179,10 +179,12 @@ func ReconcileResource(ctx context.Context, req ctrl.Request, obj coralogix.Obje
 	if err := r.HandleUpdate(ctx, log, obj); err != nil {
 		// A hook error comes first. It is never a remote NotFound: a hook can call another API and
 		// get a 404 while the resource itself is still there.
-		if reason, ok := hookReason(err); ok {
+		// Only a hook that states ErrRemoteResourceGone says that its own resource is missing.
+		hookGone := stderrors.Is(err, ErrRemoteResourceGone)
+		if reason, ok := hookReason(err); ok && !hookGone {
 			return ManageErrorWithRequeue(ctx, obj, "update", reason, fmt.Errorf("error on updating %s: %w", gvk, err))
 		}
-		if stderrors.Is(err, ErrRemoteResourceNotFound) || cxsdk.Code(err) == codes.NotFound || oapisdk.IsNotFound(err) {
+		if hookGone || stderrors.Is(err, ErrRemoteResourceNotFound) || cxsdk.Code(err) == codes.NotFound || oapisdk.IsNotFound(err) {
 			log.Info("resource not found on remote")
 			if err := removeField(ctx, obj, "status", "id"); err != nil {
 				return ManageErrorWithRequeue(ctx, obj, "clear-status", utils.ReasonInternalK8sError, err)
