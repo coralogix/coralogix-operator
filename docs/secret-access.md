@@ -45,7 +45,7 @@ coralogixOperator:
 
 ## What a resource sees
 
-The operator checks the mode before it reads or writes a Secret, so a resource outside the limit fails before any change in Coralogix. The `RemoteSynced` condition names the limit, for example `secret access is limited to the namespaces ["observability"], and "team-a" is not one of them`. An `ApiKey` fails with the reason `ValidationFailed`, and no key is made.
+The operator checks the mode before it reads or writes a Secret, so a resource outside the limit fails before any change in Coralogix. The `RemoteSynced` condition and the reconcile error show fixed diagnostics only, as for every error, and a denial adds the mode: for example `RemoteCreationFailed (operation=create, category=secret-access, secret-access=namespaces)`. The namespaces are not in the condition, so compare the namespace of the resource with `coralogixOperator.secrets.namespaces`. An `ApiKey` fails with the reason `ValidationFailed`, and no key is made.
 
 ## Without the chart
 

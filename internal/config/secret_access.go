@@ -87,15 +87,31 @@ func ParseSecretAccess(mode, namespaces string) (SecretAccess, error) {
 	return access, nil
 }
 
-// Allows returns nil when the operator may use Secrets of namespace, and an error that names the
-// limit otherwise. A resource calls it before it reads or writes a Secret.
+// SecretAccessError is the error of a Secret use that the secret access does not allow. A condition
+// shows only fixed diagnostics, so the shared reconciler recognizes this type and shows the mode (see
+// SafeReconcileError). The message keeps the namespaces for the operator log of the caller.
+type SecretAccessError struct {
+	Mode       SecretAccessMode
+	Namespace  string
+	Namespaces []string
+}
+
+func (e *SecretAccessError) Error() string {
+	if e.Mode == SecretAccessNone {
+		return fmt.Sprintf("secret access is disabled (-secret-access=%s), so the operator cannot use the Secrets of namespace %q", SecretAccessNone, e.Namespace)
+	}
+	return fmt.Sprintf("secret access is limited to the namespaces %q, and %q is not one of them", e.Namespaces, e.Namespace)
+}
+
+// Allows returns nil when the operator may use Secrets of namespace, and a *SecretAccessError that
+// names the limit otherwise. A resource calls it before it reads or writes a Secret.
 func (s SecretAccess) Allows(namespace string) error {
 	switch s.Mode {
 	case SecretAccessNone:
-		return fmt.Errorf("secret access is disabled (-secret-access=%s), so the operator cannot use the Secrets of namespace %q", SecretAccessNone, namespace)
+		return &SecretAccessError{Mode: s.Mode, Namespace: namespace}
 	case SecretAccessNamespaces:
 		if !slices.Contains(s.Namespaces, namespace) {
-			return fmt.Errorf("secret access is limited to the namespaces %q, and %q is not one of them", s.Namespaces, namespace)
+			return &SecretAccessError{Mode: s.Mode, Namespace: namespace, Namespaces: s.Namespaces}
 		}
 	case SecretAccessAll:
 	}
