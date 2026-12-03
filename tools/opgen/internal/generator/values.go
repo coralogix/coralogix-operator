@@ -1463,17 +1463,16 @@ func fixedListStep(d *kindData, ix *refIndex, file *e2eFile) (*fixedListData, er
 	if file.Update != nil {
 		return nil, &shapeError{code: codeE2EInvalid, path: e2eFileName + ":update", msg: "the update step of an overwrite resource with a serverOwned field renames the last item; it takes no update line"}
 	}
+	// The list is the one that holds the items with the server-owned field. The spec may have
+	// other lists and maps next to it.
 	var list *crField
 	for _, f := range d.Spec.Fields {
-		if f.object != nil && strings.HasPrefix(f.GoType, "[]") {
-			if list != nil {
-				return nil, unsupported("spec", "the e2e test of an overwrite resource needs one list of objects")
-			}
+		if f.object != nil && strings.HasPrefix(f.GoType, "[]") && f.API == d.ServerOwned.ListAPI {
 			list = f
 		}
 	}
 	if list == nil {
-		return nil, unsupported("spec", "the e2e test of an overwrite resource needs a list of objects")
+		return nil, unsupported("spec", "the e2e test of an overwrite resource with a serverOwned field needs its list of objects")
 	}
 	resource, err := ix.typeRef("fields")
 	if err != nil {

@@ -36,7 +36,7 @@
 # it. A GET lists the tags and one POST renames them by id, so the id of a tag is the server's: the CR
 # has no id, and Update reads the list with Get and sends each tag with the id at its position
 # (serverOwned). The API cannot add or remove a tag, so Delete makes no call. The write names its list
-# tagUpdates, and answers with the tags it renamed.
+# tagUpdates, and answers with the tags it renamed. Next to the tags the write has a list of notes.
 # MaskThing: a kind that users already have, with a PATCH whose API rejects the bare path of its
 # required rule object (api.updateMask.nested). The rule has plain fields and a oneOf that
 # requires one arm, so the mask names rule.enabled, rule.note, and the arm that the CR sets.
@@ -915,6 +915,7 @@ paths:
                 tagUpdates:
                   type: array
                   items: {$ref: '#/components/schemas/ThingTagUpdate'}
+                notes: {type: array, items: {type: string, minLength: 1}, description: Notes.}
       responses:
         '200':
           description: Updated
@@ -1788,6 +1789,7 @@ components:
         tags:
           type: array
           items: {$ref: '#/components/schemas/ThingTag'}
+        notes: {type: array, items: {type: string, minLength: 1}, description: Notes.}
     UpdateThingTagsResponse:
       type: object
       required: [tags]
@@ -1795,6 +1797,7 @@ components:
         tags:
           type: array
           items: {$ref: '#/components/schemas/ThingTag'}
+        notes: {type: array, items: {type: string, minLength: 1}, description: Notes.}
     ThingTag:
       type: object
       required: [id, order, name, editable]

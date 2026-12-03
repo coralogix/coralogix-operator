@@ -11,3 +11,5 @@ spec:
       labels:
         values:
           - sample-values
+  notes:
+    - sample-notes

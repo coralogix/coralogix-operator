@@ -342,6 +342,7 @@ func (v enumValue) sent() string {
 // serverOwnedData holds the SDK names that the generated Update needs to copy a server-owned field
 // of the items of the list that Get returns into the items of the write.
 type serverOwnedData struct {
+	ListAPI string // the API name of the list that holds the items with the owned field
 	BodyList      string // the list field of the write body
 	GetList       string // the list field of the Get response
 	Field         string // the owned field of an item of the write

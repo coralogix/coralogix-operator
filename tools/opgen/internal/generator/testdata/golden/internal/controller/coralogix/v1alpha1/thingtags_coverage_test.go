@@ -54,6 +54,9 @@ var thingTagsCoverageSpecs = []thingTagsCoverageSpec{
         ]
       }
     }
+  ],
+  "notes": [
+    "sample-notes"
   ]
 }`,
 		expect: []string{
@@ -87,6 +90,9 @@ var thingTagsCoverageSpecs = []thingTagsCoverageSpec{
         "value": "sample-value"
       }
     }
+  ],
+  "notes": [
+    "sample-notes"
   ]
 }`,
 		expect: []string{

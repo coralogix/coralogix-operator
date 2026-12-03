@@ -8,11 +8,13 @@ import (
 )
 
 type GetThingTagsResponse struct {
-	Tags []ThingTag `json:"tags"`
+	Notes []string   `json:"notes,omitempty"`
+	Tags  []ThingTag `json:"tags"`
 }
 
 type UpdateThingTagsResponse struct {
-	Tags []ThingTag `json:"tags"`
+	Notes []string   `json:"notes,omitempty"`
+	Tags  []ThingTag `json:"tags"`
 }
 
 type ThingTagColor string
@@ -43,6 +45,7 @@ type ThingTag struct {
 }
 
 type UpdateThingTagsRequest struct {
+	Notes      []string         `json:"notes,omitempty"`
 	TagUpdates []ThingTagUpdate `json:"tagUpdates"`
 }
 

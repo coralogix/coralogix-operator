@@ -24,6 +24,11 @@ import (
 // ThingTagsSpec defines the desired state of a ThingTags.
 type ThingTagsSpec struct {
 	Tags []ThingTagsThingTag `json:"tags"`
+
+	// Notes.
+	// +optional
+	// +kubebuilder:validation:items:MinLength=1
+	Notes []string `json:"notes,omitempty"`
 }
 
 // ThingTagsThingTag is the ThingTag object of the API.
