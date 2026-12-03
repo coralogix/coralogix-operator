@@ -28,6 +28,9 @@ import (
 	{{.SDKAlias}} "{{.SDKPath}}"
 
 	{{.APIAlias}} "{{.Module}}/api/coralogix/{{.APIVersion}}"
+{{- range .E2E.FixtureVersions}}
+	coralogix{{.}} "{{$.Module}}/api/coralogix/{{.}}"
+{{- end}}
 	"{{.Module}}/internal/utils"
 )
 
@@ -56,6 +59,21 @@ var _ = Describe("{{.Kind}} (generated)", Ordered, Serial, func() {
 		apiClient = newOpenAPIClientSet().{{.Accessor}}()
 		fullName = uniqueName("e2e-{{.Lower}}")
 		minimalName = uniqueName("e2e-{{.Lower}}-min")
+{{- range .E2E.Fixtures}}
+		{
+			fixture := &{{.Alias}}.{{.Kind}}{ObjectMeta: metav1.ObjectMeta{Name: fullName + "{{.Suffix}}", Namespace: testNamespace}}
+			decoder := json.NewDecoder(strings.NewReader(strings.ReplaceAll({{if $.E2E.Env}}expand{{$.Kind}}Env({{.SpecJSON}}){{else}}{{.SpecJSON}}{{end}}, "@{run}", fullName)))
+			decoder.DisallowUnknownFields()
+			Expect(decoder.Decode(&fixture.Spec)).To(Succeed())
+			Expect(crClient.Create(ctx, fixture)).To(Succeed())
+			DeferCleanup(func(ctx context.Context) { _ = crClient.Delete(ctx, fixture) })
+			Eventually(func(g Gomega) {
+				current := &{{.Alias}}.{{.Kind}}{}
+				g.Expect(crClient.Get(ctx, types.NamespacedName{Name: fixture.Name, Namespace: testNamespace}, current)).To(Succeed())
+				g.Expect(current.Status.{{.StatusField}}).NotTo(BeNil())
+			}, time.Minute, time.Second).Should(Succeed())
+		}
+{{- end}}
 
 		By("Reading the items that the account has, to write them back at the end")
 		original, httpResp, err := apiClient.{{.GetMethod}}(ctx).Execute()
@@ -94,6 +112,11 @@ var _ = Describe("{{.Kind}} (generated)", Ordered, Serial, func() {
 		current := &{{.APIAlias}}.{{.Kind}}{}
 		Expect(crClient.Get(ctx, types.NamespacedName{Name: fullName, Namespace: testNamespace}, current)).To(Succeed())
 		updated := current.DeepCopy()
+		// The API keeps the first item, which it may not let anyone rename, so the update renames a later
+		// one. The spec can be shorter than the list of the API: it adds a copy of its last item.
+		if len(updated.Spec.{{.E2E.FixedList.List}}) < 2 {
+			updated.Spec.{{.E2E.FixedList.List}} = append(updated.Spec.{{.E2E.FixedList.List}}, *updated.Spec.{{.E2E.FixedList.List}}[0].DeepCopy())
+		}
 		last := len(updated.Spec.{{.E2E.FixedList.List}}) - 1
 		updated.Spec.{{.E2E.FixedList.List}}[last].{{.E2E.FixedList.Name}} = {{if .E2E.FixedList.NamePtr}}ptr.To(fullName + "-updated"){{else}}fullName + "-updated"{{end}}
 		Expect(crClient.Patch(ctx, updated, client.MergeFrom(current))).To(Succeed())
@@ -135,6 +158,101 @@ var _ = Describe("{{.Kind}} (generated)", Ordered, Serial, func() {
 	})
 })
 
+{{- if .E2E.StepJSON}}
+// The coverage steps send an accepted enum value and a oneOf arm that the full spec does not. Each
+// write updates the items of the whole account, so the copies run one at a time: each copy is
+// created, synced, checked against the list of the API, and deleted before the next one. The items
+// that the account had are written back when the suite ends.
+var {{lowerFirst .Kind}}CoverageSteps = [][]string{
+{{- range .E2E.StepJSON}}
+	{
+{{- range .}}
+		{{.}},
+{{- end}}
+	},
+{{- end}}
+}
+
+var _ = Describe("{{.Kind}} (coverage)", Ordered, Serial, Label("coverage"), func() {
+	var (
+		crClient  client.Client
+		apiClient *{{.SDKAlias}}.{{.Client}}
+		base      string
+	)
+
+	BeforeAll(func(ctx context.Context) {
+{{- if $.E2E.Env}}
+		require{{$.Kind}}Env()
+{{- end}}
+		crClient = ClientsInstance.GetControllerRuntimeClient()
+		apiClient = newOpenAPIClientSet().{{.Accessor}}()
+		base = uniqueName("e2e-{{.Lower}}-cov")
+
+		By("Reading the items that the account has, to write them back at the end")
+		original, httpResp, err := apiClient.{{.GetMethod}}(ctx).Execute()
+		Expect(cxsdk.NewAPIError(httpResp, err)).To(Succeed())
+		Expect(original).NotTo(BeNil())
+		items := original.{{.E2E.FixedList.ListGet}}
+		DeferCleanup(func(ctx context.Context) {
+			restore{{.Kind}}Generated(ctx, apiClient, items)
+		})
+	})
+
+	for i, step := range {{lowerFirst .Kind}}CoverageSteps {
+		It(fmt.Sprintf("sends step %d", i+1), Label(fmt.Sprintf("coverage-{{.Lower}}-%d", i+1)), func(ctx context.Context) {
+			for j, spec := range step {
+				name := fmt.Sprintf("%s-%d-%d", base, i+1, j+1)
+				var objects []client.Object
+				DeferCleanup(func(ctx context.Context) {
+					// The items are restored only once the operator has removed every custom resource.
+					for _, object := range objects {
+						Expect(client.IgnoreNotFound(crClient.Delete(ctx, object))).To(Succeed())
+					}
+					for _, object := range objects {
+						Eventually(func(g Gomega) {
+							g.Expect(apierrors.IsNotFound(crClient.Get(ctx, client.ObjectKeyFromObject(object), object.DeepCopyObject().(client.Object)))).To(BeTrue())
+						}, time.Minute, time.Second).Should(Succeed())
+					}
+				})
+{{- range .E2E.Fixtures}}
+				{
+					fixture := &{{.Alias}}.{{.Kind}}{ObjectMeta: metav1.ObjectMeta{Name: name + "{{.Suffix}}", Namespace: testNamespace}}
+					decoder := json.NewDecoder(strings.NewReader(strings.ReplaceAll({{if $.E2E.Env}}expand{{$.Kind}}Env({{.SpecJSON}}){{else}}{{.SpecJSON}}{{end}}, "@{run}", name)))
+					decoder.DisallowUnknownFields()
+					Expect(decoder.Decode(&fixture.Spec)).To(Succeed())
+					Expect(crClient.Create(ctx, fixture)).To(Succeed())
+					objects = append(objects, fixture)
+					Eventually(func(g Gomega) {
+						current := &{{.Alias}}.{{.Kind}}{}
+						g.Expect(crClient.Get(ctx, types.NamespacedName{Name: fixture.Name, Namespace: testNamespace}, current)).To(Succeed())
+						g.Expect(current.Status.{{.StatusField}}).NotTo(BeNil())
+					}, time.Minute, time.Second).Should(Succeed())
+				}
+{{- end}}
+				cr := new{{.Kind}}Generated(name, spec)
+				Expect(crClient.Create(ctx, cr)).To(Succeed())
+				objects = append(objects, cr)
+
+				By(fmt.Sprintf("Waiting until copy %d is synced and the list of the API has its names", j+1))
+				waitFor{{.Kind}}Generated(ctx, crClient, name)
+				Eventually(func(g Gomega) {
+					expect{{.Kind}}ItemsGenerated(ctx, g, apiClient, cr)
+				}, time.Minute, time.Second).Should(Succeed())
+
+				By(fmt.Sprintf("Deleting copy %d", j+1))
+				for _, object := range objects {
+					Expect(crClient.Delete(ctx, object)).To(Succeed())
+				}
+				for _, object := range objects {
+					Eventually(func(g Gomega) {
+						g.Expect(apierrors.IsNotFound(crClient.Get(ctx, client.ObjectKeyFromObject(object), object.DeepCopyObject().(client.Object)))).To(BeTrue())
+					}, time.Minute, time.Second).Should(Succeed())
+				}
+			}
+		})
+	}
+})
+{{end}}
 // restore{{.Kind}}Generated writes the items that the account had before the test back, by their
 // position. It is the cleanup of the test: the API cannot remove an item, so a rename stays until
 // something writes it back.

@@ -46,23 +46,25 @@ const (
 	thingTagsFullSpec = `{
   "tags": [
     {
-      "name": "Default"
-    },
-    {
-      "name": "sample-tag-2"
-    },
-    {
-      "name": "sample-tag-3"
+      "name": "Default",
+      "color": "red",
+      "labels": {
+        "values": [
+          "sample-values"
+        ]
+      }
     }
   ]
 }`
 	thingTagsMinimalSpec = `{
   "tags": [
     {
-      "name": "Default"
-    },
-    {
-      "name": "sample-tag-2"
+      "name": "Default",
+      "labels": {
+        "values": [
+          "sample-values"
+        ]
+      }
     }
   ]
 }`
@@ -120,6 +122,11 @@ var _ = Describe("ThingTags (generated)", Ordered, Serial, func() {
 		current := &coralogixv1alpha1.ThingTags{}
 		Expect(crClient.Get(ctx, types.NamespacedName{Name: fullName, Namespace: testNamespace}, current)).To(Succeed())
 		updated := current.DeepCopy()
+		// The API keeps the first item, which it may not let anyone rename, so the update renames a later
+		// one. The spec can be shorter than the list of the API: it adds a copy of its last item.
+		if len(updated.Spec.Tags) < 2 {
+			updated.Spec.Tags = append(updated.Spec.Tags, *updated.Spec.Tags[0].DeepCopy())
+		}
 		last := len(updated.Spec.Tags) - 1
 		updated.Spec.Tags[last].Name = fullName + "-updated"
 		Expect(crClient.Patch(ctx, updated, client.MergeFrom(current))).To(Succeed())
@@ -159,6 +166,88 @@ var _ = Describe("ThingTags (generated)", Ordered, Serial, func() {
 			g.Expect(apierrors.IsNotFound(err)).To(BeTrue())
 		}, time.Minute, time.Second).Should(Succeed())
 	})
+})
+
+// The coverage steps send an accepted enum value and a oneOf arm that the full spec does not. Each
+// write updates the items of the whole account, so the copies run one at a time: each copy is
+// created, synced, checked against the list of the API, and deleted before the next one. The items
+// that the account had are written back when the suite ends.
+var thingTagsCoverageSteps = [][]string{
+	{
+		`{
+  "tags": [
+    {
+      "name": "Default",
+      "color": "blue",
+      "prefix": {
+        "value": "sample-value"
+      }
+    }
+  ]
+}`,
+	},
+}
+
+var _ = Describe("ThingTags (coverage)", Ordered, Serial, Label("coverage"), func() {
+	var (
+		crClient  client.Client
+		apiClient *thingtagsservice.ThingTagsServiceAPIService
+		base      string
+	)
+
+	BeforeAll(func(ctx context.Context) {
+		crClient = ClientsInstance.GetControllerRuntimeClient()
+		apiClient = newOpenAPIClientSet().ThingTags()
+		base = uniqueName("e2e-thingtags-cov")
+
+		By("Reading the items that the account has, to write them back at the end")
+		original, httpResp, err := apiClient.ThingTagsServiceGetThingTags(ctx).Execute()
+		Expect(cxsdk.NewAPIError(httpResp, err)).To(Succeed())
+		Expect(original).NotTo(BeNil())
+		items := original.Tags
+		DeferCleanup(func(ctx context.Context) {
+			restoreThingTagsGenerated(ctx, apiClient, items)
+		})
+	})
+
+	for i, step := range thingTagsCoverageSteps {
+		It(fmt.Sprintf("sends step %d", i+1), Label(fmt.Sprintf("coverage-thingtags-%d", i+1)), func(ctx context.Context) {
+			for j, spec := range step {
+				name := fmt.Sprintf("%s-%d-%d", base, i+1, j+1)
+				var objects []client.Object
+				DeferCleanup(func(ctx context.Context) {
+					// The items are restored only once the operator has removed every custom resource.
+					for _, object := range objects {
+						Expect(client.IgnoreNotFound(crClient.Delete(ctx, object))).To(Succeed())
+					}
+					for _, object := range objects {
+						Eventually(func(g Gomega) {
+							g.Expect(apierrors.IsNotFound(crClient.Get(ctx, client.ObjectKeyFromObject(object), object.DeepCopyObject().(client.Object)))).To(BeTrue())
+						}, time.Minute, time.Second).Should(Succeed())
+					}
+				})
+				cr := newThingTagsGenerated(name, spec)
+				Expect(crClient.Create(ctx, cr)).To(Succeed())
+				objects = append(objects, cr)
+
+				By(fmt.Sprintf("Waiting until copy %d is synced and the list of the API has its names", j+1))
+				waitForThingTagsGenerated(ctx, crClient, name)
+				Eventually(func(g Gomega) {
+					expectThingTagsItemsGenerated(ctx, g, apiClient, cr)
+				}, time.Minute, time.Second).Should(Succeed())
+
+				By(fmt.Sprintf("Deleting copy %d", j+1))
+				for _, object := range objects {
+					Expect(crClient.Delete(ctx, object)).To(Succeed())
+				}
+				for _, object := range objects {
+					Eventually(func(g Gomega) {
+						g.Expect(apierrors.IsNotFound(crClient.Get(ctx, client.ObjectKeyFromObject(object), object.DeepCopyObject().(client.Object)))).To(BeTrue())
+					}, time.Minute, time.Second).Should(Succeed())
+				}
+			}
+		})
+	}
 })
 
 // restoreThingTagsGenerated writes the items that the account had before the test back, by their

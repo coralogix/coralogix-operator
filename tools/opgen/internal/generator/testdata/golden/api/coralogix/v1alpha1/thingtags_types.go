@@ -27,12 +27,36 @@ type ThingTagsSpec struct {
 }
 
 // ThingTagsThingTag is the ThingTag object of the API.
+// +kubebuilder:validation:XValidation:rule="(has(self.labels) ? 1 : 0) + (has(self.prefix) ? 1 : 0) == 1",message="Exactly one of labels, prefix must be set"
 type ThingTagsThingTag struct {
 	// The name.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=255
 	// +kubebuilder:validation:Pattern=`^[a-zA-Z0-9_-]+$`
 	Name string `json:"name"`
+
+	// +optional
+	// +kubebuilder:validation:Enum=red;blue
+	Color *string `json:"color,omitempty"`
+
+	// +optional
+	Labels *ThingTagsThingTagLabels `json:"labels,omitempty"`
+
+	// +optional
+	Prefix *ThingTagsThingTagPrefix `json:"prefix,omitempty"`
+}
+
+// ThingTagsThingTagLabels is the ThingTagLabels object of the API.
+type ThingTagsThingTagLabels struct {
+	// +kubebuilder:validation:MinItems=1
+	// +kubebuilder:validation:items:MinLength=1
+	Values []string `json:"values"`
+}
+
+// ThingTagsThingTagPrefix is the ThingTagPrefix object of the API.
+type ThingTagsThingTagPrefix struct {
+	// +kubebuilder:validation:MinLength=1
+	Value string `json:"value"`
 }
 
 // ThingTagsStatus defines the observed state of a ThingTags.
@@ -75,8 +99,9 @@ func (in *ThingTags) HasIDInStatus() bool {
 // ThingTags is the Schema for the thingtags API.
 // NOTE: The ThingTags is the whole list of the API, and the API owns its items. A write updates the
 // items by position: the n-th item of the spec updates the n-th item of the API. It cannot add,
-// remove, or reorder an item, and an item that the spec leaves out keeps its last value. Deleting
-// the ThingTags leaves the items as they are.
+// remove, or reorder an item, and an item that the spec leaves out keeps its last value. The
+// position is the position in the list that the API returns, so this assumes that the API returns
+// the items in a stable order. Deleting the ThingTags leaves the items as they are.
 type ThingTags struct {
 	metav1.TypeMeta   `json:",inline"`
 	metav1.ObjectMeta `json:"metadata,omitempty"`

@@ -15,11 +15,30 @@ type UpdateThingTagsResponse struct {
 	Tags []ThingTag `json:"tags"`
 }
 
+type ThingTagColor string
+
+const (
+	THINGTAGCOLOR_THING_TAG_COLOR_UNSPECIFIED ThingTagColor = "THING_TAG_COLOR_UNSPECIFIED"
+	THINGTAGCOLOR_THING_TAG_COLOR_RED         ThingTagColor = "THING_TAG_COLOR_RED"
+	THINGTAGCOLOR_THING_TAG_COLOR_BLUE        ThingTagColor = "THING_TAG_COLOR_BLUE"
+)
+
+type ThingTagLabels struct {
+	Values []string `json:"values"`
+}
+
+type ThingTagPrefix struct {
+	Value string `json:"value"`
+}
+
 type ThingTag struct {
-	Editable             bool   `json:"editable"`
-	Id                   string `json:"id"`
-	Name                 string `json:"name"`
-	Order                int32  `json:"order"`
+	Color                *ThingTagColor  `json:"color,omitempty"`
+	Labels               *ThingTagLabels `json:"labels,omitempty"`
+	Prefix               *ThingTagPrefix `json:"prefix,omitempty"`
+	Editable             bool            `json:"editable"`
+	Id                   string          `json:"id"`
+	Name                 string          `json:"name"`
+	Order                int32           `json:"order"`
 	AdditionalProperties map[string]interface{}
 }
 
@@ -28,8 +47,11 @@ type UpdateThingTagsRequest struct {
 }
 
 type ThingTagUpdate struct {
-	Id                   string `json:"id"`
-	Name                 string `json:"name"`
+	Color                *ThingTagColor  `json:"color,omitempty"`
+	Labels               *ThingTagLabels `json:"labels,omitempty"`
+	Prefix               *ThingTagPrefix `json:"prefix,omitempty"`
+	Id                   string          `json:"id"`
+	Name                 string          `json:"name"`
 	AdditionalProperties map[string]interface{}
 }
 

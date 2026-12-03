@@ -1803,12 +1803,40 @@ components:
         order: {type: integer, format: int32, readOnly: true, x-coralogix-presence: true, description: The position.}
         name: {type: string, minLength: 1, maxLength: 255, pattern: '^[a-zA-Z0-9_-]+$', x-coralogix-presence: true, description: The name.}
         editable: {type: boolean, readOnly: true, x-coralogix-presence: true, description: Whether the name can change.}
+        color: {$ref: '#/components/schemas/ThingTagColor'}
+        labels: {$ref: '#/components/schemas/ThingTagLabels'}
+        prefix: {$ref: '#/components/schemas/ThingTagPrefix'}
+      oneOf:
+        - required: [labels]
+        - required: [prefix]
     ThingTagUpdate:
       type: object
       required: [id, name]
       properties:
         id: {type: string, minLength: 1, x-coralogix-presence: true, description: The id of an existing tag.}
         name: {type: string, minLength: 1, maxLength: 255, pattern: '^[a-zA-Z0-9_-]+$', x-coralogix-presence: true, description: The new name.}
+        color: {$ref: '#/components/schemas/ThingTagColor'}
+        labels: {$ref: '#/components/schemas/ThingTagLabels'}
+        prefix: {$ref: '#/components/schemas/ThingTagPrefix'}
+      oneOf:
+        - required: [labels]
+        - required: [prefix]
+    ThingTagColor:
+      type: string
+      enum: [THING_TAG_COLOR_UNSPECIFIED, THING_TAG_COLOR_RED, THING_TAG_COLOR_BLUE]
+    ThingTagLabels:
+      type: object
+      required: [values]
+      properties:
+        values:
+          type: array
+          minItems: 1
+          items: {type: string, minLength: 1}
+    ThingTagPrefix:
+      type: object
+      required: [value]
+      properties:
+        value: {type: string, minLength: 1}
     GetThingPoliciesResponse:
       type: object
       required: [policies]

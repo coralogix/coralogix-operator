@@ -46,29 +46,53 @@ var thingTagsCoverageSpecs = []thingTagsCoverageSpec{
 		spec: `{
   "tags": [
     {
-      "name": "Default"
-    },
-    {
-      "name": "sample-tag-2"
-    },
-    {
-      "name": "sample-tag-3"
+      "name": "Default",
+      "color": "red",
+      "labels": {
+        "values": [
+          "sample-values"
+        ]
+      }
     }
   ]
 }`,
+		expect: []string{
+			"\"labels\":",
+			"\"THING_TAG_COLOR_RED\"",
+		},
 	},
 	{
 		name: "minimal spec",
 		spec: `{
   "tags": [
     {
-      "name": "Default"
-    },
-    {
-      "name": "sample-tag-2"
+      "name": "Default",
+      "labels": {
+        "values": [
+          "sample-values"
+        ]
+      }
     }
   ]
 }`,
+	},
+	{
+		name: "step 1 copy 1",
+		spec: `{
+  "tags": [
+    {
+      "name": "Default",
+      "color": "blue",
+      "prefix": {
+        "value": "sample-value"
+      }
+    }
+  ]
+}`,
+		expect: []string{
+			"\"prefix\":",
+			"\"THING_TAG_COLOR_BLUE\"",
+		},
 	},
 }
 

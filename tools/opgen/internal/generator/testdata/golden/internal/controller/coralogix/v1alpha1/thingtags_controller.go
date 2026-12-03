@@ -76,7 +76,10 @@ func (r *ThingTagsReconciler) HandleUpdate(ctx context.Context, log logr.Logger,
 	if err != nil {
 		return fmt.Errorf("error on reading remote ThingTags: %w", cxsdk.NewAPIError(httpResp, err))
 	}
-	if current == nil || len(body.TagUpdates) > len(current.Tags) {
+	if current == nil {
+		return fmt.Errorf("the API returned no ThingTags to update")
+	}
+	if len(body.TagUpdates) > len(current.Tags) {
 		// The API cannot add an item, so a longer list cannot be written.
 		return fmt.Errorf("the spec of ThingTags has %d items, but the API has %d and cannot add one", len(body.TagUpdates), len(current.Tags))
 	}

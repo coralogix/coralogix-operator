@@ -19,6 +19,7 @@ package v1alpha1
 
 import (
 	"context"
+	"fmt"
 
 	thingtagsservice "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/thing_tags_service"
 )
@@ -34,10 +35,45 @@ func (in *ThingTags) UpdateRequest(ctx context.Context) (*thingtagsservice.Updat
 	return in.Spec.toUpdateThingTagsRequest(ctx, in.Namespace)
 }
 
+// toThingTagLabels converts the ThingTagsThingTagLabels to the API type ThingTagLabels.
+func (in *ThingTagsThingTagLabels) toThingTagLabels(ctx context.Context, namespace string) (*thingtagsservice.ThingTagLabels, error) {
+	out := &thingtagsservice.ThingTagLabels{}
+	out.Values = in.Values
+	return out, nil
+}
+
+// toThingTagPrefix converts the ThingTagsThingTagPrefix to the API type ThingTagPrefix.
+func (in *ThingTagsThingTagPrefix) toThingTagPrefix(ctx context.Context, namespace string) (*thingtagsservice.ThingTagPrefix, error) {
+	out := &thingtagsservice.ThingTagPrefix{}
+	out.Value = in.Value
+	return out, nil
+}
+
 // toThingTagUpdate converts the ThingTagsThingTag to the API type ThingTagUpdate.
 func (in *ThingTagsThingTag) toThingTagUpdate(ctx context.Context, namespace string) (*thingtagsservice.ThingTagUpdate, error) {
 	out := &thingtagsservice.ThingTagUpdate{}
 	out.Name = in.Name
+	if in.Color != nil {
+		v3, err := thingTagsThingTagColorToAPI(*in.Color)
+		if err != nil {
+			return nil, fmt.Errorf("spec.tags[].color: %w", err)
+		}
+		out.Color = &v3
+	}
+	if in.Labels != nil {
+		v6, err := in.Labels.toThingTagLabels(ctx, namespace)
+		if err != nil {
+			return nil, err
+		}
+		out.Labels = v6
+	}
+	if in.Prefix != nil {
+		v7, err := in.Prefix.toThingTagPrefix(ctx, namespace)
+		if err != nil {
+			return nil, err
+		}
+		out.Prefix = v7
+	}
 	return out, nil
 }
 
@@ -46,12 +82,27 @@ func (in *ThingTagsSpec) toUpdateThingTagsRequest(ctx context.Context, namespace
 	out := &thingtagsservice.UpdateThingTagsRequest{}
 	v1 := make([]thingtagsservice.ThingTagUpdate, 0, len(in.Tags))
 	for _, e2 := range in.Tags {
-		v3, err := e2.toThingTagUpdate(ctx, namespace)
+		v8, err := e2.toThingTagUpdate(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		v1 = append(v1, *v3)
+		v1 = append(v1, *v8)
 	}
 	out.TagUpdates = v1
 	return out, nil
+}
+
+// thingTagsThingTagColorValues maps each value of the spec to the API value.
+var thingTagsThingTagColorValues = map[string]thingtagsservice.ThingTagColor{
+	"red":  thingtagsservice.THINGTAGCOLOR_THING_TAG_COLOR_RED,
+	"blue": thingtagsservice.THINGTAGCOLOR_THING_TAG_COLOR_BLUE,
+}
+
+// thingTagsThingTagColorToAPI returns the API value of a spec value.
+func thingTagsThingTagColorToAPI(value string) (thingtagsservice.ThingTagColor, error) {
+	v, ok := thingTagsThingTagColorValues[value]
+	if !ok {
+		return "", fmt.Errorf("unknown value %q", value)
+	}
+	return v, nil
 }

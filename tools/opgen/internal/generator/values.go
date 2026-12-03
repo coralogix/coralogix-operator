@@ -508,9 +508,6 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 		if e2e.FixedList, err = fixedListStep(d, ix, file); err != nil {
 			return nil, nil, nil, err
 		}
-		if len(file.Fixtures) != 0 || len(steps) != 0 {
-			return nil, nil, nil, unsupported("e2e", "the e2e test of an overwrite resource with a serverOwned field has no fixtures or coverage steps yet")
-		}
 		e2e.Serial = true // every write changes the items of the whole account
 		return full, minimal, e2e, nil
 	}
