@@ -604,12 +604,11 @@ func (r *{{.Kind}}Reconciler) SetupWithManager(mgr ctrl.Manager) error {
 	}); err != nil {
 		return fmt.Errorf("index the Secrets of {{.Kind}}: %w", err)
 	}
-	return ctrl.NewControllerManagedBy(mgr).
-		For(&{{.APIAlias}}.{{.Kind}}{}, builder.WithPredicates(config.GetConfig().Selector.Predicate())).
-		// Metadata only: a Secret event needs only the name, and the value is read from the API
-		// server when a write needs it, so the cache holds no Secret data.
-		WatchesMetadata(&corev1.Secret{}, handler.EnqueueRequestsFromMapFunc(r.forSecret)).
-		Complete(r)
+	return watchSecretMetadata(
+		ctrl.NewControllerManagedBy(mgr).
+			For(&{{.APIAlias}}.{{.Kind}}{}, builder.WithPredicates(config.GetConfig().Selector.Predicate())),
+		handler.EnqueueRequestsFromMapFunc(r.forSecret),
+	).Complete(r)
 }
 
 // forSecret returns a request for each {{.Kind}} of the namespace of the Secret that reads it and
@@ -637,12 +636,11 @@ func (r *{{.Kind}}Reconciler) SetupWithManager(mgr ctrl.Manager) error {
 		return err
 	}
 	// The selector filters the resources only: a Secret has no labels of the selector.
-	return ctrl.NewControllerManagedBy(mgr).
-		For(&{{.APIAlias}}.{{.Kind}}{}, builder.WithPredicates(config.GetConfig().Selector.Predicate())).
-		// Metadata only: a Secret event needs only the name, and the value is read from the API
-		// server when a write needs it, so the cache holds no Secret data.
-		WatchesMetadata(&corev1.Secret{}, secrets).
-		Complete(r)
+	return watchSecretMetadata(
+		ctrl.NewControllerManagedBy(mgr).
+			For(&{{.APIAlias}}.{{.Kind}}{}, builder.WithPredicates(config.GetConfig().Selector.Predicate())),
+		secrets,
+	).Complete(r)
 {{- else}}
 	return ctrl.NewControllerManagedBy(mgr).
 		For(&{{.APIAlias}}.{{.Kind}}{}).

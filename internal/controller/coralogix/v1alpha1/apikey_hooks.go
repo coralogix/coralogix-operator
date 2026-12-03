@@ -45,6 +45,12 @@ import (
 // apiKeySecretKey is the key of the Secret that holds the value of the API key.
 const apiKeySecretKey = "key-value"
 
+// validate fails when the secret access of the operator does not allow the namespace of the CR. It
+// runs before Create, so a key that has no Secret to hold its value is never made.
+func (r *ApiKeyReconciler) validate(_ context.Context, _ logr.Logger, cr *coralogixv1alpha1.ApiKey) error {
+	return config.GetConfig().SecretAccess.Allows(cr.Namespace)
+}
+
 func (r *ApiKeyReconciler) afterCreate(ctx context.Context, _ logr.Logger, cr *coralogixv1alpha1.ApiKey, resp *apikeysservice.CreateApiKeyResponse) error {
 	return ensureAPIKeySecret(ctx, cr, &resp.Value)
 }

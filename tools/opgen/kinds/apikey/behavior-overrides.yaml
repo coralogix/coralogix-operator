@@ -24,8 +24,9 @@ api:
     delete: ApiKeysService_DeleteApiKey
   idProperty: id
   createResponseOnlyIDProperty: keyId
-# The hooks write the key value to the Secret <name>-secret.
-hooks: [afterCreate, afterUpdate]
+# The hooks write the key value to the Secret <name>-secret. validate checks before Create that the
+# operator may use the Secrets of the namespace, so no remote key is made without a Secret for it.
+hooks: [validate, afterCreate, afterUpdate]
 # Update holds each list in a one-property object; Create and Get hold the list.
 unwrap: [UpdateApiKeyRequest.Permissions, Presets]
 types:

@@ -120,6 +120,18 @@ coralogixOperator:
   apiErrorDetails:
     enabled: false
 
+  # Where the operator may use Secrets. A resource reads a Secret when it names one (a *SecretKeyRef or
+  # *FromSecret field), and the ApiKey controller writes the Secret of a key. The operator also watches
+  # Secrets, to reconcile a resource when a Secret that it names changes.
+  secrets:
+    # -- `all` (the default) gives the operator the Secrets of every namespace, with a ClusterRole. `namespaces` limits it to
+    # the namespaces of `secrets.namespaces`, with a Role in each and a Secret watch that lists only them. `none` gives it no
+    # Secret access: no rule and no Secret watch. A resource that names a Secret in a namespace without access fails with an
+    # error that says so, and so does an ApiKey. Everything else works. See docs/secret-access.md.
+    access: all
+    # -- The namespaces for `access: namespaces`: the release namespace when empty. A resource that names a Secret, and an ApiKey, must be in one of them.
+    namespaces: []
+
   # --  Coralogix operator Image
   image:
     repository: coralogixrepo/coralogix-operator

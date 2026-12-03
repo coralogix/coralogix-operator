@@ -23,7 +23,6 @@ import (
 	"time"
 
 	"github.com/go-logr/logr"
-	corev1 "k8s.io/api/core/v1"
 	"k8s.io/utils/ptr"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/builder"
@@ -121,10 +120,9 @@ func (r *SecretThingReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		return err
 	}
 	// The selector filters the resources only: a Secret has no labels of the selector.
-	return ctrl.NewControllerManagedBy(mgr).
-		For(&coralogixv1alpha1.SecretThing{}, builder.WithPredicates(config.GetConfig().Selector.Predicate())).
-		// Metadata only: a Secret event needs only the name, and the value is read from the API
-		// server when a write needs it, so the cache holds no Secret data.
-		WatchesMetadata(&corev1.Secret{}, secrets).
-		Complete(r)
+	return watchSecretMetadata(
+		ctrl.NewControllerManagedBy(mgr).
+			For(&coralogixv1alpha1.SecretThing{}, builder.WithPredicates(config.GetConfig().Selector.Predicate())),
+		secrets,
+	).Complete(r)
 }

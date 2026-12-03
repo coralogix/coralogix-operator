@@ -316,7 +316,12 @@ func SafeReconcileError(operation, reason string, err error) error {
 	category := "unknown"
 	var k8sErr errors.APIStatus
 	var apiErr *oapisdk.APIError
+	var accessErr *config.SecretAccessError
 	switch {
+	case stderrors.As(err, &accessErr):
+		// The operator's own limit: the mode is a fixed value, so the condition says why without any
+		// text of the error.
+		category = "secret-access"
 	case reason == utils.ReasonValidationFailed:
 		category = "validation"
 	case reason == utils.ReasonDeserializationError:
@@ -334,6 +339,9 @@ func SafeReconcileError(operation, reason string, err error) error {
 	labels := fmt.Sprintf("operation=%s, category=%s", operation, category)
 	if code != 0 {
 		labels += fmt.Sprintf(", HTTP %d", code)
+	}
+	if accessErr != nil {
+		labels += fmt.Sprintf(", secret-access=%s", accessErr.Mode)
 	}
 	if config.GetConfig().APIErrorDetails {
 		if message := apiErrorMessage(err); message != "" {

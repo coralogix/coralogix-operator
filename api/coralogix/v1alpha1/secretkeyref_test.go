@@ -75,3 +75,49 @@ func TestResolveSecretKeyRef(t *testing.T) {
 		})
 	}
 }
+
+// A namespace that the secret access of the operator does not allow fails before any read: the
+// client is not used, so a nil client proves it.
+func TestResolveSecretKeyRefChecksTheSecretAccess(t *testing.T) {
+	previousClient := config.GetClient()
+	previousAccess := config.GetConfig().SecretAccess
+	t.Cleanup(func() {
+		config.InitClient(previousClient)
+		config.GetConfig().SecretAccess = previousAccess
+	})
+	config.InitClient(nil)
+	ref := corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: "credentials"}, Key: "token"}
+
+	config.GetConfig().SecretAccess = config.SecretAccess{Mode: config.SecretAccessNone}
+	if _, err := ResolveSecretKeyRef(context.Background(), "team", ref); err == nil || !strings.Contains(err.Error(), "secret access is disabled") {
+		t.Fatalf("error = %v, want the disabled secret access", err)
+	}
+
+	config.GetConfig().SecretAccess = config.SecretAccess{Mode: config.SecretAccessNamespaces, Namespaces: []string{"ops"}}
+	if _, err := ResolveSecretKeyRef(context.Background(), "team", ref); err == nil || !strings.Contains(err.Error(), `"team" is not one of them`) {
+		t.Fatalf("error = %v, want the namespace limit", err)
+	}
+}
+
+func TestResolveSecretKeyRefReadsAllowedNamespaces(t *testing.T) {
+	scheme := runtime.NewScheme()
+	if err := corev1.AddToScheme(scheme); err != nil {
+		t.Fatal(err)
+	}
+	previousClient := config.GetClient()
+	previousAccess := config.GetConfig().SecretAccess
+	t.Cleanup(func() {
+		config.InitClient(previousClient)
+		config.GetConfig().SecretAccess = previousAccess
+	})
+	config.InitClient(fake.NewClientBuilder().WithScheme(scheme).WithObjects(
+		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: "credentials", Namespace: "ops"}, Data: map[string][]byte{"token": []byte("s3cret")}},
+	).Build())
+	config.GetConfig().SecretAccess = config.SecretAccess{Mode: config.SecretAccessNamespaces, Namespaces: []string{"ops"}}
+
+	ref := corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: "credentials"}, Key: "token"}
+	got, err := ResolveSecretKeyRef(context.Background(), "ops", ref)
+	if err != nil || got != "s3cret" {
+		t.Fatalf("got %q, %v, want the value of the allowed namespace", got, err)
+	}
+}

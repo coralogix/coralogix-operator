@@ -42,6 +42,16 @@ func TestSafeReconcileErrorOmitsRawError(t *testing.T) {
 		{name: "transport error", operation: "delete", reason: utils.ReasonRemoteDeletionFailed, err: &oapisdk.APIError{Err: errors.New(fakeValue)}, want: "RemoteDeletionFailed (operation=delete, category=transport)"},
 		{name: "Kubernetes error", operation: "update-status", reason: utils.ReasonInternalK8sError, err: apierrors.NewNotFound(schema.GroupResource{Resource: "widgets"}, fakeValue), want: "InternalK8sError (operation=update-status, category=kubernetes)"},
 		{name: "validation error", operation: "create", reason: utils.ReasonValidationFailed, err: NewValidationError(errors.New(fakeValue)), want: "ValidationFailed (operation=create, category=validation)"},
+		{
+			name: "secret access disabled", operation: "create", reason: utils.ReasonRemoteCreationFailed,
+			err:  fmt.Errorf("failed to read the Secret of spec.url: %w", config.SecretAccess{Mode: config.SecretAccessNone}.Allows(fakeValue)),
+			want: "RemoteCreationFailed (operation=create, category=secret-access, secret-access=none)",
+		},
+		{
+			name: "secret access limited, from a validate hook", operation: "create", reason: utils.ReasonValidationFailed,
+			err:  NewValidationError(fmt.Errorf("validation failed: %w", config.SecretAccess{Mode: config.SecretAccessNamespaces, Namespaces: []string{"ops"}}.Allows(fakeValue))),
+			want: "ValidationFailed (operation=create, category=secret-access, secret-access=namespaces)",
+		},
 		{name: "other error", operation: "update", reason: utils.ReasonRemoteUpdateFailed, err: errors.New(fakeValue), want: "RemoteUpdateFailed (operation=update, category=unknown)"},
 	} {
 		t.Run(test.name, func(t *testing.T) {

@@ -97,3 +97,24 @@ Get the name of the secret key, defaults to CORALOGIX_API_KEY
 {{- .Values.secret.secretKeyReference.key }}
 {{- end }}
 {{- end }}
+
+{{/*
+Where the operator may use Secrets: all (a ClusterRole), namespaces (a Role in each namespace), or none.
+*/}}
+{{- define "coralogixOperator.secretAccess" -}}
+{{- /* dig: a release upgraded with --reuse-values has the values of its old chart, with no secrets key. */}}
+{{- $access := default "all" (dig "secrets" "access" "" .Values.coralogixOperator) }}
+{{- if not (has $access (list "all" "namespaces" "none")) }}
+{{- fail (printf "coralogixOperator.secrets.access must be one of all, namespaces, none; got %q" $access) }}
+{{- end }}
+{{- $access }}
+{{- end }}
+
+{{/*
+The namespaces whose Secrets the operator may use with the access namespaces, comma separated. It is the
+release namespace when the list is empty.
+*/}}
+{{- define "coralogixOperator.secretNamespaces" -}}
+{{- $namespaces := default (list .Release.Namespace) (dig "secrets" "namespaces" (list) .Values.coralogixOperator) }}
+{{- join "," $namespaces }}
+{{- end }}

@@ -32,6 +32,9 @@ import (
 // A missing Secret or key is an error, also when ref.Optional is set. The error names the Secret
 // and the key, never the value.
 func ResolveSecretKeyRef(ctx context.Context, namespace string, ref corev1.SecretKeySelector) (string, error) {
+	if err := config.GetConfig().SecretAccess.Allows(namespace); err != nil {
+		return "", err
+	}
 	secret := &corev1.Secret{}
 	if err := config.GetClient().Get(ctx, client.ObjectKey{Namespace: namespace, Name: ref.Name}, secret); err != nil {
 		return "", fmt.Errorf("failed to get secret '%s': %w", ref.Name, err)

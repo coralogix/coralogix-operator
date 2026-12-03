@@ -15,6 +15,8 @@ When a custom resource reads a Secret, watch that Secret so a value change trigg
 
 The operator never caches a type that every cluster has in large numbers, such as Secret. A cache holds every object of the type in the cluster, with its data, so memory grows with the cluster and not with the custom resources. Watch such a type with metadata only (`WatchesMetadata`): an event needs only the name. Read the value from the API server: the type is in `config.UncachedObjects()`, which the manager client and the test harness both use.
 
+The Secret access of the operator is configurable (`-secret-access` = `all`, `namespaces`, or `none`, with `-secret-namespaces`; chart `coralogixOperator.secrets`; `docs/secret-access.md`). Every code path that reads or writes a Secret must call `config.GetConfig().SecretAccess.Allows(namespace)` first, so a resource outside the limit fails with a clear error before any remote change. A controller adds its Secret watch through `watchSecretMetadata` and never calls `WatchesMetadata(&corev1.Secret{})` itself: with no Secret access the watch is left out, and in the mode `namespaces` the cache lists only the allowed namespaces. A new Secret rule in a chart template belongs in the mode `all` (ClusterRole) and in `templates/secrets_role.yaml` (mode `namespaces`), and a kind that writes a Secret needs a `validate` hook that calls `Allows`.
+
 ## Architecture
 
 This is a Kubebuilder v4 operator for `coralogix.com` custom resources.
