@@ -27,6 +27,8 @@ Resource Types:
 
 - [ArchiveRetentions](#archiveretentions)
 
+- [CaseSettings](#casesettings)
+
 - [ConfigurationGroup](#configurationgroup)
 
 - [Connector](#connector)
@@ -11691,6 +11693,1760 @@ ArchiveRetentionsStatus defines the observed state of a ArchiveRetentions.
 
 ### ArchiveRetentions.status.conditions[index]
 <sup><sup>[↩ Parent](#archiveretentionsstatus)</sup></sup>
+
+
+
+Condition contains details for one aspect of the current state of this API Resource.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>lastTransitionTime</b></td>
+        <td>string</td>
+        <td>
+          lastTransitionTime is the last time the condition transitioned from one status to another.
+This should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.<br/>
+          <br/>
+            <i>Format</i>: date-time<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>message</b></td>
+        <td>string</td>
+        <td>
+          message is a human readable message indicating details about the transition.
+This may be an empty string.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>reason</b></td>
+        <td>string</td>
+        <td>
+          reason contains a programmatic identifier indicating the reason for the condition's last transition.
+Producers of specific condition types may define expected values and meanings for this field,
+and whether the values are considered a guaranteed API.
+The value should be a CamelCase string.
+This field may not be empty.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>status</b></td>
+        <td>enum</td>
+        <td>
+          status of the condition, one of True, False, Unknown.<br/>
+          <br/>
+            <i>Enum</i>: True, False, Unknown<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>type</b></td>
+        <td>string</td>
+        <td>
+          type of condition in CamelCase or in foo.example.com/CamelCase.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>observedGeneration</b></td>
+        <td>integer</td>
+        <td>
+          observedGeneration represents the .metadata.generation that the condition was set based upon.
+For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
+with respect to the current state of the instance.<br/>
+          <br/>
+            <i>Format</i>: int64<br/>
+            <i>Minimum</i>: 0<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+## CaseSettings
+<sup><sup>[↩ Parent](#coralogixcomv1alpha1 )</sup></sup>
+
+
+
+
+
+
+CaseSettings is the Schema for the casesettings API.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+      <td><b>apiVersion</b></td>
+      <td>string</td>
+      <td>coralogix.com/v1alpha1</td>
+      <td>true</td>
+      </tr>
+      <tr>
+      <td><b>kind</b></td>
+      <td>string</td>
+      <td>CaseSettings</td>
+      <td>true</td>
+      </tr>
+      <tr>
+      <td><b><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#objectmeta-v1-meta">metadata</a></b></td>
+      <td>object</td>
+      <td>Refer to the Kubernetes API documentation for the fields of the `metadata` field.</td>
+      <td>true</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspec">spec</a></b></td>
+        <td>object</td>
+        <td>
+          CaseSettingsSpec defines the desired state of a CaseSettings.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsstatus">status</a></b></td>
+        <td>object</td>
+        <td>
+          CaseSettingsStatus defines the observed state of a CaseSettings.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec
+<sup><sup>[↩ Parent](#casesettings)</sup></sup>
+
+
+
+CaseSettingsSpec defines the desired state of a CaseSettings.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#casesettingsspeccaselifecycle">caseLifecycle</a></b></td>
+        <td>object</td>
+        <td>
+          Case lifecycle settings for the team<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspecglobalindicatorsettings">globalIndicatorSettings</a></b></td>
+        <td>object</td>
+        <td>
+          Settings for the team<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspeccaselinkingoptions">caseLinkingOptions</a></b></td>
+        <td>object</td>
+        <td>
+          Configuration for automatic case linking rules. Removing it from the resource removes all automatic case-linking rules; rules [] has the same meaning.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspeclabeloverrides">labelOverrides</a></b></td>
+        <td>object</td>
+        <td>
+          Ordered list of label overrides on top of the case lifecycle settings. A new case gets the settings of the first override whose label is on the indicator that creates the case. Removing it from the resource removes all label overrides. At most 10 items, and each label key and value pair appears at most once.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>name</b></td>
+        <td>string</td>
+        <td>
+          Human-readable name for the team configuration. Removing it from the resource resets the name to the default of the API.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.caseLifecycle
+<sup><sup>[↩ Parent](#casesettingsspec)</sup></sup>
+
+
+
+Case lifecycle settings for the team
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>alertSuppressionStrategy</b></td>
+        <td>enum</td>
+        <td>
+          Configuration for how cases process suppressed alerts.<br/>
+          <br/>
+            <i>Enum</i>: ignore, createCase, ignoreAndResolve<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspeccaselifecycleautoresolve">autoResolve</a></b></td>
+        <td>object</td>
+        <td>
+          Configuration for inactive cases resolution.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>resolutionSnoozePeriod</b></td>
+        <td>string</td>
+        <td>
+          Period after resolution during which new cases are snoozed.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>suppressionPeriod</b></td>
+        <td>string</td>
+        <td>
+          Default period during which duplicate or related cases are suppressed.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspeccaselifecycleautoclose">autoClose</a></b></td>
+        <td>object</td>
+        <td>
+          Configuration for automatically closing resolved cases after a certain period. Removing it from the resource resets it to the default of the API, which closes resolved cases after 1 week.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspeccaselifecyclecasereactivationsettings">caseReactivationSettings</a></b></td>
+        <td>object</td>
+        <td>
+          Configuration for automatic case reactivation. On update, omitting this field clears the stored configuration; when present it replaces the stored configuration wholesale.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspeccaselifecyclekpi">kpi</a></b></td>
+        <td>object</td>
+        <td>
+          KPI thresholds for acknowledgement and resolution, grouped by case priority. Removing it from the resource removes all KPI thresholds.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspeccaselifecyclepriorityescalationsettings">priorityEscalationSettings</a></b></td>
+        <td>object</td>
+        <td>
+          Configuration for automatic priority escalation of unacknowledged cases. Omitted when not configured, either never set or cleared; otherwise returned as last written. On update, omitting this field clears the stored configuration; when present it replaces the stored configuration wholesale.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspeccaselifecyclepriorityupdatessettings">priorityUpdatesSettings</a></b></td>
+        <td>object</td>
+        <td>
+          Configuration for case priority changes driven by indicator updates. New setting, optional in requests: when it is omitted, the system applies the default {allowedUpdates: [CASE_PRIORITY_UPDATE_SETTING_ESCALATION]}, so only escalations are allowed. When it is provided, allowedUpdates must not be null; omitting it is equivalent to an empty list, which is accepted and means no priority update results in a priority change. Always present in responses; reads surface the default when nothing is stored. On update, omitting this field clears the stored configuration; when present it replaces the stored configuration wholesale.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspeccaselifecycleresolutioncodes">resolutionCodes</a></b></td>
+        <td>object</td>
+        <td>
+          Configuration for resolution codes available when resolving or closing a case. On update, omitting this field clears the stored configuration and reads then surface the system defaults; when present it replaces the stored configuration wholesale.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.caseLifecycle.autoResolve
+<sup><sup>[↩ Parent](#casesettingsspeccaselifecycle)</sup></sup>
+
+
+
+Configuration for inactive cases resolution.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>inactivePeriod</b></td>
+        <td>string</td>
+        <td>
+          Period of inactivity after which cases are automatically resolved.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Enable/disable automatic resolution<br/>
+          <br/>
+            <i>Default</i>: false<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.caseLifecycle.autoClose
+<sup><sup>[↩ Parent](#casesettingsspeccaselifecycle)</sup></sup>
+
+
+
+Configuration for automatically closing resolved cases after a certain period. Removing it from the resource resets it to the default of the API, which closes resolved cases after 1 week.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>postResolutionPeriod</b></td>
+        <td>string</td>
+        <td>
+          Period after which resolved cases are automatically closed.<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.caseLifecycle.caseReactivationSettings
+<sup><sup>[↩ Parent](#casesettingsspeccaselifecycle)</sup></sup>
+
+
+
+Configuration for automatic case reactivation. On update, omitting this field clears the stored configuration; when present it replaces the stored configuration wholesale.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>duration</b></td>
+        <td>string</td>
+        <td>
+          Window after a case's resolution during which a new matching signal reactivates it. Must be a whole number of seconds between 1 minute (60s) and 7 days (604800s), inclusive.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Enable or disable automatic case reactivation.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspeccaselifecyclecasereactivationsettingsmode">mode</a></b></td>
+        <td>object</td>
+        <td>
+          Configures automatic case reactivation for cases that satisfy all configured label conditions.<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.caseLifecycle.caseReactivationSettings.mode
+<sup><sup>[↩ Parent](#casesettingsspeccaselifecyclecasereactivationsettings)</sup></sup>
+
+
+
+Configures automatic case reactivation for cases that satisfy all configured label conditions.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#casesettingsspeccaselifecyclecasereactivationsettingsmodematchlabels">matchLabels</a></b></td>
+        <td>object</td>
+        <td>
+          Apply automatic case reactivation only when the case satisfies all configured label conditions.<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.caseLifecycle.caseReactivationSettings.mode.matchLabels
+<sup><sup>[↩ Parent](#casesettingsspeccaselifecyclecasereactivationsettingsmode)</sup></sup>
+
+
+
+Apply automatic case reactivation only when the case satisfies all configured label conditions.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#casesettingsspeccaselifecyclecasereactivationsettingsmodematchlabelslabelsindex">labels</a></b></td>
+        <td>[]object</td>
+        <td>
+          Label conditions for the case, AND-evaluated; every condition must match. Each condition requires its key to exist and, when values are specified, its value to match any listed value. Must not be empty.<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.caseLifecycle.caseReactivationSettings.mode.matchLabels.labels[index]
+<sup><sup>[↩ Parent](#casesettingsspeccaselifecyclecasereactivationsettingsmodematchlabels)</sup></sup>
+
+
+
+CaseSettingsMatchLabelCondition is the MatchLabelCondition object of the API.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>key</b></td>
+        <td>string</td>
+        <td>
+          Label key to match.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>values</b></td>
+        <td>[]string</td>
+        <td>
+          Accepted label values, OR-evaluated for this key. An absent or empty list checks only that the key exists, regardless of its value.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.caseLifecycle.kpi
+<sup><sup>[↩ Parent](#casesettingsspeccaselifecycle)</sup></sup>
+
+
+
+KPI thresholds for acknowledgement and resolution, grouped by case priority. Removing it from the resource removes all KPI thresholds.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#casesettingsspeccaselifecyclekpithresholdsindex">thresholds</a></b></td>
+        <td>[]object</td>
+        <td>
+          List of KPI thresholds for different case priorities.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.caseLifecycle.kpi.thresholds[index]
+<sup><sup>[↩ Parent](#casesettingsspeccaselifecyclekpi)</sup></sup>
+
+
+
+CaseSettingsKPISettings is the KPISettings object of the API.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Enable or disable this threshold entry.<br/>
+          <br/>
+            <i>Default</i>: false<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>priority</b></td>
+        <td>enum</td>
+        <td>
+          Case priority level for which this threshold applies.<br/>
+          <br/>
+            <i>Enum</i>: p1, p2, p3, p4, p5<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>threshold</b></td>
+        <td>string</td>
+        <td>
+          Elapsed time after which the KPI is considered breached.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>type</b></td>
+        <td>enum</td>
+        <td>
+          Type of KPI this threshold applies to (acknowledgement or resolution).<br/>
+          <br/>
+            <i>Enum</i>: timeToAcknowledge, timeToResolve, timeToUpdate<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.caseLifecycle.priorityEscalationSettings
+<sup><sup>[↩ Parent](#casesettingsspeccaselifecycle)</sup></sup>
+
+
+
+Configuration for automatic priority escalation of unacknowledged cases. Omitted when not configured, either never set or cleared; otherwise returned as last written. On update, omitting this field clears the stored configuration; when present it replaces the stored configuration wholesale.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Enable or disable priority escalation. When false, no rule is applied.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspeccaselifecyclepriorityescalationsettingsrulesindex">rules</a></b></td>
+        <td>[]object</td>
+        <td>
+          Escalation rules. Each rule applies to cases at its fromPriority; at most one rule per fromPriority. An empty list means no escalation rule is configured.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.caseLifecycle.priorityEscalationSettings.rules[index]
+<sup><sup>[↩ Parent](#casesettingsspeccaselifecyclepriorityescalationsettings)</sup></sup>
+
+
+
+CaseSettingsPriorityEscalationRule is the PriorityEscalationRule object of the API.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>fromPriority</b></td>
+        <td>enum</td>
+        <td>
+          Priority the case must currently have for this rule to apply. CASE_PRIORITY_UNSPECIFIED is not accepted.<br/>
+          <br/>
+            <i>Enum</i>: p1, p2, p3, p4, p5<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>period</b></td>
+        <td>string</td>
+        <td>
+          Time a case may remain unacknowledged at fromPriority before it is escalated. The timer starts when the case reaches fromPriority while unacknowledged, or when it is unacknowledged again; acknowledging the case stops the timer, and an escalation restarts it for the next rule. Whole number of seconds greater than zero; for example 36000s is 10 hours.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>toPriority</b></td>
+        <td>enum</td>
+        <td>
+          Priority the case is raised to, for example CASE_PRIORITY_P2 when fromPriority is CASE_PRIORITY_P3. Must differ from fromPriority. CASE_PRIORITY_UNSPECIFIED is not accepted.<br/>
+          <br/>
+            <i>Enum</i>: p1, p2, p3, p4, p5<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.caseLifecycle.priorityUpdatesSettings
+<sup><sup>[↩ Parent](#casesettingsspeccaselifecycle)</sup></sup>
+
+
+
+Configuration for case priority changes driven by indicator updates. New setting, optional in requests: when it is omitted, the system applies the default {allowedUpdates: [CASE_PRIORITY_UPDATE_SETTING_ESCALATION]}, so only escalations are allowed. When it is provided, allowedUpdates must not be null; omitting it is equivalent to an empty list, which is accepted and means no priority update results in a priority change. Always present in responses; reads surface the default when nothing is stored. On update, omitting this field clears the stored configuration; when present it replaces the stored configuration wholesale.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>allowedUpdates</b></td>
+        <td>[]enum</td>
+        <td>
+          Kinds of priority change that indicator updates may apply to a case, as a set: duplicates are rejected. CASE_PRIORITY_UPDATE_SETTING_ESCALATION allows raising the case priority, CASE_PRIORITY_UPDATE_SETTING_DEESCALATION allows lowering it. Must not be null. Omitting it is equivalent to an empty list, which is accepted and means no priority update results in a priority change. CASE_PRIORITY_UPDATE_SETTING_UNSPECIFIED is not accepted.<br/>
+          <br/>
+            <i>Enum</i>: escalation, deescalation<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.caseLifecycle.resolutionCodes
+<sup><sup>[↩ Parent](#casesettingsspeccaselifecycle)</sup></sup>
+
+
+
+Configuration for resolution codes available when resolving or closing a case. On update, omitting this field clears the stored configuration and reads then surface the system defaults; when present it replaces the stored configuration wholesale.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>enforcement</b></td>
+        <td>enum</td>
+        <td>
+          Enforcement policy for resolution codes.<br/>
+          <br/>
+            <i>Enum</i>: optional, mandatory<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspeccaselifecycleresolutioncodescustomcodesindex">customCodes</a></b></td>
+        <td>[]object</td>
+        <td>
+          User-defined resolution codes and their enablement state.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspeccaselifecycleresolutioncodesdefaultcodesindex">defaultCodes</a></b></td>
+        <td>[]object</td>
+        <td>
+          Built-in resolution codes and their enablement state.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.caseLifecycle.resolutionCodes.customCodes[index]
+<sup><sup>[↩ Parent](#casesettingsspeccaselifecycleresolutioncodes)</sup></sup>
+
+
+
+CaseSettingsCustomResolutionCode is the CustomResolutionCode object of the API.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Whether this resolution code is available for selection.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>label</b></td>
+        <td>string</td>
+        <td>
+          Label of the custom resolution code.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>order</b></td>
+        <td>integer</td>
+        <td>
+          Display order within the custom codes list. Non-negative and unique within the list.<br/>
+          <br/>
+            <i>Format</i>: int32<br/>
+            <i>Minimum</i>: 0<br/>
+            <i>Maximum</i>: 100<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>id</b></td>
+        <td>string</td>
+        <td>
+          Unique identifier of the custom resolution code. Generated by the backend when the code is first created; omit or send empty on create, echo the server-assigned value on subsequent updates.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.caseLifecycle.resolutionCodes.defaultCodes[index]
+<sup><sup>[↩ Parent](#casesettingsspeccaselifecycleresolutioncodes)</sup></sup>
+
+
+
+CaseSettingsDefaultResolutionCode is the DefaultResolutionCode object of the API.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Whether this resolution code is available for selection.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>kind</b></td>
+        <td>enum</td>
+        <td>
+          The built-in system resolution code kind.<br/>
+          <br/>
+            <i>Enum</i>: falsePositive, thresholdAdjusted, alertRenewed, rootCauseFixed, workaround, autoResolvedInactivity, notReproducible, knownIssue, alertRetired, suppressionRule<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>order</b></td>
+        <td>integer</td>
+        <td>
+          Display order within the default codes list. Non-negative and unique within the list.<br/>
+          <br/>
+            <i>Format</i>: int32<br/>
+            <i>Minimum</i>: 0<br/>
+            <i>Maximum</i>: 100<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.globalIndicatorSettings
+<sup><sup>[↩ Parent](#casesettingsspec)</sup></sup>
+
+
+
+Settings for the team
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Enable/disable this setting. When this is disabled, no alerts will be processed for cases.<br/>
+          <br/>
+            <i>Default</i>: false<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspecglobalindicatorsettingsfilteringconditionsindex">filteringConditions</a></b></td>
+        <td>[]object</td>
+        <td>
+          Whitelist conditions for the alerts to be processed. Empty list means all alerts are processed. Filtering_condition evaluations will be OR'ed together<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.globalIndicatorSettings.filteringConditions[index]
+<sup><sup>[↩ Parent](#casesettingsspecglobalindicatorsettings)</sup></sup>
+
+
+
+CaseSettingsIndicatorFilter is the IndicatorFilter object of the API.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Enable/disable this filter<br/>
+          <br/>
+            <i>Default</i>: false<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspecglobalindicatorsettingsfilteringconditionsindexentitylabels">entityLabels</a></b></td>
+        <td>object</td>
+        <td>
+          Selected entity labels for filtering<br/>
+          <br/>
+            <i>Validations</i>:<li>(has(self.all) ? 1 : 0) + (has(self.values) ? 1 : 0) <= 1: At most one of all, values can be set</li>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspecglobalindicatorsettingsfilteringconditionsindexpriorities">priorities</a></b></td>
+        <td>object</td>
+        <td>
+          Selected priorities for filtering<br/>
+          <br/>
+            <i>Validations</i>:<li>(has(self.all) ? 1 : 0) + (has(self.values) ? 1 : 0) <= 1: At most one of all, values can be set</li>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.globalIndicatorSettings.filteringConditions[index].entityLabels
+<sup><sup>[↩ Parent](#casesettingsspecglobalindicatorsettingsfilteringconditionsindex)</sup></sup>
+
+
+
+Selected entity labels for filtering
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>all</b></td>
+        <td>map[string]string</td>
+        <td>
+          Represents selection of all items in the filter<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspecglobalindicatorsettingsfilteringconditionsindexentitylabelsvalues">values</a></b></td>
+        <td>object</td>
+        <td>
+          An explicit list of entity label key-value pairs to include in the filter.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.globalIndicatorSettings.filteringConditions[index].entityLabels.values
+<sup><sup>[↩ Parent](#casesettingsspecglobalindicatorsettingsfilteringconditionsindexentitylabels)</sup></sup>
+
+
+
+An explicit list of entity label key-value pairs to include in the filter.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#casesettingsspecglobalindicatorsettingsfilteringconditionsindexentitylabelsvaluesitemsindex">items</a></b></td>
+        <td>[]object</td>
+        <td>
+          List of EntityLabels (Key/Value) to filter to. Passing empty list here means no alerts will be processed.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.globalIndicatorSettings.filteringConditions[index].entityLabels.values.items[index]
+<sup><sup>[↩ Parent](#casesettingsspecglobalindicatorsettingsfilteringconditionsindexentitylabelsvalues)</sup></sup>
+
+
+
+CaseSettingsV1KeyValue is the v1.KeyValue object of the API.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>key</b></td>
+        <td>string</td>
+        <td>
+          Key of the pair (e.g., label or grouping name)<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>value</b></td>
+        <td>string</td>
+        <td>
+          Value associated with the key<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.globalIndicatorSettings.filteringConditions[index].priorities
+<sup><sup>[↩ Parent](#casesettingsspecglobalindicatorsettingsfilteringconditionsindex)</sup></sup>
+
+
+
+Selected priorities for filtering
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>all</b></td>
+        <td>map[string]string</td>
+        <td>
+          Represents selection of all items in the filter<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspecglobalindicatorsettingsfilteringconditionsindexprioritiesvalues">values</a></b></td>
+        <td>object</td>
+        <td>
+          Entity label filter.values.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.globalIndicatorSettings.filteringConditions[index].priorities.values
+<sup><sup>[↩ Parent](#casesettingsspecglobalindicatorsettingsfilteringconditionsindexpriorities)</sup></sup>
+
+
+
+Entity label filter.values.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>items</b></td>
+        <td>[]enum</td>
+        <td>
+          List of IndicatorPriorities to filter to. Passing empty list here means no alerts will be processed.<br/>
+          <br/>
+            <i>Enum</i>: p1, p2, p3, p4, p5<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.caseLinkingOptions
+<sup><sup>[↩ Parent](#casesettingsspec)</sup></sup>
+
+
+
+Configuration for automatic case linking rules. Removing it from the resource removes all automatic case-linking rules; rules [] has the same meaning.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#casesettingsspeccaselinkingoptionsrulesindex">rules</a></b></td>
+        <td>[]object</td>
+        <td>
+          Linking rules. OR-evaluated; a case is linked when any rule matches. An empty list means no automatic case-linking rules are configured.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.caseLinkingOptions.rules[index]
+<sup><sup>[↩ Parent](#casesettingsspeccaselinkingoptions)</sup></sup>
+
+
+
+CaseSettingsLinkingRule is the LinkingRule object of the API.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Enable or disable this rule.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspeccaselinkingoptionsrulesindexmatchlabelsindex">matchLabels</a></b></td>
+        <td>[]object</td>
+        <td>
+          Label conditions that a case must satisfy for this rule to apply. AND-evaluated; must not be empty.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>muteChildCases</b></td>
+        <td>boolean</td>
+        <td>
+          When true, newly linked child cases are automatically muted.<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.caseLinkingOptions.rules[index].matchLabels[index]
+<sup><sup>[↩ Parent](#casesettingsspeccaselinkingoptionsrulesindex)</sup></sup>
+
+
+
+CaseSettingsLinkingLabelRule is the LinkingLabelRule object of the API.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>labelKey</b></td>
+        <td>string</td>
+        <td>
+          Label key to match on.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>values</b></td>
+        <td>[]string</td>
+        <td>
+          Accepted label values. OR-evaluated; an empty list matches any case that has labelKey present.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.labelOverrides
+<sup><sup>[↩ Parent](#casesettingsspec)</sup></sup>
+
+
+
+Ordered list of label overrides on top of the case lifecycle settings. A new case gets the settings of the first override whose label is on the indicator that creates the case. Removing it from the resource removes all label overrides. At most 10 items, and each label key and value pair appears at most once.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#casesettingsspeclabeloverridesitemsindex">items</a></b></td>
+        <td>[]object</td>
+        <td>
+          Label overrides in the order of evaluation. Each label key and value pair appears at most one time.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.labelOverrides.items[index]
+<sup><sup>[↩ Parent](#casesettingsspeclabeloverrides)</sup></sup>
+
+
+
+CaseSettingsLabelOverride is the LabelOverride object of the API.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#casesettingsspeclabeloverridesitemsindexcaselifecycle">caseLifecycle</a></b></td>
+        <td>object</td>
+        <td>
+          The case lifecycle settings that this override changes.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspeclabeloverridesitemsindexlabel">label</a></b></td>
+        <td>object</td>
+        <td>
+          The label that a case must have for this override to apply.<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.labelOverrides.items[index].caseLifecycle
+<sup><sup>[↩ Parent](#casesettingsspeclabeloverridesitemsindex)</sup></sup>
+
+
+
+The case lifecycle settings that this override changes.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>alertSuppressionStrategy</b></td>
+        <td>enum</td>
+        <td>
+          How cases process suppressed alerts. ALERT_SUPPRESSION_STRATEGY_UNSPECIFIED returns 400; omit the field to keep the value of the team configuration.<br/>
+          <br/>
+            <i>Enum</i>: ignore, createCase, ignoreAndResolve<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspeclabeloverridesitemsindexcaselifecycleautoclose">autoClose</a></b></td>
+        <td>object</td>
+        <td>
+          Configuration for automatically closing resolved cases after a certain period.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspeclabeloverridesitemsindexcaselifecycleautoresolve">autoResolve</a></b></td>
+        <td>object</td>
+        <td>
+          Configuration for inactive cases resolution.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspeclabeloverridesitemsindexcaselifecyclecasereactivationsettings">caseReactivationSettings</a></b></td>
+        <td>object</td>
+        <td>
+          Configuration for automatic case reactivation.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspeclabeloverridesitemsindexcaselifecyclekpi">kpi</a></b></td>
+        <td>object</td>
+        <td>
+          KPI thresholds. When set, they replace all KPI thresholds of the team configuration.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspeclabeloverridesitemsindexcaselifecyclepriorityescalationsettings">priorityEscalationSettings</a></b></td>
+        <td>object</td>
+        <td>
+          Configuration for automatic priority escalation of unacknowledged cases.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspeclabeloverridesitemsindexcaselifecyclepriorityupdatessettings">priorityUpdatesSettings</a></b></td>
+        <td>object</td>
+        <td>
+          Configuration for case priority changes driven by indicator updates.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>resolutionCodeEnforcement</b></td>
+        <td>enum</td>
+        <td>
+          Whether a resolution code is required when resolving or closing a case. The available codes stay those of the team configuration. RESOLUTION_CODE_ENFORCEMENT_MANDATORY needs at least one enabled code in the team configuration, else it returns 400. RESOLUTION_CODE_ENFORCEMENT_UNSPECIFIED returns 400; omit the field to keep the value of the team configuration.<br/>
+          <br/>
+            <i>Enum</i>: optional, mandatory<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>resolutionSnoozePeriod</b></td>
+        <td>string</td>
+        <td>
+          Period after resolution during which new cases are snoozed.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>suppressionPeriod</b></td>
+        <td>string</td>
+        <td>
+          Period during which duplicate or related cases are suppressed.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.labelOverrides.items[index].caseLifecycle.autoClose
+<sup><sup>[↩ Parent](#casesettingsspeclabeloverridesitemsindexcaselifecycle)</sup></sup>
+
+
+
+Configuration for automatically closing resolved cases after a certain period.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>postResolutionPeriod</b></td>
+        <td>string</td>
+        <td>
+          Period after which resolved cases are automatically closed.<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.labelOverrides.items[index].caseLifecycle.autoResolve
+<sup><sup>[↩ Parent](#casesettingsspeclabeloverridesitemsindexcaselifecycle)</sup></sup>
+
+
+
+Configuration for inactive cases resolution.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>inactivePeriod</b></td>
+        <td>string</td>
+        <td>
+          Period of inactivity after which cases are automatically resolved.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Enable/disable automatic resolution<br/>
+          <br/>
+            <i>Default</i>: false<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.labelOverrides.items[index].caseLifecycle.caseReactivationSettings
+<sup><sup>[↩ Parent](#casesettingsspeclabeloverridesitemsindexcaselifecycle)</sup></sup>
+
+
+
+Configuration for automatic case reactivation.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>duration</b></td>
+        <td>string</td>
+        <td>
+          Window after a case's resolution during which a new matching signal reactivates it. Must be a whole number of seconds between 1 minute (60s) and 7 days (604800s), inclusive.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Enable or disable automatic case reactivation. An omitted value returns 400.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspeclabeloverridesitemsindexcaselifecyclecasereactivationsettingsmode">mode</a></b></td>
+        <td>object</td>
+        <td>
+          Configures automatic case reactivation for cases that satisfy all configured label conditions.<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.labelOverrides.items[index].caseLifecycle.caseReactivationSettings.mode
+<sup><sup>[↩ Parent](#casesettingsspeclabeloverridesitemsindexcaselifecyclecasereactivationsettings)</sup></sup>
+
+
+
+Configures automatic case reactivation for cases that satisfy all configured label conditions.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#casesettingsspeclabeloverridesitemsindexcaselifecyclecasereactivationsettingsmodematchlabels">matchLabels</a></b></td>
+        <td>object</td>
+        <td>
+          Apply automatic case reactivation only when the case satisfies all configured label conditions.<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.labelOverrides.items[index].caseLifecycle.caseReactivationSettings.mode.matchLabels
+<sup><sup>[↩ Parent](#casesettingsspeclabeloverridesitemsindexcaselifecyclecasereactivationsettingsmode)</sup></sup>
+
+
+
+Apply automatic case reactivation only when the case satisfies all configured label conditions.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#casesettingsspeclabeloverridesitemsindexcaselifecyclecasereactivationsettingsmodematchlabelslabelsindex">labels</a></b></td>
+        <td>[]object</td>
+        <td>
+          Label conditions for the case, AND-evaluated; every condition must match. Each condition requires its key to exist and, when values are specified, its value to match any listed value. Must not be empty.<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.labelOverrides.items[index].caseLifecycle.caseReactivationSettings.mode.matchLabels.labels[index]
+<sup><sup>[↩ Parent](#casesettingsspeclabeloverridesitemsindexcaselifecyclecasereactivationsettingsmodematchlabels)</sup></sup>
+
+
+
+CaseSettingsMatchLabelCondition is the MatchLabelCondition object of the API.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>key</b></td>
+        <td>string</td>
+        <td>
+          Label key to match.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>values</b></td>
+        <td>[]string</td>
+        <td>
+          Accepted label values, OR-evaluated for this key. An absent or empty list checks only that the key exists, regardless of its value.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.labelOverrides.items[index].caseLifecycle.kpi
+<sup><sup>[↩ Parent](#casesettingsspeclabeloverridesitemsindexcaselifecycle)</sup></sup>
+
+
+
+KPI thresholds. When set, they replace all KPI thresholds of the team configuration.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#casesettingsspeclabeloverridesitemsindexcaselifecyclekpithresholdsindex">thresholds</a></b></td>
+        <td>[]object</td>
+        <td>
+          List of KPI thresholds for different case priorities.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.labelOverrides.items[index].caseLifecycle.kpi.thresholds[index]
+<sup><sup>[↩ Parent](#casesettingsspeclabeloverridesitemsindexcaselifecyclekpi)</sup></sup>
+
+
+
+CaseSettingsKPISettings is the KPISettings object of the API.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Enable or disable this threshold entry.<br/>
+          <br/>
+            <i>Default</i>: false<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>priority</b></td>
+        <td>enum</td>
+        <td>
+          Case priority level for which this threshold applies.<br/>
+          <br/>
+            <i>Enum</i>: p1, p2, p3, p4, p5<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>threshold</b></td>
+        <td>string</td>
+        <td>
+          Elapsed time after which the KPI is considered breached.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>type</b></td>
+        <td>enum</td>
+        <td>
+          Type of KPI this threshold applies to (acknowledgement or resolution).<br/>
+          <br/>
+            <i>Enum</i>: timeToAcknowledge, timeToResolve, timeToUpdate<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.labelOverrides.items[index].caseLifecycle.priorityEscalationSettings
+<sup><sup>[↩ Parent](#casesettingsspeclabeloverridesitemsindexcaselifecycle)</sup></sup>
+
+
+
+Configuration for automatic priority escalation of unacknowledged cases.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Enable or disable priority escalation. When false, no rule is applied.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b><a href="#casesettingsspeclabeloverridesitemsindexcaselifecyclepriorityescalationsettingsrulesindex">rules</a></b></td>
+        <td>[]object</td>
+        <td>
+          Escalation rules. Each rule applies to cases at its fromPriority; at most one rule per fromPriority. An empty list means no escalation rule is configured.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.labelOverrides.items[index].caseLifecycle.priorityEscalationSettings.rules[index]
+<sup><sup>[↩ Parent](#casesettingsspeclabeloverridesitemsindexcaselifecyclepriorityescalationsettings)</sup></sup>
+
+
+
+CaseSettingsPriorityEscalationRule is the PriorityEscalationRule object of the API.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>fromPriority</b></td>
+        <td>enum</td>
+        <td>
+          Priority the case must currently have for this rule to apply. CASE_PRIORITY_UNSPECIFIED is not accepted.<br/>
+          <br/>
+            <i>Enum</i>: p1, p2, p3, p4, p5<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>period</b></td>
+        <td>string</td>
+        <td>
+          Time a case may remain unacknowledged at fromPriority before it is escalated. The timer starts when the case reaches fromPriority while unacknowledged, or when it is unacknowledged again; acknowledging the case stops the timer, and an escalation restarts it for the next rule. Whole number of seconds greater than zero; for example 36000s is 10 hours.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>toPriority</b></td>
+        <td>enum</td>
+        <td>
+          Priority the case is raised to, for example CASE_PRIORITY_P2 when fromPriority is CASE_PRIORITY_P3. Must differ from fromPriority. CASE_PRIORITY_UNSPECIFIED is not accepted.<br/>
+          <br/>
+            <i>Enum</i>: p1, p2, p3, p4, p5<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.labelOverrides.items[index].caseLifecycle.priorityUpdatesSettings
+<sup><sup>[↩ Parent](#casesettingsspeclabeloverridesitemsindexcaselifecycle)</sup></sup>
+
+
+
+Configuration for case priority changes driven by indicator updates.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>allowedUpdates</b></td>
+        <td>[]enum</td>
+        <td>
+          Kinds of priority change that indicator updates may apply to a case, as a set: duplicates are rejected. CASE_PRIORITY_UPDATE_SETTING_ESCALATION allows raising the case priority, CASE_PRIORITY_UPDATE_SETTING_DEESCALATION allows lowering it. Must not be null. Omitting it is equivalent to an empty list, which is accepted and means no priority update results in a priority change. CASE_PRIORITY_UPDATE_SETTING_UNSPECIFIED is not accepted.<br/>
+          <br/>
+            <i>Enum</i>: escalation, deescalation<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.spec.labelOverrides.items[index].label
+<sup><sup>[↩ Parent](#casesettingsspeclabeloverridesitemsindex)</sup></sup>
+
+
+
+The label that a case must have for this override to apply.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>key</b></td>
+        <td>string</td>
+        <td>
+          Key of the pair (e.g., label or grouping name)<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>value</b></td>
+        <td>string</td>
+        <td>
+          Value associated with the key<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.status
+<sup><sup>[↩ Parent](#casesettings)</sup></sup>
+
+
+
+CaseSettingsStatus defines the observed state of a CaseSettings.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#casesettingsstatusconditionsindex">conditions</a></b></td>
+        <td>[]object</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>id</b></td>
+        <td>string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>printableStatus</b></td>
+        <td>string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### CaseSettings.status.conditions[index]
+<sup><sup>[↩ Parent](#casesettingsstatus)</sup></sup>
 
 
 
