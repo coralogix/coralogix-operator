@@ -207,12 +207,15 @@ func (c *coverage) whenNamed() map[coverageKey]bool {
 }
 
 // applyKnobRules changes the object that object() made so that it keeps the rules of the knobs:
-//   - value_requires: the value of an enum sets the siblings that the value needs;
+//   - value_requires: the value of an enum, or each item of a list of enums, sets the siblings that
+//     the value needs. An item whose needs clash with an earlier item leaves the list;
 //   - conflicts_with: of two fields that the API refuses together, one stays. The full spec keeps the
 //     first in field order, and the sweep makes a copy for the other (a conflict coverage key);
 //   - requires: a field needs its sibling, with the value that the knob names. A sibling that is not
-//     an enum takes that value. A field whose enum sibling has another value goes: the sweep sets
-//     the other values of the enum, and the copy with the named value keeps the field.
+//     an enum or an object takes that value. A field whose enum or object sibling has another value
+//     goes when it can: the sweep sets the other values of the sibling, and the copy with the named
+//     value keeps the field. A field that cannot go (it is required, or sends coverage) changes the
+//     sibling instead.
 //
 // A field that e2e.yaml or a when entry sets is never changed. A field is left out only when it
 // sends no enum value or arm, because the coverage of the spec already counts what it sends.
@@ -249,39 +252,89 @@ func (v *sampleValues) setValueRequires(t *crType, prefix string, out *omap, ful
 		if f.iac == nil || f.enum == nil || len(f.iac.ValueRequires) == 0 || (v.cov != nil && v.cov.coupled[prefix+f.JSON]) {
 			continue // no knob, or a when entry of e2e.yaml states what each value needs
 		}
-		name, ok := out.get(f.JSON).(string)
-		if !ok {
-			continue
-		}
-		var entry *model.IaCValueRequires
-		for i, e := range f.iac.ValueRequires {
-			if value := enumValueNamed(f.enum, name); value != nil && e.Value == value.API {
-				entry = &f.iac.ValueRequires[i]
-			}
-		}
-		if entry == nil {
-			continue
-		}
-		for _, r := range entry.Requires {
-			sibling := byAPI[r.Field]
-			if sibling == nil || arm[r.Field] || v.fileTouches(prefix+sibling.JSON) {
-				continue // the resource skips it, an arm states its own value, or the file sets it
-			}
-			value, err := v.requiredValue(sibling, prefix+sibling.JSON, r, full)
+		// A list of enums has an entry for each item. An item whose needs differ from an earlier
+		// item's leaves the list: the sweep sends it in another copy.
+		forced := map[string]string{}
+		var kept []any
+		for _, name := range literalStrings(out.get(f.JSON)) {
+			met, err := v.meetValueRequires(valueRequiresNamed(f, name), prefix, out, full, byAPI, arm, forced)
 			if err != nil {
 				return err
 			}
-			if v.record {
-				// The sibling has sent its own value already: take that back before the new one counts.
-				for _, key := range v.cov.literalKeys(sibling, plainJSON(out.get(sibling.JSON))) {
+			if met {
+				kept = append(kept, name)
+			} else if v.record {
+				for _, key := range v.cov.literalKeys(f, name) {
 					v.cov.unsend(key)
 				}
-				v.cov.literal(sibling, value)
 			}
-			out.set(sibling.JSON, value)
+		}
+		if list, ok := out.get(f.JSON).([]any); ok && len(kept) < len(list) {
+			out.set(f.JSON, kept)
 		}
 	}
 	return nil
+}
+
+// valueRequiresNamed returns the value_requires entry of the enum value with the CR name, or nil.
+func valueRequiresNamed(f *crField, name string) *model.IaCValueRequires {
+	value := enumValueNamed(f.enum, name)
+	if value == nil {
+		return nil
+	}
+	for i, e := range f.iac.ValueRequires {
+		if e.Value == value.API {
+			return &f.iac.ValueRequires[i]
+		}
+	}
+	return nil
+}
+
+// meetValueRequires sets the siblings that an enum value needs. It returns false, and changes
+// nothing, when a sibling already has another value that an earlier item of the list needs.
+func (v *sampleValues) meetValueRequires(entry *model.IaCValueRequires, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool, forced map[string]string) (bool, error) {
+	if entry == nil {
+		return true, nil
+	}
+	values := map[string]any{}
+	for _, r := range entry.Requires {
+		sibling := byAPI[r.Field]
+		if !v.canSet(sibling, prefix, arm) || v.requireMet(sibling, out, r) {
+			continue // the resource skips it, the file or an arm sets it, or it has the value already
+		}
+		value, err := v.requiredValue(sibling, prefix+sibling.JSON, r, full)
+		if err != nil {
+			return false, err
+		}
+		if prev, ok := forced[r.Field]; ok && prev != specJSON(value) {
+			return false, nil
+		}
+		values[r.Field] = value
+	}
+	for _, name := range sortedKeys(values) {
+		v.setSibling(byAPI[name], out, values[name])
+		forced[name] = specJSON(values[name])
+	}
+	return true, nil
+}
+
+// canSet says that a knob rule can set the sibling: the resource has it, no arm states its value,
+// and neither e2e.yaml nor a when entry sets it.
+func (v *sampleValues) canSet(sibling *crField, prefix string, arm map[string]bool) bool {
+	return sibling != nil && !arm[sibling.API] && !v.fileTouches(prefix+sibling.JSON) &&
+		(v.cov == nil || !v.cov.coupled[prefix+sibling.JSON])
+}
+
+// setSibling gives the sibling the value that a knob rule needs. The sibling has sent its own value
+// already, so its coverage is taken back before the new value counts.
+func (v *sampleValues) setSibling(sibling *crField, out *omap, value any) {
+	if v.record {
+		for _, key := range v.cov.literalKeys(sibling, plainJSON(out.get(sibling.JSON))) {
+			v.cov.unsend(key)
+		}
+		v.cov.literal(sibling, value)
+	}
+	out.set(sibling.JSON, value)
 }
 
 // requiredValue makes the value of a sibling that a requires entry names: the value that it states,
@@ -336,7 +389,7 @@ func (v *sampleValues) dropConflicts(t *crType, prefix string, out *omap, byAPI 
 
 func (v *sampleValues) meetRequires(t *crType, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool) error {
 	for _, f := range t.Fields {
-		if f.iac == nil || len(f.iac.Requires) == 0 || arm[f.API] || out.get(f.JSON) == nil || !v.droppable(f, prefix) {
+		if f.iac == nil || len(f.iac.Requires) == 0 || arm[f.API] || out.get(f.JSON) == nil {
 			continue
 		}
 		for _, r := range f.iac.Requires {
@@ -344,16 +397,22 @@ func (v *sampleValues) meetRequires(t *crType, prefix string, out *omap, full bo
 			if v.requireMet(sibling, out, r) {
 				continue
 			}
-			if sibling != nil && !arm[r.Field] && sibling.enum == nil && sibling.object == nil && !v.fileTouches(prefix+sibling.JSON) {
+			// A field that can leave does, rather than change an enum or an object: the sweep keeps
+			// sending the other values of the sibling.
+			plain := sibling != nil && sibling.enum == nil && sibling.object == nil
+			if v.canSet(sibling, prefix, arm) && (plain || !v.droppable(f, prefix)) {
 				value, err := v.requiredValue(sibling, prefix+sibling.JSON, r, full)
 				if err != nil {
 					return err
 				}
-				out.set(sibling.JSON, value)
+				v.setSibling(sibling, out, value)
 				continue
 			}
-			out.delete(f.JSON)
-			break
+			if v.droppable(f, prefix) {
+				out.delete(f.JSON)
+				break
+			}
+			// e2e.yaml or an arm sets the sibling, and a line of e2e.yaml wins over a knob.
 		}
 	}
 	return nil

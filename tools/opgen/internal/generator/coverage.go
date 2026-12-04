@@ -288,7 +288,8 @@ func (c *coverage) finishSpec() []coverageKey {
 // literal records what a fixed value of e2e.yaml really sends. A fixed value never exempts the
 // other values below it: the guard still names them.
 func (c *coverage) literal(f *crField, value any) {
-	for _, key := range c.literalKeys(f, value) {
+	// A made-up or example object is an ordered map: read it as plain maps and lists.
+	for _, key := range c.literalKeys(f, plainJSON(value)) {
 		c.mark(key)
 	}
 }

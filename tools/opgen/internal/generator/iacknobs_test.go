@@ -96,3 +96,68 @@ func TestValueRequiresTakesBackTheReplacedValue(t *testing.T) {
 		t.Errorf("the sweep sent levels %v, want l2 and l3", sent)
 	}
 }
+
+// An object example with an enum below counts the enum value as sent.
+func TestObjectExampleCountsItsEnumValues(t *testing.T) {
+	config := objectField("config", model.Object, &crType{schema: "Config", Fields: []*crField{enumField("kind", "Kind", "a")}})
+	config.iac = &model.IaCHints{Examples: []any{map[string]any{"kind": "A"}}}
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{config}}}
+	if _, _, err := specsOf(t, d, &e2eFile{}); err != nil {
+		t.Fatalf("the example sends kind a, but generation failed: %v", err)
+	}
+}
+
+// A required field with a requires knob sets its sibling in the full and the minimal spec.
+func TestRequiresOfARequiredFieldSetsTheSibling(t *testing.T) {
+	mode := enumField("mode", "Mode", "a")
+	mode.Optional = false
+	mode.iac = &model.IaCHints{Requires: []model.IaCRequires{{Field: "endpoint", Equals: "https://needed", HasEquals: true}}}
+	endpoint := &crField{API: "endpoint", JSON: "endpoint", GoName: "Endpoint", Optional: true, typ: &model.Type{Kind: model.String}}
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{mode, endpoint}}}
+
+	v := &sampleValues{file: &e2eFile{}, used: map[string]bool{}}
+	full, minimal, _, err := v.specs(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, spec := range map[string]*omap{"full": full, "minimal": minimal} {
+		if got := spec.get("endpoint"); got != "https://needed" {
+			t.Errorf("%s spec = %s, want endpoint https://needed", name, specJSON(spec))
+		}
+	}
+}
+
+// A list of enums meets the value_requires entry of each item. An item whose needs clash with an
+// earlier item's goes to another copy.
+func TestValueRequiresOfEnumListItems(t *testing.T) {
+	levels := enumListField("levels", "Level", "l1", "l2", "l3")
+	levels.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "L1"},
+		{Value: "L2", Requires: []model.IaCRequires{{Field: "region", Equals: "eu", HasEquals: true}}},
+		{Value: "L3", Requires: []model.IaCRequires{{Field: "region", Equals: "us", HasEquals: true}}},
+	}}
+	region := &crField{API: "region", JSON: "region", GoName: "Region", Optional: true, typ: &model.Type{Kind: model.String}}
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{levels, region}}}
+
+	steps, _, err := specsOf(t, d, &e2eFile{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	need := map[string]string{"l2": "eu", "l3": "us"}
+	sent := map[string]bool{}
+	for _, step := range steps {
+		for _, c := range step {
+			items, _ := c.spec.get("levels").([]any)
+			for _, item := range items {
+				name, _ := item.(string)
+				sent[name] = true
+				if want, ok := need[name]; ok && c.spec.get("region") != want {
+					t.Errorf("a copy sends level %s without region %s: %s", name, want, specJSON(c.spec))
+				}
+			}
+		}
+	}
+	if !sent["l2"] || !sent["l3"] {
+		t.Errorf("the sweep sent levels %v, want l2 and l3", sent)
+	}
+}
