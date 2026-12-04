@@ -57,7 +57,7 @@ Every finding:
 |---|---|
 | `CHANGED` | The Update of the Alert differs between `before` and `after`. |
 | `BRIDGE CHANGED`, `BRIDGE FAILED`, ... | The old version, with the new CRDs, sends another Update, or has a problem. |
-| `CREATE CHANGED` | The Create of the Alert by the new version (fresh stage) differs from the Create by the old version. The idempotency key `requestId` counts only by its presence. |
+| `CREATE CHANGED` | The Create of the Alert by the new version (fresh stage) differs from the Create by the old version. The idempotency key `requestId` counts only by its presence. A remote id of a referenced object, such as the target of a flow or a webhook, counts as the CR that it names: the fake makes ids from Create bodies, so a new version can give the same CR another id. |
 | `FAILED` | `RemoteSynced` is False in the phase. The reason of the condition is shown. |
 | `NOT HANDLED` | The operator set no condition before the phase timeout. When the operator log shows a panic for the Alert, the reason names the function, such as `panic in v1beta1.expandLogsUniqueCount`, and the phase does not wait for that Alert. |
 | `NO WRITE` | The Alert is synced, but no Update reached the API. |

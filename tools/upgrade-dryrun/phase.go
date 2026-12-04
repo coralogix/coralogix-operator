@@ -11,6 +11,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 
 	"github.com/coralogix/coralogix-operator/v2/tools/upgrade-dryrun/internal/build"
+	"github.com/coralogix/coralogix-operator/v2/tools/upgrade-dryrun/internal/compare"
 	"github.com/coralogix/coralogix-operator/v2/tools/upgrade-dryrun/internal/fake"
 	"github.com/coralogix/coralogix-operator/v2/tools/upgrade-dryrun/internal/kube"
 	"github.com/coralogix/coralogix-operator/v2/tools/upgrade-dryrun/internal/operator"
@@ -36,6 +37,8 @@ type phaseRunner struct {
 // phaseResult is what one phase did.
 type phaseResult struct {
 	states []kube.ObjectState // the checked objects
+	// remoteIDs maps each remote id in the status of an object of any kind to that object.
+	remoteIDs compare.RemoteIDs
 	// references are the referenced objects that are not synced at the end of the phase.
 	references []failedReference
 	// stopped is why the operator stopped by itself during the phase; "" when it did not.
@@ -135,6 +138,12 @@ func (r phaseRunner) run(ctx context.Context, phase string, version *build.Versi
 		}
 	}
 	result.states = byKind[r.gvk]
+	result.remoteIDs = compare.RemoteIDs{}
+	for gvk, states := range byKind {
+		for _, state := range states {
+			result.remoteIDs.Add(state.ID, gvk.Kind, state.Namespace, state.Name)
+		}
+	}
 	for _, gvk := range r.references {
 		for _, state := range byKind[gvk] {
 			if state.State != kube.StateSynced {

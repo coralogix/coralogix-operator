@@ -2,9 +2,12 @@ package compare
 
 import (
 	"encoding/json"
+	"strconv"
 	"testing"
 
 	"github.com/coralogix/coralogix-operator/v2/tools/upgrade-dryrun/internal/contract"
+	"github.com/coralogix/coralogix-operator/v2/tools/upgrade-dryrun/internal/fake"
+	"github.com/coralogix/coralogix-operator/v2/tools/upgrade-dryrun/internal/kube"
 )
 
 // A contract with one write. The new version of it adds a field and drops one, as a regenerated
@@ -136,5 +139,55 @@ func TestRequestDiffDropsUnset(t *testing.T) {
 	}
 	if len(changes) != 1 || changes[0].Path != "g" {
 		t.Errorf("null and [] are absent; list items and empty strings stay: %s", show(changes))
+	}
+}
+
+// TestCreatesReferencedIDs: the fake makes a remote id from the Create body, so a referenced object
+// gets another id when a new version changes its Create. The comparison reads each known id as the
+// object that it names.
+func TestCreatesReferencedIDs(t *testing.T) {
+	post := func(id, body string) fake.Record {
+		return fake.Record{Phase: "create", Method: "POST", Path: alertsPath, ID: id, Body: json.RawMessage(body)}
+	}
+	state := func(name, id string) kube.ObjectState {
+		return kube.ObjectState{Namespace: "ns", Name: name, State: kube.StateSynced, ID: id}
+	}
+	oldIDs, newIDs := RemoteIDs{}, RemoteIDs{}
+	oldIDs.Add("old-target", "Alert", "ns", "target")
+	newIDs.Add("new-target", "Alert", "ns", "target")
+	oldIDs.Add("old-other", "Alert", "ns", "other")
+	newIDs.Add("new-other", "Alert", "ns", "other")
+	oldIDs.Add("old-hook", "OutboundWebhook", "ns", "hook")
+	newIDs.Add("new-hook", "OutboundWebhook", "ns", "hook")
+	hook := func(id string) string { return strconv.FormatInt(fake.ExternalID(id), 10) }
+
+	old := []kube.ObjectState{state("same-ref", "1"), state("switched-ref", "2")}
+	updated := []kube.ObjectState{state("same-ref", "11"), state("switched-ref", "12")}
+	oldRecords := []fake.Record{
+		post("1", `{"flow":{"alertId":"old-target"},"webhook":`+hook("old-hook")+`}`),
+		post("2", `{"flow":{"alertId":"old-target"}}`),
+	}
+	newRecords := []fake.Record{
+		post("11", `{"flow":{"alertId":"new-target"},"webhook":`+hook("new-hook")+`}`),
+		post("12", `{"flow":{"alertId":"new-other"}}`),
+	}
+	got, err := Creates(old, updated, oldRecords, newRecords, "create", oldIDs, newIDs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byName := map[string]Alert{}
+	for _, a := range got {
+		byName[a.Name] = a
+	}
+	if a := byName["same-ref"]; a.Status != StatusSame {
+		t.Errorf("the same referenced objects with other ids are the same: %s", show(a.Changes))
+	}
+	a := byName["switched-ref"]
+	var after string
+	if len(a.Changes) == 1 {
+		_ = json.Unmarshal(a.Changes[0].After, &after)
+	}
+	if a.Status != StatusChanged || after != "<Alert ns/other>" {
+		t.Errorf("a reference to another object is a change: %s", show(a.Changes))
 	}
 }

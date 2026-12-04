@@ -492,7 +492,7 @@ func (d *dryRun) execute(ctx context.Context) (*report.Report, []fake.Record, er
 	var creates []compare.Alert
 	var freshRecords []fake.Record
 	if !d.opts.noFresh {
-		if creates, freshRecords, err = d.freshCreate(ctx, created.states, records); err != nil {
+		if creates, freshRecords, err = d.freshCreate(ctx, created, records); err != nil {
 			return nil, nil, err
 		}
 	}
@@ -719,9 +719,9 @@ func (d *dryRun) deletePhase(ctx context.Context, st *stage, kubeconfig string) 
 
 // freshCreate loads the snapshot into a fresh cluster with the CRDs of the new version, lets the
 // new version create every object, and compares each Create with the Create of the old version
-// in the upgrade stage. oldStates are the states at the end of the create phase of the upgrade
+// in the upgrade stage. old is the result of the create phase of the upgrade
 // stage.
-func (d *dryRun) freshCreate(ctx context.Context, oldStates []kube.ObjectState, upgradeRecords []fake.Record) ([]compare.Alert, []fake.Record, error) {
+func (d *dryRun) freshCreate(ctx context.Context, old *phaseResult, upgradeRecords []fake.Record) ([]compare.Alert, []fake.Record, error) {
 	st, closeStage, err := d.newStage(ctx, stageFresh, d.newVersion)
 	if err != nil {
 		return nil, nil, err
@@ -761,7 +761,8 @@ func (d *dryRun) freshCreate(ctx context.Context, oldStates []kube.ObjectState, 
 			newStates = append(newStates, state)
 		}
 	}
-	creates, err := compare.Creates(oldStates, newStates, upgradeRecords, records, phaseCreate)
+	creates, err := compare.Creates(old.states, newStates, upgradeRecords, records, phaseCreate, old.remoteIDs,
+		created.remoteIDs)
 	if err != nil {
 		return nil, nil, err
 	}

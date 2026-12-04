@@ -65,6 +65,12 @@ func nameID(kind, name string) string {
 	return uuid.NewSHA1(idNamespace, []byte("name/"+kind+"/"+name)).String()
 }
 
+// ExternalID is the numeric id that the fake gives the object with the id, beside it, such as the
+// externalId of a webhook.
+func ExternalID(id string) int64 {
+	return numericID(id)
+}
+
 // numericID returns a positive number that is safe in JSON, made from the text.
 func numericID(text string) int64 {
 	h := fnv.New64a()

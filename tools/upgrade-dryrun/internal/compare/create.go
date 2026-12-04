@@ -3,6 +3,7 @@ package compare
 import (
 	"encoding/json"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/coralogix/coralogix-operator/v2/tools/upgrade-dryrun/internal/fake"
@@ -14,8 +15,11 @@ import (
 // cluster. The Update comparison cannot show a change that only a Create sends.
 //
 // The idempotency key (requestId) comes from the UID of the CR, which differs in each cluster, so
-// only its presence counts.
-func Creates(old, updated []kube.ObjectState, oldRecords, newRecords []fake.Record, phase string) ([]Alert, error) {
+// only its presence counts. A remote id of a referenced object differs too: the fake makes it from
+// the Create body of that object, which a new version can change. So each id that oldIDs or newIDs
+// know counts as the object that it names, and a change of the referenced object stays a change.
+func Creates(old, updated []kube.ObjectState, oldRecords, newRecords []fake.Record, phase string,
+	oldIDs, newIDs RemoteIDs) ([]Alert, error) {
 	a := creates(old, oldRecords, phase)
 	b := creates(updated, newRecords, phase)
 	keys := make([]string, 0, len(a))
@@ -44,7 +48,7 @@ func Creates(old, updated []kube.ObjectState, oldRecords, newRecords []fake.Reco
 			continue
 		}
 		result.Request = requestLine(y.last)
-		changes, err := RequestDiff(maskRequestIDs(x.last.Body), maskRequestIDs(y.last.Body))
+		changes, err := RequestDiff(oldIDs.replace(maskRequestIDs(x.last.Body)), newIDs.replace(maskRequestIDs(y.last.Body)))
 		if err != nil {
 			return nil, err
 		}
@@ -77,6 +81,51 @@ func creates(states []kube.ObjectState, records []fake.Record, phase string) map
 		out[state.Namespace+"/"+state.Name] = a
 	}
 	return out
+}
+
+// RemoteIDs maps the remote ids of a stage to the objects that hold them in their status, as a
+// text such as "<Alert default/a>". It holds the numeric external id of each object too.
+type RemoteIDs map[string]string
+
+// Add records the remote id of an object. An empty id is left out.
+func (ids RemoteIDs) Add(id, kind, namespace, name string) {
+	if id == "" {
+		return
+	}
+	object := kind + " " + namespace + "/" + name
+	ids[id] = "<" + object + ">"
+	ids[strconv.FormatInt(fake.ExternalID(id), 10)] = "<external id of " + object + ">"
+}
+
+// replace writes the object of each known id in a body, in place of the id: a string, or a number.
+func (ids RemoteIDs) replace(body json.RawMessage) json.RawMessage {
+	var value any
+	if len(ids) == 0 || len(body) == 0 || decode(body, &value) != nil {
+		return body
+	}
+	return encode(ids.replaceValue(value))
+}
+
+func (ids RemoteIDs) replaceValue(value any) any {
+	switch v := value.(type) {
+	case map[string]any:
+		for key, item := range v {
+			v[key] = ids.replaceValue(item)
+		}
+	case []any:
+		for i, item := range v {
+			v[i] = ids.replaceValue(item)
+		}
+	case string:
+		if object, known := ids[v]; known {
+			return object
+		}
+	case json.Number:
+		if object, known := ids[v.String()]; known {
+			return object
+		}
+	}
+	return value
 }
 
 // maskRequestIDs replaces the value of every requestId field with one text.
