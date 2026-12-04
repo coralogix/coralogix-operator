@@ -5,9 +5,12 @@ import (
 	"fmt"
 	"math"
 	"reflect"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
+	"unicode/utf8"
 
 	"github.com/coralogix/coralogix-management-sdk/iac/model"
 )
@@ -308,16 +311,114 @@ func (v *sampleValues) applyKnobRules(t *crType, prefix string, out *omap, full 
 	return nil
 }
 
-// checkExample fails when a knob example of an object breaks a knob rule of the object, or leaves out
-// a field that the object needs. The full spec sends the example as it is, so no rule fixes it. In a
-// list or a map of objects, each item is an object of its own.
-func (v *sampleValues) checkExample(f *crField, path string, value any) error {
+// checkLiteral fails when a value that a knob states (an example, or a value that a requires knob
+// names) is one that the CRD or the API refuses: it breaks a limit of the contract, or, in an object, a
+// knob rule, a oneOf, or a field that the object needs. The spec sends the value as it is, so no rule
+// fixes it. In a list or a map of objects, each item is an object of its own.
+func (v *sampleValues) checkLiteral(f *crField, path string, value any) error {
+	if value == nil {
+		return nil
+	}
+	if problem := limitProblem(f, f.typ, value); problem != "" {
+		return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":values." + path,
+			msg: "the x-coralogix-iac value of the field " + problem + ": fix the knob, or set the value in " + e2eFileName}
+	}
 	for _, object := range entryObjects(f, value) {
-		if err := v.checkExampleObject(f.object, path, object); err != nil {
+		if err := v.checkLiteralObject(f.object, path, object); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// limitProblem says how a value breaks a limit of its contract type: a length, a pattern, a bound, an
+// item count, a repeated item of a set or of a list-map key, or a date-time that does not parse. It
+// returns "" when the value keeps every limit. Objects are checked by checkLiteralObject.
+func limitProblem(f *crField, t *model.Type, value any) string {
+	if t == nil || value == nil {
+		return ""
+	}
+	switch t.Kind {
+	case model.String:
+		s, _ := value.(string)
+		n := int64(utf8.RuneCountInString(s))
+		switch {
+		case t.MinLength != nil && n < *t.MinLength:
+			return fmt.Sprintf("%q is shorter than %d", s, *t.MinLength)
+		case t.MaxLength != nil && n > *t.MaxLength:
+			return fmt.Sprintf("%q is longer than %d", s, *t.MaxLength)
+		case t.Format == "date-time":
+			if _, err := time.Parse(time.RFC3339, s); err != nil {
+				return fmt.Sprintf("%q is not an RFC 3339 date-time", s)
+			}
+		case t.Pattern != "":
+			if re, err := regexp.Compile(t.Pattern); err == nil && !re.MatchString(s) {
+				return fmt.Sprintf("%q does not match the pattern %s", s, t.Pattern)
+			}
+		}
+	case model.Integer, model.Number:
+		n, ok := parseNumber(value)
+		switch {
+		case !ok && f.intNames == nil:
+			return fmt.Sprintf("%v is not a number", value)
+		case ok && t.Minimum != nil && n < *t.Minimum:
+			return fmt.Sprintf("%v is below the minimum %v", value, *t.Minimum)
+		case ok && t.Maximum != nil && n > *t.Maximum:
+			return fmt.Sprintf("%v is above the maximum %v", value, *t.Maximum)
+		}
+	case model.List, model.Set:
+		items, _ := value.([]any)
+		if problem := countProblem(t, len(items), "items"); problem != "" {
+			return problem
+		}
+		seen, keys := map[string]bool{}, map[string]bool{}
+		names := listMapKeys(f)
+		for _, item := range items {
+			text := specJSON(item)
+			if (t.Kind == model.Set || slices.Contains(f.Markers, "+listType=set")) && seen[text] {
+				return "repeats the item " + text + " of a set"
+			}
+			seen[text] = true
+			if object, ok := item.(*omap); ok && len(names) != 0 {
+				var key []any
+				for _, name := range names {
+					key = append(key, object.get(name))
+				}
+				if text := specJSON(key); keys[text] {
+					return "repeats the list-map key " + strings.Join(names, ", ") + " " + text
+				}
+				keys[specJSON(key)] = true
+			}
+			if problem := limitProblem(f, t.Elem, item); problem != "" {
+				return problem
+			}
+		}
+	case model.Map:
+		entries, _ := value.(*omap)
+		if entries == nil {
+			return "is not a map"
+		}
+		if problem := countProblem(t, len(entries.keys), "entries"); problem != "" {
+			return problem
+		}
+		for _, k := range entries.keys {
+			if problem := limitProblem(f, t.Elem, entries.get(k)); problem != "" {
+				return problem
+			}
+		}
+	case model.Bool, model.Enum, model.Object, model.OneOf:
+	}
+	return ""
+}
+
+func countProblem(t *model.Type, n int, what string) string {
+	switch {
+	case t.MinItems != nil && int64(n) < *t.MinItems:
+		return fmt.Sprintf("has %d %s, below the minimum %d", n, what, *t.MinItems)
+	case t.MaxItems != nil && int64(n) > *t.MaxItems:
+		return fmt.Sprintf("has %d %s, above the maximum %d", n, what, *t.MaxItems)
+	}
+	return ""
 }
 
 // entryObjects lists the objects of an object field's value: the value itself, each list item, or each
@@ -351,7 +452,7 @@ func entryObjects(f *crField, value any) []*omap {
 	return objects
 }
 
-func (v *sampleValues) checkExampleObject(t *crType, path string, object *omap) error {
+func (v *sampleValues) checkLiteralObject(t *crType, path string, object *omap) error {
 	arm := map[string]bool{}
 	for _, g := range t.groups {
 		set := 0
@@ -364,21 +465,21 @@ func (v *sampleValues) checkExampleObject(t *crType, path string, object *omap) 
 		// The CRD admits exactly one arm, or at most one when the group allows none (groupRules).
 		if set > 1 || (set == 0 && !g.AllowNone) {
 			return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":values." + path,
-				msg: fmt.Sprintf("the x-coralogix-iac example of the field sets %d arms of the oneOf %s: fix the example, or set the value in %s", set, strings.Join(g.Arms, ", "), e2eFileName)}
+				msg: fmt.Sprintf("the x-coralogix-iac value of the field sets %d arms of the oneOf %s: fix the knob, or set the value in %s", set, strings.Join(g.Arms, ", "), e2eFileName)}
 		}
 	}
 	for _, child := range t.Fields {
 		if object.get(child.JSON) == nil && !arm[child.API] && (!child.Optional || knobRequiredByAPI(child)) {
 			return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":values." + path,
-				msg: "the x-coralogix-iac example of the field leaves out " + child.JSON + ", which the object needs: fix the example, or set the value in " + e2eFileName}
+				msg: "the x-coralogix-iac value of the field leaves out " + child.JSON + ", which the object needs: fix the knob, or set the value in " + e2eFileName}
 		}
-		if err := v.checkExample(child, path+"."+child.JSON, object.get(child.JSON)); err != nil {
+		if err := v.checkLiteral(child, path+"."+child.JSON, object.get(child.JSON)); err != nil {
 			return err
 		}
 	}
 	if !newKnobSearch(v, t, path+".", object, false).keeps() {
 		return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":values." + path,
-			msg: "the x-coralogix-iac example of the field breaks a knob rule of the object: fix the example, or set the value in " + e2eFileName}
+			msg: "the x-coralogix-iac value of the field breaks a knob rule of the object: fix the knob, or set the value in " + e2eFileName}
 	}
 	return nil
 }

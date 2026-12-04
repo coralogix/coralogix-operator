@@ -33,6 +33,10 @@ import (
 // proposal itself, so an object that keeps its rules costs one step.
 const maxKnobSearch = 200_000
 
+// sweepKeep is the cost of losing a value that no spec has sent yet, in a sweep copy. It is more than
+// any other change of an object costs, so the sweep pays for every other change before it loses one.
+const sweepKeep = 1_000
+
 // knobCandidate is one value that the search can give a field.
 type knobCandidate struct {
 	value any // nil: the field is left out
@@ -75,10 +79,11 @@ func newKnobSearch(v *sampleValues, t *crType, prefix string, out *omap, full bo
 	return s
 }
 
-// checked says that a rule about the sibling is the generator's to meet. A sibling that e2e.yaml, a
-// when entry, or an arm decides is the file's or the arm's: the rule is not checked.
+// checked says that a rule about the sibling is the generator's to meet. A rule about an arm is the
+// arm's. A sibling that e2e.yaml, a when entry or the sweep fixes is checked too: the API refuses a
+// spec that breaks the rule whatever sets the value, so the other fields change around it.
 func (s *knobSearch) checked(sibling *crField) bool {
-	return sibling != nil && !s.arm[sibling.API] && !s.fixed(sibling)
+	return sibling != nil && !s.arm[sibling.API]
 }
 
 // fixed says that only e2e.yaml, a when entry, or the sweep plan decides the field.
@@ -240,9 +245,18 @@ func (s *knobSearch) candidates(f *crField) []*knobCandidate {
 	}
 	extra := 0
 	if proposed != nil && s.v.sweeping && s.v.record && s.v.sendsNew(s.t, f, s.out) {
-		extra = 5 // the sweep keeps what no spec has sent yet
+		extra = sweepKeep // the sweep keeps what no spec has sent yet
 	}
 	leave := proposed != nil && f.Optional && !knobRequiredByAPI(f) && !s.arm[f.API]
+	// A value that a rule names is a candidate of a list or an object too. The scalar branches below
+	// offer it for a scalar.
+	if f.object != nil || f.typ.Kind == model.List || f.typ.Kind == model.Set || f.typ.Kind == model.Map {
+		for _, value := range s.ruleValues(f) {
+			if specJSON(value) != specJSON(proposed) {
+				list = append(list, s.candidate(value, 3+extra))
+			}
+		}
+	}
 	switch {
 	case s.arm[f.API]:
 		if proposed != nil {
@@ -250,8 +264,8 @@ func (s *knobSearch) candidates(f *crField) []*knobCandidate {
 		} else {
 			list = append(list, s.made(f, 5))
 		}
-		if f.enum != nil && f.typ.Kind != model.Enum && proposed != nil {
-			list = append(list, s.listCandidates(f, proposed, extra)...)
+		if f.enum != nil && f.typ.Kind != model.Enum {
+			list = append(list, s.listCandidates(f, proposed, extra)...) // the arm with other items
 		}
 	case f.enum != nil && f.typ.Kind == model.Enum:
 		cost := 3 + extra
@@ -269,9 +283,8 @@ func (s *knobSearch) candidates(f *crField) []*knobCandidate {
 	case f.enum != nil:
 		if proposed == nil {
 			list = append(list, s.made(f, 3))
-		} else {
-			list = append(list, s.listCandidates(f, proposed, extra)...)
 		}
+		list = append(list, s.listCandidates(f, proposed, extra)...)
 		if leave {
 			list = append(list, s.candidate(nil, 3*max(1, len(literalStrings(proposed)))+extra))
 		}
@@ -315,8 +328,12 @@ func (s *knobSearch) enumValues(f *crField) []any {
 	return append(open, sent...)
 }
 
-// ruleValues lists the values of a plain field that some rule of the object needs.
+// ruleValues lists the values of a field that some rule of the object names, in the CR spelling. A
+// value that the CRD or a rule of its own object refuses is left out.
 func (s *knobSearch) ruleValues(f *crField) []any {
+	if !plainForm(f) {
+		return nil
+	}
 	var values []any
 	seen := map[string]bool{}
 	add := func(r model.IaCRequires) {
@@ -324,10 +341,12 @@ func (s *knobSearch) ruleValues(f *crField) []any {
 			return
 		}
 		for _, want := range allowedValues(r) {
-			if value, ok := crValue(f, f.typ, want); ok && !seen[specJSON(value)] {
-				seen[specJSON(value)] = true
-				values = append(values, value)
+			value, ok := crValue(f, f.typ, want)
+			if !ok || seen[specJSON(value)] || s.v.checkLiteral(f, s.prefix+f.JSON, value) != nil {
+				continue
 			}
+			seen[specJSON(value)] = true
+			values = append(values, value)
 		}
 	}
 	for _, other := range s.t.Fields {
@@ -347,19 +366,22 @@ func (s *knobSearch) ruleValues(f *crField) []any {
 }
 
 // listCandidates lists other item lists of a list of enums: the proposed items without some, padded
-// with other values up to the size that the list needs. Each item that changes costs 3.
+// with other values up to the size that the list needs. Each item that changes costs 3. A list that
+// the proposal leaves out gets every list of the least size: more items only add rules.
 func (s *knobSearch) listCandidates(f *crField, proposed any, extra int) []*knobCandidate {
 	items := literalStrings(proposed)
 	least := 0
 	if f.typ.MinItems != nil {
 		least = int(*f.typ.MinItems)
 	}
-	if s.arm[f.API] {
-		least = max(least, 1) // the selected arm keeps an item
+	if s.arm[f.API] || proposed == nil {
+		least = max(least, 1) // the selected arm, or a list that the search adds, holds an item
 	}
+	// A set pads with values that it does not hold yet. A plain list can repeat a value it holds.
+	unique := f.typ.Kind == model.Set || slices.Contains(f.Markers, "+listType=set")
 	var others []string
 	for _, value := range s.enumValues(f) {
-		if name := value.(string); !slices.Contains(items, name) {
+		if name := value.(string); !unique || !slices.Contains(items, name) {
 			others = append(others, name)
 		}
 	}
@@ -371,14 +393,34 @@ func (s *knobSearch) listCandidates(f *crField, proposed any, extra int) []*knob
 		if removed == 0 && len(kept) >= least {
 			continue // the proposal
 		}
-		if len(kept) == 0 && f.Optional && !knobRequiredByAPI(f) && !s.arm[f.API] {
+		if len(kept) == 0 && least == 0 && f.Optional && !knobRequiredByAPI(f) && !s.arm[f.API] {
 			continue // an optional list without items leaves instead
 		}
-		for _, pad := range combinations(others, max(0, least-len(kept)), most) {
+		for _, pad := range combinations(others, max(0, least-len(kept)), most, !unique) {
 			list = append(list, s.candidate(toAny(append(slices.Clone(kept), pad...)), 3*(removed+len(pad))+extra))
 			if len(list) >= most {
 				return list
 			}
+		}
+	}
+	// Every list of the least size, which can hold values that the proposal does not: a list with
+	// more items than it needs only adds rules.
+	var all []string
+	for _, value := range s.enumValues(f) {
+		all = append(all, value.(string))
+	}
+	seen := map[string]bool{specJSON(proposed): true}
+	for _, c := range list {
+		seen[c.text] = true
+	}
+	for _, items := range combinations(all, max(least, 1), most, !unique) {
+		c := s.candidate(toAny(items), 3*(len(literalStrings(proposed))+len(items))+extra)
+		if !seen[c.text] {
+			seen[c.text] = true
+			list = append(list, c)
+		}
+		if len(list) >= most {
+			break
 		}
 	}
 	return list
@@ -408,8 +450,9 @@ func subsets(items []string, limit int) [][]string {
 	return out
 }
 
-// combinations lists up to most choices of n values, in order.
-func combinations(values []string, n, most int) [][]string {
+// combinations lists up to most choices of n values, in order. With repeat, a value can be chosen
+// more than once.
+func combinations(values []string, n, most int, repeat bool) [][]string {
 	if n == 0 {
 		return [][]string{nil}
 	}
@@ -424,7 +467,11 @@ func combinations(values []string, n, most int) [][]string {
 			return
 		}
 		for i := start; i < len(values); i++ {
-			walk(i+1, append(chosen, values[i]))
+			next := i + 1
+			if repeat {
+				next = i
+			}
+			walk(next, append(chosen, values[i]))
 		}
 	}
 	walk(0, nil)

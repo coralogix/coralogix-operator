@@ -47,7 +47,7 @@ func TestKnobRulesOfRandomKinds(t *testing.T) {
 			copies = append(copies, step...)
 		}
 		for _, c := range copies {
-			for _, problem := range knobRuleProblems(d.Spec, c.spec, file, "") {
+			for _, problem := range knobRuleProblems(d.Spec, c.spec, "") {
 				report(seed, d, file, "spec "+specJSON(c.spec)+": "+problem)
 			}
 			for _, key := range c.keys {
@@ -82,21 +82,7 @@ func randomKind(r *rand.Rand) *kindData {
 			obj.typ = &model.Type{Kind: model.Map, Elem: obj.typ}
 		}
 		if r.IntN(2) == 0 {
-			example := map[string]any{}
-			for _, f := range inner.Fields {
-				switch {
-				case f.enum != nil && f.typ.Kind == model.Enum:
-					example[f.JSON] = f.enum.Values[r.IntN(3)].API
-				case f.typ.Kind == model.Number:
-					example[f.JSON] = []float64{0.5, 2}[r.IntN(2)]
-				case isArm(inner, f):
-					if r.IntN(3) != 0 { // an example sets no arm, one, or both
-						example[f.JSON] = "x"
-					}
-				case f.typ.Kind == model.String:
-					example[f.JSON] = []string{"x", "y"}[r.IntN(2)]
-				}
-			}
+			example := randomObjectLiteral(r, inner)
 			var value any = example
 			switch shape {
 			case 1:
@@ -151,6 +137,27 @@ func randomKind(r *rand.Rand) *kindData {
 	return &kindData{Kind: "Thing", Spec: spec}
 }
 
+// randomObjectLiteral is an API object of the struct, as a knob states it. It can break the rules of
+// the struct: an arm count, a required field, a rule.
+func randomObjectLiteral(r *rand.Rand, t *crType) map[string]any {
+	literal := map[string]any{}
+	for _, f := range t.Fields {
+		switch {
+		case f.enum != nil && f.typ.Kind == model.Enum:
+			literal[f.JSON] = f.enum.Values[r.IntN(3)].API
+		case f.typ.Kind == model.Number:
+			literal[f.JSON] = []float64{0.5, 2}[r.IntN(2)]
+		case isArm(t, f):
+			if r.IntN(3) != 0 { // a literal sets no arm, one, or both
+				literal[f.JSON] = "x"
+			}
+		case f.typ.Kind == model.String:
+			literal[f.JSON] = []string{"x", "y"}[r.IntN(2)]
+		}
+	}
+	return literal
+}
+
 // randomType makes a struct of plain, enum, and enum-list fields with random knobs. The first two
 // fields are plain, so every requires knob has a target.
 func randomType(r *rand.Rand, prefix string, n int) *crType {
@@ -175,10 +182,18 @@ func randomType(r *rand.Rand, prefix string, n int) *crType {
 				least := int64(1 + r.IntN(2))
 				f.typ.MinItems = &least
 			}
+			if r.IntN(2) == 0 {
+				f.typ.Kind = model.Set
+			}
 		}
 		f.Optional = r.IntN(5) != 0
 		if f.iac == nil {
 			f.iac = &model.IaCHints{}
+		}
+		if f.typ.Kind == model.String && i >= 2 && r.IntN(4) == 0 {
+			longest := int64(3)
+			f.typ.MaxLength = &longest
+			f.iac.Examples = []any{[]string{"ok", "too-long"}[r.IntN(2)]}
 		}
 		f.iac.RequiredByAPI = f.Optional && r.IntN(8) == 0
 		t.Fields = append(t.Fields, f)
@@ -220,7 +235,8 @@ func randomRequire(r *rand.Rand, self *crField, t *crType) model.IaCRequires {
 	for _, f := range t.Fields {
 		// An arm is never a target: the other arm of a oneOf cannot come with it.
 		armName := len(f.API) == 4 && strings.HasPrefix(f.API, "arm")
-		if f != self && !isArm(t, f) && !armName && (f.typ.Kind == model.String || f.typ.Kind == model.Enum || f.typ.Kind == model.Number) {
+		object := f.object != nil && f.typ.Kind == model.Object
+		if f != self && !isArm(t, f) && !armName && (f.typ.Kind != model.Map || object) && (f.object == nil || object) {
 			targets = append(targets, f)
 		}
 	}
@@ -228,6 +244,15 @@ func randomRequire(r *rand.Rand, self *crField, t *crType) model.IaCRequires {
 	req := model.IaCRequires{Field: target.API}
 	switch {
 	case r.IntN(3) == 0:
+	case target.object != nil:
+		req.Equals, req.HasEquals = randomObjectLiteral(r, target.object), true
+	case target.enum != nil && target.typ.Kind != model.Enum:
+		// A list of items, maybe repeated: a set refuses a repeated item.
+		var items []any
+		for range 1 + r.IntN(2) {
+			items = append(items, target.enum.Values[r.IntN(3)].API)
+		}
+		req.Equals, req.HasEquals = items, true
 	case target.enum != nil && r.IntN(2) == 0:
 		req.EqualsAny = []any{target.enum.Values[r.IntN(3)].API, target.enum.Values[r.IntN(3)].API}
 	case target.enum != nil:
@@ -254,9 +279,8 @@ func isArm(t *crType, f *crField) bool {
 	return slices.ContainsFunc(t.groups, func(g model.OneOfGroup) bool { return slices.Contains(g.Arms, f.API) })
 }
 
-// knobRuleProblems lists the rules that the object breaks. A rule whose sibling e2e.yaml sets is the
-// file's to meet, as the generator documents.
-func knobRuleProblems(t *crType, spec *omap, file *e2eFile, prefix string) []string {
+// knobRuleProblems lists the rules that the object breaks, whatever sets the values.
+func knobRuleProblems(t *crType, spec *omap, prefix string) []string {
 	var problems []string
 	byAPI := map[string]*crField{}
 	for _, f := range t.Fields {
@@ -264,9 +288,6 @@ func knobRuleProblems(t *crType, spec *omap, file *e2eFile, prefix string) []str
 	}
 	meets := func(r model.IaCRequires) bool {
 		sibling := byAPI[r.Field]
-		if _, fixed := file.Values[prefix+sibling.JSON]; fixed {
-			return true
-		}
 		got := spec.get(sibling.JSON)
 		if got == nil {
 			return false
@@ -279,12 +300,14 @@ func knobRuleProblems(t *crType, spec *omap, file *e2eFile, prefix string) []str
 			return true
 		}
 		for _, want := range allowed {
-			if sibling.enum != nil {
+			if sibling.enum != nil && sibling.typ.Kind == model.Enum {
 				if value := enumValueNamed(sibling.enum, fmt.Sprint(got)); value != nil && value.API == want {
 					return true
 				}
-			} else if got == want || (sibling.typ.Kind == model.Number && sameNumber(got, want)) {
+			} else if specJSON(got) == specJSON(want) || (sibling.typ.Kind == model.Number && sameNumber(got, want)) {
 				return true
+			} else if value, ok := crValue(sibling, sibling.typ, want); ok && specJSON(value) == specJSON(got) {
+				return true // a list or an object
 			}
 		}
 		return false
@@ -300,6 +323,18 @@ func knobRuleProblems(t *crType, spec *omap, file *e2eFile, prefix string) []str
 			}
 			continue
 		}
+		if s, ok := value.(string); ok && f.typ.MaxLength != nil && int64(len(s)) > *f.typ.MaxLength {
+			problems = append(problems, fmt.Sprintf("%s%s is %q, longer than %d", prefix, f.JSON, s, *f.typ.MaxLength))
+		}
+		if list, ok := value.([]any); ok && f.typ.Kind == model.Set {
+			seen := map[string]bool{}
+			for _, item := range list {
+				if seen[fmt.Sprint(item)] {
+					problems = append(problems, fmt.Sprintf("%s%s repeats %v in a set", prefix, f.JSON, item))
+				}
+				seen[fmt.Sprint(item)] = true
+			}
+		}
 		if f.typ.Kind == model.Number && !admissibleQuantity(value) {
 			problems = append(problems, fmt.Sprintf("%s%s is %#v, which a resource.Quantity does not admit", prefix, f.JSON, value))
 		}
@@ -307,7 +342,7 @@ func knobRuleProblems(t *crType, spec *omap, file *e2eFile, prefix string) []str
 			problems = append(problems, fmt.Sprintf("%s%s has %d items, below minItems %d", prefix, f.JSON, len(list), *f.typ.MinItems))
 		}
 		for _, object := range objectsOf(f, value) {
-			problems = append(problems, knobRuleProblems(f.object, object, file, prefix+f.JSON+".")...)
+			problems = append(problems, knobRuleProblems(f.object, object, prefix+f.JSON+".")...)
 		}
 		for _, r := range f.iac.Requires {
 			if !meets(r) {
@@ -395,7 +430,7 @@ func describeType(t *crType, indent string) string {
 	return b.String()
 }
 
-// A kind of plain, number and enum scalars whose knobs can all hold in one spec never fails with the knob
+// A kind whose knobs can all hold in one spec never fails with the knob
 // error: the search finds that spec. A brute force over the values decides if one exists.
 func TestKnobRulesThatCanHoldAreNeverRefused(t *testing.T) {
 	t.Parallel()
@@ -405,28 +440,113 @@ func TestKnobRulesThatCanHoldAreNeverRefused(t *testing.T) {
 		r := rand.New(rand.NewPCG(seed, 7))
 		d := randomKind(r)
 		file := randomFile(r, d.Spec)
-		spec, ok := keptSpec(d.Spec)
-		if !ok || len(file.Values) > 0 {
-			continue
+		spec, ok := everyValueHolds(d.Spec, file)
+		if !ok || badExample(d.Spec) {
+			continue // generation must refuse a kind whose knob example is invalid
 		}
 		checked++
 		v := &sampleValues{file: file, used: map[string]bool{}}
-		if _, _, _, err := v.specs(d); err != nil && strings.Contains(err.Error(), "knobs of the object cannot all hold") {
-			t.Errorf("seed %d: %v, but %s keeps every rule\n%s", seed, err, specJSON(spec), describeType(d.Spec, ""))
+		if _, _, _, err := v.specs(d); err != nil {
+			t.Errorf("seed %d: %v, but every value has a spec that keeps every rule, such as %s\nvalues: %v\n%s", seed, err, specJSON(spec), file.Values, describeType(d.Spec, ""))
 		}
 	}
 	if checked < kinds/10 {
-		t.Errorf("only %d of %d random kinds are scalar: the test checks too little", checked, kinds)
+		t.Errorf("the brute force covers only %d of %d random kinds: the test checks too little", checked, kinds)
 	}
 }
 
-// keptSpec looks for a spec that keeps every rule: each field absent (when it can be) or one of the
-// values that the rules name. ok is false for a kind that has a field other than a plain, number or enum scalar,
-// or when no spec keeps the rules.
-func keptSpec(t *crType) (*omap, bool) {
+// everyValueHolds says that each enum value, each oneOf arm, and each side of a conflict of the kind,
+// a nested object included, is in some spec that keeps every rule, as bruteForce builds them. Then
+// generation has to succeed. It returns one such spec.
+func everyValueHolds(t *crType, file *e2eFile) (*omap, bool) {
+	specs, all := bruteForce(t, file)
+	if !all {
+		return nil, false
+	}
+	return specs[0], true
+}
+
+// badExample says that a knob example of the kind breaks a limit or a rule of its field.
+func badExample(t *crType) bool {
+	for _, f := range t.Fields {
+		if f.object != nil && badExample(f.object) {
+			return true
+		}
+		example, ok := knobExample(f)
+		if !ok {
+			continue
+		}
+		if s, ok := example.(string); ok && f.typ.MaxLength != nil && int64(len(s)) > *f.typ.MaxLength {
+			return true
+		}
+		for _, object := range objectsOf(f, example) {
+			if len(knobRuleProblems(f.object, object, "")) != 0 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// targets lists what a spec must send for the sweep: each enum value, each arm, each conflict side,
+// and the same of a nested object.
+func targets(t *crType, file *e2eFile, prefix string) []string {
+	var out []string
+	for _, f := range t.Fields {
+		if _, fixed := file.Values[prefix+f.JSON]; fixed {
+			continue
+		}
+		if isArm(t, f) || slices.ContainsFunc(t.Fields, func(other *crField) bool { return fieldsConflict(t, f, other) }) {
+			out = append(out, prefix+f.JSON)
+		}
+		if f.enum != nil {
+			for _, value := range f.enum.Values {
+				out = append(out, prefix+f.JSON+"="+value.Name)
+			}
+		}
+		if f.object != nil && f.typ.Kind == model.Object {
+			out = append(out, targets(f.object, file, prefix+f.JSON+".")...)
+		}
+	}
+	return out
+}
+
+// sends lists the targets that a spec sends.
+func sends(t *crType, spec *omap, prefix string) []string {
+	var out []string
+	for _, f := range t.Fields {
+		value := spec.get(f.JSON)
+		if value == nil {
+			continue
+		}
+		out = append(out, prefix+f.JSON)
+		if f.enum != nil {
+			for _, name := range literalStrings(value) {
+				out = append(out, prefix+f.JSON+"="+name)
+			}
+		}
+		if object, ok := value.(*omap); ok && f.object != nil {
+			out = append(out, sends(f.object, object, prefix+f.JSON+".")...)
+		}
+	}
+	return out
+}
+
+// bruteForce tries every spec of the kind. Each field is absent (when it can be), its e2e.yaml value,
+// a value that a rule names, or one of a few made-up values: strings, numbers, enum values, and enum
+// lists of the least size and one more. An object takes its example, a value that a rule names, or one
+// valid object for each value below it. It returns the specs that keep every rule and send a target
+// that no spec before them sent. It says false when a target has no such spec, and for a kind that it
+// cannot cover: a field of another shape, a required object with no value, or too many specs to try.
+func bruteForce(t *crType, file *e2eFile) ([]*omap, bool) {
 	var options [][]any
+	total := 1
 	for _, f := range t.Fields {
 		var values []any
+		if value, fixed := file.Values[f.JSON]; fixed {
+			options = append(options, []any{value}) // e2e.yaml sets it
+			continue
+		}
 		if f.Optional && !knobRequiredByAPI(f) || isArm(t, f) {
 			values = append(values, nil)
 		}
@@ -439,11 +559,61 @@ func keptSpec(t *crType) (*omap, bool) {
 			}
 		case model.Number:
 			values = append(values, int64(1), int64(2), "0.5")
-		case model.Bool, model.Integer, model.Object, model.OneOf, model.List, model.Set, model.Map:
+		case model.List, model.Set:
+			if f.enum == nil {
+				return nil, false
+			}
+			least := 1
+			if f.typ.MinItems != nil {
+				least = max(least, int(*f.typ.MinItems))
+			}
+			var names []any
+			for _, value := range f.enum.Values {
+				names = append(names, value.Name)
+			}
+			for n := least; n <= least+1; n++ {
+				values = append(values, sequences(names, n, f.typ.Kind == model.List)...)
+			}
+		case model.Object:
+			if example, ok := knobExample(f); ok {
+				values = append(values, example)
+			}
+			objects, _ := bruteForce(f.object, &e2eFile{}) // an object for each value below it
+			for _, object := range objects {
+				values = append(values, object)
+			}
+		case model.Bool, model.Integer, model.OneOf, model.Map:
+			return nil, false
+		}
+		for _, other := range t.Fields {
+			rules := slices.Clone(other.iac.Requires)
+			for _, e := range other.iac.ValueRequires {
+				rules = append(rules, e.Requires...)
+			}
+			for _, r := range rules {
+				if r.Field != f.API {
+					continue
+				}
+				for _, want := range allowedValues(r) {
+					if value, ok := crValue(f, f.typ, want); ok && !slices.ContainsFunc(values, func(v any) bool { return specJSON(v) == specJSON(value) }) {
+						values = append(values, value)
+					}
+				}
+			}
+		}
+		if len(values) == 0 {
+			return nil, false
+		}
+		if total *= len(values); total > 50_000 {
 			return nil, false
 		}
 		options = append(options, values)
 	}
+	open := map[string]bool{}
+	for _, target := range targets(t, file, "") {
+		open[target] = true
+	}
+	var found []*omap
 	index := make([]int, len(options))
 	for {
 		spec := &omap{}
@@ -452,8 +622,20 @@ func keptSpec(t *crType) (*omap, bool) {
 				spec.set(f.JSON, value)
 			}
 		}
-		if len(knobRuleProblems(t, spec, &e2eFile{}, "")) == 0 {
-			return spec, true
+		if len(knobRuleProblems(t, spec, "")) == 0 {
+			added := len(found) == 0
+			for _, target := range sends(t, spec, "") {
+				if open[target] {
+					delete(open, target)
+					added = true
+				}
+			}
+			if added {
+				found = append(found, spec)
+			}
+			if len(open) == 0 {
+				return found, true
+			}
 		}
 		i := 0
 		for ; i < len(index); i++ {
@@ -463,9 +645,31 @@ func keptSpec(t *crType) (*omap, bool) {
 			index[i] = 0
 		}
 		if i == len(index) {
-			return nil, false
+			return found, false // some target has no spec
 		}
 	}
+}
+
+// sequences lists the lists of n values: with repeat, a value can come more than once (a list);
+// without, the values are distinct and in order (a set).
+func sequences(values []any, n int, repeat bool) []any {
+	var out []any
+	var walk func(start int, chosen []any)
+	walk = func(start int, chosen []any) {
+		if len(chosen) == n {
+			out = append(out, slices.Clone(chosen))
+			return
+		}
+		for i := start; i < len(values); i++ {
+			next := i + 1
+			if repeat {
+				next = 0
+			}
+			walk(next, append(chosen, values[i]))
+		}
+	}
+	walk(0, nil)
+	return out
 }
 
 // objectsOf lists the objects of an object field: the value itself, each list item, or each map entry.

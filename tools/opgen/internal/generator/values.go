@@ -762,7 +762,7 @@ func (v *sampleValues) field(f *crField, path string, full bool) (any, error) {
 	// A knob example yields to e2e.yaml: a value or a when entry below the field is built in.
 	if value, ok := knobExample(f); ok && !armForced && !planned && !v.fileTouches(path) {
 		if !v.sweepOpenBelow(f) {
-			if err := v.checkExample(f, path, value); err != nil {
+			if err := v.checkLiteral(f, path, value); err != nil {
 				return nil, err
 			}
 			if v.record {

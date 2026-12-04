@@ -930,3 +930,137 @@ func TestExampleSetsTheArmsThatTheOneOfAdmits(t *testing.T) {
 		}
 	}
 }
+
+// A requires knob that names an object value gives the object that value: the search tries the
+// values that the rules name for an object or a list too.
+func TestRequiresTakesTheObjectThatItNames(t *testing.T) {
+	t.Parallel()
+	endpoint := plainField("endpoint")
+	endpoint.Optional = false
+	config := objectField("config", model.Object, &crType{schema: "Config", Fields: []*crField{endpoint}})
+	mode := plainField("mode")
+	mode.Optional = false
+	mode.iac = &model.IaCHints{Requires: []model.IaCRequires{{Field: "config", Equals: map[string]any{"endpoint": "https://needed"}, HasEquals: true}}}
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{mode, config}}}
+	v := &sampleValues{file: &e2eFile{}, used: map[string]bool{}}
+	full, minimal, _, err := v.specs(d)
+	if err != nil {
+		t.Fatalf("the knob names a config that every rule keeps, but generation failed: %v", err)
+	}
+	for _, spec := range []*omap{full, minimal} {
+		if got := specJSON(spec.get("config")); got != `{"endpoint":"https://needed"}` {
+			t.Errorf("the spec %s has config %s, want the value that mode requires", specJSON(spec), got)
+		}
+	}
+}
+
+// A plain list of enums can repeat an item to keep its minItems when the other items clash. A set
+// cannot, so the same rules cannot hold for a set.
+func TestPlainListRepeatsAnItemThatKeepsTheRules(t *testing.T) {
+	t.Parallel()
+	for _, kind := range []model.Kind{model.List, model.Set} {
+		region := enumField("region", "Region", "eu", "us")
+		region.Optional = false
+		levels := enumListField("levels", "Level", "l1", "l2")
+		levels.typ.Kind = kind
+		levels.Optional = false
+		least := int64(2)
+		levels.typ.MinItems = &least
+		levels.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+			{Value: "L1", Requires: []model.IaCRequires{{Field: "region", Equals: "EU", HasEquals: true}}},
+			{Value: "L2", Requires: []model.IaCRequires{{Field: "region", Equals: "US", HasEquals: true}}},
+		}}
+		d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{region, levels}}}
+		v := &sampleValues{file: &e2eFile{}, used: map[string]bool{}}
+		full, _, steps, err := v.specs(d)
+		if kind == model.Set {
+			if err == nil || !strings.Contains(err.Error(), "knobs of the object cannot all hold") {
+				t.Errorf("a set cannot repeat an item, but generation gave %v", err)
+			}
+			continue
+		}
+		if err != nil {
+			t.Fatalf("[L1, L1] and [L2, L2] keep every rule, but generation failed: %v", err)
+		}
+		sent := map[string]bool{}
+		for _, spec := range append([]*omap{full}, sweepSpecs(steps)...) {
+			items := literalStrings(spec.get("levels"))
+			if len(items) < 2 {
+				t.Errorf("the spec %s has fewer than 2 levels", specJSON(spec))
+			}
+			for _, item := range items {
+				sent[item] = true
+			}
+		}
+		if !sent["l1"] || !sent["l2"] {
+			t.Errorf("the specs sent levels %v, want l1 and l2", sent)
+		}
+	}
+}
+
+func sweepSpecs(steps [][]sweepCopy) []*omap {
+	var specs []*omap
+	for _, step := range steps {
+		for _, c := range step {
+			specs = append(specs, c.spec)
+		}
+	}
+	return specs
+}
+
+// A knob value that breaks a limit of its contract type fails generation: the CRD or the API refuses
+// it, and the spec sends it as it is.
+func TestKnobValueKeepsTheLimitsOfItsType(t *testing.T) {
+	t.Parallel()
+	n := func(v int64) *int64 { return &v }
+	x := func(v float64) *float64 { return &v }
+	for name, tc := range map[string]struct {
+		typ     *model.Type
+		markers []string
+		example any
+		ok      bool
+	}{
+		"short enough":         {&model.Type{Kind: model.String, MaxLength: n(3)}, nil, "abc", true},
+		"too long":             {&model.Type{Kind: model.String, MaxLength: n(3)}, nil, "abcd", false},
+		"too short":            {&model.Type{Kind: model.String, MinLength: n(2)}, nil, "a", false},
+		"pattern":              {&model.Type{Kind: model.String, Pattern: "^[a-z]+$"}, nil, "A1", false},
+		"date-time":            {&model.Type{Kind: model.String, Format: "date-time"}, nil, "yesterday", false},
+		"below the minimum":    {&model.Type{Kind: model.Integer, Format: "int32", Minimum: x(1)}, nil, float64(0), false},
+		"above the maximum":    {&model.Type{Kind: model.Number, Format: "double", Maximum: x(1)}, nil, 1.5, false},
+		"too many items":       {&model.Type{Kind: model.List, MaxItems: n(1), Elem: &model.Type{Kind: model.String}}, nil, []any{"a", "b"}, false},
+		"an item too long":     {&model.Type{Kind: model.List, Elem: &model.Type{Kind: model.String, MaxLength: n(1)}}, nil, []any{"ab"}, false},
+		"a repeated set item":  {&model.Type{Kind: model.Set, Elem: &model.Type{Kind: model.String}}, nil, []any{"a", "a"}, false},
+		"a repeated list item": {&model.Type{Kind: model.List, Elem: &model.Type{Kind: model.String}}, nil, []any{"a", "a"}, true},
+		"listType=set":         {&model.Type{Kind: model.List, Elem: &model.Type{Kind: model.String}}, []string{"+listType=set"}, []any{"a", "a"}, false},
+		"too few map entries":  {&model.Type{Kind: model.Map, MinItems: n(2), Elem: &model.Type{Kind: model.String}}, nil, map[string]any{"a": "b"}, false},
+	} {
+		f := plainField("value")
+		f.typ, f.Markers = tc.typ, tc.markers
+		f.iac = &model.IaCHints{Examples: []any{tc.example}}
+		d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{f}}}
+		v := &sampleValues{file: &e2eFile{}, used: map[string]bool{}}
+		_, _, _, err := v.specs(d)
+		if tc.ok && err != nil {
+			t.Errorf("%s: the value keeps every limit, but generation failed: %v", name, err)
+		}
+		if !tc.ok && (err == nil || !strings.Contains(err.Error(), "the x-coralogix-iac value of the field")) {
+			t.Errorf("%s: the value breaks a limit, but generation gave %v", name, err)
+		}
+	}
+}
+
+// A list-map refuses two items with one key.
+func TestKnobValueKeepsTheKeysOfAListMap(t *testing.T) {
+	t.Parallel()
+	name := plainField("name")
+	name.Optional = false
+	rules := objectField("rules", model.Object, &crType{schema: "Rule", Fields: []*crField{name}})
+	rules.typ = &model.Type{Kind: model.List, Elem: rules.typ}
+	rules.Markers = []string{"+listType=map", "+listMapKey=name"}
+	rules.iac = &model.IaCHints{Examples: []any{[]any{map[string]any{"name": "a"}, map[string]any{"name": "a"}}}}
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{rules}}}
+	v := &sampleValues{file: &e2eFile{}, used: map[string]bool{}}
+	if _, _, _, err := v.specs(d); err == nil || !strings.Contains(err.Error(), "repeats the list-map key") {
+		t.Errorf("the example repeats the key a, but generation gave %v", err)
+	}
+}
