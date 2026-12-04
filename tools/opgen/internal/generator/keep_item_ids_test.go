@@ -124,3 +124,42 @@ func TestKeepItemIDsKeyIsChecked(t *testing.T) {
 		})
 	}
 }
+
+// A kind whose API answers a Get of a deleted resource with another status than 404 (e2e.yaml gone)
+// reads that answer in the Get of keepItemIDs too: Update then returns ErrRemoteResourceGone for it, so
+// the shared reconciler removes status.id and creates the resource again. Without the key only a 404 counts.
+func TestKeepItemIDsReadsTheGoneAnswer(t *testing.T) {
+	render := func(e2e *e2eFile) string {
+		t.Helper()
+		file, err := overrides.Parse([]byte(itemThingFile))
+		if err != nil {
+			t.Fatal(err)
+		}
+		entry := kindEntry{Kind: "ItemThing", Resource: "ItemThing"}
+		doc, err := (&documents{raw: []byte(syntheticContract(t))}).forKind(entry, file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		v, err := validate(doc, entry, source.SDKModule, operatorModule, e2e, file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		files, _, err := renderOne(v, operatorModule)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return functionBody(t, string(files["internal/controller/coralogix/v1alpha1/itemthing_controller.go"]), ") keepItemIDs")
+	}
+
+	withGone := render(&e2eFile{Gone: &e2eGone{Status: 400, Message: "not found"}})
+	if !strings.Contains(withGone, "if itemThingGone(apiErr) {") || strings.Contains(withGone, "cxsdk.IsNotFound(apiErr)") {
+		t.Errorf("keepItemIDs does not read the gone answer:\n%s", withGone)
+	}
+	if !strings.Contains(withGone, "coralogixreconciler.ErrRemoteResourceGone") {
+		t.Error("keepItemIDs must return ErrRemoteResourceGone for the gone answer")
+	}
+	plain := render(&e2eFile{})
+	if !strings.Contains(plain, "if cxsdk.IsNotFound(apiErr) {") || strings.Contains(plain, "Gone(apiErr)") {
+		t.Errorf("a kind with no gone key must read only a 404:\n%s", plain)
+	}
+}

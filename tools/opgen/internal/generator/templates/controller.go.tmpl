@@ -490,7 +490,7 @@ func (r *{{.Kind}}Reconciler) keepItemIDs(ctx context.Context, id string, body *
 	stored, httpResp, err := r.Client.{{.GetMethod}}(ctx, id).Execute()
 	if err != nil {
 		apiErr := cxsdk.NewAPIError(httpResp, err)
-		if cxsdk.IsNotFound(apiErr) {
+		if {{.ControllerGoneCheck "apiErr"}} {
 			return fmt.Errorf("the remote {{.Kind}} %s no longer exists: %w", id, coralogixreconciler.ErrRemoteResourceGone)
 		}
 		return fmt.Errorf("error on reading remote {{.Kind}} %s: %w", id, apiErr)
