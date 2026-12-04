@@ -57,6 +57,9 @@
 # keyPermissions, which Create nests too (inline, requestAs), and Update holds each list in a
 # one-property wrapper (unwrap). Get holds each preset as an object with a name, and the requests
 # send the names (itemName).
+# ItemThing: a kind that users already have, with a list whose items the server gives an id, as
+# the case settings API does for its label overrides. The id is the server's (readOnly in Update), and
+# an Update that does not send it gets a new one (keepItemIDs).
 openapi: 3.1.0
 info:
   title: Synthetic things API
@@ -988,6 +991,75 @@ paths:
           content:
             application/json:
               schema: {type: object}
+  /item-things:
+    post:
+      tags: [Item Things Service]
+      operationId: ItemThingsService_CreateItemThing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              title: CreateItemThingRequest
+              type: object
+              properties:
+                name: {type: string, minLength: 1, x-coralogix-presence: true}
+                items:
+                  type: array
+                  maxItems: 10
+                  items: {$ref: '#/components/schemas/CreateItemThingItem'}
+              required: [name]
+      responses:
+        '200':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ItemThing'}
+  /item-things/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    get:
+      tags: [Item Things Service]
+      operationId: ItemThingsService_GetItemThing
+      responses:
+        '200':
+          description: Found
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ItemThing'}
+    patch:
+      tags: [Item Things Service]
+      operationId: ItemThingsService_UpdateItemThing
+      parameters:
+        - {in: query, name: updateMask, required: true, schema: {type: string, pattern: '^[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)*(,[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)*)*$'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              title: UpdateItemThingRequest
+              type: object
+              properties:
+                name: {type: string, minLength: 1, x-coralogix-presence: true}
+                items:
+                  type: array
+                  maxItems: 10
+                  items: {$ref: '#/components/schemas/UpdateItemThingItem'}
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ItemThing'}
+    delete:
+      tags: [Item Things Service]
+      operationId: ItemThingsService_DeleteItemThing
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema: {type: object}
   /setting-things:
     get:
       tags: [Setting Things Service]
@@ -1619,6 +1691,42 @@ components:
     PatchThingKind:
       type: string
       enum: [PATCH_THING_KIND_UNSPECIFIED, PATCH_THING_KIND_ALERTS, PATCH_THING_KIND_CASES]
+    ItemThing:
+      type: object
+      required: [id, name]
+      properties:
+        id: {type: string, readOnly: true}
+        name: {type: string, minLength: 1}
+        items:
+          type: array
+          maxItems: 10
+          items: {$ref: '#/components/schemas/ItemThingItem'}
+    ItemThingItem:
+      type: object
+      required: [id, label]
+      properties:
+        id: {type: string, readOnly: true}
+        label: {$ref: '#/components/schemas/ItemThingLabel'}
+        note: {type: string, x-coralogix-presence: true}
+    CreateItemThingItem:
+      type: object
+      required: [label]
+      properties:
+        label: {$ref: '#/components/schemas/ItemThingLabel'}
+        note: {type: string, x-coralogix-presence: true}
+    UpdateItemThingItem:
+      type: object
+      required: [label]
+      properties:
+        id: {type: string, readOnly: true}
+        label: {$ref: '#/components/schemas/ItemThingLabel'}
+        note: {type: string, x-coralogix-presence: true}
+    ItemThingLabel:
+      type: object
+      required: [key, value]
+      properties:
+        key: {type: string, minLength: 1}
+        value: {type: string, minLength: 1}
     PatchThingTarget:
       type: object
       description: The things that it applies to. Without a target, it applies to every thing.

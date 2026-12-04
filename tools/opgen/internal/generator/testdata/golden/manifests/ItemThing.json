@@ -1,0 +1,15 @@
+{
+  "formatVersion": 1,
+  "component": "ItemThing",
+  "target": {"type":"object","apiVersion":"coralogix.com/v1alpha1","kind":"ItemThing"},
+  "fields": [
+    {"path":"id","omit":"identity"},
+    {"path":"items","target":"items","collection":"list"},
+    {"path":"items[].id","omit":"computed"},
+    {"path":"items[].label","target":"items[].label"},
+    {"path":"items[].label.key","target":"items[].label.key"},
+    {"path":"items[].label.value","target":"items[].label.value"},
+    {"path":"items[].note","target":"items[].note"},
+    {"path":"name","target":"name"}
+  ]
+}

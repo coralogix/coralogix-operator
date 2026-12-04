@@ -222,7 +222,7 @@ func TestPublishRemovesFilesOfRemovedKinds(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, kindsFile), []byte("kinds:\n  - {kind: PatchThing, resource: PatchThing}\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	for _, dir := range []string{"thing", "refthing", "bodyidthing", "wrappedthing", "hookthing", "hookdeletething", "thingpolicies", "thingtags", "contentthing", "maskthing", "settingthing", "batchthing", "listthing", "keything", "armthing", "secretthing", "ownpaththing", "disablething", "queryidthing", "bulkthing", "memberthing"} {
+	for _, dir := range []string{"thing", "refthing", "bodyidthing", "wrappedthing", "hookthing", "hookdeletething", "thingpolicies", "thingtags", "contentthing", "maskthing", "itemthing", "settingthing", "batchthing", "listthing", "keything", "armthing", "secretthing", "ownpaththing", "disablething", "queryidthing", "bulkthing", "memberthing"} {
 		if err := os.RemoveAll(filepath.Join(root, kindsDir, dir)); err != nil {
 			t.Fatal(err)
 		}

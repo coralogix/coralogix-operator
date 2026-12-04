@@ -94,6 +94,11 @@ type File struct {
 	// contract does not set a minimum length. The CR keeps them required and sends them as they
 	// are. Mode existing only.
 	RequiredMayBeEmpty []EmptyAccepted `yaml:"requiredMayBeEmpty"`
+	// KeepItemIDs names lists whose items the server gives an id, and gives a new one for each item
+	// that an Update sends without it. The CR holds no ids, so Update reads the stored resource with
+	// Get and writes the stored id into each item that has none, matching items by the values of
+	// the fields in matchBy. A new item keeps no id. Both modes.
+	KeepItemIDs *KeepItemIDs `yaml:"keepItemIDs"`
 	// EmptyArms: map shows each oneOf arm whose component has no fields as a map with no properties
 	// (MaxProperties=0), the form whose oneOf rules stay valid on Kubernetes 1.28 and older. An arm that
 	// gains a field becomes a struct with no line to change. A stored {} is valid in both forms. It is
@@ -472,6 +477,25 @@ type Type struct {
 	UnsupportedArms []UnsupportedArm `yaml:"unsupportedArms"`
 }
 
+// KeepItemIDs is the keepItemIDs key.
+type KeepItemIDs struct {
+	// StoredAt is the property of the Get response that holds the resource, when the response wraps
+	// it. Empty when the response is the resource.
+	StoredAt string `yaml:"storedAt"`
+	// Lists are the lists whose item ids Update keeps.
+	Lists []KeepItemIDsList `yaml:"lists"`
+}
+
+// KeepItemIDsList is one list of keepItemIDs.
+type KeepItemIDsList struct {
+	// List is the path of the list in the Update body, as API properties joined by dots.
+	List string `yaml:"list"`
+	// ID is the property of an item that holds its id.
+	ID string `yaml:"id"`
+	// MatchBy are the paths, inside an item, of the values that identify it.
+	MatchBy []string `yaml:"matchBy"`
+}
+
 // EmptyAccepted is one required string that the CR accepts empty.
 type EmptyAccepted struct {
 	// Path ends the location of the field in the contract: the property of the object and the
@@ -844,6 +868,9 @@ func (f *File) check() error {
 		return err
 	}
 	if err := f.checkRequiredMayBeEmpty(); err != nil {
+		return err
+	}
+	if err := f.checkKeepItemIDs(); err != nil {
 		return err
 	}
 	if err := f.checkUpdateMask(); err != nil {
@@ -1798,6 +1825,44 @@ func (f *File) checkEmptyArms() error {
 		return fmt.Errorf("emptyArms: %q is not supported, want map", f.EmptyArms)
 	case f.Mode != ModeExisting:
 		return errors.New("emptyArms: a new kind follows the contract")
+	}
+	return nil
+}
+
+// checkKeepItemIDs checks the keepItemIDs key. The generator checks the paths against the contract.
+func (f *File) checkKeepItemIDs() error {
+	k := f.KeepItemIDs
+	if k == nil {
+		return nil
+	}
+	validPath := func(path string) bool {
+		return path != "" && !slices.ContainsFunc(strings.Split(path, "."), func(name string) bool { return !validJSONName(name) })
+	}
+	if k.StoredAt != "" && !validPath(k.StoredAt) {
+		return fmt.Errorf("keepItemIDs.storedAt: %q is not a property path", k.StoredAt)
+	}
+	if len(k.Lists) == 0 {
+		return errors.New("keepItemIDs.lists: name a list or delete the key")
+	}
+	seen := map[string]bool{}
+	for i, list := range k.Lists {
+		location := fmt.Sprintf("keepItemIDs.lists[%d]", i)
+		switch {
+		case !validPath(list.List):
+			return fmt.Errorf("%s.list: %q is not a property path, such as caseLifecycle.codes", location, list.List)
+		case seen[list.List]:
+			return fmt.Errorf("%s.list: %s is listed twice", location, list.List)
+		case !validJSONName(list.ID):
+			return fmt.Errorf("%s.id: %q is not a property name", location, list.ID)
+		case len(list.MatchBy) == 0:
+			return fmt.Errorf("%s.matchBy: name the fields that identify an item, such as label", location)
+		}
+		for _, path := range list.MatchBy {
+			if !validPath(path) {
+				return fmt.Errorf("%s.matchBy: %q is not a property path", location, path)
+			}
+		}
+		seen[list.List] = true
 	}
 	return nil
 }

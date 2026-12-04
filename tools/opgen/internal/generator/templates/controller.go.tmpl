@@ -36,6 +36,9 @@ import (
 	{{.APIAlias}} "{{.Module}}/api/coralogix/{{.APIVersion}}"
 	"{{.Module}}/internal/config"
 	coralogixreconciler "{{.Module}}/internal/controller/coralogix/coralogix-reconciler"
+{{- if .KeepIDs}}
+	"{{.Module}}/internal/itemids"
+{{- end}}
 {{- if .CreateRequestID}}
 	"{{.Module}}/internal/requestid"
 {{- end}}
@@ -388,6 +391,13 @@ func (r *{{.Kind}}Reconciler) HandleUpdate(ctx context.Context, log logr.Logger,
 	if err != nil {
 		return fmt.Errorf("error on building the update request of {{.Kind}}: %w", err)
 	}
+{{- if .KeepIDs}}
+	// The API gives a new id to each list item that an Update sends without one, and the CR holds no
+	// ids, so the stored ids go into the body first.
+	if err := r.keepItemIDs(ctx, id, body); err != nil {
+		return err
+	}
+{{- end}}
 {{- if .Hooks.BeforeUpdate}}
 	// beforeUpdate changes the Update body that the generated code built. It runs on every
 	// reconcile interval, also when nothing changed.
@@ -459,6 +469,34 @@ func (r *{{.Kind}}Reconciler) HandleUpdate(ctx context.Context, log logr.Logger,
 	return nil
 }
 
+{{if .KeepIDs -}}
+// keepItemIDs reads the stored {{.Kind}} once and writes the stored id into each item of the lists
+// below that has none. An item is matched to a stored item by the fields in matchBy. An item that the
+// API does not know yet keeps no id. Running it again on the same input gives the same body.
+func (r *{{.Kind}}Reconciler) keepItemIDs(ctx context.Context, id string, body *{{.SDKAlias}}.{{.UpdateBody}}) error {
+	stored, httpResp, err := r.Client.{{.GetMethod}}(ctx, id).Execute()
+	if err != nil {
+		apiErr := cxsdk.NewAPIError(httpResp, err)
+		if cxsdk.IsNotFound(apiErr) {
+			return fmt.Errorf("the remote {{.Kind}} %s no longer exists: %w", id, coralogixreconciler.ErrRemoteResourceGone)
+		}
+		return fmt.Errorf("error on reading remote {{.Kind}} %s: %w", id, apiErr)
+	}
+	if stored == nil {
+		return fmt.Errorf("the get response of {{.Kind}} %s has no resource", id)
+	}
+	rules := []itemids.Rule{
+{{- range .KeepIDs.Lists}}
+		{List: "{{.List}}", ID: "{{.ID}}", MatchBy: []string{ {{- range $i, $m := .MatchBy}}{{if $i}}, {{end}}"{{$m}}"{{end -}} }},
+{{- end}}
+	}
+	if err := itemids.Keep(body, stored, "{{.KeepIDs.StoredAt}}", rules); err != nil {
+		return fmt.Errorf("error on keeping the item ids of {{.Kind}} %s: %w", id, err)
+	}
+	return nil
+}
+
+{{end -}}
 func (r *{{.Kind}}Reconciler) HandleDeletion(ctx context.Context, log logr.Logger, obj client.Object) error {
 {{- if or (not .StatuslessSingleton) .Hooks.Delete .Hooks.BeforeDelete}}
 	cr := obj.(*{{.APIAlias}}.{{.Kind}})
