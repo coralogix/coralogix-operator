@@ -7,6 +7,8 @@ import (
 
 	"go.yaml.in/yaml/v4"
 
+	"github.com/pb33f/libopenapi"
+
 	"github.com/coralogix/coralogix-management-sdk/iac/model"
 
 	"github.com/coralogix/coralogix-operator/v2/tools/opgen/internal/overrides"
@@ -64,7 +66,16 @@ func opaqueDocument(raw []byte, resource string, file *overrides.File) (docType,
 	if err := enc.Close(); err != nil {
 		return nil, err
 	}
-	return model.Load(out.Bytes())
+	return loadDocument(out.Bytes())
+}
+
+// loadDocument parses an OpenAPI document. libopenapi keeps global caches keyed by the nodes of
+// every document that it parsed, and never releases them; a process that parses many documents,
+// such as one run of opgen or of its tests, grows by each document. The caches only remember
+// hashes and pooled nodes, so clearing them before a parse changes no result.
+func loadDocument(data []byte) (docType, error) {
+	libopenapi.ClearAllCaches()
+	return model.Load(data)
 }
 
 // mappingPath returns the mapping value at the keys, or nil.
@@ -126,7 +137,7 @@ func (d *documents) forKind(entry kindEntry, file *overrides.File) (docType, err
 		if raw, err = exclusiveBoundsExact(raw); err != nil {
 			return nil, err
 		}
-		return model.Load(raw)
+		return loadDocument(raw)
 	}
 	if file == nil || file.Content == nil {
 		if d.shared == nil {
@@ -134,7 +145,7 @@ func (d *documents) forKind(entry kindEntry, file *overrides.File) (docType, err
 			if err != nil {
 				return nil, err
 			}
-			doc, err := model.Load(raw)
+			doc, err := loadDocument(raw)
 			if err != nil {
 				return nil, err
 			}

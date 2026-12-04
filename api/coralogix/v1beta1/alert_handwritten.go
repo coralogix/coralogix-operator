@@ -88,7 +88,9 @@ var (
 )
 
 func expandAlertSchedule(alertSchedule *AlertSchedule) *alerts.ActivitySchedule {
-	if alertSchedule == nil {
+	// A schedule without activeOn names no window, so the alert is always active, as without a
+	// schedule. The time zone alone has nothing to apply to.
+	if alertSchedule == nil || alertSchedule.ActiveOn == nil {
 		return nil
 	}
 
@@ -210,7 +212,7 @@ func expandDaysOfWeek(week []DayOfWeek) []alerts.DayOfWeek {
 }
 
 // ExpandAlertSchedule returns the activity schedule of the API for the schedule of the CR: the
-// times and days in UTC. It returns nil for a nil schedule.
+// times and days in UTC. It returns nil for a nil schedule, and for a schedule without activeOn.
 func ExpandAlertSchedule(schedule *AlertSchedule) *alerts.ActivitySchedule {
 	return expandAlertSchedule(schedule)
 }

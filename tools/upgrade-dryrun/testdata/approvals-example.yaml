@@ -1,0 +1,10 @@
+# An example approvals file for --approvals. A reviewer lists each intended change of behavior of
+# one upgrade. A change that the API contracts explain, such as a field that is new in the API,
+# needs no entry.
+approvals:
+  - in: request                      # request, remote, spec, or metadata; leave out to match each
+    path: alertDefProperties.enabled # the path that the report shows; [*] matches any list index
+    kind: changed                    # changed, added, removed, or order; leave out to match each
+    before: true                     # leave out to match any old value
+    after: false                     # leave out to match any new value
+    reason: an example of an intended change; the release notes show this text

@@ -349,6 +349,7 @@ cd tools/opgen && go run ./cmd/opgen check \
 - Rules for a new shape (a new `api` key, a new template, a new kind of resource). A shape must accept every future contract change that the other shapes accept: a new optional field, a new enum value, a new enum field, and a new oneOf arm, at the top level and inside list items. A guard that stops the run for a shape (`unsupported(...)`, "not supported yet") must not trigger on such a change. Otherwise `regenerate-generated-kinds.yaml` fails and a person must edit the kind's files.
   - A PR that adds a shape adds a test like `TestReleasedKindTakesANewFieldWithoutOverrides` for that shape (`TestServerOwnedKindTakesNewFieldsWithoutOverrides` is one): add a string field, an enum field, a new enum value, and a oneOf arm to its synthetic kind, and to the item of a list, and check that `generate` passes with no new line in the kind's files.
   - The e2e template of a shape supports coverage steps and fixtures, or the shape is not done. The kind's `e2e.yaml` must not pin a whole list or object in `values`: that hides the enum values and oneOf arms below it from the sweep. State the one field that the API needs.
+- libopenapi keeps global caches keyed by the nodes of every document that it parsed, and never releases them. A process that parses many OpenAPI documents, such as one run of opgen or its tests, then grows with each one until the CI runner stops. Parse a document only through `loadDocument` (`internal/generator/content.go`), which clears the caches first (`libopenapi.ClearAllCaches()`).
 - Goldens: `cd tools/opgen && go test ./internal/generator -update` rewrites them. Review the golden diff like code.
 - When a synthetic CR field changes, update envtest objects that use its golden CRD and run `make unit-tests`.
 - Version: the generated files have no version in their header. `tools/opgen/versions.yaml` is generated and holds `version.Current` of `tools/opgen/internal/version/version.go` for each kind, so a new version changes one file. Give the generator a new version (during beta, the next `-beta.N`) when a change changes what it produces: a generated file, a golden file, or a `check` report. A refactor with the same output keeps the version. CI enforces this with `tools/opgen/scripts/check-version-change.sh`: it builds opgen at the base commit and at the PR, runs both on the same input, and compares the output.
@@ -379,13 +380,36 @@ An optional reference that is not set must leave its field out of the request. D
 
 During a Helm upgrade, the old operator pod can stay leader for about 20–30 seconds after the new CRDs are applied. It writes objects back with its own Go types, so it drops spec fields it does not know. The new operator must handle the result: a resource with a status id and without those fields.
 
+So an operator write of a CR changes only what it owns. Add and remove a finalizer with `utils.AddFinalizer` and `utils.RemoveFinalizer`, a patch of the finalizers that holds the resourceVersion, and write status through the status subresource. A full `Update` of a CR writes the whole spec, and a later operator version then never sees a field that this version did not know.
+
 Deep-copy status values that contain slices or maps before change detection. A shallow copy can hide in-place condition changes.
+
+## Upgrade Dry Run
+
+`tools/upgrade-dryrun` runs released operator binaries, so it must work with every old version.
+
+- Read CRs as unstructured YAML. Never import the operator's Go types: they change between versions.
+- The fake answers only known endpoints. An unknown endpoint answers 501 and shows as `UNSUPPORTED`; never answer it silently. When an SDK moves an endpoint, route the old and the new path to one store.
+- A response must hold every field that the SDK of any supported version marks required, or the operator fails to decode it.
+- A Go binary whose `go.mod` names Go before 1.27 ignores `SSL_CERT_FILE` on macOS. The tool sets `GODEBUG=x509sslcertoverrideplatform=1` for the operator, and refuses a binary built with Go before 1.27 on macOS.
+- envtest reads `USE_EXISTING_CLUSTER`. Always set `UseExistingCluster` to false, so the tool never reaches a real cluster. The operator process gets a fixed environment: never the user's kubeconfig or API key.
+- An SDK can send a resource flat or in a wrapper (`{"slo": {...}}`). The fake accepts both. When an Alert fails in a dry run, check the referenced objects first (`REF FAILED`): a fake gap in a webhook, connector, preset, or SLO API fails every Alert that refers to it.
+- The tool never loads a Secret from a snapshot. It creates a placeholder for each Secret key that a CR names. Each key gets its own value, so a version that reads another key sends another value.
+- The T4 run test and `internal/coverage` must cover every field, enum value, and presence item (an absent optional field, a zero scalar, a list of two items) of the Alert CRD. When a CRD change fails the coverage test, add the field to a testdata file; do not loosen the check.
+- A finding must not depend on timing. The fake makes ids from the Create body, without `requestId` and random UUIDs, never from the order of requests. The snapshot loads in waves, so a referenced object is synced before its referrer exists. A field that one version changes on every write (a random UUID) is volatile: the remote comparison leaves it out and the report notes it.
+- Each operator version runs with its own ClusterRole (the Helm chart ClusterRole of its ref, else `config/rbac/role.yaml`), and the API server validates strictly with `CRDValidationRatcheting=false`. Do not run the operator as a cluster admin or loosen validation to make a run pass.
+- Every operator version binds `0.0.0.0:8888` (pprof). Run one dry run at a time on a host.
+- An expected change comes from the API contracts of the two versions (the `openapi.yaml` of the pinned SDK), never from a hand-written list: a field that a new SDK adds must pass with no edit. A rule that needs a list stops a regenerated kind, so extend the contract rules of `internal/compare/classify.go` instead. A change that no rule explains stays unexpected.
+- A reviewer approves an intended change of behavior in an approvals file (`--approvals`) of the repository that runs the dry run. The file names one upgrade's changes, never a field that a new SDK adds, and an approval never hides a problem such as a failed Alert.
+- A kind whose requests the tool does not compare is "not checked" in the report, never "same".
+- A problem of the old version alone is not an upgrade finding: an Alert that the old version fails on and the new version syncs is "fixed", and a spec that the old version rewrote before the upgrade is listed apart. Clusters that run the old version have it already, and the upgrade does not change it. A problem in the bridge phase or later, or of the new version, stays a finding.
 
 ## Review Checklist
 
 - Check CRD compatibility: field names, JSON tags, enum strings, defaulting, validation markers, required/optional behavior, and status shape.
 - Check `+kubebuilder:default` against presence semantics: a zero-value default on a non-pointer `omitempty` field is a no-op, and a non-zero default needs a pointer field.
 - Check that the Go type can decode every value that admission accepts. One stored object that fails to decode, such as a negative number in a `uint32` field, fails the typed List of the whole kind, so the controller stops reconciling every object of that kind.
+- Check every optional pointer of a CR type for nil before the conversion reads a field of it. Admission accepts the object without it, so one such object panics the reconcile of that object on every retry.
 - Keep CRD validation no stricter than the remote API. A validation marker or CEL rule may move a remote error earlier, from a failed reconcile to admission. It must not reject a value the API accepts. Loosening a rule later is safe; tightening one is a breaking change, so an unverified rule has to be settled before it ships.
 - Bound lists used by CEL rules with the API limit. An unbounded list can make a nested CRD exceed the Kubernetes CEL cost budget.
 - Trace touched fields end to end: CR spec -> controller conversion -> Coralogix API request -> remote response -> status/conditions -> samples/docs.
@@ -476,6 +500,7 @@ Use this map to choose the smallest useful reading set before opening broad dire
 - `tests/e2e/` contains Go/Ginkgo tests that hit real Coralogix APIs. `tests/integration/` contains KUTTL scenarios.
 - `manifests/` holds the generated manifest of each opgen kind (`<Kind>.json`) and the Go package that embeds them. Do not edit the JSON files.
 - `tools/cxo-observer/` is a supporting observer tool.
+- `tools/upgrade-dryrun/` is the upgrade dry-run tool: its own Go module. It builds the operator at a git ref and runs it against envtest and a fake HTTPS Coralogix API, to show which API requests an upgrade changes. See its README.
 - `.claude/skills/<skill-name>/SKILL.md` stores short agent lessons. `.cursor/skills` is a symlink to that directory.
 
 Primary resource kinds:

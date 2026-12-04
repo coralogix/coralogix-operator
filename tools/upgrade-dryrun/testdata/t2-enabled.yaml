@@ -1,0 +1,36 @@
+# The enabled fix (#468) is in v2.0.4 and not in v2.0.3. Run --from v2.0.3 --to v2.0.4.
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  name: disabled
+spec:
+  name: disabled alert
+  priority: p3
+  enabled: false
+  alertType:
+    logsImmediate:
+      logsFilter:
+        simpleFilter:
+          luceneQuery: "message:error"
+          labelFilters:
+            applicationName:
+              - value: payments
+                operation: is
+---
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  name: enabled
+spec:
+  name: enabled alert
+  priority: p3
+  enabled: true
+  alertType:
+    logsImmediate:
+      logsFilter:
+        simpleFilter:
+          luceneQuery: "message:error"
+          labelFilters:
+            applicationName:
+              - value: payments
+                operation: is

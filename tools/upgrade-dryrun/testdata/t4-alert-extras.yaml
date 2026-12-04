@@ -1,0 +1,523 @@
+# Alert fields and reference forms that the generated e2e scenarios do not send: the e2e test
+# omits fields that the live test account rejects, and refers to other resources only by
+# custom resource. The dry run sends them to the fake API. Public example values only.
+# internal/coverage checks that these files and the scenarios set every field of the Alert CRD.
+apiVersion: coralogix.com/v1alpha1
+kind: OutboundWebhook
+metadata:
+  name: hook
+  namespace: extras
+spec:
+  name: extras-hook
+  outboundWebhookType:
+    slack:
+      url: https://hooks.slack.example.com/services/sample
+---
+apiVersion: coralogix.com/v1alpha1
+kind: Connector
+metadata:
+  name: conn
+  namespace: extras
+spec:
+  connectorConfig:
+    fields:
+    - fieldName: url
+      value: https://example.com/post
+    - fieldName: method
+      value: post
+  description: generic HTTPS connector
+  name: extras-conn
+  type: genericHttps
+---
+apiVersion: coralogix.com/v1alpha1
+kind: Preset
+metadata:
+  name: preset
+  namespace: extras
+spec:
+  name: extras-preset
+  description: This is a sample generic https preset
+  connectorType: genericHttps
+  entityType: alerts
+  parentId: preset_system_generic_https_alerts_empty
+  attachmentConfig: ENABLED
+  configOverrides:
+  - conditionType:
+      matchEntityType: {}
+    messageConfig:
+      fields:
+      - fieldName: body
+        template: "{\n  \"alias\": \"{{alert.groupingKey}}\",\n  \"status\": {% if\
+          \ alert.status | lower == \"triggered\" %}\"firing\"{% else %}\"resolved\"\
+          {% endif %}\n}\n"
+---
+apiVersion: coralogix.com/v1alpha1
+kind: SLO
+metadata:
+  name: slo
+  namespace: extras
+spec:
+  name: extras-slo
+  sliType:
+    requestBasedMetric:
+      goodEvents:
+        query: sum(rate(good_total[1m]))
+      totalEvents:
+        query: sum(rate(all_total[1m]))
+  targetThresholdPercentage: 99
+  window:
+    timeFrame: 7d
+---
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  name: member
+  namespace: extras
+spec:
+  alertType:
+    logsImmediate:
+      logsFilter:
+        simpleFilter:
+          luceneQuery: error
+  name: extras-member
+  priority: p5
+---
+apiVersion: coralogix.com/v1alpha1
+kind: OutboundWebhook
+metadata:
+  name: hook-other
+  namespace: extras-other
+spec:
+  name: extras-other-hook-other
+  outboundWebhookType:
+    slack:
+      url: https://hooks.slack.example.com/services/sample
+---
+apiVersion: coralogix.com/v1alpha1
+kind: Connector
+metadata:
+  name: conn-other
+  namespace: extras-other
+spec:
+  connectorConfig:
+    fields:
+    - fieldName: url
+      value: https://example.com/post
+    - fieldName: method
+      value: post
+  description: generic HTTPS connector
+  name: extras-other-conn-other
+  type: genericHttps
+---
+apiVersion: coralogix.com/v1alpha1
+kind: Preset
+metadata:
+  name: preset-other
+  namespace: extras-other
+spec:
+  name: extras-other-preset-other
+  description: This is a sample generic https preset
+  connectorType: genericHttps
+  entityType: alerts
+  parentId: preset_system_generic_https_alerts_empty
+  attachmentConfig: ENABLED
+  configOverrides:
+  - conditionType:
+      matchEntityType: {}
+    messageConfig:
+      fields:
+      - fieldName: body
+        template: "{\n  \"alias\": \"{{alert.groupingKey}}\",\n  \"status\": {% if\
+          \ alert.status | lower == \"triggered\" %}\"firing\"{% else %}\"resolved\"\
+          {% endif %}\n}\n"
+---
+apiVersion: coralogix.com/v1alpha1
+kind: SLO
+metadata:
+  name: slo-other
+  namespace: extras-other
+spec:
+  name: extras-other-slo-other
+  sliType:
+    requestBasedMetric:
+      goodEvents:
+        query: sum(rate(good_total[1m]))
+      totalEvents:
+        query: sum(rate(all_total[1m]))
+  targetThresholdPercentage: 99
+  window:
+    timeFrame: 7d
+---
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  name: member-other
+  namespace: extras-other
+spec:
+  alertType:
+    logsImmediate:
+      logsFilter:
+        simpleFilter:
+          luceneQuery: error
+  name: extras-other-member-other
+  priority: p5
+---
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  name: routing
+  namespace: extras
+spec:
+  alertType:
+    logsThreshold:
+      logsFilter:
+        simpleFilter:
+          luceneQuery: error
+      rules:
+      - condition:
+          threshold: 10
+          timeWindow:
+            specificValue: 10m
+          logsThresholdConditionType: moreThan
+        override:
+          priority: p2
+  groupByKeys:
+  - service
+  notificationGroup:
+    groupByKeys:
+    - service
+    webhooks: &id002
+    - integration:
+        integrationRef:
+          backendRef:
+            id: 12345
+      notifyOn: triggeredOnly
+      retriggeringPeriod:
+        minutes: 5
+    - integration:
+        integrationRef:
+          backendRef:
+            name: backend-webhook
+      notifyOn: triggeredAndResolved
+      retriggeringPeriod:
+        minutes: 5
+    - integration:
+        integrationRef:
+          resourceRef:
+            name: hook
+      retriggeringPeriod:
+        minutes: 5
+      notifyOn: triggeredOnly
+    - integration:
+        integrationRef:
+          resourceRef:
+            name: hook-other
+            namespace: extras-other
+      retriggeringPeriod:
+        minutes: 5
+      notifyOn: triggeredOnly
+    - integration:
+        recipients:
+        - team@example.com
+      retriggeringPeriod:
+        minutes: 5
+      notifyOn: triggeredOnly
+    destinations: &id003
+    - connector:
+        resourceRef:
+          name: conn
+      preset:
+        resourceRef:
+          name: preset
+      notifyOn: triggeredOnly
+      retriggeringPeriodMinutes: 10
+      triggeredRoutingOverrides: &id001
+        configOverrides:
+          payloadType: generic_https_default
+          connectorConfigFields:
+          - fieldName: url
+            template: https://example.com/{{alert.id}}
+          messageConfigFields:
+          - fieldName: body
+            template: '{{alert.name}}'
+      resolvedRoutingOverrides: *id001
+    - connector:
+        backendRef:
+          id: backend-connector-id
+      preset:
+        backendRef:
+          id: preset_system_generic_https_alerts_empty
+      notifyOn: triggeredAndResolved
+      triggeredRoutingOverrides: {}
+    - connector:
+        resourceRef:
+          name: conn-other
+          namespace: extras-other
+      preset:
+        resourceRef:
+          name: preset-other
+          namespace: extras-other
+      triggeredRoutingOverrides: {}
+  notificationGroupExcess:
+  - groupByKeys:
+    - service
+    webhooks: *id002
+    destinations: *id003
+  - router:
+      mode: default
+      notifyOn: triggeredAndResolved
+  - router:
+      mode: routingLabels
+      notifyOn: triggeredOnly
+  priority: p3
+  name: routing
+---
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  name: router-default
+  namespace: extras
+spec:
+  alertType:
+    logsThreshold:
+      logsFilter:
+        simpleFilter:
+          luceneQuery: error
+      rules:
+      - condition:
+          threshold: 10
+          timeWindow:
+            specificValue: 10m
+          logsThresholdConditionType: moreThan
+        override:
+          priority: p2
+  notificationGroup:
+    router:
+      mode: default
+      notifyOn: triggeredAndResolved
+  priority: p3
+  name: router-default
+---
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  name: router-labels
+  namespace: extras
+spec:
+  alertType:
+    logsThreshold:
+      logsFilter:
+        simpleFilter:
+          luceneQuery: error
+      rules:
+      - condition:
+          threshold: 10
+          timeWindow:
+            specificValue: 10m
+          logsThresholdConditionType: moreThan
+        override:
+          priority: p2
+  notificationGroup:
+    router:
+      mode: routingLabels
+      notifyOn: triggeredOnly
+  priority: p3
+  name: router-labels
+---
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  name: flow-refs
+  namespace: extras
+spec:
+  alertType:
+    flow:
+      enforceSuppression: false
+      stages:
+      - flowStagesType:
+          groups:
+          - alertDefs:
+            - alertRef:
+                backendRef:
+                  id: backend-alert-id
+            - alertRef:
+                backendRef:
+                  name: backend-alert
+            - alertRef:
+                resourceRef:
+                  name: member
+            - alertRef:
+                resourceRef:
+                  name: member-other
+                  namespace: extras-other
+              not: true
+            alertsOp: and
+            nextOp: or
+        timeframeMs: 600000
+        timeframeType: upTo
+  priority: p3
+  name: flow-refs
+---
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  name: slo-by-id
+  namespace: extras
+spec:
+  alertType:
+    sloThreshold:
+      errorBudget:
+        rules:
+        - condition:
+            threshold: 1
+          override:
+            priority: p1
+      sloDefinition:
+        sloRef:
+          backendRef:
+            id: backend-slo-id
+  priority: p3
+  name: slo-by-id
+---
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  name: slo-by-name
+  namespace: extras
+spec:
+  alertType:
+    sloThreshold:
+      errorBudget:
+        rules:
+        - condition:
+            threshold: 1
+          override:
+            priority: p1
+      sloDefinition:
+        sloRef:
+          backendRef:
+            name: backend-slo
+  priority: p3
+  name: slo-by-name
+---
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  name: slo-other-namespace
+  namespace: extras
+spec:
+  alertType:
+    sloThreshold:
+      errorBudget:
+        rules:
+        - condition:
+            threshold: 1
+          override:
+            priority: p1
+      sloDefinition:
+        sloRef:
+          resourceRef:
+            name: slo-other
+            namespace: extras-other
+  priority: p3
+  name: slo-other-namespace
+---
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  name: top-level
+  namespace: extras
+spec:
+  alertType:
+    logsUniqueCount:
+      logsFilter:
+        simpleFilter:
+          luceneQuery: error
+      maxUniqueCountPerGroupByKey: 5
+      rules:
+      - condition:
+          threshold: 1
+          timeWindow:
+            specificValue: 5m
+      uniqueCountKeypath: user.id
+  groupByKeys:
+  - service
+  dataSources:
+  - dataSet: logs
+    dataSpace: default
+  accessPolicy: '{"version":"2025-01-01","default":{"permissions":{"alerts:ReadConfig":"grant","alerts:UpdateConfig":"grant"}},"rules":[]}'
+  schedule:
+    timeZone: UTC+02
+    activeOn:
+      timeZone: Europe/Berlin
+      dayOfWeek:
+      - sunday
+      - monday
+      - tuesday
+      - wednesday
+      - thursday
+      - friday
+      - saturday
+      startTime: 08:00
+      endTime: '20:00'
+  caseSettings:
+    destinations:
+    - connector:
+        backendRef:
+          id: backend-connector-id
+      preset:
+        resourceRef:
+          name: preset
+      connectorConfigOverrides:
+      - fieldName: url
+        template: https://example.com/case
+      condition: 'true'
+    - connector:
+        resourceRef:
+          name: conn-other
+          namespace: extras-other
+      preset:
+        resourceRef:
+          name: preset-other
+          namespace: extras-other
+      condition: 'true'
+  priority: p3
+  name: top-level
+---
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  name: empty-access-policy
+  namespace: extras
+spec:
+  alertType:
+    logsImmediate:
+      logsFilter:
+        simpleFilter:
+          luceneQuery: error
+  accessPolicy: ''
+  priority: p3
+  name: empty-access-policy
+---
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  name: anomaly-dynamic
+  namespace: extras
+spec:
+  alertType:
+    metricAnomaly:
+      anomalyAlertSettings:
+        percentageOfDeviation: 1
+      metricFilter:
+        promql: sum(rate(errors_total[5m]))
+      rules:
+      - condition:
+          conditionType: moreThanUsual
+          forOverPct: 0
+          minNonNullValuesPct: 0
+          ofTheLast:
+            dynamicDuration: 45m
+          threshold: 1
+  priority: p3
+  name: anomaly-dynamic
