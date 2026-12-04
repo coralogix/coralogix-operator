@@ -1,0 +1,430 @@
+package generator
+
+import (
+	"encoding/json"
+	"fmt"
+	"reflect"
+	"slices"
+	"strings"
+
+	"github.com/coralogix/coralogix-management-sdk/iac/model"
+)
+
+// The test knobs of the API contract (x-coralogix-iac) are facts that the API author states for the
+// generated tests: a value that the API accepts, a field that a create needs, fields that the API
+// refuses together, and what a value of an enum needs. The Terraform generator reads the same knobs.
+// A line of e2e.yaml states the same kind of fact and wins: a knob fills only what the file leaves
+// open, so a released test keeps its values.
+
+// knobExample returns the create example of a field (examples[0]) in the CR spelling. It skips an
+// enum, whose values the sweep sets, and a field whose CR form differs from the API form.
+func knobExample(f *crField) (any, bool) {
+	if f.iac == nil || len(f.iac.Examples) == 0 || f.enum != nil || !plainForm(f) {
+		return nil, false
+	}
+	return crValue(f, f.typ, f.iac.Examples[0])
+}
+
+// plainForm says that the CR holds the field as the API does: not a reference, a joined string, a
+// digit string, a fold, or a Secret.
+func plainForm(f *crField) bool {
+	return f.ref == "" && f.joinedBy == "" && !f.numericString && f.fold == nil && f.secret == nil && f.secretOf == nil && !f.synthetic
+}
+
+// crValue turns a value as the API writes it into the CR spelling: an enum value becomes its CR name,
+// and an object key the CR name of its field. It returns false for a value that does not fit the
+// field, so the caller can report the knob.
+func crValue(f *crField, t *model.Type, api any) (any, bool) {
+	if t == nil {
+		return nil, false
+	}
+	switch t.Kind {
+	case model.Enum:
+		s, ok := api.(string)
+		if !ok || f.enum == nil {
+			return nil, false
+		}
+		i := slices.IndexFunc(f.enum.Values, func(v enumValue) bool { return v.API == s })
+		if i < 0 {
+			return nil, false
+		}
+		return f.enum.Values[i].Name, true
+	case model.List, model.Set:
+		items, ok := api.([]any)
+		if !ok {
+			return nil, false
+		}
+		out := make([]any, 0, len(items))
+		for _, item := range items {
+			v, ok := crValue(f, t.Elem, item)
+			if !ok {
+				return nil, false
+			}
+			out = append(out, v)
+		}
+		return out, true
+	case model.Map:
+		entries, ok := api.(map[string]any)
+		if !ok {
+			return nil, false
+		}
+		out := &omap{}
+		for _, key := range sortedKeys(entries) {
+			v, ok := crValue(f, t.Elem, entries[key])
+			if !ok {
+				return nil, false
+			}
+			out.set(key, v)
+		}
+		return out, true
+	case model.Object, model.OneOf:
+		return crObject(f.object, api)
+	case model.Integer:
+		if f.intNames != nil {
+			// The CR names each integer: find the name of the number.
+			i := slices.IndexFunc(f.intNames.Values, func(v enumValue) bool { return v.API == fmt.Sprint(api) })
+			if i < 0 {
+				return nil, false
+			}
+			return f.intNames.Values[i].Name, true
+		}
+	case model.String, model.Bool, model.Number:
+	}
+	switch api.(type) {
+	case string, bool, int, int64, uint64, float64:
+		return api, true
+	}
+	return nil, false
+}
+
+// crObject turns an API object into the CR object of the struct t.
+func crObject(t *crType, api any) (any, bool) {
+	fields, ok := api.(map[string]any)
+	if !ok || t == nil {
+		return nil, false
+	}
+	out := &omap{}
+	for _, f := range t.Fields {
+		value, set := fields[f.API]
+		if !set {
+			continue
+		}
+		if !plainForm(f) {
+			return nil, false
+		}
+		v, ok := crValue(f, f.typ, value)
+		if !ok {
+			return nil, false
+		}
+		out.set(f.JSON, v)
+	}
+	if len(out.keys) != len(fields) {
+		return nil, false // a key that names no field of the struct
+	}
+	return out, true
+}
+
+// conflictKey is the coverage key that a spec sends the field of a conflicts_with knob.
+func conflictKey(component string, f *crField) coverageKey {
+	return coverageKey{"conflict", component, f.API}
+}
+
+// addConflictKeys adds a coverage key for each side of a conflicts_with knob of the struct, so the
+// sweep sends each side once. A pair where a side cannot leave the spec has no keys: the spec always
+// keeps that side.
+func (c *coverage) addConflictKeys(t *crType, component, path string) {
+	byAPI := map[string]*crField{}
+	for _, f := range t.Fields {
+		byAPI[f.API] = f
+	}
+	shape := func(f *crField) bool { return f.Optional && f.enum == nil && f.object == nil }
+	for _, f := range t.Fields {
+		if f.iac == nil {
+			continue
+		}
+		for _, name := range f.iac.ConflictsWith {
+			other := byAPI[name]
+			if other == nil || !shape(f) || !shape(other) {
+				continue
+			}
+			for _, side := range []*crField{f, other} {
+				c.add(conflictKey(component, side), fmt.Sprintf("the field %s%s, which the API refuses next to %s (component %s)", path, side.JSON, map[bool]string{true: other.JSON, false: f.JSON}[side == f], component))
+			}
+		}
+	}
+}
+
+// knobRequiredByAPI says that the API refuses a create without the field, so the minimal spec sets it.
+func knobRequiredByAPI(f *crField) bool { return f.iac != nil && f.iac.RequiredByAPI }
+
+// knobUntestable lists the enum values that a value_requires knob marks untestable, as coverage keys.
+func knobUntestable(f *crField) []coverageKey {
+	if f.iac == nil || f.enum == nil {
+		return nil
+	}
+	var keys []coverageKey
+	for _, e := range f.iac.ValueRequires {
+		if e.Untestable != "" {
+			keys = append(keys, coverageKey{"enum", f.enum.schema, e.Value})
+		}
+	}
+	return keys
+}
+
+// skipUntestable marks the enum values that a knob marks untestable as skipped, unless a when entry
+// of e2e.yaml gives the value a config: the file wins over the knob.
+func (c *coverage) skipUntestable(root *crType) {
+	named := c.whenNamed()
+	var walk func(t *crType, seen map[*crType]bool)
+	walk = func(t *crType, seen map[*crType]bool) {
+		if t == nil || seen[t] {
+			return
+		}
+		seen[t] = true
+		for _, f := range t.Fields {
+			for _, key := range knobUntestable(f) {
+				if !named[key] {
+					c.skipped[key] = true
+				}
+			}
+			walk(f.object, seen)
+		}
+	}
+	walk(root, map[*crType]bool{})
+}
+
+// whenNamed returns the enum values and arms that a when entry gives a config.
+func (c *coverage) whenNamed() map[coverageKey]bool {
+	named := map[coverageKey]bool{}
+	for _, entry := range c.whens {
+		for _, choice := range entry.choices {
+			for _, option := range choice.options {
+				named[option.key] = true
+			}
+		}
+	}
+	return named
+}
+
+// applyKnobRules changes the object that object() made so that it keeps the rules of the knobs:
+//   - value_requires: the value of an enum sets the siblings that the value needs;
+//   - conflicts_with: of two fields that the API refuses together, one stays. The full spec keeps the
+//     first in field order, and the sweep makes a copy for the other (a conflict coverage key);
+//   - requires: a field needs its sibling, with the value that the knob names. A sibling that is not
+//     an enum takes that value. A field whose enum sibling has another value goes: the sweep sets
+//     the other values of the enum, and the copy with the named value keeps the field.
+//
+// A field that e2e.yaml or a when entry sets is never changed. A field is left out only when it
+// sends no enum value or arm, because the coverage of the spec already counts what it sends.
+func (v *sampleValues) applyKnobRules(t *crType, prefix string, out *omap, full bool) error {
+	byAPI := map[string]*crField{}
+	arm := map[string]bool{}
+	for _, f := range t.Fields {
+		byAPI[f.API] = f
+	}
+	for _, g := range t.groups {
+		for _, a := range g.Arms {
+			arm[a] = true
+		}
+	}
+	if err := v.setValueRequires(t, prefix, out, full, byAPI, arm); err != nil {
+		return err
+	}
+	v.dropConflicts(t, prefix, out, byAPI)
+	if err := v.meetRequires(t, prefix, out, full, byAPI, arm); err != nil {
+		return err
+	}
+	if v.record {
+		for _, f := range t.Fields {
+			if key := conflictKey(v.cov.owner[t], f); v.cov.label[key] != "" && out.get(f.JSON) != nil {
+				v.cov.mark(key)
+			}
+		}
+	}
+	return nil
+}
+
+func (v *sampleValues) setValueRequires(t *crType, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool) error {
+	for _, f := range t.Fields {
+		if f.iac == nil || f.enum == nil || len(f.iac.ValueRequires) == 0 || (v.cov != nil && v.cov.coupled[prefix+f.JSON]) {
+			continue // no knob, or a when entry of e2e.yaml states what each value needs
+		}
+		name, ok := out.get(f.JSON).(string)
+		if !ok {
+			continue
+		}
+		var entry *model.IaCValueRequires
+		for i, e := range f.iac.ValueRequires {
+			if value := enumValueNamed(f.enum, name); value != nil && e.Value == value.API {
+				entry = &f.iac.ValueRequires[i]
+			}
+		}
+		if entry == nil {
+			continue
+		}
+		for _, r := range entry.Requires {
+			sibling := byAPI[r.Field]
+			if sibling == nil || arm[r.Field] || v.fileTouches(prefix+sibling.JSON) {
+				continue // the resource skips it, an arm states its own value, or the file sets it
+			}
+			value, err := v.requiredValue(sibling, prefix+sibling.JSON, r, full)
+			if err != nil {
+				return err
+			}
+			out.set(sibling.JSON, value)
+			if v.record {
+				v.cov.literal(sibling, value)
+			}
+		}
+	}
+	return nil
+}
+
+// requiredValue makes the value of a sibling that a requires entry names: the value that it states,
+// or a made-up one.
+func (v *sampleValues) requiredValue(f *crField, path string, r model.IaCRequires, full bool) (any, error) {
+	want := r.Equals
+	switch {
+	case r.HasEquals:
+	case len(r.EqualsAny) != 0:
+		want = r.EqualsAny[0]
+	default:
+		return v.field(f, path, full)
+	}
+	if value, ok := crValue(f, f.typ, want); ok && plainForm(f) {
+		return value, nil
+	}
+	return nil, &shapeError{code: codeE2EInvalid, path: path,
+		msg: fmt.Sprintf("the x-coralogix-iac knob needs %v here, which the CR cannot hold: set the value in %s", want, e2eFileName)}
+}
+
+func (v *sampleValues) dropConflicts(t *crType, prefix string, out *omap, byAPI map[string]*crField) {
+	for _, f := range t.Fields {
+		if f.iac == nil || out.get(f.JSON) == nil {
+			continue
+		}
+		for _, name := range f.iac.ConflictsWith {
+			other := byAPI[name]
+			if other == nil || out.get(other.JSON) == nil {
+				continue
+			}
+			first, second := f, other
+			if slices.Index(t.Fields, other) < slices.Index(t.Fields, f) {
+				first, second = other, f
+			}
+			if v.sweeping && v.record && v.cov.open(conflictKey(v.cov.owner[t], second)) {
+				first, second = second, first // the sweep keeps the field that no spec has sent yet
+			}
+			switch {
+			case v.droppable(second, prefix):
+				out.delete(second.JSON)
+			case v.droppable(first, prefix):
+				out.delete(first.JSON)
+			}
+			if v.fileTouches(prefix+first.JSON) || v.fileTouches(prefix+second.JSON) {
+				// e2e.yaml sets one of the two, so no spec sends the other.
+				v.cov.skipped[conflictKey(v.cov.owner[t], first)] = true
+				v.cov.skipped[conflictKey(v.cov.owner[t], second)] = true
+			}
+		}
+	}
+}
+
+func (v *sampleValues) meetRequires(t *crType, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool) error {
+	for _, f := range t.Fields {
+		if f.iac == nil || len(f.iac.Requires) == 0 || arm[f.API] || out.get(f.JSON) == nil || !v.droppable(f, prefix) {
+			continue
+		}
+		for _, r := range f.iac.Requires {
+			sibling := byAPI[r.Field]
+			if v.requireMet(sibling, out, r) {
+				continue
+			}
+			if sibling != nil && !arm[r.Field] && sibling.enum == nil && sibling.object == nil && !v.fileTouches(prefix+sibling.JSON) {
+				value, err := v.requiredValue(sibling, prefix+sibling.JSON, r, full)
+				if err != nil {
+					return err
+				}
+				out.set(sibling.JSON, value)
+				continue
+			}
+			out.delete(f.JSON)
+			break
+		}
+	}
+	return nil
+}
+
+// requireMet says that the object sets the sibling, with a value that the entry allows.
+func (v *sampleValues) requireMet(sibling *crField, out *omap, r model.IaCRequires) bool {
+	if sibling == nil {
+		return false
+	}
+	got := out.get(sibling.JSON)
+	if got == nil {
+		return false
+	}
+	allowed := r.EqualsAny
+	if r.HasEquals {
+		allowed = []any{r.Equals}
+	}
+	if len(allowed) == 0 {
+		return true
+	}
+	for _, want := range allowed {
+		if value, ok := crValue(sibling, sibling.typ, want); ok && reflect.DeepEqual(specJSON(value), specJSON(got)) {
+			return true
+		}
+	}
+	return false
+}
+
+// droppable says that the field can leave the object: it is optional, e2e.yaml does not set it, and
+// it sends no enum value or arm that coverage has counted.
+func (v *sampleValues) droppable(f *crField, prefix string) bool {
+	return f.Optional && f.enum == nil && f.object == nil && !v.fileTouches(prefix+f.JSON)
+}
+
+// fileTouches says that e2e.yaml, or a when entry in force, sets the path or a path below it.
+func (v *sampleValues) fileTouches(path string) bool {
+	if v.hasValue(path) || v.armForcedBelow(path) {
+		return true
+	}
+	below := func(p string) bool { return strings.HasPrefix(p, path+".") }
+	for p := range v.file.Values {
+		if below(p) {
+			return true
+		}
+	}
+	for p := range v.virtual {
+		if below(p) {
+			return true
+		}
+	}
+	for _, layer := range v.layers {
+		for p := range layer.values {
+			if below(p) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// specJSON is the JSON text of a spec value, to compare two values.
+func specJSON(value any) string {
+	b, err := json.Marshal(value)
+	if err != nil {
+		return fmt.Sprint(value)
+	}
+	return string(b)
+}
+
+func enumValueNamed(m *enumMap, name string) *enumValue {
+	for i := range m.Values {
+		if m.Values[i].Name == name {
+			return &m.Values[i]
+		}
+	}
+	return nil
+}

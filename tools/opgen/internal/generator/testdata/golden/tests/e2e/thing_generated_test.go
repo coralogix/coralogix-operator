@@ -48,9 +48,10 @@ const (
   "kind": "standard",
   "priority": "low",
   "quota": 1,
-  "ratio": 1,
+  "ratio": 0.5,
   "buckets": [
-    1
+    1.5,
+    2
   ],
   "config": {
     "http": {
@@ -58,7 +59,7 @@ const (
     }
   },
   "settings": {
-    "mode": "sample-mode",
+    "mode": "fast",
     "retries": 0,
     "region": "sample-region"
   },
@@ -73,19 +74,21 @@ const (
   ],
   "tags": [
     "sample-tags"
-  ],
-  "labels": {
-    "key": "sample-labels"
-  }
+  ]
 }`
 	thingMinimalSpec = `{
   "name": "sample-name",
   "kind": "standard",
+  "buckets": [
+    1.5,
+    2
+  ],
   "config": {
     "http": {
       "endpoint": "sample-endpoint"
     }
-  }
+  },
+  "ratio": 0.5
 }`
 )
 
@@ -220,12 +223,13 @@ var thingCoverageSteps = [][]string{
   "name": "sample-name",
   "description": "sample-description",
   "enabled": true,
-  "kind": "advanced",
+  "kind": "standard",
   "priority": "pagerDutyIncidents",
   "quota": 1,
-  "ratio": 1,
+  "ratio": 0.5,
   "buckets": [
-    1
+    1.5,
+    2
   ],
   "config": {
     "queue": {
@@ -233,7 +237,7 @@ var thingCoverageSteps = [][]string{
     }
   },
   "settings": {
-    "mode": "sample-mode",
+    "mode": "fast",
     "retries": 0,
     "region": "sample-region"
   },
@@ -245,9 +249,6 @@ var thingCoverageSteps = [][]string{
   ],
   "destinations": [
     "https://example.com"
-  ],
-  "tags": [
-    "sample-tags"
   ],
   "labels": {
     "key": "sample-labels"

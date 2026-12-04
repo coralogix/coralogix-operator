@@ -71,6 +71,7 @@ func newCoverage(d *kindData, file *e2eFile) (*coverage, error) {
 		return nil, err
 	}
 	c.markCoupledKeys(d.Spec)
+	c.skipUntestable(d.Spec)
 	if err := c.checkWhenCoverage(); err != nil {
 		return nil, err
 	}
@@ -95,6 +96,9 @@ func (c *coverage) markLive(t *crType, seen map[*crType]bool) {
 	for _, f := range t.Fields {
 		if f.synthetic || cut[f.API] {
 			continue
+		}
+		if key := conflictKey(component, f); c.label[key] != "" {
+			c.live[key] = true
 		}
 		if f.enum != nil {
 			for _, v := range f.enum.Values {
@@ -127,6 +131,7 @@ func (c *coverage) walk(t *crType, parentComponent, path string, seen map[*crTyp
 			}
 		}
 	}
+	c.addConflictKeys(t, component, path)
 	for _, f := range t.Fields {
 		if f.synthetic {
 			continue
@@ -476,7 +481,7 @@ func (c *coverage) expectations(keys []coverageKey) []string {
 		if c.crOnly[key] {
 			continue // a group of the CR: the request holds the fields below it
 		}
-		if key.kind == "arm" {
+		if key.kind == "arm" || key.kind == "conflict" {
 			out = append(out, strconv.Quote(`"`+key.name+`":`))
 		} else {
 			out = append(out, strconv.Quote(`"`+key.name+`"`))

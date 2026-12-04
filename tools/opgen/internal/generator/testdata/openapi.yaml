@@ -1582,6 +1582,12 @@ components:
         kind:
           $ref: '#/components/schemas/ThingKind'
           description: The kind. It cannot change.
+          # The knobs of the API contract. A standard thing needs a ratio of 0.5. An advanced thing needs a
+          # licence that the tests do not have.
+          x-coralogix-iac:
+            valueRequires:
+              - {value: THING_KIND_STANDARD, requires: [{field: ratio, equals: 0.5}]}
+              - {value: THING_KIND_ADVANCED, untestable: needs a licence}
         priority: {$ref: '#/components/schemas/ThingPriority'}
         quota: {type: string, format: int64, description: "The quota, a 64-bit number."}
         ratio: {type: number, format: float, description: A fraction that the thing uses.}
@@ -1590,6 +1596,8 @@ components:
           maxItems: 8
           items: {type: number, format: float}
           description: Upper bounds of the buckets.
+          # The e2e tests take the example, and the minimal spec sets the field.
+          x-coralogix-iac: {examples: [[1.5, 2]], requiredByApi: true}
         config: {$ref: '#/components/schemas/ThingConfig'}
         settings: {$ref: '#/components/schemas/ThingSettings'}
         items:
@@ -1607,6 +1615,8 @@ components:
           x-coralogix-collection: set
           items: {type: string, minLength: 1}
           description: Unordered unique tags.
+          # The API refuses tags next to labels, so a spec sets one of the two.
+          x-coralogix-iac: {conflictsWith: [labels]}
         labels:
           type: object
           additionalProperties: {type: string, minLength: 1, maxLength: 63}
@@ -1642,7 +1652,11 @@ components:
       properties:
         mode: {type: string, minLength: 1, description: The processing mode.}
         retries: {type: integer, format: int32, minimum: 0, maximum: 10, description: How many times the thing retries.}
-        region: {type: string, description: The region. It cannot change.}
+        region:
+          type: string
+          description: The region. It cannot change.
+          # The API takes a region only in the fast mode, so a spec that sets the region sets that mode.
+          x-coralogix-iac: {requires: [{field: mode, equals: fast}]}
         revision: {type: string, description: The revision that the server sets.}
     ThingSettingsCreate:
       type: object

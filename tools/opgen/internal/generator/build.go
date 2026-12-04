@@ -296,6 +296,8 @@ type crField struct {
 	secretOf *crField
 	// armOf is the top-level API field that this field of a oneOf arm holds (inArms).
 	armOf string
+	// iac are the test knobs of the API contract (x-coralogix-iac), nil for none. See iacknobs.go.
+	iac *model.IaCHints
 }
 
 // secretSource describes a CR field that holds a literal value, beside a sibling that reads the value

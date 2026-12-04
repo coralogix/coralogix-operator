@@ -11,14 +11,15 @@ spec:
   kind: standard
   priority: low
   quota: 1
-  ratio: 1
+  ratio: 0.5
   buckets:
-    - 1
+    - 1.5
+    - 2
   config:
     http:
       endpoint: sample-endpoint
   settings:
-    mode: sample-mode
+    mode: fast
     retries: 0
     region: sample-region
   items:
@@ -28,5 +29,3 @@ spec:
     - https://example.com
   tags:
     - sample-tags
-  labels:
-    key: sample-labels

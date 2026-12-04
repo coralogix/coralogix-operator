@@ -655,7 +655,7 @@ func (v *sampleValues) object(t *crType, prefix string, full bool) (*omap, error
 			}
 		}
 		_, inGroup := skip[f.API]
-		if skip[f.API] || (full && slices.Contains(v.file.Omit, prefix+f.JSON)) || (!full && f.Optional && !inGroup && (f.secret == nil || !f.secret.required) && !f.secretExactlyOne) {
+		if skip[f.API] || (full && slices.Contains(v.file.Omit, prefix+f.JSON)) || (!full && f.Optional && !inGroup && (f.secret == nil || !f.secret.required) && !f.secretExactlyOne && !knobRequiredByAPI(f)) {
 			continue
 		}
 		value, err := v.field(f, prefix+f.JSON, full)
@@ -688,6 +688,9 @@ func (v *sampleValues) object(t *crType, prefix string, full bool) (*omap, error
 			// The arm counts only when its field is in the spec: omit and the full-versus-minimal rule can drop it.
 			v.cov.mark(coverageKey{"arm", v.cov.owner[t], f.API})
 		}
+	}
+	if err := v.applyKnobRules(t, prefix, out, full); err != nil {
+		return nil, err
 	}
 	return out, nil
 }
@@ -744,6 +747,12 @@ func (v *sampleValues) field(f *crField, path string, full bool) (any, error) {
 		// A forced arm or planned items win over the fixed value. The rest of the fixed object stays:
 		// its parts become fixed values of their own, and only the forced subtree is rebuilt.
 		v.keepFixedParts(path, value)
+	}
+	if value, ok := knobExample(f); ok && !armForced && !planned && !v.armForcedBelow(path) {
+		if v.record {
+			v.cov.literal(f, value)
+		}
+		return value, nil
 	}
 	if f.joinedBy != "" {
 		item, err := stringValue(f.API, f.typ, path)
@@ -1698,6 +1707,15 @@ func (m *omap) set(key string, value any) *omap {
 }
 
 func (m *omap) get(key string) any { return m.values[key] }
+
+// delete removes a key.
+func (m *omap) delete(key string) {
+	if _, ok := m.values[key]; !ok {
+		return
+	}
+	delete(m.values, key)
+	m.keys = slices.DeleteFunc(m.keys, func(k string) bool { return k == key })
+}
 
 // MarshalJSON writes the keys in order.
 func (m *omap) MarshalJSON() ([]byte, error) {

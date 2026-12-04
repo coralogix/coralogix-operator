@@ -51,9 +51,10 @@ var thingCoverageSpecs = []thingCoverageSpec{
   "kind": "standard",
   "priority": "low",
   "quota": 1,
-  "ratio": 1,
+  "ratio": 0.5,
   "buckets": [
-    1
+    1.5,
+    2
   ],
   "config": {
     "http": {
@@ -61,7 +62,7 @@ var thingCoverageSpecs = []thingCoverageSpec{
     }
   },
   "settings": {
-    "mode": "sample-mode",
+    "mode": "fast",
     "retries": 0,
     "region": "sample-region"
   },
@@ -76,12 +77,10 @@ var thingCoverageSpecs = []thingCoverageSpec{
   ],
   "tags": [
     "sample-tags"
-  ],
-  "labels": {
-    "key": "sample-labels"
-  }
+  ]
 }`,
 		expect: []string{
+			"\"tags\":",
 			"\"THING_KIND_STANDARD\"",
 			"\"THING_PRIORITY_LOW\"",
 			"\"http\":",
@@ -92,11 +91,16 @@ var thingCoverageSpecs = []thingCoverageSpec{
 		spec: `{
   "name": "sample-name",
   "kind": "standard",
+  "buckets": [
+    1.5,
+    2
+  ],
   "config": {
     "http": {
       "endpoint": "sample-endpoint"
     }
-  }
+  },
+  "ratio": 0.5
 }`,
 	},
 	{
@@ -105,12 +109,13 @@ var thingCoverageSpecs = []thingCoverageSpec{
   "name": "sample-name",
   "description": "sample-description",
   "enabled": true,
-  "kind": "advanced",
+  "kind": "standard",
   "priority": "pagerDutyIncidents",
   "quota": 1,
-  "ratio": 1,
+  "ratio": 0.5,
   "buckets": [
-    1
+    1.5,
+    2
   ],
   "config": {
     "queue": {
@@ -118,7 +123,7 @@ var thingCoverageSpecs = []thingCoverageSpec{
     }
   },
   "settings": {
-    "mode": "sample-mode",
+    "mode": "fast",
     "retries": 0,
     "region": "sample-region"
   },
@@ -131,15 +136,13 @@ var thingCoverageSpecs = []thingCoverageSpec{
   "destinations": [
     "https://example.com"
   ],
-  "tags": [
-    "sample-tags"
-  ],
   "labels": {
     "key": "sample-labels"
   }
 }`,
 		expect: []string{
-			"\"THING_KIND_ADVANCED\"",
+			"\"labels\":",
+			"\"THING_KIND_STANDARD\"",
 			"\"THING_PRIORITY_PAGER_DUTY_INCIDENTS\"",
 			"\"queue\":",
 		},
