@@ -1048,6 +1048,22 @@ func TestExampleNeverSendsASkippedValue(t *testing.T) {
 	}
 }
 
+// A requires value is the same object as a value of e2e.yaml whatever the order of its keys: the
+// contract order of the fields is not the sorted order of a map.
+func TestRequiresObjectMatchesInAnyKeyOrder(t *testing.T) {
+	t.Parallel()
+	z, a := plainField("z"), plainField("a")
+	config := objectField("config", model.Object, &crType{schema: "Config", Fields: []*crField{z, a}})
+	mode := plainField("mode")
+	mode.Optional = false
+	mode.iac = &model.IaCHints{Requires: []model.IaCRequires{{Field: "config", Equals: map[string]any{"a": "x", "z": "y"}, HasEquals: true}}}
+	file := &e2eFile{Values: map[string]any{"config": map[string]any{"a": "x", "z": "y"}}}
+	v := &sampleValues{file: file, used: map[string]bool{}}
+	if _, _, _, err := v.specs(&kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{mode, config}}}); err != nil {
+		t.Fatalf("e2e.yaml sets the config that mode requires, but generation failed: %v", err)
+	}
+}
+
 // A plain list of enums can repeat an item to keep its minItems when the other items clash. A set
 // cannot, so the same rules cannot hold for a set.
 func TestPlainListRepeatsAnItemThatKeepsTheRules(t *testing.T) {

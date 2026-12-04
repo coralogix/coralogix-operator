@@ -137,10 +137,10 @@ func parseNumber(value any) (float64, bool) {
 func ruleText(f *crField, value any) string {
 	if f.typ != nil && f.typ.Kind == model.Number {
 		if n, ok := parseNumber(value); ok {
-			return specJSON(quantityValue(n))
+			return valueText(quantityValue(n))
 		}
 	}
-	return specJSON(value)
+	return valueText(value)
 }
 
 // crObject turns an API object into the CR object of the struct t.
@@ -374,7 +374,7 @@ func limitProblem(f *crField, t *model.Type, value any) string {
 		seen, keys := map[string]bool{}, map[string]bool{}
 		names := listMapKeys(f)
 		for _, item := range items {
-			text := specJSON(item)
+			text := valueText(item)
 			if (t.Kind == model.Set || slices.Contains(f.Markers, "+listType=set")) && seen[text] {
 				return "repeats the item " + text + " of a set"
 			}
@@ -384,10 +384,10 @@ func limitProblem(f *crField, t *model.Type, value any) string {
 				for _, name := range names {
 					key = append(key, object.get(name))
 				}
-				if text := specJSON(key); keys[text] {
+				if text := valueText(key); keys[text] {
 					return "repeats the list-map key " + strings.Join(names, ", ") + " " + text
 				}
-				keys[specJSON(key)] = true
+				keys[valueText(key)] = true
 			}
 			if problem := limitProblem(f, t.Elem, item); problem != "" {
 				return problem
@@ -578,13 +578,30 @@ func plainJSON(value any) any {
 	return out
 }
 
-// specJSON is the JSON text of a spec value, to compare two values.
+// specJSON is the JSON text of a spec value, in the field order of the spec.
 func specJSON(value any) string {
 	b, err := json.Marshal(value)
 	if err != nil {
 		return fmt.Sprint(value)
 	}
 	return string(b)
+}
+
+// valueText is the text to compare two spec values by. Object keys are sorted at every depth: an omap
+// keeps the field order of the contract and a map from e2e.yaml does not, and the same object must
+// give the same text. Numbers keep their text.
+func valueText(value any) string {
+	text := specJSON(value)
+	decoder := json.NewDecoder(strings.NewReader(text))
+	decoder.UseNumber()
+	var plain any
+	if err := decoder.Decode(&plain); err != nil {
+		return text
+	}
+	if sorted, err := json.Marshal(plain); err == nil {
+		return string(sorted)
+	}
+	return text
 }
 
 func enumValueNamed(m *enumMap, name string) *enumValue {

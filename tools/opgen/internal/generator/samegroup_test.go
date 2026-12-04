@@ -280,3 +280,35 @@ func TestWithoutSameGroupACopyMixesGroups(t *testing.T) {
 	}
 	t.Error("no copy mixes the groups without the key: the other tests prove nothing")
 }
+
+// A knob rule on a sameGroup field never makes a copy mix the groups: the search tries only values of
+// the group that the list took, and generation fails rather than writes a mixed list.
+func TestSameGroupHoldsUnderAKnobRule(t *testing.T) {
+	t.Parallel()
+	d := groupSpec()
+	condition := d.Spec.Fields[0].object.Fields[0].object
+	specific := condition.Fields[0]
+	specific.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "S1", Requires: []model.IaCRequires{{Field: "kind", Equals: "K2", HasEquals: true}}},
+	}}
+	file := &e2eFile{SameGroup: map[string][][]string{groupPath: specificGroups, kindPath: kindGroups}}
+	v := &sampleValues{file: file, used: map[string]bool{}}
+	_, _, steps, err := v.specs(d)
+	if err != nil {
+		if !strings.Contains(err.Error(), "group") && !strings.Contains(err.Error(), "knob") {
+			t.Fatalf("generation failed for another reason: %v", err)
+		}
+		return
+	}
+	for _, rules := range groupCopies(t, steps) {
+		kind := map[int]bool{}
+		for _, rule := range rules {
+			if rule.Condition.Kind != "" {
+				kind[groupOf(kindGroups, rule.Condition.Kind)] = true
+			}
+		}
+		if len(kind) > 1 {
+			t.Errorf("a copy mixes the kind groups: %+v", rules)
+		}
+	}
+}

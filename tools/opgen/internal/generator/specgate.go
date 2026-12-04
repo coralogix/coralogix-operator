@@ -20,6 +20,9 @@ func (v *sampleValues) checkSpec(t *crType, prefix string, spec *omap) error {
 		if err := v.checkDistinctItems(prefix+f.JSON, value); err != nil {
 			return err
 		}
+		if err := v.checkGroupItems(prefix+f.JSON, value); err != nil {
+			return err
+		}
 		if err := v.checkSkipped(t, f, prefix+f.JSON, value); err != nil {
 			return err
 		}
@@ -147,4 +150,62 @@ func (v *sampleValues) sendsSkipped(f *crField, value any) bool {
 	return slices.ContainsFunc(v.cov.literalKeys(f, plainJSON(value)), func(key coverageKey) bool {
 		return (key.kind == "enum" || key.kind == "arm") && v.cov.skipped[key]
 	})
+}
+
+// checkGroupItems fails when the items of the list at path hold values, or arms, of more than one
+// group of a sameGroup field: the API refuses a list that mixes them.
+func (v *sampleValues) checkGroupItems(path string, value any) error {
+	if v.distinct == nil || len(v.distinct.groupLists[path]) == 0 {
+		return nil
+	}
+	items, _ := value.([]any)
+	for _, fieldPath := range v.distinct.groupLists[path] {
+		def := v.distinct.sameGroup[fieldPath]
+		segments := strings.Split(strings.TrimPrefix(fieldPath, path+"."), ".")
+		groupOf := func(names [][]string, name string) int {
+			return slices.IndexFunc(names, func(group []string) bool { return slices.Contains(group, name) })
+		}
+		chosen := -1
+		for _, item := range items {
+			holder := distinctParent(item, segments)
+			if holder == nil {
+				continue
+			}
+			var groups []int
+			if name, ok := holder.get(segments[len(segments)-1]).(string); ok {
+				groups = append(groups, groupOf(def.values, name))
+			}
+			for _, key := range holder.keys {
+				if g := groupOf(def.arms, key); g >= 0 && holder.get(key) != nil {
+					groups = append(groups, g)
+				}
+			}
+			for _, g := range groups {
+				if g < 0 {
+					continue
+				}
+				if chosen >= 0 && g != chosen {
+					return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":sameGroup." + fieldPath,
+						msg: fmt.Sprintf("the items of %s mix two groups of %s: set the values in %s", path, fieldPath, e2eFileName)}
+				}
+				chosen = g
+			}
+		}
+	}
+	return nil
+}
+
+// distinctParent returns the object of an item that holds the last segment of the path, or nil.
+func distinctParent(item any, segments []string) *omap {
+	current, ok := item.(*omap)
+	for _, segment := range segments[:len(segments)-1] {
+		if !ok || current == nil {
+			return nil
+		}
+		current, ok = current.get(segment).(*omap)
+	}
+	if !ok {
+		return nil
+	}
+	return current
 }

@@ -80,6 +80,9 @@ func randomKind(r *rand.Rand) *kindData {
 			}
 			inner.groups = []model.OneOfGroup{{Arms: []string{"oarm0", "oarm1"}, AllowNone: r.IntN(2) == 0}}
 		}
+		if r.IntN(2) == 0 {
+			slices.Reverse(inner.Fields) // the contract order is not the sorted order of a map
+		}
 		obj := objectField("obj", model.Object, inner)
 		shape := r.IntN(3) // an object, a list of objects, or a map of objects
 		switch shape {
@@ -343,6 +346,32 @@ func randomFile(r *rand.Rand, t *crType) *e2eFile {
 			file.Values[f.JSON] = f.enum.Values[r.IntN(len(f.enum.Values))].Name
 		}
 	}
+	for _, f := range t.Fields {
+		if example, ok := knobExample(f); ok && f.JSON == "obj" && f.typ.Kind == model.Object && r.IntN(4) == 0 &&
+			!badExample(&crType{Fields: []*crField{f}}) {
+			file.Values[f.JSON] = example // e2e.yaml fixes the object, as a map: the author sets a valid one
+		}
+		if f.JSON != "obj" || f.typ.Kind != model.List || file.Distinct != nil || r.IntN(2) == 0 {
+			continue
+		}
+		for _, inner := range f.object.Fields {
+			if inner.typ.Kind == model.Enum && !isArm(f.object, inner) && len(inner.enum.Values) >= 3 {
+				var first, rest []string
+				for i, value := range inner.enum.Values {
+					if value.API == enumZero(inner) {
+						continue
+					}
+					if i == 0 || (len(first) == 0 && i == 1) {
+						first = append(first, value.Name)
+					} else {
+						rest = append(rest, value.Name)
+					}
+				}
+				file.SameGroup = map[string][][]string{f.JSON + "." + inner.JSON: {first, rest}}
+				break
+			}
+		}
+	}
 	if len(enums) != 0 && r.IntN(3) == 0 {
 		f := enums[r.IntN(len(enums))]
 		if value := f.enum.Values[r.IntN(len(f.enum.Values))]; value.API != enumZero(f) {
@@ -393,9 +422,9 @@ func knobRuleProblems(t *crType, spec *omap, prefix string) []string {
 				if value := enumValueNamed(sibling.enum, fmt.Sprint(got)); value != nil && value.API == want {
 					return true
 				}
-			} else if specJSON(got) == specJSON(want) || ((sibling.typ.Kind == model.Number || sibling.typ.Kind == model.Integer) && sameNumber(got, want)) {
+			} else if valueText(got) == valueText(want) || ((sibling.typ.Kind == model.Number || sibling.typ.Kind == model.Integer) && sameNumber(got, want)) {
 				return true
-			} else if value, ok := crValue(sibling, sibling.typ, want); ok && specJSON(value) == specJSON(got) {
+			} else if value, ok := crValue(sibling, sibling.typ, want); ok && valueText(value) == valueText(got) {
 				return true // a list or an object
 			}
 		}
@@ -505,7 +534,16 @@ func skipProblems(t *crType, file *e2eFile, spec *omap) []string {
 			problems = append(problems, "the skipped arm "+f.JSON+" is set")
 		}
 		seen := map[string]bool{}
+		groups := map[int]bool{}
 		for _, object := range objectsOf(f, value) {
+			for path, defined := range file.SameGroup {
+				if name, ok := strings.CutPrefix(path, f.JSON+"."); ok && object.get(name) != nil {
+					groups[slices.IndexFunc(defined, func(g []string) bool { return slices.Contains(g, fmt.Sprint(object.get(name))) })] = true
+				}
+			}
+			if len(groups) > 1 {
+				problems = append(problems, f.JSON+" mixes the groups of sameGroup")
+			}
 			problems = append(problems, skipProblems(f.object, file, object)...)
 			for _, path := range file.Distinct {
 				if name, ok := strings.CutPrefix(path, f.JSON+"."); ok {
@@ -641,14 +679,14 @@ func targets(t *crType, file *e2eFile, prefix string) []string {
 				}
 			}
 		}
+		if f.object != nil && f.typ.Kind == model.Object { // a fixed object hides nothing below it either
+			out = append(out, targets(f.object, file, prefix+f.JSON+".")...)
+		}
 		if _, fixed := file.Values[prefix+f.JSON]; fixed {
 			continue
 		}
 		if (isArm(t, f) && !skipped(file, t, f, nil)) || slices.ContainsFunc(t.Fields, func(other *crField) bool { return fieldsConflict(t, f, other) }) {
 			out = append(out, prefix+f.JSON)
-		}
-		if f.object != nil && f.typ.Kind == model.Object {
-			out = append(out, targets(f.object, file, prefix+f.JSON+".")...)
 		}
 	}
 	return out
@@ -751,7 +789,7 @@ func bruteForce(t *crType, file *e2eFile) ([]*omap, bool) {
 					}) {
 						continue // the generator does not send a skipped value
 					}
-					if ok && !slices.ContainsFunc(values, func(v any) bool { return specJSON(v) == specJSON(value) }) {
+					if ok && !slices.ContainsFunc(values, func(v any) bool { return valueText(v) == valueText(value) }) {
 						values = append(values, value)
 					}
 				}

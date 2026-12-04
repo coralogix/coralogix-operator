@@ -60,7 +60,7 @@ func (c *knobCandidate) ensure() {
 		c.err = err
 		return
 	}
-	c.value, c.text, c.names = value, specJSON(value), literalStrings(value)
+	c.value, c.text, c.names = value, valueText(value), literalStrings(value)
 }
 
 // knobConstraint is one rule of the object: ok reads the candidates of its fields.
@@ -233,7 +233,7 @@ func (s *knobSearch) armRules(fields []*crField) []knobConstraint {
 func (s *knobSearch) candidate(value any, cost int) *knobCandidate {
 	c := &knobCandidate{value: value, cost: cost, built: true}
 	if value != nil {
-		c.text = specJSON(value)
+		c.text = valueText(value)
 		c.names = literalStrings(value)
 	}
 	return c
@@ -268,7 +268,7 @@ func (s *knobSearch) candidates(f *crField) []*knobCandidate {
 	// offer it for a scalar.
 	if f.object != nil || f.typ.Kind == model.List || f.typ.Kind == model.Set || f.typ.Kind == model.Map {
 		for _, value := range s.ruleValues(f) {
-			if specJSON(value) != specJSON(proposed) {
+			if valueText(value) != valueText(proposed) {
 				list = append(list, s.candidate(value, 3))
 			}
 		}
@@ -286,7 +286,7 @@ func (s *knobSearch) candidates(f *crField) []*knobCandidate {
 				cost = 5 // the arm with the value
 			}
 			for _, value := range s.ruleValues(f) {
-				if specJSON(value) != specJSON(proposed) {
+				if valueText(value) != valueText(proposed) {
 					list = append(list, s.candidate(value, cost))
 				}
 			}
@@ -300,7 +300,7 @@ func (s *knobSearch) candidates(f *crField) []*knobCandidate {
 			cost = 1 // enumValues puts the values that no spec has sent first
 		}
 		for _, value := range s.enumValues(f) {
-			if specJSON(value) != specJSON(proposed) {
+			if valueText(value) != valueText(proposed) {
 				list = append(list, s.candidate(value, cost+s.zeroItems(f, value)))
 			}
 		}
@@ -320,7 +320,7 @@ func (s *knobSearch) candidates(f *crField) []*knobCandidate {
 			list = append(list, s.made(f, 1))
 		}
 		for _, value := range s.ruleValues(f) {
-			if specJSON(value) != specJSON(proposed) {
+			if valueText(value) != valueText(proposed) {
 				list = append(list, s.candidate(value, 1))
 			}
 		}
@@ -370,7 +370,7 @@ func (s *knobSearch) preferUnsent(f *crField, list []*knobCandidate) {
 // the rules.
 func (s *knobSearch) enumValues(f *crField) []any {
 	var open, sent, zero []any
-	for _, value := range f.enum.Values {
+	for _, value := range s.groupValues(f) {
 		key := coverageKey{"enum", f.enum.schema, value.sent()}
 		switch {
 		case s.v.cov != nil && s.v.cov.skipped[key]:
@@ -383,6 +383,18 @@ func (s *knobSearch) enumValues(f *crField) []any {
 		}
 	}
 	return slices.Concat(open, sent, zero)
+}
+
+// groupValues lists the values of the field that the sameGroup group of its list allows: all values
+// when the field has no group.
+func (s *knobSearch) groupValues(f *crField) []enumValue {
+	if f.typ.Kind != model.Enum {
+		return f.enum.Values
+	}
+	if grouped := s.v.filterGroup(s.prefix+f.JSON, f.enum.Values); len(grouped) != 0 {
+		return grouped
+	}
+	return f.enum.Values
 }
 
 // skipped says that e2e.yaml skips the key.
@@ -415,10 +427,11 @@ func (s *knobSearch) ruleValues(f *crField) []any {
 		}
 		for _, want := range allowedValues(r) {
 			value, ok := crValue(f, f.typ, want)
-			if !ok || seen[specJSON(value)] || s.v.checkLiteral(f, s.prefix+f.JSON, value) != nil || s.v.sendsSkipped(f, value) {
-				continue
+			if !ok || seen[valueText(value)] || s.v.checkLiteral(f, s.prefix+f.JSON, value) != nil || s.v.sendsSkipped(f, value) ||
+				(f.enum != nil && f.typ.Kind == model.Enum && !slices.ContainsFunc(s.groupValues(f), func(e enumValue) bool { return e.Name == value })) {
+				continue // the CRD, a rule, a skip, or the sameGroup group of the list refuses it
 			}
-			seen[specJSON(value)] = true
+			seen[valueText(value)] = true
 			values = append(values, value)
 		}
 	}
@@ -483,7 +496,7 @@ func (s *knobSearch) listCandidates(f *crField, proposed any) []*knobCandidate {
 	for _, value := range s.enumValues(f) {
 		all = append(all, value.(string))
 	}
-	seen := map[string]bool{specJSON(proposed): true}
+	seen := map[string]bool{valueText(proposed): true}
 	for _, c := range list {
 		seen[c.text] = true
 	}
@@ -644,7 +657,7 @@ func (s *knobSearch) apply(chosen map[*crField]*knobCandidate) {
 	for _, f := range s.t.Fields {
 		c, ok := chosen[f]
 		old := s.out.get(f.JSON)
-		if !ok || c.text == specJSON(old) && (c.value == nil) == (old == nil) {
+		if !ok || c.text == valueText(old) && (c.value == nil) == (old == nil) {
 			continue
 		}
 		armKey := coverageKey{"arm", "", f.API}
