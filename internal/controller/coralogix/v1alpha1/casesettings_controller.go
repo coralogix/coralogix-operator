@@ -33,13 +33,13 @@ import (
 	coralogixv1alpha1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1alpha1"
 	"github.com/coralogix/coralogix-operator/v2/internal/config"
 	coralogixreconciler "github.com/coralogix/coralogix-operator/v2/internal/controller/coralogix/coralogix-reconciler"
+	"github.com/coralogix/coralogix-operator/v2/internal/itemids"
 )
 
 // CaseSettingsReconciler reconciles a CaseSettings object.
 type CaseSettingsReconciler struct {
-	Client    *casesettingsservice.CaseSettingsServiceAPIService
-	ClientSet *cxsdk.ClientSet
-	Interval  time.Duration
+	Client   *casesettingsservice.CaseSettingsServiceAPIService
+	Interval time.Duration
 }
 
 // +kubebuilder:rbac:groups=coralogix.com,resources=casesettings,verbs=get;list;watch;create;update;patch;delete
@@ -88,13 +88,10 @@ func (r *CaseSettingsReconciler) HandleUpdate(ctx context.Context, log logr.Logg
 	if err != nil {
 		return fmt.Errorf("error on building the update request of CaseSettings: %w", err)
 	}
-	// beforeUpdate changes the Update body that the generated code built. It runs on every
-	// reconcile interval, also when nothing changed.
-	// A hook can run many times: it must be safe to repeat. Make a state true (get, then create or
-	// update); do not add or create blindly. Do not append to a field that the generated code
-	// filled. See AGENTS.md "Hooks".
-	if err := r.beforeUpdate(ctx, log, cr, body); err != nil {
-		return coralogixreconciler.NewHookError(fmt.Errorf("beforeUpdate hook of CaseSettings failed: %w", err))
+	// The API gives a new id to each list item that an Update sends without one, and the CR holds no
+	// ids, so the stored ids go into the body first.
+	if err := r.keepItemIDs(ctx, id, body); err != nil {
+		return err
 	}
 	log.Info("Updating remote CaseSettings", "id", id)
 	_, httpResp, err := r.Client.CaseSettingsServiceUpdateCaseSettings(ctx, id).UpdateCaseSettingsRequest(*body).Execute()
@@ -102,6 +99,39 @@ func (r *CaseSettingsReconciler) HandleUpdate(ctx context.Context, log logr.Logg
 		return fmt.Errorf("error on updating remote CaseSettings %s: %w", id, cxsdk.NewAPIError(httpResp, err))
 	}
 	log.Info("Remote CaseSettings updated", "id", id)
+	return nil
+}
+
+// keepItemIDs reads the stored CaseSettings once and writes the stored id into each item of the lists
+// below that has none, when the body has an item in one of them. An item is matched to a stored item by the fields in matchBy. An item that the
+// API does not know yet keeps no id. Running it again on the same input gives the same body.
+func (r *CaseSettingsReconciler) keepItemIDs(ctx context.Context, id string, body *casesettingsservice.UpdateCaseSettingsRequest) error {
+	rules := []itemids.Rule{
+		{List: "caseLifecycle.resolutionCodes.customCodes", ID: "id", MatchBy: []string{"label"}},
+		{List: "labelOverrides.items", ID: "id", MatchBy: []string{"label.key", "label.value"}},
+	}
+	// A body with no item has no id to keep, so the stored resource is not read.
+	needed, err := itemids.Needed(body, "", rules)
+	if err != nil {
+		return fmt.Errorf("error on keeping the item ids of CaseSettings %s: %w", id, err)
+	}
+	if !needed {
+		return nil
+	}
+	stored, httpResp, err := r.Client.CaseSettingsServiceGetCaseSettings(ctx, id).Execute()
+	if err != nil {
+		apiErr := cxsdk.NewAPIError(httpResp, err)
+		if cxsdk.IsNotFound(apiErr) {
+			return fmt.Errorf("the remote CaseSettings %s no longer exists: %w", id, coralogixreconciler.ErrRemoteResourceGone)
+		}
+		return fmt.Errorf("error on reading remote CaseSettings %s: %w", id, apiErr)
+	}
+	if stored == nil {
+		return fmt.Errorf("the get response of CaseSettings %s has no resource", id)
+	}
+	if err := itemids.Keep(body, "", stored, "caseSettings", rules); err != nil {
+		return fmt.Errorf("error on keeping the item ids of CaseSettings %s: %w", id, err)
+	}
 	return nil
 }
 
@@ -118,11 +148,6 @@ func (r *CaseSettingsReconciler) HandleDeletion(ctx context.Context, log logr.Lo
 	}
 	log.Info("Remote CaseSettings deleted", "id", id)
 	return nil
-}
-
-// SavesHookStatus makes the shared reconciler save the status that a hook changed.
-func (r *CaseSettingsReconciler) SavesHookStatus() bool {
-	return true
 }
 
 // SetupWithManager sets up the controller with the Manager.
