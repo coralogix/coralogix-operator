@@ -73,7 +73,7 @@ func (r *CaseSettingsReconciler) HandleCreation(ctx context.Context, log logr.Lo
 	if resp == nil {
 		return fmt.Errorf("the create response of CaseSettings has no resource")
 	}
-	id := resp.CaseSettings.Id
+	id := resp.Id
 	if id == "" {
 		return fmt.Errorf("the create response of CaseSettings has no id")
 	}
@@ -129,7 +129,7 @@ func (r *CaseSettingsReconciler) keepItemIDs(ctx context.Context, id string, bod
 	if stored == nil {
 		return fmt.Errorf("the get response of CaseSettings %s has no resource", id)
 	}
-	if err := itemids.Keep(body, "", stored, "caseSettings", rules); err != nil {
+	if err := itemids.Keep(body, "", stored, "", rules); err != nil {
 		return fmt.Errorf("error on keeping the item ids of CaseSettings %s: %w", id, err)
 	}
 	return nil

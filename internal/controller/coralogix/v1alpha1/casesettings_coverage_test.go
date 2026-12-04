@@ -228,6 +228,7 @@ var caseSettingsCoverageSpecs = []caseSettingsCoverageSpec{
   "caseLifecycle": {
     "alertSuppressionStrategy": "ignore",
     "autoResolve": {
+      "enabled": true,
       "inactivePeriod": "86400s"
     },
     "resolutionSnoozePeriod": "600s",

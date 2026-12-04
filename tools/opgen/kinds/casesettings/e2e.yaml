@@ -24,9 +24,6 @@ values:
   caseLifecycle.priorityEscalationSettings.rules.toPriority: p2
   labelOverrides.items.caseLifecycle.priorityEscalationSettings.rules.fromPriority: p3
   labelOverrides.items.caseLifecycle.priorityEscalationSettings.rules.toPriority: p2
-# A custom resolution code id must be a UUID that the API knows, or be left out for a new code.
-omit:
-  - caseLifecycle.resolutionCodes.customCodes.id
 update:
   field: name
   value: e2e-case-settings-updated

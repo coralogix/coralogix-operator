@@ -58,18 +58,23 @@ func (a *caseSettingsStoredAPI) serve(t *testing.T) *CaseSettingsReconciler {
 			_, _ = w.Write([]byte(`{"code":404,"message":"Not Found: TeamConfig not found"}`))
 			return
 		}
-		stored := map[string]any{"caseSettings": map[string]any{
+		stored := map[string]any{
 			"id":                      testCaseSettingsID,
 			"createTime":              "2026-01-01T00:00:00Z",
 			"updateTime":              "2026-01-01T00:00:00Z",
 			"globalIndicatorSettings": map[string]any{},
 			"caseLifecycle": map[string]any{
-				"suppressionPeriod":        "180s",
-				"resolutionSnoozePeriod":   "600s",
-				"alertSuppressionStrategy": "ALERT_SUPPRESSION_STRATEGY_IGNORE",
-				"autoResolve":              map[string]any{"enabled": false, "inactivePeriod": "86400s"},
+				"suppressionPeriod":          "180s",
+				"resolutionSnoozePeriod":     "600s",
+				"alertSuppressionStrategy":   "ALERT_SUPPRESSION_STRATEGY_IGNORE",
+				"autoResolve":                map[string]any{"enabled": false, "inactivePeriod": "86400s"},
+				"autoClose":                  map[string]any{"enabled": false, "postResolutionPeriod": "604800s"},
+				"kpi":                        map[string]any{"thresholds": []map[string]any{}},
+				"priorityEscalationSettings": map[string]any{"enabled": false},
+				"priorityUpdatesSettings":    map[string]any{"allowedUpdates": []string{"CASE_PRIORITY_UPDATE_SETTING_ESCALATION"}},
 				"resolutionCodes": map[string]any{
-					"enforcement": "RESOLUTION_CODE_ENFORCEMENT_OPTIONAL",
+					"enforcement":  "RESOLUTION_CODE_ENFORCEMENT_OPTIONAL",
+					"defaultCodes": []map[string]any{},
 					"customCodes": []map[string]any{
 						{"id": testCaseCodeID1, "label": "same", "enabled": true, "order": 0},
 						{"id": testCaseCodeID2, "label": "same", "enabled": true, "order": 1},
@@ -79,7 +84,7 @@ func (a *caseSettingsStoredAPI) serve(t *testing.T) *CaseSettingsReconciler {
 			"labelOverrides": map[string]any{"items": []map[string]any{
 				{"id": testCaseOverrideID, "label": map[string]any{"key": testCaseOverrideKey, "value": testCaseOverrideTeam}, "caseLifecycle": map[string]any{}},
 			}},
-		}}
+		}
 		w.Header().Set("Content-Type", "application/json")
 		require.NoError(t, json.NewEncoder(w).Encode(stored))
 	}))
@@ -90,18 +95,18 @@ func (a *caseSettingsStoredAPI) serve(t *testing.T) *CaseSettingsReconciler {
 
 func caseSettingsStoredBody() *casesettingsservice.UpdateCaseSettingsRequest {
 	return &casesettingsservice.UpdateCaseSettingsRequest{
-		CaseLifecycle: &casesettingsservice.CaseLifecycle{
-			ResolutionCodes: &casesettingsservice.ResolutionCodeSettings{
-				CustomCodes: []casesettingsservice.CustomResolutionCode{
-					{Label: "same", Enabled: true, Order: 0},
-					{Label: "same", Enabled: true, Order: 1},
-					{Label: "new", Enabled: true, Order: 2},
+		CaseLifecycle: &casesettingsservice.UpdateCaseSettingsCaseLifecycle{
+			ResolutionCodes: &casesettingsservice.UpdateCaseSettingsResolutionCodeSettings{
+				CustomCodes: []casesettingsservice.UpdateCaseSettingsCustomResolutionCode{
+					{Label: "same", Enabled: ptr.To(true), Order: ptr.To(int32(0))},
+					{Label: "same", Enabled: ptr.To(true), Order: ptr.To(int32(1))},
+					{Label: "new", Enabled: ptr.To(true), Order: ptr.To(int32(2))},
 				},
 			},
 		},
 		LabelOverrides: &casesettingsservice.UpdateCaseSettingsLabelOverrides{Items: []casesettingsservice.UpdateCaseSettingsLabelOverride{
-			{Label: casesettingsservice.V1KeyValue{Key: testCaseOverrideKey, Value: testCaseOverrideTeam}},
-			{Label: casesettingsservice.V1KeyValue{Key: testCaseOverrideKey, Value: "other"}},
+			{Label: casesettingsservice.LabelOverrideLabel{Key: testCaseOverrideKey, Value: testCaseOverrideTeam}},
+			{Label: casesettingsservice.LabelOverrideLabel{Key: testCaseOverrideKey, Value: "other"}},
 		}},
 	}
 }

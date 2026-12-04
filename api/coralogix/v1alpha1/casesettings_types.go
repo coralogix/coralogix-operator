@@ -65,7 +65,7 @@ type CaseSettingsCaseLifecycle struct {
 	// +optional
 	Kpi *CaseSettingsCaseKPIs `json:"kpi,omitempty"`
 
-	// Configuration for automatic priority escalation of unacknowledged cases. Omitted when not configured, either never set or cleared; otherwise returned as last written. On update, omitting this field clears the stored configuration; when present it replaces the stored configuration wholesale.
+	// Configuration for automatic priority escalation of unacknowledged cases. Optional in requests: when it is omitted, the system stores the default {enabled: false}, so no case is escalated. Always present in responses. On update, omitting this field resets the stored configuration to that default; when present it replaces the stored configuration wholesale.
 	// +optional
 	PriorityEscalationSettings *CaseSettingsPriorityEscalationSettings `json:"priorityEscalationSettings,omitempty"`
 
@@ -77,16 +77,20 @@ type CaseSettingsCaseLifecycle struct {
 	// +optional
 	ResolutionCodes *CaseSettingsResolutionCodeSettings `json:"resolutionCodes,omitempty"`
 
-	// Period after resolution during which new cases are snoozed.
+	// Period after resolution during which new cases are snoozed. A number of seconds with the suffix s, for example 300s or 1.5s; units such as 5m or 1h are rejected.
+	// +kubebuilder:validation:MinLength=2
+	// +kubebuilder:validation:MaxLength=30
 	ResolutionSnoozePeriod string `json:"resolutionSnoozePeriod"`
 
-	// Default period during which duplicate or related cases are suppressed.
+	// Default period during which duplicate or related cases are suppressed. A number of seconds with the suffix s, for example 300s or 1.5s; units such as 5m or 1h are rejected.
+	// +kubebuilder:validation:MinLength=2
+	// +kubebuilder:validation:MaxLength=30
 	SuppressionPeriod string `json:"suppressionPeriod"`
 }
 
 // CaseSettingsAutoCloseConfig is the AutoCloseConfig object of the API.
 type CaseSettingsAutoCloseConfig struct {
-	// Period after which resolved cases are automatically closed.
+	// Period after which resolved cases are automatically closed. A number of seconds with the suffix s, for example 300s or 1.5s; units such as 5m or 1h are rejected. At most 90 days (7776000s).
 	// +kubebuilder:validation:MinLength=2
 	// +kubebuilder:validation:MaxLength=30
 	PostResolutionPeriod string `json:"postResolutionPeriod"`
@@ -95,11 +99,11 @@ type CaseSettingsAutoCloseConfig struct {
 // CaseSettingsAutoResolveConfig is the AutoResolveConfig object of the API.
 type CaseSettingsAutoResolveConfig struct {
 	// Enable/disable automatic resolution
-	// +optional
-	// +kubebuilder:default=false
-	Enabled *bool `json:"enabled,omitempty"`
+	Enabled bool `json:"enabled"`
 
-	// Period of inactivity after which cases are automatically resolved.
+	// Period of inactivity after which cases are automatically resolved. A number of seconds with the suffix s, for example 300s or 1.5s; units such as 5m or 1h are rejected.
+	// +kubebuilder:validation:MinLength=2
+	// +kubebuilder:validation:MaxLength=30
 	InactivePeriod string `json:"inactivePeriod"`
 }
 
@@ -111,7 +115,9 @@ type CaseSettingsCaseReactivationSettings struct {
 	Duration string `json:"duration"`
 
 	// Enable or disable automatic case reactivation.
-	Enabled bool `json:"enabled"`
+	// +optional
+	// +kubebuilder:default=false
+	Enabled *bool `json:"enabled,omitempty"`
 
 	// Configures automatic case reactivation for cases that satisfy all configured label conditions.
 	Mode CaseSettingsCaseReactivationMode `json:"mode"`
@@ -164,8 +170,10 @@ type CaseSettingsKPISettings struct {
 	// +kubebuilder:validation:Enum=p1;p2;p3;p4;p5
 	Priority *string `json:"priority,omitempty"`
 
-	// Elapsed time after which the KPI is considered breached.
+	// Elapsed time after which the KPI is considered breached. A number of seconds with the suffix s, for example 300s or 1.5s; units such as 5m or 1h are rejected.
 	// +optional
+	// +kubebuilder:validation:MinLength=2
+	// +kubebuilder:validation:MaxLength=30
 	Threshold *string `json:"threshold,omitempty"`
 
 	// Type of KPI this threshold applies to (acknowledgement or resolution).
@@ -196,7 +204,7 @@ type CaseSettingsPriorityEscalationRule struct {
 	// +kubebuilder:validation:MaxLength=12
 	Period string `json:"period"`
 
-	// Priority the case is raised to, for example CASE_PRIORITY_P2 when fromPriority is CASE_PRIORITY_P3. Must differ from fromPriority. CASE_PRIORITY_UNSPECIFIED is not accepted.
+	// Priority the case is raised to, for example CASE_PRIORITY_P2 when fromPriority is CASE_PRIORITY_P3. Must be more severe than fromPriority: an equal or a less severe priority returns 400. CASE_PRIORITY_UNSPECIFIED is not accepted.
 	// +kubebuilder:validation:Enum=p1;p2;p3;p4;p5
 	ToPriority string `json:"toPriority"`
 }
@@ -231,13 +239,9 @@ type CaseSettingsResolutionCodeSettings struct {
 // CaseSettingsCustomResolutionCode is the CustomResolutionCode object of the API.
 type CaseSettingsCustomResolutionCode struct {
 	// Whether this resolution code is available for selection.
-	Enabled bool `json:"enabled"`
-
-	// Unique identifier of the custom resolution code. Generated by the backend when the code is first created; omit or send empty on create, echo the server-assigned value on subsequent updates.
 	// +optional
-	// +kubebuilder:validation:MinLength=36
-	// +kubebuilder:validation:MaxLength=36
-	Id *string `json:"id,omitempty"`
+	// +kubebuilder:default=false
+	Enabled *bool `json:"enabled,omitempty"`
 
 	// Label of the custom resolution code.
 	// +kubebuilder:validation:MinLength=1
@@ -245,24 +249,30 @@ type CaseSettingsCustomResolutionCode struct {
 	Label string `json:"label"`
 
 	// Display order within the custom codes list. Non-negative and unique within the list.
+	// +optional
 	// +kubebuilder:validation:Minimum=0
 	// +kubebuilder:validation:Maximum=100
-	Order int32 `json:"order"`
+	// +kubebuilder:default=0
+	Order *int32 `json:"order,omitempty"`
 }
 
 // CaseSettingsDefaultResolutionCode is the DefaultResolutionCode object of the API.
 type CaseSettingsDefaultResolutionCode struct {
 	// Whether this resolution code is available for selection.
-	Enabled bool `json:"enabled"`
+	// +optional
+	// +kubebuilder:default=false
+	Enabled *bool `json:"enabled,omitempty"`
 
 	// The built-in system resolution code kind.
 	// +kubebuilder:validation:Enum=falsePositive;thresholdAdjusted;alertRenewed;rootCauseFixed;workaround;autoResolvedInactivity;notReproducible;knownIssue;alertRetired;suppressionRule
 	Kind string `json:"kind"`
 
 	// Display order within the default codes list. Non-negative and unique within the list.
+	// +optional
 	// +kubebuilder:validation:Minimum=0
 	// +kubebuilder:validation:Maximum=100
-	Order int32 `json:"order"`
+	// +kubebuilder:default=0
+	Order *int32 `json:"order,omitempty"`
 }
 
 // CaseSettingsCaseLinkingOptions is the CaseLinkingOptions object of the API.
@@ -275,16 +285,20 @@ type CaseSettingsCaseLinkingOptions struct {
 
 // CaseSettingsLinkingRule is the LinkingRule object of the API.
 type CaseSettingsLinkingRule struct {
-	// Enable or disable this rule.
-	Enabled bool `json:"enabled"`
+	// Enable or disable this rule. An omitted value is false.
+	// +optional
+	// +kubebuilder:default=false
+	Enabled *bool `json:"enabled,omitempty"`
 
 	// Label conditions that a case must satisfy for this rule to apply. AND-evaluated; must not be empty.
 	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:MaxItems=100
 	MatchLabels []CaseSettingsLinkingLabelRule `json:"matchLabels"`
 
-	// When true, newly linked child cases are automatically muted.
-	MuteChildCases bool `json:"muteChildCases"`
+	// When true, newly linked child cases are automatically muted. An omitted value is false.
+	// +optional
+	// +kubebuilder:default=false
+	MuteChildCases *bool `json:"muteChildCases,omitempty"`
 }
 
 // CaseSettingsLinkingLabelRule is the LinkingLabelRule object of the API.
@@ -399,7 +413,7 @@ type CaseSettingsLabelOverride struct {
 	CaseLifecycle CaseSettingsCaseLifecycleOverride `json:"caseLifecycle"`
 
 	// The label that a case must have for this override to apply.
-	Label CaseSettingsV1KeyValue `json:"label"`
+	Label CaseSettingsLabelOverrideLabel `json:"label"`
 }
 
 // CaseSettingsCaseLifecycleOverride is the CaseLifecycleOverride object of the API.
@@ -438,13 +452,13 @@ type CaseSettingsCaseLifecycleOverride struct {
 	// +kubebuilder:validation:Enum=optional;mandatory
 	ResolutionCodeEnforcement *string `json:"resolutionCodeEnforcement,omitempty"`
 
-	// Period after resolution during which new cases are snoozed.
+	// Period after resolution during which new cases are snoozed. A number of seconds with the suffix s, for example 300s or 1.5s; units such as 5m or 1h are rejected.
 	// +optional
 	// +kubebuilder:validation:MinLength=2
 	// +kubebuilder:validation:MaxLength=30
 	ResolutionSnoozePeriod *string `json:"resolutionSnoozePeriod,omitempty"`
 
-	// Period during which duplicate or related cases are suppressed.
+	// Period during which duplicate or related cases are suppressed. A number of seconds with the suffix s, for example 300s or 1.5s; units such as 5m or 1h are rejected.
 	// +optional
 	// +kubebuilder:validation:MinLength=2
 	// +kubebuilder:validation:MaxLength=30
@@ -463,6 +477,19 @@ type CaseSettingsCaseReactivationSettingsOverride struct {
 
 	// Configures automatic case reactivation for cases that satisfy all configured label conditions.
 	Mode CaseSettingsCaseReactivationMode `json:"mode"`
+}
+
+// CaseSettingsLabelOverrideLabel is the LabelOverrideLabel object of the API.
+type CaseSettingsLabelOverrideLabel struct {
+	// Key of the label.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=4096
+	Key string `json:"key"`
+
+	// Value of the label.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=4096
+	Value string `json:"value"`
 }
 
 // CaseSettingsStatus defines the observed state of a CaseSettings.
