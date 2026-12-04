@@ -198,7 +198,7 @@ jobs:
 - The job summary holds the Markdown report. A reviewer approves the expected changes there, with the pull request.
 - The artifact `upgrade-dryrun-<name>` holds `report.json` and `report.md`. Release notes can take the expected changes from `report.json` (`--from-report report.json --output markdown`).
 - Call the workflow once for each snapshot, with another `name`, such as a large export of a real environment and the small set of manifests of the repository.
-- Pass `tool-ref` with the same ref as the `uses` line, so the workflow and the tool match.
+- The workflow builds the tool from its own commit: the ref of the `uses` line. Pin a tag or a commit there to pin the tool.
 - The report shows values of the snapshot. The summary and the artifact belong to the run of the caller: a private repository keeps them private.
 
 ## How it works

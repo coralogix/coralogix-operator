@@ -209,8 +209,6 @@ jobs:
       snapshot-artifact: upgrade-dryrun-test-snapshot
       snapshot-file: t1-references.yaml
       name: self-test
-      # The tool of this run: the pull request merge ref, or the branch.
-      tool-ref: ${{ github.ref }}
 
   notify:
     name: Notify Slack on failure

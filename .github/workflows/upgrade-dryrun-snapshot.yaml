@@ -54,13 +54,6 @@ on:
         required: false
         type: string
         default: snapshot
-      tool-ref:
-        description: >-
-          The ref of coralogix/coralogix-operator that the tool is built from. Use the ref of the uses line.
-          The tool builds --from and --to from the tags of that checkout.
-        required: false
-        type: string
-        default: main
       skip-rejected:
         description: >-
           Load the objects that the CRD of --from rejects only after the CRD upgrade, instead of failing on them.
@@ -84,11 +77,23 @@ jobs:
     outputs:
       exit-code: ${{ steps.run.outputs.exit-code }}
     steps:
-      # A reusable workflow checks out the caller by default; the tool lives in this repository.
+      # A reusable workflow checks out the caller by default; the tool lives in this repository. The
+      # job context names the commit of this workflow file, the ref of the caller's uses line, so the
+      # tool always matches the workflow, and the caller cannot choose other code to run.
+      - name: Find the commit of this workflow
+        env:
+          WORKFLOW_REPOSITORY: ${{ job.workflow_repository }}
+          WORKFLOW_SHA: ${{ job.workflow_sha }}
+        run: |
+          if [ -z "$WORKFLOW_REPOSITORY" ] || [ -z "$WORKFLOW_SHA" ]; then
+            echo "::error::the job context names no workflow commit"
+            exit 2
+          fi
+          echo "The tool of $WORKFLOW_REPOSITORY at $WORKFLOW_SHA"
       - uses: actions/checkout@v4
         with:
-          repository: coralogix/coralogix-operator
-          ref: ${{ inputs.tool-ref }}
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
           fetch-depth: 0 # the tool builds the operator at the tags --from and --to
           persist-credentials: false
       # No cache: the job builds and runs the code of an input ref, and a cache that it writes could
