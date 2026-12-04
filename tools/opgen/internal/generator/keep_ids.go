@@ -9,6 +9,9 @@ import (
 
 // keepIDsData is what the controller template needs for the keepItemIDs key.
 type keepIDsData struct {
+	// RequestAt is the property of the Update request that holds the resource, or "" when the
+	// request is the resource (api.requestWrapper). The list paths are relative to the resource.
+	RequestAt string
 	// StoredAt is the property of the Get response that holds the resource, or "".
 	StoredAt string
 	Lists    []keepIDsList
@@ -35,7 +38,7 @@ func (b *builder) keepItemIDs(r *model.Resource, d *kindData) error {
 	case d.IDBits != 0 || d.GetByIDs != "" || d.IDQuerySetter != "" || d.GetFromList:
 		return unsupported("keepItemIDs", "Get must take the id as a string in its path; this kind reads the resource another way")
 	}
-	data := &keepIDsData{StoredAt: key.StoredAt}
+	data := &keepIDsData{RequestAt: r.Policy.RequestWrapper, StoredAt: key.StoredAt}
 	for i, list := range key.Lists {
 		location := fmt.Sprintf("keepItemIDs.lists[%d]", i)
 		path := strings.Split(list.List, ".")

@@ -110,7 +110,7 @@ func (r *ItemThingReconciler) keepItemIDs(ctx context.Context, id string, body *
 		{List: "items", ID: "id", MatchBy: []string{"label.key", "label.value"}},
 	}
 	// A body with no item has no id to keep, so the stored resource is not read.
-	needed, err := itemids.Needed(body, rules)
+	needed, err := itemids.Needed(body, "", rules)
 	if err != nil {
 		return fmt.Errorf("error on keeping the item ids of ItemThing %s: %w", id, err)
 	}
@@ -128,7 +128,7 @@ func (r *ItemThingReconciler) keepItemIDs(ctx context.Context, id string, body *
 	if stored == nil {
 		return fmt.Errorf("the get response of ItemThing %s has no resource", id)
 	}
-	if err := itemids.Keep(body, stored, "", rules); err != nil {
+	if err := itemids.Keep(body, "", stored, "", rules); err != nil {
 		return fmt.Errorf("error on keeping the item ids of ItemThing %s: %w", id, err)
 	}
 	return nil

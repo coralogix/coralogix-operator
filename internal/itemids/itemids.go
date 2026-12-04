@@ -43,28 +43,46 @@ type Rule struct {
 	MatchBy []string
 }
 
+// requestResource returns the object of the request that holds the resource: the request itself, or
+// the object at requestAt when the API wraps the resource in the request. It is nil when the request
+// has no such object.
+func requestResource(request map[string]any, requestAt string) map[string]any {
+	if requestAt == "" {
+		return request
+	}
+	inner, _ := lookup(request, requestAt).(map[string]any)
+	return inner
+}
+
 // Needed reports whether a list of the rules has an item in body. A body without an item has no id
-// to keep, so the stored resource is not worth reading.
-func Needed(body any, rules []Rule) (bool, error) {
+// to keep, so the stored resource is not worth reading. requestAt is the dotted path of the resource
+// inside body, empty when body is the resource.
+func Needed(body any, requestAt string, rules []Rule) (bool, error) {
 	request, err := toMap(body)
 	if err != nil {
 		return false, fmt.Errorf("reading the request: %w", err)
 	}
+	resource := requestResource(request, requestAt)
 	for _, rule := range rules {
-		if items, ok := lookup(request, rule.List).([]any); ok && len(items) > 0 {
+		if items, ok := lookup(resource, rule.List).([]any); ok && len(items) > 0 {
 			return true, nil
 		}
 	}
 	return false, nil
 }
 
-// Keep writes the stored ids into the items of body that have no id, for each rule. storedAt is the
-// dotted path of the resource inside stored, empty when stored is the resource. A list that the body
-// or the stored resource does not have is left as it is.
-func Keep[T any](body *T, stored any, storedAt string, rules []Rule) error {
+// Keep writes the stored ids into the items of body that have no id, for each rule. requestAt is the
+// dotted path of the resource inside body, empty when body is the resource. storedAt is the dotted
+// path of the resource inside stored, empty when stored is the resource. A list that the body or the
+// stored resource does not have is left as it is.
+func Keep[T any](body *T, requestAt string, stored any, storedAt string, rules []Rule) error {
 	request, err := toMap(body)
 	if err != nil {
 		return fmt.Errorf("reading the request: %w", err)
+	}
+	resource := requestResource(request, requestAt)
+	if resource == nil {
+		return nil
 	}
 	current, err := toMap(stored)
 	if err != nil {
@@ -79,7 +97,7 @@ func Keep[T any](body *T, stored any, storedAt string, rules []Rule) error {
 	}
 	changed := false
 	for _, rule := range rules {
-		if keepList(request, current, rule) {
+		if keepList(resource, current, rule) {
 			changed = true
 		}
 	}

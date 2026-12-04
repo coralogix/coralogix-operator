@@ -51,7 +51,7 @@ var byName = []Rule{{List: "group.items", ID: "id", MatchBy: []string{"name"}}}
 func TestKeepWritesTheStoredIDOfAnItemWithoutOne(t *testing.T) {
 	in := &body{Title: "t", Group: &group{Items: []item{{Name: "a"}, {Name: "b"}, {Name: "new"}}}}
 	current := stored{Thing: body{Group: &group{Items: []item{{ID: str("id-a"), Name: "a"}, {ID: str("id-b"), Name: "b"}}}}}
-	if err := Keep(in, current, "thing", byName); err != nil {
+	if err := Keep(in, "", current, "thing", byName); err != nil {
 		t.Fatal(err)
 	}
 	want := []item{{ID: str("id-a"), Name: "a"}, {ID: str("id-b"), Name: "b"}, {Name: "new"}}
@@ -64,7 +64,7 @@ func TestKeepIsSafeToRepeat(t *testing.T) {
 	in := &body{Group: &group{Items: []item{{Name: "a"}, {Name: "a"}}}}
 	current := stored{Thing: body{Group: &group{Items: []item{{ID: str("1"), Name: "a"}, {ID: str("2"), Name: "a"}}}}}
 	for range 3 {
-		if err := Keep(in, current, "thing", byName); err != nil {
+		if err := Keep(in, "", current, "thing", byName); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -76,7 +76,7 @@ func TestKeepIsSafeToRepeat(t *testing.T) {
 func TestKeepKeepsAnIDThatTheItemNamesAndDoesNotGiveItAway(t *testing.T) {
 	in := &body{Group: &group{Items: []item{{Name: "a"}, {ID: str("1"), Name: "a"}}}}
 	current := stored{Thing: body{Group: &group{Items: []item{{ID: str("1"), Name: "a"}, {ID: str("2"), Name: "a"}}}}}
-	if err := Keep(in, current, "thing", byName); err != nil {
+	if err := Keep(in, "", current, "thing", byName); err != nil {
 		t.Fatal(err)
 	}
 	if *in.Group.Items[0].ID != "2" || *in.Group.Items[1].ID != "1" {
@@ -91,7 +91,7 @@ func TestKeepMatchesByNestedValuesAndKeepsNumbersExact(t *testing.T) {
 		{Name: "y", Label: &label{Key: "env", Value: "dev"}},
 	}}}
 	current := stored{Thing: body{Group: &group{Items: []item{{ID: str("p"), Label: &label{Key: "env", Value: "prod"}}}}}}
-	if err := Keep(in, current, "thing", rule); err != nil {
+	if err := Keep(in, "", current, "thing", rule); err != nil {
 		t.Fatal(err)
 	}
 	first, second := in.Group.Items[0], in.Group.Items[1]
@@ -102,14 +102,14 @@ func TestKeepMatchesByNestedValuesAndKeepsNumbersExact(t *testing.T) {
 
 func TestKeepLeavesTheBodyWhenAListIsMissing(t *testing.T) {
 	in := &body{Title: "t"}
-	if err := Keep(in, stored{}, "thing", byName); err != nil {
+	if err := Keep(in, "", stored{}, "thing", byName); err != nil {
 		t.Fatal(err)
 	}
 	if !reflect.DeepEqual(in, &body{Title: "t"}) {
 		t.Fatalf("body changed: %+v", in)
 	}
 	withItems := &body{Group: &group{Items: []item{{Name: "a"}}}}
-	if err := Keep(withItems, stored{}, "thing", byName); err != nil {
+	if err := Keep(withItems, "", stored{}, "thing", byName); err != nil {
 		t.Fatal(err)
 	}
 	if withItems.Group.Items[0].ID != nil {
@@ -120,14 +120,55 @@ func TestKeepLeavesTheBodyWhenAListIsMissing(t *testing.T) {
 func TestKeepWithoutAStoredAtReadsTheRoot(t *testing.T) {
 	in := &body{Group: &group{Items: []item{{Name: "a"}}}}
 	current := body{Group: &group{Items: []item{{ID: str("1"), Name: "a"}}}}
-	if err := Keep(in, current, "", byName); err != nil {
+	if err := Keep(in, "", current, "", byName); err != nil {
 		t.Fatal(err)
 	}
 	if in.Group.Items[0].ID == nil || *in.Group.Items[0].ID != "1" {
 		t.Fatalf("got %+v", in.Group.Items[0])
 	}
-	if err := Keep(in, current, "missing", byName); err == nil {
+	if err := Keep(in, "", current, "missing", byName); err == nil {
 		t.Fatal("a stored path that is not there must be an error")
+	}
+}
+
+// wrapped is a request that holds the resource in one property, as an API with a request wrapper
+// does. The list paths of the rules are relative to the resource, as they are in the stored one.
+type wrapped struct {
+	Mask string `json:"mask,omitempty"`
+	Item *body  `json:"item,omitempty"`
+}
+
+func TestKeepAndNeededReadTheResourceInsideTheRequestWrapper(t *testing.T) {
+	in := &wrapped{Mask: "item", Item: &body{Title: "t", Group: &group{Items: []item{{Name: "a"}, {Name: "new"}}}}}
+	current := stored{Thing: body{Group: &group{Items: []item{{ID: str("1"), Name: "a"}}}}}
+	needed, err := Needed(in, "item", byName)
+	if err != nil || !needed {
+		t.Fatalf("Needed = %v, %v; want true: the wrapped resource has items", needed, err)
+	}
+	if err := Keep(in, "item", current, "thing", byName); err != nil {
+		t.Fatal(err)
+	}
+	items := in.Item.Group.Items
+	if items[0].ID == nil || *items[0].ID != "1" || items[1].ID != nil {
+		t.Fatalf("got %+v", items)
+	}
+	if in.Mask != "item" || in.Item.Title != "t" {
+		t.Fatalf("the rest of the request changed: %+v", in)
+	}
+	// The same call again, and a request that holds no resource, change nothing more.
+	if err := Keep(in, "item", current, "thing", byName); err != nil {
+		t.Fatal(err)
+	}
+	empty := &wrapped{Mask: "item"}
+	if needed, err := Needed(empty, "item", byName); err != nil || needed {
+		t.Fatalf("Needed = %v, %v; want false for a request with no resource", needed, err)
+	}
+	if err := Keep(empty, "item", current, "thing", byName); err != nil || empty.Item != nil {
+		t.Fatalf("Keep = %v, request %+v", err, empty)
+	}
+	// Without the wrapper path the rule finds no list in the outer request: the bug this guards.
+	if needed, _ := Needed(in, "", byName); needed {
+		t.Fatal("a path relative to the resource must not match the outer request")
 	}
 }
 
@@ -142,7 +183,7 @@ func TestNeededIsTrueOnlyForABodyWithAnItem(t *testing.T) {
 		"empty title": {&body{Title: ""}, false},
 	} {
 		t.Run(name, func(t *testing.T) {
-			got, err := Needed(c.in, byName)
+			got, err := Needed(c.in, "", byName)
 			if err != nil || got != c.want {
 				t.Fatalf("Needed = %v, %v; want %v", got, err, c.want)
 			}

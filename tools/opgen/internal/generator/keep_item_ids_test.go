@@ -43,8 +43,8 @@ func TestKeepItemIDsReadsTheStoredIDsInUpdate(t *testing.T) {
 		"if err := r.keepItemIDs(ctx, id, body); err != nil {",
 		"r.Client.ItemThingsServiceGetItemThing(ctx, id).Execute()",
 		"{List: \"items\", ID: \"id\", MatchBy: []string{\"label.key\", \"label.value\"}},",
-		"itemids.Needed(body, rules)",
-		"itemids.Keep(body, stored, \"\", rules)",
+		"itemids.Needed(body, \"\", rules)",
+		"itemids.Keep(body, \"\", stored, \"\", rules)",
 		"coralogixreconciler.ErrRemoteResourceGone",
 	} {
 		if !strings.Contains(controller, want) {
@@ -122,6 +122,31 @@ func TestKeepItemIDsKeyIsChecked(t *testing.T) {
 				t.Fatalf("err = %v, want %q", err, c.want)
 			}
 		})
+	}
+}
+
+// With api.requestWrapper the Update body is the wrapper, and the list paths of the key are relative
+// to the resource inside it. The generated code names the wrapper property, so Needed and Keep look
+// for the lists inside the resource of the request and not in the outer request.
+func TestKeepItemIDsLooksInsideTheRequestWrapper(t *testing.T) {
+	base, err := os.ReadFile(filepath.Join("testdata", "root", "tools", "opgen", "kinds", "secretthing", "behavior-overrides.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	override := string(base) + "keepItemIDs:\n  lists:\n    - {list: settings.fields, id: fieldName, matchBy: [value]}\n"
+	files, err := renderNamedKindFixture(t, "SecretThing", syntheticContract(t), override)
+	if err != nil {
+		t.Fatal(err)
+	}
+	method := functionBody(t, string(files["internal/controller/coralogix/v1alpha1/secretthing_controller.go"]), ") keepItemIDs")
+	for _, want := range []string{
+		`{List: "settings.fields", ID: "fieldName", MatchBy: []string{"value"}},`,
+		`itemids.Needed(body, "item", rules)`,
+		`itemids.Keep(body, "item", stored, "", rules)`,
+	} {
+		if !strings.Contains(method, want) {
+			t.Errorf("the method lacks %q:\n%s", want, method)
+		}
 	}
 }
 
