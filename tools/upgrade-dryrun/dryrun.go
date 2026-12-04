@@ -64,9 +64,6 @@ type stage struct {
 	rejected []kube.LoadError
 	// held are the objects that --skip-rejected held back because they refer to a rejected one.
 	held []*unstructured.Unstructured
-	// writerSchemas are the spec schemas of the version that writes the objects, by kind, when it
-	// is not the version whose CRDs the API server serves: the old version in the bridge phase.
-	writerSchemas map[string]map[string]any
 }
 
 // kinds are the checked kind and the referenced kinds.
@@ -240,8 +237,7 @@ func (d *dryRun) checkSpecs(ctx context.Context, st *stage, phase, by string) er
 		if err != nil {
 			return err
 		}
-		found, err := compare.SpecRewrites(gvk.Kind, st.specs[gvk.Kind], current[gvk.Kind], phase, by, specSchema,
-			st.writerSchemas[gvk.Kind])
+		found, err := compare.SpecRewrites(gvk.Kind, st.specs[gvk.Kind], current[gvk.Kind], phase, by, specSchema)
 		if err != nil {
 			return err
 		}
@@ -249,19 +245,6 @@ func (d *dryRun) checkSpecs(ctx context.Context, st *stage, phase, by string) er
 	}
 	st.specs = current
 	return nil
-}
-
-// schemas returns the spec schema of every kind, as the API server serves it now.
-func (d *dryRun) schemas(ctx context.Context, cluster *kube.Cluster) (map[string]map[string]any, error) {
-	out := map[string]map[string]any{}
-	for _, gvk := range d.kinds() {
-		specSchema, err := cluster.SpecSchema(ctx, gvk)
-		if err != nil {
-			return nil, err
-		}
-		out[gvk.Kind] = specSchema
-	}
-	return out, nil
 }
 
 // addLoaded adds the specs of objects that a phase loaded, as the API server stored them, so the
@@ -409,11 +392,6 @@ func (d *dryRun) execute(ctx context.Context) (*report.Report, []fake.Record, er
 		return nil, nil, err
 	}
 	removedCRDs := d.removeKinds(st, removed)
-	// In the bridge phase the old version writes the objects back: a field that it does not know
-	// is lost, even an empty one.
-	if st.writerSchemas, err = d.schemas(ctx, st.cluster); err != nil {
-		return nil, nil, err
-	}
 
 	// The new CRDs go in as in a Helm upgrade: the API server then reads and validates every
 	// stored object with the new schema.
@@ -429,12 +407,9 @@ func (d *dryRun) execute(ctx context.Context) (*report.Report, []fake.Record, er
 		return result, st.api.Records(), nil
 	}
 	st.served = d.newVersion.Ref
-	writers := st.writerSchemas
-	st.writerSchemas = nil // the API server prunes with the new schema
 	if err := d.checkSpecs(ctx, st, phaseCRDs, "the CRDs of "+d.newVersion.Ref); err != nil {
 		return nil, nil, err
 	}
-	st.writerSchemas = writers
 	checkErrors, err := st.cluster.CheckObjects(ctx, d.kinds())
 	if err != nil {
 		return nil, nil, err
@@ -491,7 +466,6 @@ func (d *dryRun) execute(ctx context.Context) (*report.Report, []fake.Record, er
 			remoteBase = withNew(remoteRepeat, remoteBridgeRepeat)
 		}
 	}
-	st.writerSchemas = nil
 
 	after, err := d.runPhase(ctx, st, phaseAfter, d.newVersion, newKubeconfig)
 	if err != nil {

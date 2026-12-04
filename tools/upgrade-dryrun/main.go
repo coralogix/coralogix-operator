@@ -161,6 +161,9 @@ func run(ctx context.Context, opts options, out io.Writer) (int, error) {
 	if opts.output != outputText && opts.output != outputJSON {
 		return exitToolError, fmt.Errorf("--output must be %s or %s", outputText, outputJSON)
 	}
+	if err := fake.CheckHost(ctx); err != nil {
+		return exitToolError, err
+	}
 	if opts.to == "" && opts.toBinary == "" {
 		opts.to, opts.toBinary, opts.toCRDs = opts.from, opts.fromBinary, opts.fromCRDs
 	}
@@ -284,10 +287,16 @@ func checkedGVK(snap *snapshot.Snapshot) (schema.GroupVersionKind, error) {
 
 func makeWorkDir(opts options) (string, func(), error) {
 	if opts.workDir != "" {
-		if err := os.MkdirAll(opts.workDir, 0o700); err != nil {
+		// Absolute: each operator runs in a directory of its phase, and gets the paths of its
+		// kubeconfig and of the CA of the fake below this directory.
+		dir, err := filepath.Abs(opts.workDir)
+		if err != nil {
+			return "", nil, fmt.Errorf("the work directory %s: %w", opts.workDir, err)
+		}
+		if err := os.MkdirAll(dir, 0o700); err != nil {
 			return "", nil, fmt.Errorf("make the work directory: %w", err)
 		}
-		return opts.workDir, func() {}, nil
+		return dir, func() {}, nil
 	}
 	dir, err := os.MkdirTemp("", "upgrade-dryrun-")
 	if err != nil {

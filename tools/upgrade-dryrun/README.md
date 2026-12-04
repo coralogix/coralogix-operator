@@ -91,7 +91,8 @@ These changes are normalized, not rewritten: the operator reads the same value. 
 
 - An equal quantity in another form, such as `"100.4" -> "100400m"`, in a Quantity field (int-or-string).
 - A field that the API server adds with its CRD default.
-- A removed empty value of a field: `[]`, `""`, `false`, `0`, or `{}` of a map. A removed `{}` of an object stays a rewrite (it can select a oneOf arm), and so does a removed list item. In the bridge phase, a removed field that the old version does not know stays a rewrite even when it is empty: the new version can tell an absent field from `false`.
+
+A removed value is always a rewrite, even an empty one such as `""` or `false`. A version can read an absent field and an empty one differently: Alert `spec.accessPolicy: ""` deletes the policy, and an absent one leaves it alone. The CRD schema cannot tell such a field from one that reads both the same.
 
 ### Notes
 

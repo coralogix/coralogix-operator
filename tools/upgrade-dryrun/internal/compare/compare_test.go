@@ -180,7 +180,7 @@ func TestSpecRewrites(t *testing.T) {
 		"ns/kept":      []byte(`{"enabled":true}`),
 		"ns/rewritten": []byte(`{"name":"x","enabled":true}`),
 	}
-	got, err := SpecRewrites("Alert", before, after, "create", "v2.0.3", nil, nil)
+	got, err := SpecRewrites("Alert", before, after, "create", "v2.0.3", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -210,7 +210,7 @@ func TestSpecRewritesNormalizeQuantityForms(t *testing.T) {
 		"ns/changed": []byte(`{"threshold":"100"}`),
 		"ns/string":  []byte(`{"name":"1000"}`),
 	}
-	got, err := SpecRewrites("Alert", before, after, "create", "v1", specSchema, nil)
+	got, err := SpecRewrites("Alert", before, after, "create", "v1", specSchema)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -238,7 +238,7 @@ func TestSpecRewritesIgnoreCRDDefaults(t *testing.T) {
 	before := map[string][]byte{"ns/a": []byte(`{"enabled":false,"rules":[{"condition":{}}]}`)}
 	after := map[string][]byte{"ns/a": []byte(
 		`{"enabled":true,"rules":[{"condition":{"conditionType":"moreThan"}}],"window":{"minutes":5}}`)}
-	got, err := SpecRewrites("Alert", before, after, "after", "v2", specSchema, nil)
+	got, err := SpecRewrites("Alert", before, after, "after", "v2", specSchema)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -264,7 +264,7 @@ func TestAlertsIgnoreTheSDKPrefix(t *testing.T) {
 	}
 }
 
-func TestSpecRewritesNormalizeEmptyDrops(t *testing.T) {
+func TestSpecRewritesKeepEmptyDrops(t *testing.T) {
 	var specSchema map[string]any
 	if err := json.Unmarshal([]byte(`{"properties":{
 		"labels":{"type":"object","additionalProperties":{"type":"string"}},
@@ -274,7 +274,7 @@ func TestSpecRewritesNormalizeEmptyDrops(t *testing.T) {
 	before := map[string][]byte{"ns/a": []byte(
 		`{"webhooks":[],"labels":{},"arm":{},"text":"","on":false,"n":0,"kept":[1],"list":["a",""]}`)}
 	after := map[string][]byte{"ns/a": []byte(`{"list":["a"]}`)}
-	got, err := SpecRewrites("Alert", before, after, "create", "v1", specSchema, nil)
+	got, err := SpecRewrites("Alert", before, after, "create", "v1", specSchema)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -282,9 +282,10 @@ func TestSpecRewritesNormalizeEmptyDrops(t *testing.T) {
 	for _, c := range got[0].Changes {
 		paths = append(paths, c.Path)
 	}
-	// A dropped empty value of a map key is normalized. A dropped {} of an object (it can select a
-	// oneOf arm), a dropped non-empty value, and a removed list item are rewrites.
-	if want := []string{"arm", "kept", "list[1]"}; !reflect.DeepEqual(paths, want) || len(got[0].Normalized) != 5 {
+	// Every removal is a rewrite, an empty value too: a version can read "" and an absent field
+	// differently, such as Alert spec.accessPolicy.
+	want := []string{"arm", "kept", "labels", "list[1]", "n", "on", "text", "webhooks"}
+	if !reflect.DeepEqual(paths, want) || len(got[0].Normalized) != 0 {
 		t.Fatalf("rewrites %q, want %q; normalized %d", paths, want, len(got[0].Normalized))
 	}
 }
@@ -412,24 +413,5 @@ func TestAlertsLeaveOutTheCreateOfThePhase(t *testing.T) {
 	}
 	if len(got) != 1 || got[0].Status != StatusSame {
 		t.Errorf("a Create and the Update after it are stable: %+v", got)
-	}
-}
-
-func TestSpecRewritesKeepAFieldThatTheWriterDoesNotKnow(t *testing.T) {
-	var specSchema, writerSchema map[string]any
-	if err := json.Unmarshal([]byte(`{"properties":{"old":{"type":"boolean"},"new":{"type":"boolean"}}}`), &specSchema); err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal([]byte(`{"properties":{"old":{"type":"boolean"}}}`), &writerSchema); err != nil {
-		t.Fatal(err)
-	}
-	before := map[string][]byte{"ns/a": []byte(`{"old":false,"new":false}`)}
-	after := map[string][]byte{"ns/a": []byte(`{}`)}
-	got, err := SpecRewrites("Alert", before, after, "bridge", "v1", specSchema, writerSchema)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(got) != 1 || len(got[0].Changes) != 1 || got[0].Changes[0].Path != "new" || len(got[0].Normalized) != 1 {
-		t.Errorf("only the field that the writer knows is normalized: %+v", got)
 	}
 }
