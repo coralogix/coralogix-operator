@@ -526,18 +526,19 @@ func (c *coverage) openConflicts(t *crType, seen map[*crType]bool) bool {
 // sendsNew says that the field with the value sends a key that no spec before this one
 // has sent: its conflict key, its arm key, or an enum value or arm of its value.
 func (v *sampleValues) sendsNew(t *crType, f *crField, value any) bool {
-	if key := conflictKey(v.cov.owner[t], f); v.cov.label[key] != "" && v.cov.open(key) {
+	// A key that a test needs and no spec before this one sent. The spec in the making has marked its
+	// own keys already, so covered cannot tell. A zero value has no key, and a key that is only below a
+	// skipped arm is not live.
+	unsent := func(key coverageKey) bool {
+		return v.cov.live[key] && !v.cov.before[key] && !v.cov.skipped[key]
+	}
+	if unsent(conflictKey(v.cov.owner[t], f)) {
 		return true // only a side of a conflict has a conflict key
 	}
-	if key := (coverageKey{"arm", v.cov.owner[t], f.API}); sameOneOf(t, f, f) && v.cov.label[key] != "" && v.cov.open(key) {
+	if sameOneOf(t, f, f) && unsent(coverageKey{"arm", v.cov.owner[t], f.API}) {
 		return true // the arm itself: its key belongs to the object
 	}
-	for _, key := range v.cov.literalKeys(f, plainJSON(value)) {
-		if !v.cov.before[key] && !v.cov.skipped[key] {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(v.cov.literalKeys(f, plainJSON(value)), unsent)
 }
 
 // fileTouches says that e2e.yaml, or a when entry in force, sets the path or a path below it.

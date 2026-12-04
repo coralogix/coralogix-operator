@@ -954,6 +954,52 @@ func TestRequiresTakesTheObjectThatItNames(t *testing.T) {
 	}
 }
 
+// A requires knob can name a oneOf arm. No spec keeps the field that needs the arm next to the
+// other arm: the search drops the field, or picks the arm that it needs.
+func TestRequiresOnAnArmHolds(t *testing.T) {
+	t.Parallel()
+	note := plainField("note")
+	note.iac = &model.IaCHints{Requires: []model.IaCRequires{{Field: "http"}}}
+	spec := &crType{Name: "ThingSpec", schema: "ThingSpec", Fields: []*crField{note, plainField("http"), plainField("queue")},
+		groups: []model.OneOfGroup{{Arms: []string{"http", "queue"}}}}
+	v := &sampleValues{file: &e2eFile{}, used: map[string]bool{}}
+	full, minimal, steps, err := v.specs(&kindData{Kind: "Thing", Spec: spec})
+	if err != nil {
+		t.Fatalf("every arm has a spec that keeps the rule, but generation failed: %v", err)
+	}
+	queue := false
+	for _, s := range append([]*omap{full, minimal}, sweepSpecs(steps)...) {
+		if s.get("note") != nil && s.get("http") == nil {
+			t.Errorf("the spec %s keeps note without the http arm that it requires", specJSON(s))
+		}
+		queue = queue || s.get("queue") != nil
+	}
+	if !queue {
+		t.Error("no spec sends the queue arm")
+	}
+}
+
+// An enum whose only usable value is its accepted zero value sends it when a rule needs the field.
+func TestRequiresTakesTheAcceptedZeroValue(t *testing.T) {
+	t.Parallel()
+	mode := plainField("mode")
+	mode.Optional = false
+	mode.iac = &model.IaCHints{Requires: []model.IaCRequires{{Field: "level"}}}
+	level := enumField("level", "Level")
+	level.enum.Values = []enumValue{{API: "ZERO", Name: "unspecified"}}
+	spec := &crType{Name: "ThingSpec", Fields: []*crField{mode, level}}
+	v := &sampleValues{file: &e2eFile{}, used: map[string]bool{}}
+	full, minimal, _, err := v.specs(&kindData{Kind: "Thing", Spec: spec})
+	if err != nil {
+		t.Fatalf("the zero value keeps the rule, but generation failed: %v", err)
+	}
+	for _, s := range []*omap{full, minimal} {
+		if got := s.get("level"); got != "unspecified" {
+			t.Errorf("the spec %s has level %v, want the zero value that mode needs", specJSON(s), got)
+		}
+	}
+}
+
 // A plain list of enums can repeat an item to keep its minItems when the other items clash. A set
 // cannot, so the same rules cannot hold for a set.
 func TestPlainListRepeatsAnItemThatKeepsTheRules(t *testing.T) {

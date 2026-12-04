@@ -95,11 +95,12 @@ func newKnobSearch(v *sampleValues, t *crType, prefix string, out *omap, full bo
 	return s
 }
 
-// checked says that a rule about the sibling is the generator's to meet. A rule about an arm is the
-// arm's. A sibling that e2e.yaml, a when entry or the sweep fixes is checked too: the API refuses a
-// spec that breaks the rule whatever sets the value, so the other fields change around it.
+// checked says that a rule about the sibling is the generator's to meet. A oneOf arm is checked too:
+// the search can switch the arm or drop the field that needs it. A sibling that e2e.yaml, a when
+// entry or the sweep fixes is checked as well: the API refuses a spec that breaks the rule whatever
+// sets the value, so the other fields change around it.
 func (s *knobSearch) checked(sibling *crField) bool {
-	return sibling != nil && !s.arm[sibling.API]
+	return sibling != nil
 }
 
 // fixed says that only e2e.yaml, a when entry, or the sweep plan decides the field.
@@ -259,6 +260,9 @@ func (s *knobSearch) candidates(f *crField) []*knobCandidate {
 		}
 		return list
 	}
+	if proposed == nil && s.arm[f.API] && s.v.cov != nil && s.skipped(coverageKey{"arm", s.v.cov.owner[s.t], f.API}) {
+		return list // e2e.yaml skips the arm: the search does not select it
+	}
 	leave := proposed != nil && f.Optional && !knobRequiredByAPI(f) && !s.arm[f.API]
 	// A value that a rule names is a candidate of a list or an object too. The scalar branches below
 	// offer it for a scalar.
@@ -276,6 +280,17 @@ func (s *knobSearch) candidates(f *crField) []*knobCandidate {
 		} else {
 			list = append(list, s.made(f, 5))
 		}
+		if f.object == nil && f.typ.Kind != model.List && f.typ.Kind != model.Set && f.typ.Kind != model.Map {
+			cost := 1 // another value of the selected arm
+			if proposed == nil {
+				cost = 5 // the arm with the value
+			}
+			for _, value := range s.ruleValues(f) {
+				if specJSON(value) != specJSON(proposed) {
+					list = append(list, s.candidate(value, cost))
+				}
+			}
+		}
 		if f.enum != nil && f.typ.Kind != model.Enum {
 			list = append(list, s.listCandidates(f, proposed)...) // the arm with other items
 		}
@@ -286,7 +301,7 @@ func (s *knobSearch) candidates(f *crField) []*knobCandidate {
 		}
 		for _, value := range s.enumValues(f) {
 			if specJSON(value) != specJSON(proposed) {
-				list = append(list, s.candidate(value, cost))
+				list = append(list, s.candidate(value, cost+s.zeroItems(f, value)))
 			}
 		}
 		if leave {
@@ -349,21 +364,52 @@ func (s *knobSearch) preferUnsent(f *crField, list []*knobCandidate) {
 	}
 }
 
-// enumValues lists the values that the field can send: not the zero value, and not a skipped one.
-// In the sweep, the values that no spec has sent come first.
+// enumValues lists the values that the field can send: not a skipped one. In the sweep, the values
+// that no spec has sent come first. The accepted zero value comes last: the API can reject it when it
+// is sent, so zeroItems makes it cost more, and the search takes it only when no other value keeps
+// the rules.
 func (s *knobSearch) enumValues(f *crField) []any {
-	var open, sent []any
+	var open, sent, zero []any
 	for _, value := range f.enum.Values {
 		key := coverageKey{"enum", f.enum.schema, value.sent()}
 		switch {
-		case value.API == enumZero(f) || (s.v.cov != nil && s.v.cov.skipped[key]):
+		case s.v.cov != nil && s.v.cov.skipped[key]:
+		case value.API == enumZero(f):
+			zero = append(zero, value.Name)
 		case s.v.sweeping && s.v.cov != nil && s.v.cov.covered[key]:
 			sent = append(sent, value.Name)
 		default:
 			open = append(open, value.Name)
 		}
 	}
-	return append(open, sent...)
+	return slices.Concat(open, sent, zero)
+}
+
+// skipped says that e2e.yaml skips the key.
+func (s *knobSearch) skipped(key coverageKey) bool {
+	return s.v.cov != nil && s.v.cov.skipped[key]
+}
+
+// sendsSkipped says that the value of an enum field holds a value that e2e.yaml skips.
+func (s *knobSearch) sendsSkipped(f *crField, value any) bool {
+	if f.enum == nil {
+		return false
+	}
+	return slices.ContainsFunc(literalStrings(value), func(name string) bool {
+		v := enumValueNamed(f.enum, name)
+		return v != nil && s.skipped(coverageKey{"enum", f.enum.schema, v.sent()})
+	})
+}
+
+// zeroItems is the extra cost of a value of an enum field: 1 for each zero value that it holds.
+func (s *knobSearch) zeroItems(f *crField, value any) int {
+	n := 0
+	for _, name := range literalStrings(value) {
+		if v := enumValueNamed(f.enum, name); v != nil && v.API == enumZero(f) {
+			n++
+		}
+	}
+	return n
 }
 
 // ruleValues lists the values of a field that some rule of the object names, in the CR spelling. A
@@ -380,7 +426,7 @@ func (s *knobSearch) ruleValues(f *crField) []any {
 		}
 		for _, want := range allowedValues(r) {
 			value, ok := crValue(f, f.typ, want)
-			if !ok || seen[specJSON(value)] || s.v.checkLiteral(f, s.prefix+f.JSON, value) != nil {
+			if !ok || seen[specJSON(value)] || s.v.checkLiteral(f, s.prefix+f.JSON, value) != nil || s.sendsSkipped(f, value) {
 				continue
 			}
 			seen[specJSON(value)] = true
@@ -416,7 +462,7 @@ func (s *knobSearch) listCandidates(f *crField, proposed any) []*knobCandidate {
 		least = max(least, 1) // the selected arm, or a list that the search adds, holds an item
 	}
 	// A set pads with values that it does not hold yet. A plain list can repeat a value it holds.
-	unique := f.typ.Kind == model.Set || slices.Contains(f.Markers, "+listType=set")
+	unique := uniqueItems(f)
 	var others []string
 	for _, value := range s.enumValues(f) {
 		if name := value.(string); !unique || !slices.Contains(items, name) {
@@ -435,7 +481,8 @@ func (s *knobSearch) listCandidates(f *crField, proposed any) []*knobCandidate {
 			continue // an optional list without items leaves instead
 		}
 		for _, pad := range combinations(others, max(0, least-len(kept)), most, !unique) {
-			list = append(list, s.candidate(toAny(append(slices.Clone(kept), pad...)), 3*(removed+len(pad))))
+			items := toAny(append(slices.Clone(kept), pad...))
+			list = append(list, s.candidate(items, 3*(removed+len(pad))+s.zeroItems(f, items)))
 			if len(list) >= most {
 				return list
 			}
@@ -452,7 +499,7 @@ func (s *knobSearch) listCandidates(f *crField, proposed any) []*knobCandidate {
 		seen[c.text] = true
 	}
 	for _, items := range combinations(all, max(least, 1), most, !unique) {
-		c := s.candidate(toAny(items), 3*(len(literalStrings(proposed))+len(items)))
+		c := s.candidate(toAny(items), 3*(len(literalStrings(proposed))+len(items))+s.zeroItems(f, toAny(items)))
 		if !seen[c.text] {
 			seen[c.text] = true
 			list = append(list, c)

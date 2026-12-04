@@ -951,13 +951,16 @@ func (v *sampleValues) padItem(f *crField, path string, full bool, items []any) 
 				used[name] = true
 			}
 		}
-		for _, value := range f.enum.Values {
-			if !used[value.Name] && value.API != enumZero(f) && !v.cov.skipped[coverageKey{"enum", f.enum.schema, value.API}] {
+		for _, value := range distinctValues(f, v.cov) { // the zero value only when no other value is usable
+			if !used[value.Name] && !v.cov.skipped[coverageKey{"enum", f.enum.schema, value.sent()}] {
 				if v.record {
 					v.cov.mark(coverageKey{"enum", f.enum.schema, value.sent()})
 				}
 				return value.Name, nil
 			}
+		}
+		if uniqueItems(f) {
+			return nil, unsupported(path, "the set needs %d items, and only %d values of its enum are usable", *f.typ.MinItems, len(used))
 		}
 	case (elem.Kind == model.Object || elem.Kind == model.OneOf) && f.typ.Kind == model.List && len(items) > 0:
 		return cloneSpecValue(items[len(items)-1]), nil
@@ -989,6 +992,11 @@ func (v *sampleValues) padItem(f *crField, path string, full bool, items []any) 
 		}
 	}
 	return v.item(f, elem, path, full)
+}
+
+// uniqueItems says that the list cannot repeat an item.
+func uniqueItems(f *crField) bool {
+	return f.typ.Kind == model.Set || slices.Contains(f.Markers, "+listType=set")
 }
 
 // cloneSpecValue copies a made-up value, so a repeated item can be changed without changing the first.

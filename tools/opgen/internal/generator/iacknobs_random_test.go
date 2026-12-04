@@ -13,10 +13,11 @@ import (
 	"github.com/coralogix/coralogix-management-sdk/iac/model"
 )
 
-// The knob rules make the e2e specs of random kinds. A kind has plain, enum, and enum-list fields,
-// maybe a nested object with an example, and maybe a oneOf whose arms are a string, an enum list, or
-// an object. Its knobs are random requires, value_requires, conflicts_with, required_by_api, and
-// minItems, and e2e.yaml may fix one value. Generation may refuse a kind, but every spec that it
+// The knob rules make the e2e specs of random kinds. A kind has string, number, integer, bool, enum,
+// and enum-list fields (an enum maybe with its accepted zero value, or with only that), maybe a nested
+// object with an example, and maybe a oneOf whose arms are a string, an enum list, or an object. Its
+// knobs are random requires (an arm can be the target), value_requires, conflicts_with,
+// required_by_api, and minItems. e2e.yaml may fix a value, and skip an enum value or an arm. Generation may refuse a kind, but every spec that it
 // writes must keep every knob rule, every selected arm, and every list size, and must hold every
 // enum value, arm, and conflict side that it counts as sent. The check is written apart from the
 // generator, so a path that the rules forget to protect fails here, not in review.
@@ -47,7 +48,7 @@ func TestKnobRulesOfRandomKinds(t *testing.T) {
 			copies = append(copies, step...)
 		}
 		for _, c := range copies {
-			for _, problem := range knobRuleProblems(d.Spec, c.spec, "") {
+			for _, problem := range append(knobRuleProblems(d.Spec, c.spec, ""), skipProblems(d.Spec, file, c.spec)...) {
 				report(seed, d, file, "spec "+specJSON(c.spec)+": "+problem)
 			}
 			for _, key := range c.keys {
@@ -144,9 +145,13 @@ func randomObjectLiteral(r *rand.Rand, t *crType) map[string]any {
 	for _, f := range t.Fields {
 		switch {
 		case f.enum != nil && f.typ.Kind == model.Enum:
-			literal[f.JSON] = f.enum.Values[r.IntN(3)].API
+			literal[f.JSON] = randomEnumValue(r, f)
 		case f.typ.Kind == model.Number:
 			literal[f.JSON] = []float64{0.5, 2}[r.IntN(2)]
+		case f.typ.Kind == model.Integer:
+			literal[f.JSON] = []float64{2, 5}[r.IntN(2)]
+		case f.typ.Kind == model.Bool:
+			literal[f.JSON] = r.IntN(2) == 0
 		case isArm(t, f):
 			if r.IntN(3) != 0 { // a literal sets no arm, one, or both
 				literal[f.JSON] = "x"
@@ -165,9 +170,19 @@ func randomType(r *rand.Rand, prefix string, n int) *crType {
 	for i := range n {
 		name := fmt.Sprintf("%sf%d", prefix, i)
 		var f *crField
-		switch kind := r.IntN(4); {
+		switch kind := r.IntN(6); {
 		case i < 2 || kind <= 1:
 			f = plainField(name)
+		case kind == 4:
+			f = plainField(name)
+			f.typ = &model.Type{Kind: model.Bool}
+		case kind == 5:
+			f = plainField(name)
+			least, most := 1.0, 3.0
+			f.typ = &model.Type{Kind: model.Integer, Format: "int64", Minimum: &least, Maximum: &most}
+			if r.IntN(2) == 0 {
+				f.iac = &model.IaCHints{Examples: []any{[]int64{0, 2}[r.IntN(2)]}}
+			}
 		case kind == 2 && r.IntN(3) == 0:
 			f = plainField(name)
 			f.typ = &model.Type{Kind: model.Number, Format: "double"}
@@ -175,9 +190,10 @@ func randomType(r *rand.Rand, prefix string, n int) *crType {
 				f.iac = &model.IaCHints{Examples: []any{[]float64{0.5, 2}[r.IntN(2)]}}
 			}
 		case kind == 2:
-			f = enumField(name, strings.ToUpper(name), name+"a", name+"b", name+"c")
+			f = randomEnum(r, name)
 		default:
-			f = enumListField(name, strings.ToUpper(name), name+"a", name+"b", name+"c")
+			f = randomEnum(r, name)
+			f.typ = &model.Type{Kind: model.List, Elem: f.typ}
 			if r.IntN(2) == 0 {
 				least := int64(1 + r.IntN(2))
 				f.typ.MinItems = &least
@@ -209,6 +225,24 @@ func randomType(r *rand.Rand, prefix string, n int) *crType {
 	return t
 }
 
+// randomEnum is an enum of three values, maybe with its zero value too, or with only its zero value.
+// A value of the CRD enum is accepted, the zero value included.
+func randomEnum(r *rand.Rand, name string) *crField {
+	f := enumField(name, strings.ToUpper(name), name+"a", name+"b", name+"c")
+	switch r.IntN(6) {
+	case 0:
+		f.enum.Values = []enumValue{{API: "ZERO", Name: name + "zero"}}
+	case 1, 2:
+		f.enum.Values = append([]enumValue{{API: "ZERO", Name: name + "zero"}}, f.enum.Values...)
+	}
+	return f
+}
+
+// randomEnumValue is an API value of the enum.
+func randomEnumValue(r *rand.Rand, f *crField) string {
+	return f.enum.Values[r.IntN(len(f.enum.Values))].API
+}
+
 func plainField(name string) *crField {
 	return &crField{API: name, JSON: name, GoName: goName(name), Optional: true, typ: &model.Type{Kind: model.String}, iac: &model.IaCHints{}}
 }
@@ -229,14 +263,13 @@ func addValueRequires(r *rand.Rand, f *crField, t *crType) {
 	}
 }
 
-// randomRequire names a plain or enum sibling of the struct, with any value, one value, or a set.
+// randomRequire names a sibling of the struct, a oneOf arm included, with any value, one value, or a
+// set. An arm can name the other arm of its oneOf, which can never hold.
 func randomRequire(r *rand.Rand, self *crField, t *crType) model.IaCRequires {
 	var targets []*crField
 	for _, f := range t.Fields {
-		// An arm is never a target: the other arm of a oneOf cannot come with it.
-		armName := len(f.API) == 4 && strings.HasPrefix(f.API, "arm")
 		object := f.object != nil && f.typ.Kind == model.Object
-		if f != self && !isArm(t, f) && !armName && (f.typ.Kind != model.Map || object) && (f.object == nil || object) {
+		if f != self && (f.typ.Kind != model.Map || object) && (f.object == nil || object) {
 			targets = append(targets, f)
 		}
 	}
@@ -250,29 +283,63 @@ func randomRequire(r *rand.Rand, self *crField, t *crType) model.IaCRequires {
 		// A list of items, maybe repeated: a set refuses a repeated item.
 		var items []any
 		for range 1 + r.IntN(2) {
-			items = append(items, target.enum.Values[r.IntN(3)].API)
+			items = append(items, randomEnumValue(r, target))
 		}
 		req.Equals, req.HasEquals = items, true
 	case target.enum != nil && r.IntN(2) == 0:
-		req.EqualsAny = []any{target.enum.Values[r.IntN(3)].API, target.enum.Values[r.IntN(3)].API}
+		req.EqualsAny = []any{randomEnumValue(r, target), randomEnumValue(r, target)}
 	case target.enum != nil:
-		req.Equals, req.HasEquals = target.enum.Values[r.IntN(3)].API, true
+		req.Equals, req.HasEquals = randomEnumValue(r, target), true
 	case target.typ.Kind == model.Number:
 		req.Equals, req.HasEquals = []float64{0.5, 2}[r.IntN(2)], true
+	case target.typ.Kind == model.Integer:
+		req.Equals, req.HasEquals = []float64{2, 5}[r.IntN(2)], true // 5 is above the maximum
+	case target.typ.Kind == model.Bool:
+		req.Equals, req.HasEquals = r.IntN(2) == 0, true
 	default:
 		req.Equals, req.HasEquals = []string{"x", "y"}[r.IntN(2)], true
 	}
 	return req
 }
 
-// randomFile fixes one plain value of the spec in e2e.yaml, sometimes.
+// randomFile fixes a plain or an enum value of the spec in e2e.yaml, and skips an enum value or an
+// arm, sometimes.
 func randomFile(r *rand.Rand, t *crType) *e2eFile {
-	file := &e2eFile{}
+	file := &e2eFile{Values: map[string]any{}}
 	if r.IntN(4) == 0 {
 		f := t.Fields[r.IntN(2)]
-		file.Values = map[string]any{f.JSON: []string{"x", "y"}[r.IntN(2)]}
+		file.Values[f.JSON] = []string{"x", "y"}[r.IntN(2)]
+	}
+	var enums []*crField
+	for _, f := range t.Fields {
+		if f.enum != nil && !isArm(t, f) {
+			enums = append(enums, f)
+		}
+	}
+	if len(enums) != 0 && r.IntN(5) == 0 {
+		if f := enums[r.IntN(len(enums))]; f.typ.Kind == model.Enum {
+			file.Values[f.JSON] = f.enum.Values[r.IntN(len(f.enum.Values))].Name
+		}
+	}
+	if len(enums) != 0 && r.IntN(3) == 0 {
+		f := enums[r.IntN(len(enums))]
+		if value := f.enum.Values[r.IntN(len(f.enum.Values))]; value.API != enumZero(f) {
+			file.SkipValues = map[string]e2eSkipValues{f.enum.schema: {Values: []string{value.API}, Reason: "random"}}
+		}
+	}
+	if len(t.groups) != 0 && r.IntN(4) == 0 {
+		arms := t.groups[0].Arms
+		file.SkipChoices = map[string]e2eSkipChoices{t.schema: {Choices: []string{arms[r.IntN(len(arms))]}, Reason: "random"}}
 	}
 	return file
+}
+
+// skipped says that e2e.yaml skips the enum value or the arm of the struct.
+func skipped(file *e2eFile, t *crType, f *crField, value *enumValue) bool {
+	if value != nil {
+		return f.enum != nil && slices.Contains(file.SkipValues[f.enum.schema].Values, value.API)
+	}
+	return slices.Contains(file.SkipChoices[t.schema].Choices, f.API)
 }
 
 func isArm(t *crType, f *crField) bool {
@@ -304,7 +371,7 @@ func knobRuleProblems(t *crType, spec *omap, prefix string) []string {
 				if value := enumValueNamed(sibling.enum, fmt.Sprint(got)); value != nil && value.API == want {
 					return true
 				}
-			} else if specJSON(got) == specJSON(want) || (sibling.typ.Kind == model.Number && sameNumber(got, want)) {
+			} else if specJSON(got) == specJSON(want) || ((sibling.typ.Kind == model.Number || sibling.typ.Kind == model.Integer) && sameNumber(got, want)) {
 				return true
 			} else if value, ok := crValue(sibling, sibling.typ, want); ok && specJSON(value) == specJSON(got) {
 				return true // a list or an object
@@ -323,24 +390,7 @@ func knobRuleProblems(t *crType, spec *omap, prefix string) []string {
 			}
 			continue
 		}
-		if s, ok := value.(string); ok && f.typ.MaxLength != nil && int64(len(s)) > *f.typ.MaxLength {
-			problems = append(problems, fmt.Sprintf("%s%s is %q, longer than %d", prefix, f.JSON, s, *f.typ.MaxLength))
-		}
-		if list, ok := value.([]any); ok && f.typ.Kind == model.Set {
-			seen := map[string]bool{}
-			for _, item := range list {
-				if seen[fmt.Sprint(item)] {
-					problems = append(problems, fmt.Sprintf("%s%s repeats %v in a set", prefix, f.JSON, item))
-				}
-				seen[fmt.Sprint(item)] = true
-			}
-		}
-		if f.typ.Kind == model.Number && !admissibleQuantity(value) {
-			problems = append(problems, fmt.Sprintf("%s%s is %#v, which a resource.Quantity does not admit", prefix, f.JSON, value))
-		}
-		if list, ok := value.([]any); ok && f.typ.MinItems != nil && int64(len(list)) < *f.typ.MinItems {
-			problems = append(problems, fmt.Sprintf("%s%s has %d items, below minItems %d", prefix, f.JSON, len(list), *f.typ.MinItems))
-		}
+		problems = append(problems, valueProblems(f, value, prefix)...)
 		for _, object := range objectsOf(f, value) {
 			problems = append(problems, knobRuleProblems(f.object, object, prefix+f.JSON+".")...)
 		}
@@ -375,6 +425,62 @@ func knobRuleProblems(t *crType, spec *omap, prefix string) []string {
 		}
 		if set > 1 || (set == 0 && !g.AllowNone) {
 			problems = append(problems, fmt.Sprintf("%d arms of %v are set", set, g.Arms))
+		}
+	}
+	return problems
+}
+
+// valueProblems lists the limits of its type that a value breaks.
+func valueProblems(f *crField, value any, prefix string) []string {
+	var problems []string
+	if s, ok := value.(string); ok && f.typ.MaxLength != nil && int64(len(s)) > *f.typ.MaxLength {
+		problems = append(problems, fmt.Sprintf("%s%s is %q, longer than %d", prefix, f.JSON, s, *f.typ.MaxLength))
+	}
+	if list, ok := value.([]any); ok && f.typ.Kind == model.Set {
+		seen := map[string]bool{}
+		for _, item := range list {
+			if seen[fmt.Sprint(item)] {
+				problems = append(problems, fmt.Sprintf("%s%s repeats %v in a set", prefix, f.JSON, item))
+			}
+			seen[fmt.Sprint(item)] = true
+		}
+	}
+	if n, err := strconv.ParseFloat(fmt.Sprint(value), 64); f.typ.Kind == model.Integer && (err != nil || n != math.Trunc(n) ||
+		(f.typ.Minimum != nil && n < *f.typ.Minimum) || (f.typ.Maximum != nil && n > *f.typ.Maximum)) {
+		problems = append(problems, fmt.Sprintf("%s%s is %#v, not an integer within its limits", prefix, f.JSON, value))
+	}
+	if f.typ.Kind == model.Bool {
+		if _, ok := value.(bool); !ok {
+			problems = append(problems, fmt.Sprintf("%s%s is %#v, not a bool", prefix, f.JSON, value))
+		}
+	}
+	if f.typ.Kind == model.Number && !admissibleQuantity(value) {
+		problems = append(problems, fmt.Sprintf("%s%s is %#v, which a resource.Quantity does not admit", prefix, f.JSON, value))
+	}
+	if list, ok := value.([]any); ok && f.typ.MinItems != nil && int64(len(list)) < *f.typ.MinItems {
+		problems = append(problems, fmt.Sprintf("%s%s has %d items, below minItems %d", prefix, f.JSON, len(list), *f.typ.MinItems))
+	}
+	return problems
+}
+
+// skipProblems lists the enum values and arms that the spec sends although e2e.yaml skips them. The
+// generator sends a skipped value only when e2e.yaml sets it, or when every value or arm is skipped.
+func skipProblems(t *crType, file *e2eFile, spec *omap) []string {
+	var problems []string
+	for _, f := range t.Fields {
+		value := spec.get(f.JSON)
+		if _, fixed := file.Values[f.JSON]; value == nil || fixed {
+			continue
+		}
+		if f.enum != nil && len(usableValues(file, t, f)) != len(f.enum.Values) {
+			for _, name := range literalStrings(value) {
+				if v := enumValueNamed(f.enum, name); v != nil && skipped(file, t, f, v) {
+					problems = append(problems, f.JSON+" sends the skipped value "+name)
+				}
+			}
+		}
+		if isArm(t, f) && skipped(file, t, f, nil) {
+			problems = append(problems, "the skipped arm "+f.JSON+" is set")
 		}
 	}
 	return problems
@@ -476,7 +582,7 @@ func badExample(t *crType) bool {
 		if !ok {
 			continue
 		}
-		if s, ok := example.(string); ok && f.typ.MaxLength != nil && int64(len(s)) > *f.typ.MaxLength {
+		if len(valueProblems(f, example, "")) != 0 {
 			return true
 		}
 		for _, object := range objectsOf(f, example) {
@@ -493,16 +599,18 @@ func badExample(t *crType) bool {
 func targets(t *crType, file *e2eFile, prefix string) []string {
 	var out []string
 	for _, f := range t.Fields {
+		if f.enum != nil { // a value that e2e.yaml fixes still needs a when entry or a skip
+			for _, value := range f.enum.Values {
+				if value.API != enumZero(f) && !skipped(file, t, f, &value) { // the zero value has no coverage key
+					out = append(out, prefix+f.JSON+"="+value.Name)
+				}
+			}
+		}
 		if _, fixed := file.Values[prefix+f.JSON]; fixed {
 			continue
 		}
-		if isArm(t, f) || slices.ContainsFunc(t.Fields, func(other *crField) bool { return fieldsConflict(t, f, other) }) {
+		if (isArm(t, f) && !skipped(file, t, f, nil)) || slices.ContainsFunc(t.Fields, func(other *crField) bool { return fieldsConflict(t, f, other) }) {
 			out = append(out, prefix+f.JSON)
-		}
-		if f.enum != nil {
-			for _, value := range f.enum.Values {
-				out = append(out, prefix+f.JSON+"="+value.Name)
-			}
 		}
 		if f.object != nil && f.typ.Kind == model.Object {
 			out = append(out, targets(f.object, file, prefix+f.JSON+".")...)
@@ -550,15 +658,21 @@ func bruteForce(t *crType, file *e2eFile) ([]*omap, bool) {
 		if f.Optional && !knobRequiredByAPI(f) || isArm(t, f) {
 			values = append(values, nil)
 		}
+		if isArm(t, f) && skipped(file, t, f, nil) {
+			options = append(options, values) // only one arm is skipped: the generator never sets it
+			continue
+		}
 		switch f.typ.Kind {
 		case model.String:
 			values = append(values, "x", "y", "z")
 		case model.Enum:
-			for _, value := range f.enum.Values {
-				values = append(values, value.Name)
-			}
+			values = append(values, usableValues(file, t, f)...)
 		case model.Number:
 			values = append(values, int64(1), int64(2), "0.5")
+		case model.Integer:
+			values = append(values, int64(1), int64(2), int64(3))
+		case model.Bool:
+			values = append(values, true, false)
 		case model.List, model.Set:
 			if f.enum == nil {
 				return nil, false
@@ -567,9 +681,9 @@ func bruteForce(t *crType, file *e2eFile) ([]*omap, bool) {
 			if f.typ.MinItems != nil {
 				least = max(least, int(*f.typ.MinItems))
 			}
-			var names []any
-			for _, value := range f.enum.Values {
-				names = append(names, value.Name)
+			names := usableValues(file, t, f)
+			if f.typ.Kind == model.Set && least > len(names) {
+				return nil, false // the contract has no valid set: generation refuses the kind
 			}
 			for n := least; n <= least+1; n++ {
 				values = append(values, sequences(names, n, f.typ.Kind == model.List)...)
@@ -582,7 +696,7 @@ func bruteForce(t *crType, file *e2eFile) ([]*omap, bool) {
 			for _, object := range objects {
 				values = append(values, object)
 			}
-		case model.Bool, model.Integer, model.OneOf, model.Map:
+		case model.OneOf, model.Map:
 			return nil, false
 		}
 		for _, other := range t.Fields {
@@ -595,7 +709,14 @@ func bruteForce(t *crType, file *e2eFile) ([]*omap, bool) {
 					continue
 				}
 				for _, want := range allowedValues(r) {
-					if value, ok := crValue(f, f.typ, want); ok && !slices.ContainsFunc(values, func(v any) bool { return specJSON(v) == specJSON(value) }) {
+					value, ok := crValue(f, f.typ, want)
+					if ok && f.enum != nil && slices.ContainsFunc(literalStrings(value), func(name string) bool {
+						v := enumValueNamed(f.enum, name)
+						return v != nil && skipped(file, t, f, v) && len(usableValues(file, t, f)) != len(f.enum.Values)
+					}) {
+						continue // the generator does not send a skipped value
+					}
+					if ok && !slices.ContainsFunc(values, func(v any) bool { return specJSON(v) == specJSON(value) }) {
 						values = append(values, value)
 					}
 				}
@@ -648,6 +769,22 @@ func bruteForce(t *crType, file *e2eFile) ([]*omap, bool) {
 			return found, false // some target has no spec
 		}
 	}
+}
+
+// usableValues lists the CR names of the enum values that e2e.yaml does not skip. The generator
+// sends a skipped value only when every value is skipped.
+func usableValues(file *e2eFile, t *crType, f *crField) []any {
+	var names, all []any
+	for _, value := range f.enum.Values {
+		all = append(all, value.Name)
+		if !skipped(file, t, f, &value) {
+			names = append(names, value.Name)
+		}
+	}
+	if len(names) == 0 {
+		return all
+	}
+	return names
 }
 
 // sequences lists the lists of n values: with repeat, a value can come more than once (a list);
