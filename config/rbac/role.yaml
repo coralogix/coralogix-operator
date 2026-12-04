@@ -51,6 +51,7 @@ rules:
   - archivelogstargets
   - archivemetricstargets
   - archiveretentions
+  - casesettings
   - configurationgroups
   - connectors
   - customenrichments
@@ -102,6 +103,7 @@ rules:
   - archivelogstargets/finalizers
   - archivemetricstargets/finalizers
   - archiveretentions/finalizers
+  - casesettings/finalizers
   - configurationgroups/finalizers
   - connectors/finalizers
   - customenrichments/finalizers
@@ -147,6 +149,7 @@ rules:
   - archivelogstargets/status
   - archivemetricstargets/status
   - archiveretentions/status
+  - casesettings/status
   - configurationgroups/status
   - connectors/status
   - customenrichments/status

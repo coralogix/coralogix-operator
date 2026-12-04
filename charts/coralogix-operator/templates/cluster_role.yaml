@@ -109,6 +109,7 @@ rules:
       - archivelogstargets
       - archivemetricstargets
       - archiveretentions
+      - casesettings
       - configurationgroups
       - connectors
       - customroles
@@ -158,6 +159,7 @@ rules:
       - archivelogstargets/finalizers
       - archivemetricstargets/finalizers
       - archiveretentions/finalizers
+      - casesettings/finalizers
       - configurationgroups/finalizers
       - connectors/finalizers
       - customroles/finalizers
@@ -201,6 +203,7 @@ rules:
       - archivelogstargets/status
       - archivemetricstargets/status
       - archiveretentions/status
+      - casesettings/status
       - configurationgroups/status
       - connectors/status
       - customroles/status
