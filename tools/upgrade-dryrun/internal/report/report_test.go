@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/coralogix/coralogix-operator/v2/tools/upgrade-dryrun/internal/compare"
+	"github.com/coralogix/coralogix-operator/v2/tools/upgrade-dryrun/internal/fake"
 )
 
 func enabledChange() compare.Change {
@@ -29,7 +30,7 @@ func TestText(t *testing.T) {
 	text := sample().Text()
 	for _, want := range []string{
 		"Operator v2.0.3 -> v2.0.4",
-		"Alert  4 checked   1 same   2 changed   1 failed   0 not handled   0 no write   0 not stable",
+		"Alert  4 checked   1 same   0 expected   0 fixed   3 unexpected: 2 changed   1 failed   0 not handled   0 no write   0 not stable",
 		"  2 Alerts  alertDefProperties.enabled   true -> false",
 		"CHANGED      Alert ns/a   PUT /x",
 		"FAILED       Alert ns/d (in phase after, reason RemoteUpdateFailed)",
@@ -95,5 +96,89 @@ func TestUpgradeBlockers(t *testing.T) {
 		if !strings.Contains(text, want) {
 			t.Errorf("missing %q in\n%s", want, text)
 		}
+	}
+}
+
+func TestCleanWithExpectedAndFixed(t *testing.T) {
+	alerts := []compare.Alert{
+		{Status: compare.StatusSame},
+		{Status: compare.StatusExpected, Changes: []compare.Change{{Path: "a", Kind: compare.KindAdded, Expected: "new"}}},
+		{Status: compare.StatusFixed},
+	}
+	r := New("v1", "v2", "Alert", alerts, nil, nil, nil)
+	if !r.Clean() {
+		t.Error("same, expected, and fixed Alerts are clean")
+	}
+	if r.Summary.Unexpected != 0 || r.Summary.Expected != 1 || r.Summary.Fixed != 1 {
+		t.Errorf("summary: %+v", r.Summary)
+	}
+	r.RemoteChanges = []compare.RemoteChange{{Kind: "webhook", ID: "1", Status: compare.RemoteCreated}}
+	if r.Clean() {
+		t.Error("a remote object that nothing explains is a finding")
+	}
+	r.RemoteChanges[0].Expected = "why"
+	r.MetadataChanges = []compare.MetadataChange{{Kind: "Alert", Changes: []compare.Change{{Path: "labels"}}}}
+	if r.Clean() {
+		t.Error("a metadata change that nothing explains is a finding")
+	}
+	r.MetadataChanges = nil
+	r.Bridge = []compare.Alert{{Status: compare.StatusExpected}}
+	if !r.Clean() {
+		t.Error("an expected bridge change is clean")
+	}
+}
+
+func TestSettleFixed(t *testing.T) {
+	r := New("v1", "v2", "Alert", []compare.Alert{
+		{Namespace: "ns", Name: "fixed", Status: compare.StatusFixed, Phase: "before", ID: "7"},
+		{Namespace: "ns", Name: "failed", Status: compare.StatusFailed, Phase: "after"},
+	}, nil, nil, nil)
+	r.RemoteChanges = []compare.RemoteChange{
+		{Kind: fake.AlertKind, ID: "7", Status: compare.RemoteCreated},
+		{Kind: fake.AlertKind, ID: "8", Status: compare.RemoteCreated},
+	}
+	r.MetadataChanges = []compare.MetadataChange{
+		{Kind: "Alert", Namespace: "ns", Name: "fixed", Changes: []compare.Change{{Path: "finalizers"}, {Path: "labels"}}},
+	}
+	r.Bridge = []compare.Alert{
+		{Namespace: "ns", Name: "fixed", Status: compare.StatusFailed, Phase: "before"},
+		{Namespace: "ns", Name: "fixed", Status: compare.StatusFailed, Phase: "bridge"},
+		{Namespace: "ns", Name: "failed", Status: compare.StatusFailed, Phase: "before"},
+	}
+	r.SettleFixed()
+
+	if r.RemoteChanges[0].Expected == "" || r.RemoteChanges[1].Expected != "" {
+		t.Errorf("only the remote object of the fixed Alert is expected: %+v", r.RemoteChanges)
+	}
+	if c := r.MetadataChanges[0].Changes; c[0].Expected == "" || c[1].Expected != "" {
+		t.Errorf("only the finalizer of a fixed Alert is expected: %+v", c)
+	}
+	if len(r.Bridge) != 2 || r.Bridge[0].Phase != "bridge" || r.Bridge[1].Name != "failed" {
+		t.Errorf("only the old problem of the fixed Alert leaves the bridge list: %+v", r.Bridge)
+	}
+}
+
+func TestMarkdown(t *testing.T) {
+	r := New("v1", "v2", "Alert", []compare.Alert{
+		{Name: "a", Status: compare.StatusExpected, Changes: []compare.Change{
+			{Path: "ignoreInfinity", Kind: compare.KindAdded, After: []byte("true"), Expected: "new in the API of v2"}}},
+		{Name: "b", Status: compare.StatusExpected, Changes: []compare.Change{
+			{Path: "ignoreInfinity", Kind: compare.KindAdded, After: []byte("false"), Expected: "new in the API of v2"}}},
+	}, nil, nil, nil)
+	r.NotChecked = []KindCount{{Kind: "Connector", Objects: 3}}
+	md := r.Markdown()
+	for _, want := range []string{
+		"### Operator v1 -> v2: no unexpected finding",
+		"| Alert | 2 | 0 | 2 | 0 | 0 |",
+		"| Connector | 3 | not checked | | | |",
+		"- 2 Alerts  `ignoreInfinity` added: new in the API of v2",
+		"`````text",
+	} {
+		if !strings.Contains(md, want) {
+			t.Errorf("the markdown has no %q:\n%s", want, md)
+		}
+	}
+	if strings.Contains(r.Text(), "\nCHANGED") {
+		t.Error("an expected Alert is no CHANGED finding")
 	}
 }

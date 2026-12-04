@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/coralogix/coralogix-operator/v2/tools/upgrade-dryrun/internal/compare"
+	"github.com/coralogix/coralogix-operator/v2/tools/upgrade-dryrun/internal/fake"
 )
 
 // valueLimit is the longest value that the text report prints.
@@ -26,6 +27,10 @@ type Report struct {
 	// SpecRewrites are specs that the operator changed in the API server. They are findings
 	// of their own: a phase can rewrite a spec and still send the same Update in both versions.
 	SpecRewrites []compare.SpecRewrite `json:"specRewrites,omitempty"`
+	// ExistingRewrites are specs that the old version rewrote before the upgrade began (its own
+	// phases with its own CRDs). Clusters that run the old version have them already, and the
+	// upgrade does not change them. No finding.
+	ExistingRewrites []compare.SpecRewrite `json:"existingRewrites,omitempty"`
 	// NormalizedSpecs are specs that changed only in a way after which the operator reads the
 	// same value, such as a CRD default that the API server adds. No finding.
 	NormalizedSpecs []compare.SpecRewrite `json:"normalizedSpecs,omitempty"`
@@ -65,8 +70,18 @@ type Report struct {
 	// APIHostChange is a new host of the Coralogix API, such as "localhost -> api.localhost". An
 	// egress allowlist or a proxy rule for the old host stops the operator.
 	APIHostChange string `json:"apiHostChange,omitempty"`
+	// NotChecked are the kinds of the snapshot whose requests the tool does not compare, with the
+	// number of objects of each. Their objects are loaded, and their failures and remote objects
+	// are reported, but their requests are never "same".
+	NotChecked []KindCount `json:"notChecked,omitempty"`
 	// Notes are differences that change no request, such as a new API base path. No finding.
 	Notes []string `json:"notes,omitempty"`
+}
+
+// KindCount is a kind and its number of objects.
+type KindCount struct {
+	Kind    string `json:"kind"`
+	Objects int    `json:"objects"`
 }
 
 // RBACDenial lists the calls that RBAC denied to a version in a phase, such as "list secrets".
@@ -102,10 +117,14 @@ type FailedReference struct {
 	Reason    string `json:"reason,omitempty"`
 }
 
-// Summary counts the Alerts by status.
+// Summary counts the Alerts by status. Unexpected is the sum of the statuses after it: Changed
+// counts the Alerts with an unexpected change.
 type Summary struct {
 	Checked    int `json:"checked"`
 	Same       int `json:"same"`
+	Expected   int `json:"expected"`
+	Fixed      int `json:"fixed"`
+	Unexpected int `json:"unexpected"`
 	Changed    int `json:"changed"`
 	Failed     int `json:"failed"`
 	NotHandled int `json:"notHandled"`
@@ -141,6 +160,10 @@ func New(from, to, kind string, alerts []compare.Alert, rewrites []compare.SpecR
 		switch a.Status {
 		case compare.StatusSame:
 			r.Summary.Same++
+		case compare.StatusExpected:
+			r.Summary.Expected++
+		case compare.StatusFixed:
+			r.Summary.Fixed++
 		case compare.StatusChanged:
 			r.Summary.Changed++
 		case compare.StatusFailed:
@@ -153,16 +176,102 @@ func New(from, to, kind string, alerts []compare.Alert, rewrites []compare.SpecR
 			r.Summary.NotStable++
 		}
 	}
+	s := r.Summary
+	r.Summary.Unexpected = s.Checked - s.Same - s.Expected - s.Fixed
 	return r
 }
 
-// Clean tells whether every Alert sends the same Update and the run had no other finding.
+// Clean tells whether the run has no unexpected finding. Same, expected, and fixed Alerts are no
+// finding; every other status and every other list of the report is.
 func (r *Report) Clean() bool {
-	return r.Summary.Same == r.Summary.Checked && len(r.SpecRewrites) == 0 && len(r.Rejected) == 0 &&
-		len(r.Unsupported) == 0 && len(r.FailedReferences) == 0 && len(r.RemoteChanges) == 0 &&
-		len(r.Bridge) == 0 && len(r.OperatorStops) == 0 && len(r.RBACDenials) == 0 && len(r.Creates) == 0 &&
-		len(r.MetadataChanges) == 0 && len(r.NotDeleted) == 0 && r.CRDUpgradeRefused == "" && r.APIHostChange == "" &&
+	s := r.Summary
+	return s.Same+s.Expected+s.Fixed == s.Checked && !unexpectedAlerts(r.Bridge) && !unexpectedAlerts(r.Creates) &&
+		!r.unexpectedRemote() && !r.unexpectedMetadata() && len(r.SpecRewrites) == 0 && len(r.Rejected) == 0 &&
+		len(r.Unsupported) == 0 && len(r.FailedReferences) == 0 && len(r.OperatorStops) == 0 &&
+		len(r.RBACDenials) == 0 && len(r.NotDeleted) == 0 && r.CRDUpgradeRefused == "" && r.APIHostChange == "" &&
 		len(r.CRDsRemoved) == 0 && len(r.Orphans) == 0
+}
+
+func unexpectedAlerts(alerts []compare.Alert) bool {
+	for _, a := range alerts {
+		switch a.Status {
+		case compare.StatusSame, compare.StatusExpected, compare.StatusFixed:
+		default:
+			return true
+		}
+	}
+	return false
+}
+
+func (r *Report) unexpectedRemote() bool {
+	for _, c := range r.RemoteChanges {
+		if c.Status != compare.RemoteChanged && c.Expected == "" || unexpectedChanges(c.Changes) {
+			return true
+		}
+	}
+	return false
+}
+
+func (r *Report) unexpectedMetadata() bool {
+	for _, m := range r.MetadataChanges {
+		if unexpectedChanges(m.Changes) {
+			return true
+		}
+	}
+	return false
+}
+
+func unexpectedChanges(changes []compare.Change) bool {
+	for _, c := range changes {
+		if c.Expected == "" {
+			return true
+		}
+	}
+	return false
+}
+
+// SettleFixed marks what follows from a fixed Alert: the old version failed on it, and the new
+// version synced it. Its remote object is new, and its finalizer is new. The same problem of the
+// old version in the bridge phase is the same old failure, so it leaves the bridge list.
+func (r *Report) SettleFixed() {
+	fixedIDs := map[string]bool{}
+	fixedPhases := map[string]string{} // namespace/name -> the phase of the old problem
+	for _, a := range r.Alerts {
+		if a.Status != compare.StatusFixed {
+			continue
+		}
+		if a.ID != "" {
+			fixedIDs[a.ID] = true
+		}
+		fixedPhases[a.Namespace+"/"+a.Name] = a.Phase
+	}
+	const reason = "the old version failed on the Alert, and the new version syncs it"
+	for i := range r.RemoteChanges {
+		c := &r.RemoteChanges[i]
+		if c.Kind == fake.AlertKind && c.Status == compare.RemoteCreated && fixedIDs[c.ID] {
+			c.Expected = reason
+		}
+	}
+	for i := range r.MetadataChanges {
+		m := &r.MetadataChanges[i]
+		if _, fixed := fixedPhases[m.Namespace+"/"+m.Name]; !fixed || m.Kind != r.Kind {
+			continue
+		}
+		for j := range m.Changes {
+			if m.Changes[j].Path == "finalizers" {
+				m.Changes[j].Expected = reason
+			}
+		}
+	}
+	var bridge []compare.Alert
+	for _, a := range r.Bridge {
+		phase, fixed := fixedPhases[a.Namespace+"/"+a.Name]
+		if fixed && a.Problem() && a.Phase == phase {
+			continue
+		}
+		bridge = append(bridge, a)
+	}
+	r.Bridge = bridge
 }
 
 // JSON returns the report as indented JSON.
@@ -178,7 +287,7 @@ func (r *Report) JSON() ([]byte, error) {
 //
 //	Operator v2.0.3 -> v2.0.4
 //
-//	Alert  2 checked   1 same   1 changed   0 failed   0 not handled   0 no write   0 not stable
+//	Alert  2 checked   1 same   0 expected   0 fixed   1 unexpected: 1 changed   0 failed   0 not handled   0 no write   0 not stable
 //
 //	Changes by field:
 //	  1 Alert   alertDefProperties.enabled   true -> false
@@ -186,12 +295,13 @@ func (r *Report) JSON() ([]byte, error) {
 //	CHANGED      Alert default/disabled   PUT /mgmt/openapi/3/alerts/alerts-general/v3
 //	  alertDefProperties.enabled   true -> false
 func (r *Report) Text() string {
-	s := r.Summary
 	lines := []string{
 		fmt.Sprintf("Operator %s -> %s", r.From, r.To),
 		"",
-		fmt.Sprintf("%s  %d checked   %d same   %d changed   %d failed   %d not handled   %d no write   %d not stable",
-			r.Kind, s.Checked, s.Same, s.Changed, s.Failed, s.NotHandled, s.NoWrite, s.NotStable),
+		r.summaryLine(),
+	}
+	for _, k := range r.NotChecked {
+		lines = append(lines, fmt.Sprintf("%s  %d objects   not checked: their requests are not compared", k.Kind, k.Objects))
 	}
 	if len(r.SpecRewrites) > 0 {
 		lines = append(lines, fmt.Sprintf("%d spec rewrites by the operator", len(r.SpecRewrites)))
@@ -222,9 +332,14 @@ func (r *Report) Text() string {
 	details = append(details, r.alertLines(r.Bridge, "BRIDGE ")...)
 	details = append(details, r.alertLines(r.Creates, "CREATE ")...)
 	for _, m := range r.MetadataChanges {
+		if !unexpectedChanges(m.Changes) {
+			continue
+		}
 		details = append(details, fmt.Sprintf("METADATA     %s %s/%s", m.Kind, m.Namespace, m.Name))
 		for _, c := range m.Changes {
-			details = append(details, "  metadata."+changeText(c))
+			if c.Expected == "" {
+				details = append(details, "  metadata."+changeText(c))
+			}
 		}
 	}
 	for _, n := range r.NotDeleted {
@@ -266,13 +381,18 @@ func (r *Report) Text() string {
 		details = append(details, line+")")
 	}
 	for _, c := range r.RemoteChanges {
+		if c.Expected != "" || c.Status == compare.RemoteChanged && !unexpectedChanges(c.Changes) {
+			continue
+		}
 		line := fmt.Sprintf("REMOTE %-7s %s %s", strings.ToUpper(c.Status), c.Kind, c.ID)
 		if c.Name != "" {
 			line += fmt.Sprintf(" (%s)", c.Name)
 		}
 		details = append(details, line)
 		for _, change := range c.Changes {
-			details = append(details, "  "+changeText(change))
+			if change.Expected == "" {
+				details = append(details, "  "+changeText(change))
+			}
 		}
 	}
 	for _, endpoint := range r.Unsupported {
@@ -281,6 +401,15 @@ func (r *Report) Text() string {
 	if len(details) > 0 {
 		lines = append(lines, "")
 		lines = append(lines, details...)
+	}
+	if fixed := r.fixedByReason(); len(fixed) > 0 {
+		lines = append(lines, "", "Fixed by the upgrade (the old version failed; the new version syncs them; no finding):")
+		lines = append(lines, fixed...)
+	}
+	if existing := r.existingByField(); len(existing) > 0 {
+		lines = append(lines, "", fmt.Sprintf("Rewritten by %s before the upgrade (clusters that run it have them already; "+
+			"the upgrade does not change them; no finding):", r.From))
+		lines = append(lines, existing...)
 	}
 	if normalized := r.normalizedByField(); len(normalized) > 0 {
 		lines = append(lines, "", "Normalized spec fields (the operator reads the same value; no finding):")
@@ -298,12 +427,14 @@ func (r *Report) alertLines(alerts []compare.Alert, prefix string) []string {
 	for _, a := range alerts {
 		name := fmt.Sprintf("%s %s/%s", r.Kind, a.Namespace, a.Name)
 		switch a.Status {
-		case compare.StatusSame:
+		case compare.StatusSame, compare.StatusExpected, compare.StatusFixed:
 			continue
 		case compare.StatusChanged:
 			lines = append(lines, fmt.Sprintf("%-12s %s   %s", prefix+"CHANGED", name, a.Request))
 			for _, c := range a.Changes {
-				lines = append(lines, "  "+changeText(c))
+				if c.Expected == "" {
+					lines = append(lines, "  "+changeText(c))
+				}
 			}
 		default:
 			line := fmt.Sprintf("%-12s %s (in phase %s", prefix+strings.ToUpper(a.Status), name, a.Phase)
@@ -314,6 +445,98 @@ func (r *Report) alertLines(alerts []compare.Alert, prefix string) []string {
 		}
 	}
 	return lines
+}
+
+// summaryLine counts the checked kind: same, expected, fixed, and unexpected, with each status of
+// the unexpected ones.
+func (r *Report) summaryLine() string {
+	s := r.Summary
+	return fmt.Sprintf("%s  %d checked   %d same   %d expected   %d fixed   %d unexpected: %d changed   %d failed   "+
+		"%d not handled   %d no write   %d not stable", r.Kind, s.Checked, s.Same, s.Expected, s.Fixed, s.Unexpected,
+		s.Changed, s.Failed, s.NotHandled, s.NoWrite, s.NotStable)
+}
+
+// Markdown returns the report for a pull request or a job summary: a table of each kind, the
+// expected changes with their reasons (the input of release notes), the fixed Alerts, and the text
+// report.
+//
+//	### Operator v2.24.1 -> v2.25.0: no unexpected finding
+//
+//	| Kind | Objects | Same | Expected | Fixed | Unexpected |
+//	|---|---|---|---|---|---|
+//	| Alert | 2 | 1 | 1 | 0 | 0 |
+//	| Connector | 1 | not checked | | | |
+func (r *Report) Markdown() string {
+	result := "no unexpected finding"
+	if !r.Clean() {
+		result = "unexpected findings"
+	}
+	s := r.Summary
+	lines := []string{
+		fmt.Sprintf("### Operator %s -> %s: %s", r.From, r.To, result),
+		"",
+		"| Kind | Objects | Same | Expected | Fixed | Unexpected |",
+		"|---|---|---|---|---|---|",
+		fmt.Sprintf("| %s | %d | %d | %d | %d | %d |", r.Kind, s.Checked, s.Same, s.Expected, s.Fixed, s.Unexpected),
+	}
+	for _, k := range r.NotChecked {
+		lines = append(lines, fmt.Sprintf("| %s | %d | not checked | | | |", k.Kind, k.Objects))
+	}
+	if expected := r.expectedByField(); len(expected) > 0 {
+		lines = append(lines, "", "#### Expected changes", "")
+		lines = append(lines, expected...)
+	}
+	if fixed := r.fixedByReason(); len(fixed) > 0 {
+		lines = append(lines, "", "#### Fixed by the upgrade", "")
+		for _, line := range fixed {
+			lines = append(lines, "- "+strings.TrimSpace(line))
+		}
+	}
+	lines = append(lines, "", "<details><summary>Full report</summary>", "",
+		// A longer fence, so a line of the report with three backticks cannot end the block.
+		"`````text", strings.TrimRight(r.Text(), "\n"), "`````", "", "</details>")
+	return strings.Join(lines, "\n") + "\n"
+}
+
+// expectedByField lists each expected change of a request, with its reason and the number of
+// Alerts that have it, as Markdown list items.
+func (r *Report) expectedByField() []string {
+	counts := map[string]int{}
+	for _, group := range [][]compare.Alert{r.Alerts, r.Creates, r.Bridge} {
+		for _, a := range group {
+			seen := map[string]bool{}
+			for _, c := range a.Changes {
+				if c.Expected == "" {
+					continue
+				}
+				text := fmt.Sprintf("`%s` %s: %s", c.Path, c.Kind, c.Expected)
+				if !seen[text] {
+					seen[text] = true
+					counts[text]++
+				}
+			}
+		}
+	}
+	out := countLines(counts, r.Kind)
+	for i, line := range out {
+		out[i] = "- " + strings.TrimSpace(line)
+	}
+	return out
+}
+
+// fixedByReason groups the fixed Alerts by the phase and the reason of the old problem.
+func (r *Report) fixedByReason() []string {
+	counts := map[string]int{}
+	for _, a := range r.Alerts {
+		if a.Status == compare.StatusFixed {
+			text := "in phase " + a.Phase
+			if a.Reason != "" {
+				text += ", reason " + a.Reason
+			}
+			counts[text]++
+		}
+	}
+	return countLines(counts, r.Kind)
 }
 
 // normalizedByField groups the normalized spec changes of every spec, with the phase.
@@ -332,6 +555,22 @@ func (r *Report) normalizedByField() []string {
 	return countLines(counts, "spec")
 }
 
+// existingByField groups the rewrites of the old version before the upgrade by field.
+func (r *Report) existingByField() []string {
+	counts := map[string]int{}
+	for _, w := range r.ExistingRewrites {
+		seen := map[string]bool{}
+		for _, c := range w.Changes {
+			text := w.Kind + " in phase " + w.Phase + "   spec." + changeText(c)
+			if !seen[text] {
+				seen[text] = true
+				counts[text]++
+			}
+		}
+	}
+	return countLines(counts, "spec")
+}
+
 // changesByField groups equal changes and counts the Alerts of each, most first.
 func (r *Report) changesByField() []string {
 	counts := map[string]int{}
@@ -339,6 +578,9 @@ func (r *Report) changesByField() []string {
 		seen := map[string]bool{}
 		for _, c := range a.Changes {
 			text := changeText(c)
+			if c.Expected != "" {
+				text += "   (expected: " + c.Expected + ")"
+			}
 			if !seen[text] {
 				seen[text] = true
 				counts[text]++

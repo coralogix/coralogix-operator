@@ -1,0 +1,155 @@
+name: upgrade dry-run of a snapshot
+
+# A reusable workflow: another repository calls it on a pull request that changes the operator
+# version, with its own snapshot of custom resources. It runs the upgrade dry-run tool
+# (tools/upgrade-dryrun) from --from to --to on the snapshot. The job fails on an unexpected
+# finding only: a request change that the API contracts explain, and an old failure that the new
+# version fixes, pass. The job summary holds the report in Markdown, and the artifact
+# upgrade-dryrun-<name> holds the JSON report, the input of release notes.
+#
+# The report shows values of the snapshot. The job summary and the artifact belong to the run of
+# the caller, so a private repository keeps them private. The tool never loads a Secret.
+#
+# The caller uploads the snapshot as an artifact of its own run first:
+#
+#   jobs:
+#     snapshot:
+#       runs-on: ubuntu-latest
+#       steps:
+#         - uses: actions/checkout@v4
+#         - uses: actions/upload-artifact@v4
+#           with:
+#             name: operator-snapshot
+#             path: snapshots/alerts.yaml
+#     dry-run:
+#       needs: snapshot
+#       uses: coralogix/coralogix-operator/.github/workflows/upgrade-dryrun-snapshot.yaml@main
+#       with:
+#         from: v2.24.1
+#         to: v2.25.0
+#         snapshot-artifact: operator-snapshot
+#         snapshot-file: alerts.yaml
+on:
+  workflow_call:
+    inputs:
+      from:
+        description: The git ref of the operator version that runs now, such as v2.24.1.
+        required: true
+        type: string
+      to:
+        description: The git ref of the operator version to upgrade to, such as v2.25.0.
+        required: true
+        type: string
+      snapshot-artifact:
+        description: The name of an artifact of the calling run that holds the snapshot.
+        required: true
+        type: string
+      snapshot-file:
+        description: The path of the snapshot YAML in the artifact.
+        required: false
+        type: string
+        default: snapshot.yaml
+      name:
+        description: A name for this snapshot in the summary and the artifact, when a run checks more than one.
+        required: false
+        type: string
+        default: snapshot
+      tool-ref:
+        description: >-
+          The ref of coralogix/coralogix-operator that the tool is built from. Use the ref of the uses line.
+          The tool builds --from and --to from the tags of that checkout.
+        required: false
+        type: string
+        default: main
+      skip-rejected:
+        description: >-
+          Load the objects that the CRD of --from rejects only after the CRD upgrade, instead of failing on them.
+        required: false
+        type: boolean
+        default: false
+    outputs:
+      exit-code:
+        description: 0 = no unexpected finding, 1 = an unexpected finding, 2 = the tool failed.
+        value: ${{ jobs.dry-run.outputs.exit-code }}
+
+permissions:
+  contents: read
+
+jobs:
+  dry-run:
+    name: Upgrade dry-run (${{ inputs.name }})
+    runs-on: ubuntu-latest
+    # About 7 phases of at most 5 minutes each (--phase-timeout), the fresh stage, and two builds.
+    timeout-minutes: 120
+    outputs:
+      exit-code: ${{ steps.run.outputs.exit-code }}
+    steps:
+      # A reusable workflow checks out the caller by default; the tool lives in this repository.
+      - uses: actions/checkout@v4
+        with:
+          repository: coralogix/coralogix-operator
+          ref: ${{ inputs.tool-ref }}
+          fetch-depth: 0 # the tool builds the operator at the tags --from and --to
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            tools/upgrade-dryrun/go.sum
+      # The tool caches each operator build by commit, so a cache entry never goes stale.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/coralogix-operator-upgrade-dryrun
+          key: upgrade-dryrun-snapshot-${{ runner.os }}-${{ inputs.from }}-${{ inputs.to }}
+          restore-keys: upgrade-dryrun-snapshot-${{ runner.os }}-
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.snapshot-artifact }}
+          path: ${{ runner.temp }}/snapshot
+      - name: Build the tool
+        run: make upgrade-dryrun
+      - name: Run the dry run
+        id: run
+        env:
+          FROM: ${{ inputs.from }}
+          TO: ${{ inputs.to }}
+          SNAPSHOT_FILE: ${{ inputs.snapshot-file }}
+          NAME: ${{ inputs.name }}
+          SKIP_REJECTED: ${{ inputs.skip-rejected }}
+        run: |
+          set -u
+          KUBEBUILDER_ASSETS="$(make -s upgrade-dryrun-assets)"
+          export KUBEBUILDER_ASSETS
+          snapshot="$RUNNER_TEMP/snapshot/$SNAPSHOT_FILE"
+          if [ ! -f "$snapshot" ]; then
+            echo "::error::the artifact has no file $SNAPSHOT_FILE"
+            echo "exit-code=2" >> "$GITHUB_OUTPUT"
+            exit 2
+          fi
+          extra=()
+          if [ "$SKIP_REJECTED" = "true" ]; then extra+=(--skip-rejected); fi
+          mkdir -p "$RUNNER_TEMP/report"
+          code=0
+          # One phase waits at most 5 minutes, so a stuck object cannot reach the job timeout.
+          bin/upgrade-dryrun --phase-timeout 5m --from "$FROM" --to "$TO" --snapshot "$snapshot" \
+            "${extra[@]}" --output json > "$RUNNER_TEMP/report/report.json" || code=$?
+          echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" -eq 2 ]; then
+            echo "### Upgrade dry-run ($NAME): the tool failed" >> "$GITHUB_STEP_SUMMARY"
+            exit 2
+          fi
+          bin/upgrade-dryrun --from-report "$RUNNER_TEMP/report/report.json" --output markdown \
+            > "$RUNNER_TEMP/report/report.md" || true
+          {
+            echo "## Upgrade dry-run: $NAME"
+            # The job summary holds at most 1 MiB in all.
+            head -c 900000 "$RUNNER_TEMP/report/report.md"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: upgrade-dryrun-${{ inputs.name }}
+          path: ${{ runner.temp }}/report/
+          if-no-files-found: ignore

@@ -48,8 +48,8 @@ import (
 
 // Exit codes.
 const (
-	exitOK        = 0 // every Alert sends the same Update with both versions
-	exitFindings  = 1 // a changed Update, or a problem of an Alert in a phase
+	exitOK        = 0 // no unexpected finding: every change is the same, expected, or fixed
+	exitFindings  = 1 // an unexpected finding, such as a changed Update or a problem of an Alert
 	exitToolError = 2 // the tool could not run
 )
 
@@ -73,6 +73,8 @@ const (
 const (
 	outputText = "text"
 	outputJSON = "json"
+	// outputMarkdown is for a pull request comment or a job summary.
+	outputMarkdown = "markdown"
 )
 
 type options struct {
@@ -99,6 +101,9 @@ type options struct {
 	// writeScenarios, when set, is the path for the Alert scenarios of --from. The tool writes them
 	// and runs no dry run.
 	writeScenarios string
+	// fromReport, when set, is a JSON report of an earlier run. The tool writes it in the format of
+	// --output, and runs no dry run.
+	fromReport string
 }
 
 func main() {
@@ -124,7 +129,7 @@ func parseFlags() options {
 	flag.StringVar(&opts.toCRDs, "to-crds", "", "the CRD directory of --to-binary")
 	flag.StringVar(&opts.toRole, "to-role", "",
 		"the ClusterRole file of --to-binary; default the role of the checkout of --to-crds")
-	flag.StringVar(&opts.output, "output", outputText, "the report format: text or json")
+	flag.StringVar(&opts.output, "output", outputText, "the report format: text, json, or markdown")
 	flag.StringVar(&opts.snapshotPath, "snapshot", "", "YAML file of the custom resources to load")
 	flag.StringVar(&opts.envtestAssets, "envtest-assets", os.Getenv("KUBEBUILDER_ASSETS"),
 		"directory of the envtest binaries (kube-apiserver, etcd); default $KUBEBUILDER_ASSETS")
@@ -145,6 +150,8 @@ func parseFlags() options {
 			"use it to compare an old version on the objects that it can hold")
 	flag.StringVar(&opts.writeScenarios, "write-alert-scenarios", "",
 		"write the snapshot of every Alert scenario of --from (default HEAD) to this file, and run no dry run")
+	flag.StringVar(&opts.fromReport, "from-report", "",
+		"write this JSON report of an earlier run in the format of --output, with its exit code, and run no dry run")
 	flag.BoolVar(&opts.noFresh, "no-fresh", false,
 		"skip the fresh create, in which the new version creates every object in a fresh cluster")
 	flag.Parse()
@@ -161,11 +168,14 @@ func run(ctx context.Context, opts options, out io.Writer) (int, error) {
 		}
 		return exitOK, nil
 	}
+	if opts.output != outputText && opts.output != outputJSON && opts.output != outputMarkdown {
+		return exitToolError, fmt.Errorf("--output must be %s, %s, or %s", outputText, outputJSON, outputMarkdown)
+	}
+	if opts.fromReport != "" {
+		return rewriteReport(opts.fromReport, opts.output, out)
+	}
 	if opts.snapshotPath == "" {
 		return exitToolError, errors.New("--snapshot is required")
-	}
-	if opts.output != outputText && opts.output != outputJSON {
-		return exitToolError, fmt.Errorf("--output must be %s or %s", outputText, outputJSON)
 	}
 	if err := fake.CheckHost(ctx); err != nil {
 		return exitToolError, err
@@ -231,15 +241,29 @@ func run(ctx context.Context, opts options, out io.Writer) (int, error) {
 		}
 	}
 
+	runFiles := ""
+	if opts.keep {
+		runFiles = workDir
+	}
+	return writeReport(result, opts.output, runFiles, out)
+}
+
+// writeReport writes the report in the format and returns the exit code: 0 when the report has no
+// unexpected finding. runFiles, when set, is the directory of the kept run files.
+func writeReport(result *report.Report, format, runFiles string, out io.Writer) (int, error) {
 	var output []byte
-	if opts.output == outputJSON {
+	switch format {
+	case outputJSON:
+		var err error
 		if output, err = result.JSON(); err != nil {
 			return exitToolError, err
 		}
-	} else {
+	case outputMarkdown:
+		output = []byte(result.Markdown())
+	default:
 		text := result.Text()
-		if opts.keep {
-			text += fmt.Sprintf("\nRun files: %s\n", workDir)
+		if runFiles != "" {
+			text += fmt.Sprintf("\nRun files: %s\n", runFiles)
 		}
 		output = []byte(text)
 	}
@@ -250,6 +274,20 @@ func run(ctx context.Context, opts options, out io.Writer) (int, error) {
 		return exitOK, nil
 	}
 	return exitFindings, nil
+}
+
+// rewriteReport reads a JSON report of an earlier run and writes it in the format, with the same
+// exit code. A CI job keeps the JSON report, and renders it for a pull request or release notes.
+func rewriteReport(path, format string, out io.Writer) (int, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return exitToolError, fmt.Errorf("read the report: %w", err)
+	}
+	var result report.Report
+	if err := json.Unmarshal(data, &result); err != nil {
+		return exitToolError, fmt.Errorf("decode the report %s: %w", path, err)
+	}
+	return writeReport(&result, format, "", out)
 }
 
 func resolveVersion(ctx context.Context, ref, binary, crds, role, flagName string) (*build.Version, error) {

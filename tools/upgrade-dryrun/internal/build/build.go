@@ -14,9 +14,12 @@ import (
 
 // Version is one operator version, ready to run.
 type Version struct {
-	Ref     string // the ref that the user gave, such as v2.1.0
-	Binary  string // the operator binary
-	CRDsDir string // the directory of the CRD YAML files
+	Ref string // the ref that the user gave, such as v2.1.0
+	// Repo and Commit name the commit of a version that the tool built from a git ref. They are
+	// empty for a version from files.
+	Repo, Commit string
+	Binary       string // the operator binary
+	CRDsDir      string // the directory of the CRD YAML files
 	// Role is the file of the ClusterRole that the operator gets: the chart ClusterRole, or
 	// config/rbac/role.yaml. Every version has one: the operator never runs as a cluster admin.
 	Role string
@@ -35,8 +38,8 @@ func FromRef(ctx context.Context, repo, ref, cacheDir string) (*Version, error) 
 		return nil, err
 	}
 	dir := filepath.Join(cacheDir, commit+"-"+goVersion)
-	v := &Version{Ref: ref, Binary: filepath.Join(dir, "manager"), CRDsDir: filepath.Join(dir, "crds"),
-		Role: filepath.Join(dir, "chart-role.yaml")}
+	v := &Version{Ref: ref, Repo: repo, Commit: commit, Binary: filepath.Join(dir, "manager"),
+		CRDsDir: filepath.Join(dir, "crds"), Role: filepath.Join(dir, "chart-role.yaml")}
 	if exists(v.Binary) && exists(v.CRDsDir) {
 		return v, saveRole(ctx, repo, commit, v.Role)
 	}

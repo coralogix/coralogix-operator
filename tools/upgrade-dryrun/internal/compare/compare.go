@@ -18,6 +18,8 @@ const (
 	StatusNotHandled = "not handled" // the operator set no condition in the phase
 	StatusNoWrite    = "no write"    // synced, but no Update reached the API in the phase
 	StatusNotStable  = "not stable"  // different Updates for one Alert in one phase
+	StatusExpected   = "expected"    // the Updates differ only in expected changes
+	StatusFixed      = "fixed"       // the old version failed on the Alert, and the new one syncs it
 )
 
 // Alert is the result of one Alert.
@@ -29,6 +31,17 @@ type Alert struct {
 	Reason    string   `json:"reason,omitempty"` // the condition reason of a failed Alert
 	Request   string   `json:"request,omitempty"`
 	Changes   []Change `json:"changes,omitempty"`
+	// ID is the remote id that the new version gives a fixed Alert.
+	ID string `json:"id,omitempty"`
+}
+
+// Problem tells whether the status is a problem of the Alert in a phase.
+func (a Alert) Problem() bool {
+	switch a.Status {
+	case StatusFailed, StatusNotHandled, StatusNoWrite, StatusNotStable:
+		return true
+	}
+	return false
 }
 
 // phaseAlert is what one Alert did in one phase.
@@ -40,12 +53,14 @@ type phaseAlert struct {
 }
 
 // Alerts compares, for each Alert, its last Update of the "before" phase with its last Update of
-// the "after" phase. A problem in a phase is reported instead of a diff.
+// the "after" phase. A problem in a phase is reported instead of a diff. When afterIsNew is true,
+// the after phase runs the new version: an Alert that failed in the before phase and that the new
+// version syncs is fixed.
 //
 // An object can get the same write more than once in a phase: the status that the operator writes
 // after an Update starts one more reconcile, which sends the same Update again. Only writes with
 // different bodies mean that the operator is not stable.
-func Alerts(before, after []kube.ObjectState, records []fake.Record, beforePhase, afterPhase string) ([]Alert, error) {
+func Alerts(before, after []kube.ObjectState, records []fake.Record, beforePhase, afterPhase string, afterIsNew bool) ([]Alert, error) {
 	old := byPhase(before, records, beforePhase)
 	updated := byPhase(after, records, afterPhase)
 
@@ -65,12 +80,19 @@ func Alerts(before, after []kube.ObjectState, records []fake.Record, beforePhase
 		a, b := old[key], updated[key]
 		namespace, name, _ := strings.Cut(key, "/")
 		result := Alert{Namespace: namespace, Name: name}
-		if problem(&result, a, beforePhase) || problem(&result, b, afterPhase) {
+		if problem(&result, a, beforePhase) {
+			if afterIsNew {
+				fixed(&result, b, afterPhase)
+			}
+			out = append(out, result)
+			continue
+		}
+		if problem(&result, b, afterPhase) {
 			out = append(out, result)
 			continue
 		}
 		result.Request = requestLine(b.last)
-		changes, err := Diff(a.last.Body, b.last.Body)
+		changes, err := RequestDiff(a.last.Body, b.last.Body)
 		if err != nil {
 			return nil, err
 		}
@@ -107,6 +129,22 @@ func problem(result *Alert, state *phaseAlert, phase string) bool {
 	result.Status = status
 	result.Phase = phase
 	return true
+}
+
+// fixed marks an Alert that has a problem with the old version as fixed when the new version syncs
+// it: it writes the object, and the same body each time. A missing write is no problem that a new
+// version fixes, so it stays.
+func fixed(result *Alert, state *phaseAlert, phase string) {
+	if result.Status == StatusNoWrite {
+		return
+	}
+	var check Alert
+	if problem(&check, state, phase) {
+		return
+	}
+	result.Status = StatusFixed
+	result.Request = requestLine(state.last)
+	result.ID = state.ID
 }
 
 // byPhase pairs each Alert with the writes of the phase to its remote object. The id of the object

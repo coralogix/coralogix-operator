@@ -28,6 +28,9 @@ type Change struct {
 	Kind   string          `json:"kind"`
 	Before json.RawMessage `json:"before,omitempty"`
 	After  json.RawMessage `json:"after,omitempty"`
+	// Expected says why the change is no finding, such as a field that is new in the API. Empty for
+	// an unexpected change.
+	Expected string `json:"expected,omitempty"`
 }
 
 // Diff compares two JSON bodies field by field.
@@ -46,6 +49,46 @@ func Diff(before, after []byte) ([]Change, error) {
 	var changes []Change
 	walk("", a, b, len(before) > 0, len(after) > 0, &changes)
 	return changes, nil
+}
+
+// RequestDiff compares two request bodies as the API reads them: a null or an empty list is the
+// same as an absent field. The API decodes JSON into protobuf, where a null leaves a field unset,
+// and a list has no presence, so an empty list is no list. An empty object stays: it can select a
+// oneOf arm.
+func RequestDiff(before, after []byte) ([]Change, error) {
+	var a, b any
+	if err := decode(before, &a); err != nil {
+		return nil, fmt.Errorf("decode the old body: %w", err)
+	}
+	if err := decode(after, &b); err != nil {
+		return nil, fmt.Errorf("decode the new body: %w", err)
+	}
+	var changes []Change
+	walk("", dropUnset(a), dropUnset(b), len(before) > 0, len(after) > 0, &changes)
+	return changes, nil
+}
+
+// dropUnset removes each object key whose value is null or an empty list, at any depth. List items
+// stay, so the length of a list does not change.
+func dropUnset(value any) any {
+	switch v := value.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(v))
+		for key, item := range v {
+			if list, isList := item.([]any); item == nil || (isList && len(list) == 0) {
+				continue
+			}
+			out[key] = dropUnset(item)
+		}
+		return out
+	case []any:
+		out := make([]any, len(v))
+		for i, item := range v {
+			out[i] = dropUnset(item)
+		}
+		return out
+	}
+	return value
 }
 
 // decode keeps each number as its JSON text, so 1 and 1.0, or a large id that a float64 would

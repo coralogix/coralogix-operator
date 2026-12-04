@@ -25,6 +25,9 @@ type RemoteChange struct {
 	Name    string   `json:"name,omitempty"`
 	Status  string   `json:"status"`
 	Changes []Change `json:"changes,omitempty"`
+	// Expected says why a created or deleted object is no finding, such as the remote object of
+	// an Alert that only the new version syncs.
+	Expected string `json:"expected,omitempty"`
 }
 
 // Store is a copy of the fake store: kind -> id -> JSON of the object.
@@ -105,7 +108,7 @@ func RemoteState(before, after Store, fieldsCompared string, volatile map[string
 			case kind == fieldsCompared:
 				continue
 			default:
-				all, err := Diff(a, b)
+				all, err := RequestDiff(a, b)
 				if err != nil {
 					return nil, fmt.Errorf("%s %s: %w", kind, id, err)
 				}

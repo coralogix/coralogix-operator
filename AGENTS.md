@@ -398,6 +398,9 @@ Deep-copy status values that contain slices or maps before change detection. A s
 - A finding must not depend on timing. The fake makes ids from the Create body, without `requestId` and random UUIDs, never from the order of requests. The snapshot loads in waves, so a referenced object is synced before its referrer exists. A field that one version changes on every write (a random UUID) is volatile: the remote comparison leaves it out and the report notes it.
 - Each operator version runs with its own ClusterRole (the Helm chart ClusterRole of its ref, else `config/rbac/role.yaml`), and the API server validates strictly with `CRDValidationRatcheting=false`. Do not run the operator as a cluster admin or loosen validation to make a run pass.
 - Every operator version binds `0.0.0.0:8888` (pprof). Run one dry run at a time on a host.
+- An expected change comes from the API contracts of the two versions (the `openapi.yaml` of the pinned SDK), never from a hand-written list: a field that a new SDK adds must pass with no edit. A rule that needs a list stops a regenerated kind, so extend the contract rules of `internal/compare/classify.go` instead. A change that no rule explains stays unexpected.
+- A kind whose requests the tool does not compare is "not checked" in the report, never "same".
+- A problem of the old version alone is not an upgrade finding: an Alert that the old version fails on and the new version syncs is "fixed", and a spec that the old version rewrote before the upgrade is listed apart. Clusters that run the old version have it already, and the upgrade does not change it. A problem in the bridge phase or later, or of the new version, stays a finding.
 
 ## Review Checklist
 

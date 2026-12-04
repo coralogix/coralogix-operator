@@ -34,12 +34,17 @@ func Creates(old, updated []kube.ObjectState, oldRecords, newRecords []fake.Reco
 		x, y := a[key], b[key]
 		namespace, name, _ := strings.Cut(key, "/")
 		result := Alert{Namespace: namespace, Name: name}
-		if problem(&result, x, phase) || problem(&result, y, phase) {
+		if problem(&result, x, phase) {
+			fixed(&result, y, phase) // the new version creates the object in the fresh cluster
+			out = append(out, result)
+			continue
+		}
+		if problem(&result, y, phase) {
 			out = append(out, result)
 			continue
 		}
 		result.Request = requestLine(y.last)
-		changes, err := Diff(maskRequestIDs(x.last.Body), maskRequestIDs(y.last.Body))
+		changes, err := RequestDiff(maskRequestIDs(x.last.Body), maskRequestIDs(y.last.Body))
 		if err != nil {
 			return nil, err
 		}

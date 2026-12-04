@@ -70,6 +70,63 @@ func put(phase, path, id, body string) fake.Record {
 
 const alertsPath = "/mgmt/openapi/5/alerts/alerts/v3"
 
+// TestAlertsFixed: a problem of the old version that the new version does not have is fixed, and
+// only when the new version runs in the later phase.
+func TestAlertsFixed(t *testing.T) {
+	state := func(name, status, id string) kube.ObjectState {
+		return kube.ObjectState{Namespace: "ns", Name: name, State: status, ID: id, Reason: "R"}
+	}
+	before := []kube.ObjectState{
+		state("unstable", kube.StateSynced, "1"),
+		state("failed", kube.StateFailed, "2"),
+		state("still-failed", kube.StateFailed, "3"),
+		state("no-write", kube.StateSynced, "4"),
+	}
+	after := []kube.ObjectState{
+		state("unstable", kube.StateSynced, "1"),
+		state("failed", kube.StateSynced, "2"),
+		state("still-failed", kube.StateFailed, "3"),
+		state("no-write", kube.StateSynced, "4"),
+	}
+	records := []fake.Record{
+		put("before", alertsPath, "1", `"v":1`),
+		put("before", alertsPath, "1", `"v":2`),
+		put("after", alertsPath, "1", `"v":2`),
+		put("before", alertsPath, "2", `"v":1`),
+		put("after", alertsPath, "2", `"v":1`),
+		put("before", alertsPath, "3", `"v":1`),
+		put("after", alertsPath, "3", `"v":1`),
+		put("after", alertsPath, "4", `"v":1`),
+	}
+	for _, newVersion := range []bool{true, false} {
+		got, err := Alerts(before, after, records, "before", "after", newVersion)
+		if err != nil {
+			t.Fatal(err)
+		}
+		byName := map[string]Alert{}
+		for _, a := range got {
+			byName[a.Name] = a
+		}
+		expect := map[string]string{
+			"unstable":     StatusNotStable,
+			"failed":       StatusFailed,
+			"still-failed": StatusFailed,
+			"no-write":     StatusNoWrite, // no write is never fixed: nothing shows what the old version sends
+		}
+		if newVersion {
+			expect["unstable"], expect["failed"] = StatusFixed, StatusFixed
+		}
+		for name, want := range expect {
+			if a := byName[name]; a.Status != want {
+				t.Errorf("new version %v: %s: status %q, want %q", newVersion, name, a.Status, want)
+			}
+		}
+		if a := byName["failed"]; newVersion && (a.ID != "2" || a.Request != "PUT "+alertsPath || a.Phase != "before") {
+			t.Errorf("a fixed Alert keeps the old phase and gets the new request and id: %+v", a)
+		}
+	}
+}
+
 func TestAlerts(t *testing.T) {
 	state := func(name, status, id string) kube.ObjectState {
 		return kube.ObjectState{Namespace: "ns", Name: name, State: status, ID: id, Reason: "R"}
@@ -105,7 +162,7 @@ func TestAlerts(t *testing.T) {
 		put("before", "/mgmt/openapi/3/alerts/alerts-general/v3", "6", `"v":1`),
 		put("after", alertsPath, "6", `"v":1`),
 	}
-	got, err := Alerts(before, after, records, "before", "after")
+	got, err := Alerts(before, after, records, "before", "after", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,7 +199,7 @@ func TestAlerts(t *testing.T) {
 func TestAlertMissingInPhase(t *testing.T) {
 	before := []kube.ObjectState{{Namespace: "ns", Name: "a", State: kube.StateSynced, ID: "1"}}
 	records := []fake.Record{put("before", alertsPath, "1", `"v":1`)}
-	got, err := Alerts(before, nil, records, "before", "after")
+	got, err := Alerts(before, nil, records, "before", "after", true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -255,7 +312,7 @@ func TestAlertsIgnoreTheSDKPrefix(t *testing.T) {
 		put("before", "/mgmt/openapi/4/alerts/alerts/v3", "1", `"v":1`),
 		put("after", alertsPath, "1", `"v":1`),
 	}
-	got, err := Alerts(before, before, records, "before", "after")
+	got, err := Alerts(before, before, records, "before", "after", true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -308,7 +365,7 @@ func TestAlertsCompareTheWholeRequest(t *testing.T) {
 		with(put("before", alertsPath, "3", `"v":1`), "", "Bearer <key>"),
 		with(put("after", alertsPath, "3", `"v":1.0`), "", "Bearer <key>"),
 	}
-	got, err := Alerts(states, states, records, "before", "after")
+	got, err := Alerts(states, states, records, "before", "after", true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -407,7 +464,7 @@ func TestAlertsLeaveOutTheCreateOfThePhase(t *testing.T) {
 	create := put("bridge", alertsPath, "1", `"v":1`)
 	create.Method = http.MethodPost
 	records := []fake.Record{create, put("bridge", alertsPath, "1", `"v":2`), put("after", alertsPath, "1", `"v":2`)}
-	got, err := Alerts(states, states, records, "bridge", "after")
+	got, err := Alerts(states, states, records, "bridge", "after", true)
 	if err != nil {
 		t.Fatal(err)
 	}

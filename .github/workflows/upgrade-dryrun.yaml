@@ -21,6 +21,7 @@ on:
       - "tools/upgrade-dryrun/**"
       - "Makefile"
       - ".github/workflows/upgrade-dryrun.yaml"
+      - ".github/workflows/upgrade-dryrun-snapshot.yaml"
   schedule:
     - cron: "0 3 * * 1-5"
   workflow_dispatch:
@@ -34,42 +35,88 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Each test runs in its own job: every operator version binds one fixed port, so the dry runs of
+  # one host run one at a time, and the tests would add up.
   run-tests:
-    name: Upgrade dry-run tests
+    name: Upgrade dry-run test (${{ matrix.test }})
     runs-on: ubuntu-latest
-    # The tests stop at 80 minutes (go test -timeout), so a hang ends with a goroutine dump.
-    timeout-minutes: 100
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # test names the job and its cache entry; run is the go test -run pattern, anchored at each
+        # level of the name. TestCIMatrixHoldsEveryTest (tools/upgrade-dryrun) checks that the list
+        # holds every test.
+        include:
+          - {test: same-version-v2.0.5, run: '^TestSameVersion$/^v2\.0\.5$'}
+          - {test: same-version-v2.11.0, run: '^TestSameVersion$/^v2\.11\.0$'}
+          - {test: same-version-v2.24.1, run: '^TestSameVersion$/^v2\.24\.1$'}
+          - {test: all-alert-scenarios, run: '^TestAllAlertScenarios$'}
+          - {test: enabled-rewrite, run: '^TestEnabledRewrite$'}
+          - {test: injected-change, run: '^TestInjectedChange$'}
+          - {test: renamed-finalizer, run: '^TestRenamedFinalizer$'}
+          - {test: bridge-drops-new-fields, run: '^TestBridgeDropsNewFields$'}
+          - {test: bridge-keeps-new-fields, run: '^TestBridgeKeepsNewFields$'}
+          - {test: missing-rbac-rule, run: '^TestMissingRBACRule$'}
+          - {test: cluster, run: '^TestCluster$'}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # the tests build released tags
+          persist-credentials: false
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
           cache-dependency-path: |
             go.sum
             tools/upgrade-dryrun/go.sum
-      # The operator builds of the released tags that the tests use. The tool caches each build by
+      # The operator builds of the released tags that the test uses. The tool caches each build by
       # commit, so a cache entry never goes stale.
       - uses: actions/cache@v4
         with:
           path: ~/.cache/coralogix-operator-upgrade-dryrun
-          key: upgrade-dryrun-builds-${{ runner.os }}-${{ hashFiles('go.mod', 'tools/upgrade-dryrun/run_test.go') }}
-      - name: Run T1-T9
+          key: upgrade-dryrun-builds-${{ runner.os }}-${{ matrix.test }}-${{ hashFiles('go.mod', 'tools/upgrade-dryrun/run_test.go') }}
+          restore-keys: upgrade-dryrun-builds-${{ runner.os }}-${{ matrix.test }}-
+      - name: Run ${{ matrix.test }}
+        env:
+          UPGRADE_DRYRUN_RUN: ${{ matrix.run }}
         run: make upgrade-dryrun-run-tests
 
-  latest-release:
-    name: Latest release and this commit
+  # One check for all the tests, with the name of the single job that ran them before.
+  tests-result:
+    name: Upgrade dry-run tests
+    if: ${{ always() }}
+    needs: run-tests
     runs-on: ubuntu-latest
-    # 3 reports of about 7 phases, each at most 5 minutes (--phase-timeout), and the builds.
-    timeout-minutes: 150
-    # Not blocking yet: an intended change of a request also shows as a finding. The job summary
-    # holds the reports.
+    steps:
+      - name: Check the tests
+        env:
+          RESULT: ${{ needs.run-tests.result }}
+        run: |
+          echo "The tests: $RESULT"
+          [ "$RESULT" = "success" ]
+
+  # The three reports run in parallel jobs: the operator versions of one host run one at a time.
+  latest-release:
+    name: Latest release and this commit (${{ matrix.report }})
+    runs-on: ubuntu-latest
+    # About 7 phases, each at most 5 minutes (--phase-timeout), and two builds.
+    timeout-minutes: 60
+    # Not blocking: an intended change that the API contracts do not explain, such as a new value
+    # of a field, is a finding until a reviewer reads it. The job summary holds the report.
     continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        # upgrade: what users of the release can have. upgrade-new-alerts: the Alerts of this commit;
+        # the ones that the release CRD rejects go in with the new CRDs, while the old operator is
+        # still the leader. rollback: what this commit wrote, read again by the release.
+        report: [upgrade, upgrade-new-alerts, rollback]
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -87,48 +134,83 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.cache/coralogix-operator-upgrade-dryrun
-          key: upgrade-dryrun-release-${{ runner.os }}-${{ steps.release.outputs.tag }}-${{ hashFiles('go.mod') }}
+          key: upgrade-dryrun-release-${{ runner.os }}-${{ matrix.report }}-${{ steps.release.outputs.tag }}-${{ hashFiles('go.mod') }}
       - name: Build the tool
         run: make upgrade-dryrun
-      - name: Upgrade from the latest release, and roll back to it
+      - name: Run the report
         env:
           LATEST: ${{ steps.release.outputs.tag }}
+          REPORT: ${{ matrix.report }}
         run: |
           set -eu
           KUBEBUILDER_ASSETS="$(make -s upgrade-dryrun-assets)"
           export KUBEBUILDER_ASSETS
-          scenarios_head="$RUNNER_TEMP/alerts-head.yaml"
-          scenarios_latest="$RUNNER_TEMP/alerts-latest.yaml"
-          bin/upgrade-dryrun --write-alert-scenarios "$scenarios_head"
-          bin/upgrade-dryrun --from "$LATEST" --write-alert-scenarios "$scenarios_latest"
+          scenarios="$RUNNER_TEMP/alerts.yaml"
+          case "$REPORT" in
+            upgrade)
+              title="Upgrade $LATEST -> this commit, Alerts of $LATEST"
+              bin/upgrade-dryrun --from "$LATEST" --write-alert-scenarios "$scenarios"
+              args=(--from "$LATEST" --to HEAD)
+              ;;
+            upgrade-new-alerts)
+              title="Upgrade $LATEST -> this commit, Alerts of this commit"
+              bin/upgrade-dryrun --write-alert-scenarios "$scenarios"
+              args=(--from "$LATEST" --to HEAD --skip-rejected)
+              ;;
+            rollback)
+              title="Rollback this commit -> $LATEST, Alerts of this commit"
+              bin/upgrade-dryrun --write-alert-scenarios "$scenarios"
+              args=(--from HEAD --to "$LATEST")
+              ;;
+          esac
+          code=0
+          # One phase waits at most 5 minutes, so a stuck object cannot reach the job timeout.
+          bin/upgrade-dryrun --phase-timeout 5m "${args[@]}" --snapshot "$scenarios" --output json \
+            > "$RUNNER_TEMP/report.json" || code=$?
+          if [ "$code" -eq 2 ]; then
+            echo "### $title: the tool failed" >> "$GITHUB_STEP_SUMMARY"
+            exit 2
+          fi
+          {
+            echo "## $title"
+            # The job summary holds at most 1 MiB in all.
+            bin/upgrade-dryrun --from-report "$RUNNER_TEMP/report.json" --output markdown | head -c 900000 || true
+          } >> "$GITHUB_STEP_SUMMARY"
+          # A rollback report only informs: a newer version meets an older ClusterRole and older CRDs
+          # in the bridge phase, so a rollback over a release that adds kinds always has findings.
+          if [ "$REPORT" = rollback ] && [ "$code" -eq 1 ]; then
+            echo "::warning title=Rollback findings::The rollback to $LATEST has findings; the job summary lists them."
+            exit 0
+          fi
+          exit "$code"
 
-          status=0
-          report() {
-            local title="$1"; shift
-            local code=0
-            # One phase waits at most 5 minutes, so a stuck object cannot reach the job timeout.
-            bin/upgrade-dryrun --phase-timeout 5m "$@" > "$RUNNER_TEMP/report.txt" 2>&1 || code=$?
-            {
-              echo "### $title (exit $code)"
-              # A longer fence, so a line of the report with three backticks cannot end the block.
-              echo '`````text'
-              # The job summary holds at most 1 MiB in all.
-              head -c 300000 "$RUNNER_TEMP/report.txt"
-              echo '`````'
-            } >> "$GITHUB_STEP_SUMMARY"
-            if [ "$code" -ne 0 ]; then status=1; fi
-          }
-          # Upgrade: what users of the release can have.
-          report "Upgrade $LATEST -> this commit, Alerts of $LATEST" \
-            --from "$LATEST" --to HEAD --snapshot "$scenarios_latest"
-          # Upgrade with the Alerts of this commit: the ones that the release CRD rejects go in
-          # with the new CRDs, while the old operator is still the leader.
-          report "Upgrade $LATEST -> this commit, Alerts of this commit" \
-            --from "$LATEST" --to HEAD --snapshot "$scenarios_head" --skip-rejected
-          # Rollback: what this commit wrote, read again by the release.
-          report "Rollback this commit -> $LATEST, Alerts of this commit" \
-            --from HEAD --to "$LATEST" --snapshot "$scenarios_head"
-          exit "$status"
+  # The reusable workflow, called as another repository calls it on an operator version bump. One
+  # version against itself must pass (T1), so this checks the plumbing: the snapshot artifact, the
+  # checkout of the tool, the JSON and Markdown reports, and the exit code.
+  snapshot-upload:
+    name: Snapshot for the reusable workflow
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: upgrade-dryrun-test-snapshot
+          path: tools/upgrade-dryrun/testdata/t1-references.yaml
+
+  snapshot-workflow:
+    name: Reusable workflow
+    needs: snapshot-upload
+    uses: ./.github/workflows/upgrade-dryrun-snapshot.yaml
+    with:
+      from: HEAD
+      to: HEAD
+      snapshot-artifact: upgrade-dryrun-test-snapshot
+      snapshot-file: t1-references.yaml
+      name: self-test
+      # The tool of this run: the pull request merge ref, or the branch.
+      tool-ref: ${{ github.ref }}
 
   notify:
     name: Notify Slack on failure

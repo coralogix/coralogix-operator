@@ -100,17 +100,18 @@ func alertScenarioSnapshot(t *testing.T) string {
 }
 
 // TestEnabledRewrite is T2: v2.0.3 drops `enabled: false` when it writes the Alert back, and the API
-// server applies the default true. The tool reports the rewrite in the create phase. Both versions
-// then send the same Update, because the stored spec is already wrong before the upgrade.
+// server applies the default true. The tool reports the rewrite in the create phase, as one that
+// the clusters of v2.0.3 have already: the upgrade does not change it, so it is no finding. Both
+// versions then send the same Update, because the stored spec is already wrong before the upgrade.
 func TestEnabledRewrite(t *testing.T) {
 	code, r := runTool(t, options{from: "v2.0.3", to: "v2.0.4", snapshotPath: "testdata/t2-enabled.yaml"})
-	if code != exitFindings {
-		t.Fatalf("exit %d, want %d\n%s", code, exitFindings, r.Text())
+	if code != exitOK || len(r.SpecRewrites) != 0 {
+		t.Fatalf("exit %d, want %d, and no rewrite finding\n%s", code, exitOK, r.Text())
 	}
-	if len(r.SpecRewrites) != 1 {
-		t.Fatalf("spec rewrites: %d, want 1\n%s", len(r.SpecRewrites), r.Text())
+	if len(r.ExistingRewrites) != 1 {
+		t.Fatalf("rewrites before the upgrade: %d, want 1\n%s", len(r.ExistingRewrites), r.Text())
 	}
-	w := r.SpecRewrites[0]
+	w := r.ExistingRewrites[0]
 	if w.Name != "disabled" || w.Phase != phaseCreate || w.Version != "v2.0.3" {
 		t.Errorf("rewrite: %+v", w)
 	}

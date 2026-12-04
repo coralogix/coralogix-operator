@@ -36,7 +36,8 @@ The main result compares the Update of each Alert in `before` with its Update in
 ```text
 Operator v2.24.1 -> my-branch
 
-Alert  5 checked   0 same   5 changed   0 failed   0 not handled   0 no write   0 not stable
+Alert  5 checked   0 same   0 expected   0 fixed   5 unexpected: 5 changed   0 failed   0 not handled   0 no write   0 not stable
+Connector  2 objects   not checked: their requests are not compared
 
 Changes by field:
   5 Alerts  alertDefProperties.description   "logs-threshold alert example" -> "injected change"
@@ -45,8 +46,9 @@ CHANGED      Alert default/logs-threshold   PUT /mgmt/openapi/5/alerts/alerts/v3
   alertDefProperties.description   "logs-threshold alert example" -> "injected change"
 ```
 
-- An absent field, `null`, `""`, `[]`, `{}`, and `false` are all different values. A number is compared as it is sent: `1` and `1.0` differ.
+- In a request, `null` and `[]` are the same as an absent field: the API reads them the same. `""`, `0`, `false`, and `{}` differ from an absent field (see "Expected changes" for the exception). A number is compared as it is sent: `1` and `1.0` differ.
 - Lists are compared in order. A list with the same items in another order is one change: `order changed`.
+- A kind other than Alert is loaded, because an Alert can refer to it, but its requests are not compared. The summary shows it as `not checked`, never as the same.
 - A new method, route, or query is a change of `(request)`. A new form of the API key header is a change of `(header) Authorization`; a new content type is a change of `(header) Content-Type`. The report never holds the key.
 
 Every finding:
@@ -81,8 +83,17 @@ An Alert can get the same Update twice in one phase. The status that the operato
 After each phase, the tool compares the spec of each object, of every kind, in the API server with the spec before the phase:
 
 ```text
-SPEC REWRITTEN Alert default/disabled (in phase create, by v2.0.3)
-  spec.enabled   false -> true
+SPEC REWRITTEN Alert default/logs-threshold (in phase bridge, by v2.0.5)
+  spec.alertType.logsThreshold.evaluationDelayMs   30000 -> (absent)
+```
+
+This example is T8 (see "Test"): v2.0.5, still the leader after the CRD upgrade, writes back an Alert with a field that it does not know, and drops the field.
+
+A rewrite by the old version before the upgrade (its phases `create`, `before`, and `repeat`) is listed apart, as no finding: the clusters that run the old version have it already, and the upgrade does not change it. A rewrite in a later phase, or by the new version, is a finding.
+
+```text
+Rewritten by v2.0.3 before the upgrade (clusters that run it have them already; the upgrade does not change them; no finding):
+  1 spec    Alert in phase create   spec.enabled   false -> true
 ```
 
 This example is a real bug of v2.0.3: the operator dropped `enabled: false` when it wrote the Alert back, and the API server applied the CRD default `true`. Both versions then send the same Update, because the stored spec is already wrong before the upgrade.
@@ -101,7 +112,29 @@ Notes are no finding:
 - The API base path changed, such as `/mgmt/openapi/3 -> /mgmt/openapi/5`. Each path reaches the same API. (A new host is a finding: `API HOST CHANGED`.)
 - A field of a remote object that the old version changes on each write, such as the random UUID of a generic webhook without one. The remote comparison leaves it out.
 
-Exit codes: 0 = no change and no finding; 1 = a change or a finding; 2 = the tool failed. A later version of the tool marks expected changes, so that only an unexpected change fails.
+### Expected changes
+
+The tool marks a change as expected when the API contracts of the two versions explain it. No list is written by hand: each version pins a Management SDK, and the SDK module ships its contract (`openapi.yaml`). A field that a new SDK adds therefore passes with no edit of this tool or of the operator.
+
+| Change | Expected when | Reason in the report |
+|---|---|---|
+| A field is added | The request schema of the new contract has the field, and the old one does not. The old version could not send it. | `new in the API of <to>` |
+| A field is removed | The old contract has the field, and the new one does not. | `no longer in the API of <to>` |
+| `""`, `0`, or `false` is added or removed | The new contract marks presence (`x-coralogix-presence`) on its fields, and this scalar has none: the API reads the empty value as unset. | `an empty value without presence: the API reads it as unset` |
+
+Every other change is unexpected, such as a new value of a field that both contracts have (`enabled: true -> false`), or a new route. An Alert whose every change is expected has the status `expected`; its changes are listed in "Changes by field" with their reasons.
+
+A version that is not a git ref (`--from-binary`, `--to-binary`) has no known contract. Then no change is expected, and a note says so.
+
+**Fixed.** An Alert that the old version fails on (failed, not handled, or not stable), and that the new version syncs, is `fixed`, not a finding. Its new remote object, its new finalizer, and the same old problem in the bridge phase are no finding either. A missing write (`no write`) is never fixed.
+
+### Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | No unexpected finding: every Alert is the same, expected, or fixed. |
+| 1 | An unexpected finding. |
+| 2 | The tool failed. |
 
 **The report shows the values of changed fields.** A value comes from the snapshot, so keep the report as private as the snapshot.
 
@@ -115,7 +148,8 @@ KUBEBUILDER_ASSETS="$(make -s upgrade-dryrun-assets)" \
 
 - `--from` and `--to` are any git refs of this repository. `HEAD` is the last commit: the tool warns when the working tree has changes that are not committed. The tool builds the operator at that ref in a temporary git worktree, so your working tree does not change. It caches the binary, the CRDs, and the ClusterRole by commit and Go version.
 - `--from-binary` and `--from-crds` (or `--to-binary` and `--to-crds`) run an operator that you built instead. When the CRD directory is `config/crd/bases` of a checkout, the role is the chart ClusterRole of it, or its `config/rbac/role.yaml`. Otherwise pass the role file of the same version with `--from-role` (or `--to-role`): the operator never runs as a cluster admin, so the tool stops when it has no role.
-- `--output json` writes the report as JSON, for CI.
+- `--output json` writes the report as JSON, for CI. `--output markdown` writes a table of each kind (same, expected, fixed, unexpected), the expected changes with their reasons, the fixed Alerts, and the text report, for a pull request or release notes.
+- `--from-report <file>` reads a JSON report of an earlier run and writes it in the format of `--output`, with the same exit code. It runs no dry run.
 - `--snapshot` is the YAML of `kubectl get <kinds> -A -o yaml`, or YAML documents separated by `---`. The tool removes `status` and the metadata that the API server owns.
 - `--skip-rejected` loads the objects that the CRD of `--from` rejects, and the objects that refer to them, only after the CRD upgrade, in the `bridge` phase (with `--no-bridge`, it leaves them out). Their Updates in `after` are compared with their Updates in `bridge`. The fresh stage leaves them out.
 - `--write-alert-scenarios <file>` writes every Alert scenario of `--from` (default `HEAD`) as a snapshot, and runs no dry run. See "Every Alert scenario".
@@ -135,6 +169,38 @@ Run one dry run at a time on a host. Every operator version opens its profiler o
 
 The operator trusts the fake through `SSL_CERT_FILE`. On macOS, Go reads `SSL_CERT_FILE` only from Go 1.27. The tool stops with a clear error when an operator binary was built with an older Go. Build with Go 1.27 or newer (`GOTOOLCHAIN=go1.27.0+auto`), or run the tool on Linux.
 
+## Run in CI on a snapshot
+
+`.github/workflows/upgrade-dryrun-snapshot.yaml` is a reusable workflow. Another repository calls it on a pull request that changes the operator version, with its own snapshot. The caller uploads the snapshot as an artifact of its run, and passes the two versions:
+
+```yaml
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: operator-snapshot
+          path: snapshots/alerts.yaml
+  dry-run:
+    needs: snapshot
+    uses: coralogix/coralogix-operator/.github/workflows/upgrade-dryrun-snapshot.yaml@main
+    with:
+      from: v2.24.1
+      to: v2.25.0
+      snapshot-artifact: operator-snapshot
+      snapshot-file: alerts.yaml
+      name: production
+```
+
+- The job fails only on an unexpected finding (exit 1) or a tool failure (exit 2). Make it a required check of the caller to gate the upgrade.
+- The job summary holds the Markdown report. A reviewer approves the expected changes there, with the pull request.
+- The artifact `upgrade-dryrun-<name>` holds `report.json` and `report.md`. Release notes can take the expected changes from `report.json` (`--from-report report.json --output markdown`).
+- Call the workflow once for each snapshot, with another `name`, such as a large export of a real environment and the small set of manifests of the repository.
+- Pass `tool-ref` with the same ref as the `uses` line, so the workflow and the tool match.
+- The report shows values of the snapshot. The summary and the artifact belong to the run of the caller: a private repository keeps them private.
+
 ## How it works
 
 - **Name lookups.** A CR can name a backend object that no CR creates, such as `backendRef: {name: pager}` for a webhook. The tool collects every `backendRef.name` of the snapshot. The fake returns one object for each name in the webhook, alert, and SLO lists. The id of the object comes from its name, so every version gets the same id.
@@ -151,6 +217,7 @@ The operator trusts the fake through `SSL_CERT_FILE`. On macOS, Go reads `SSL_CE
 ```bash
 make upgrade-dryrun-test       # unit tests; runs no operator
 make upgrade-dryrun-run-tests  # T1-T9 and the API server tests: builds operator versions and runs them (minutes)
+UPGRADE_DRYRUN_RUN='^TestSameVersion$/^v2\.24\.1$' make upgrade-dryrun-run-tests  # one test (go test -run)
 ```
 
 | Test | Run | Pass when |
@@ -164,13 +231,15 @@ make upgrade-dryrun-run-tests  # T1-T9 and the API server tests: builds operator
 | T8 | v2.0.5 -> v2.24.1, `--skip-rejected` | v2.0.5 drops `evaluationDelayMs` of the Alerts that only v2.24.1 accepts, in the bridge phase |
 | T9 | HEAD -> HEAD with a new CRD field, `--skip-rejected` | HEAD keeps a field that it does not know in the bridge phase: it writes only its finalizer and status |
 
-CI: `.github/workflows/upgrade-dryrun.yaml` runs these tests on pull requests that change the operator, and each weekday; a weekday failure goes to Slack. A second job takes the latest release that the commit contains, and writes three reports into the job summary:
+CI: `.github/workflows/upgrade-dryrun.yaml` runs these tests on pull requests that change the operator, and each weekday; a weekday failure goes to Slack. Each test runs in its own job, in parallel: every operator version binds one fixed port, so the dry runs of one host run one at a time. `TestCIMatrixHoldsEveryTest` fails when the matrix of the workflow misses a test. The check `Upgrade dry-run tests` sums up the jobs.
+
+Three more parallel jobs take the latest release that the commit contains, and each writes one report into its job summary:
 
 - the upgrade with the Alert scenarios of the release (what its users can have);
 - the upgrade with the Alert scenarios of this commit (`--skip-rejected`: the new ones go in with the new CRDs);
 - the rollback to the release with the Alert scenarios of this commit.
 
-That job does not block yet, because an intended change also shows as a finding. The unit tests run in the sanity workflow.
+These jobs do not block: an intended change that the API contracts do not explain is a finding until a reviewer reads it. The rollback job passes with a warning on findings: a newer version meets an older ClusterRole and older CRDs in the bridge phase, so a rollback over a release that adds kinds always has findings. A last job calls the reusable workflow (see "Run in CI on a snapshot") with one version against itself, to check its plumbing. The unit tests run in the sanity workflow.
 
 ### Every Alert scenario
 

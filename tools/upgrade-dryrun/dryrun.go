@@ -16,6 +16,7 @@ import (
 
 	"github.com/coralogix/coralogix-operator/v2/tools/upgrade-dryrun/internal/build"
 	"github.com/coralogix/coralogix-operator/v2/tools/upgrade-dryrun/internal/compare"
+	"github.com/coralogix/coralogix-operator/v2/tools/upgrade-dryrun/internal/contract"
 	"github.com/coralogix/coralogix-operator/v2/tools/upgrade-dryrun/internal/fake"
 	"github.com/coralogix/coralogix-operator/v2/tools/upgrade-dryrun/internal/kube"
 	"github.com/coralogix/coralogix-operator/v2/tools/upgrade-dryrun/internal/operator"
@@ -430,7 +431,8 @@ func (d *dryRun) execute(ctx context.Context) (*report.Report, []fake.Record, er
 			return nil, nil, err
 		}
 		records := st.api.Records()
-		bridgeAlerts, err = d.compareAlerts(before.states, bridge.states, records, phaseBefore, phaseBridge, late, bridge.states, phaseBridge)
+		bridgeAlerts, err = d.compareAlerts(before.states, bridge.states, records, phaseBefore, phaseBridge, late,
+			bridge.states, phaseBridge, false)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -495,10 +497,15 @@ func (d *dryRun) execute(ctx context.Context) (*report.Report, []fake.Record, er
 		}
 	}
 
-	alerts, err := d.compareAlerts(before.states, after.states, records, phaseBefore, phaseAfter, late, lateBridge, phaseBridge)
+	alerts, err := d.compareAlerts(before.states, after.states, records, phaseBefore, phaseAfter, late, lateBridge,
+		phaseBridge, true)
 	if err != nil {
 		return nil, nil, err
 	}
+	upgrade, bridgeOnly := d.classifiers(ctx)
+	upgrade.Classify(alerts)
+	upgrade.Classify(creates)
+	bridgeOnly.Classify(bridgeAlerts)
 	all := append(append([]fake.Record(nil), records...), freshRecords...)
 	result := d.report(alerts, all)
 	result.CRDsRemoved = removedCRDs
@@ -510,13 +517,69 @@ func (d *dryRun) execute(ctx context.Context) (*report.Report, []fake.Record, er
 	result.MetadataChanges = metadataChanges
 	result.NotDeleted = notDeleted
 	result.Notes = append(result.Notes, compare.Notes(records, phaseBefore, phaseAfter)...)
+	result.NotChecked = d.notChecked()
+	result.SettleFixed()
 	return result, all, nil
+}
+
+// existingRewrites splits off the rewrites that the old version made before the upgrade: in the
+// phases create, before, and repeat of the upgrade stage, with its own CRDs. A cluster that runs the
+// old version has them already, so the upgrade neither makes nor changes them. A rewrite in a later
+// phase, or by the new version, stays a finding.
+func (d *dryRun) existingRewrites(rewrites []compare.SpecRewrite) (findings, existing []compare.SpecRewrite) {
+	for _, w := range rewrites {
+		switch {
+		case w.Version == d.oldVersion.Ref && (w.Phase == phaseCreate || w.Phase == phaseBefore || w.Phase == phaseRepeat):
+			existing = append(existing, w)
+		default:
+			findings = append(findings, w)
+		}
+	}
+	return findings, existing
+}
+
+// classifiers read the API contracts of the two versions. upgrade classifies a change from the
+// old version to the new one. bridgeOnly classifies a change of the old version under the new
+// CRDs: its requests follow the old contract on both sides. Without both contracts no change is
+// classified, so every change stays unexpected, and a note says why.
+func (d *dryRun) classifiers(ctx context.Context) (upgrade, bridgeOnly compare.Classifier) {
+	if d.oldVersion.Commit == "" || d.newVersion.Commit == "" {
+		d.notes = append(d.notes, "Changes are not classified: a version is not a git ref, so the tool does not "+
+			"know its API contract. Every change counts as unexpected.")
+		return upgrade, bridgeOnly
+	}
+	oldContract, err := contract.ForCommit(ctx, d.oldVersion.Repo, d.oldVersion.Commit)
+	if err != nil {
+		d.notes = append(d.notes, fmt.Sprintf("Changes are not classified: the API contract of %s: %v", d.oldVersion.Ref, err))
+		return upgrade, bridgeOnly
+	}
+	newContract, err := contract.ForCommit(ctx, d.newVersion.Repo, d.newVersion.Commit)
+	if err != nil {
+		d.notes = append(d.notes, fmt.Sprintf("Changes are not classified: the API contract of %s: %v", d.newVersion.Ref, err))
+		return upgrade, bridgeOnly
+	}
+	return compare.Classifier{Old: oldContract, New: newContract, To: d.newVersion.Ref},
+		compare.Classifier{Old: oldContract, New: oldContract, To: d.oldVersion.Ref}
+}
+
+// notChecked counts the objects of each kind of the snapshot whose requests the tool does not
+// compare. They are loaded, because a checked object can refer to them, but a change of their
+// requests is never a finding: the report shows them as not checked, never as the same.
+func (d *dryRun) notChecked() []report.KindCount {
+	var out []report.KindCount
+	for _, kind := range d.snap.Kinds() {
+		if kind != snapshot.CheckedKind {
+			out = append(out, report.KindCount{Kind: kind, Objects: d.snap.Count(kind)})
+		}
+	}
+	return out
 }
 
 // report builds the report with the findings that every step adds to the run.
 func (d *dryRun) report(alerts []compare.Alert, records []fake.Record) *report.Report {
 	result := report.New(d.oldVersion.Ref, d.newVersion.Ref, snapshot.CheckedKind, alerts, d.rewrites, d.rejected,
 		unsupported(records))
+	result.SpecRewrites, result.ExistingRewrites = d.existingRewrites(result.SpecRewrites)
 	result.FailedReferences = failedReferences(d.failedRefs...)
 	result.OperatorStops = d.stops
 	result.RBACDenials = d.denials
@@ -529,8 +592,9 @@ func (d *dryRun) report(alerts []compare.Alert, records []fake.Record) *report.R
 
 // compareAlerts compares the Alerts of two phases. A late Alert (loaded in the bridge phase) has
 // no write in the before phase, so it is compared from lateOld, its states in lateOldPhase.
+// newIsNewVersion tells that the new version runs in newPhase, so it can fix an old problem.
 func (d *dryRun) compareAlerts(old, updated []kube.ObjectState, records []fake.Record, oldPhase, newPhase string,
-	late map[string]bool, lateOld []kube.ObjectState, lateOldPhase string) ([]compare.Alert, error) {
+	late map[string]bool, lateOld []kube.ObjectState, lateOldPhase string, newIsNewVersion bool) ([]compare.Alert, error) {
 	var oldStates, newStates, lateStates, lateOldStates []kube.ObjectState
 	for _, s := range old {
 		if !late[s.Namespace+"/"+s.Name] {
@@ -549,11 +613,11 @@ func (d *dryRun) compareAlerts(old, updated []kube.ObjectState, records []fake.R
 			newStates = append(newStates, s)
 		}
 	}
-	alerts, err := compare.Alerts(oldStates, newStates, records, oldPhase, newPhase)
+	alerts, err := compare.Alerts(oldStates, newStates, records, oldPhase, newPhase, newIsNewVersion)
 	if err != nil {
 		return nil, err
 	}
-	lateAlerts, err := compare.Alerts(lateOldStates, lateStates, records, lateOldPhase, newPhase)
+	lateAlerts, err := compare.Alerts(lateOldStates, lateStates, records, lateOldPhase, newPhase, newIsNewVersion)
 	if err != nil {
 		return nil, err
 	}
