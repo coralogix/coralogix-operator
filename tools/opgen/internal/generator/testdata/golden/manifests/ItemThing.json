@@ -10,6 +10,18 @@
     {"path":"items[].label.key","target":"items[].label.key"},
     {"path":"items[].label.value","target":"items[].label.value"},
     {"path":"items[].note","target":"items[].note"},
-    {"path":"name","target":"name"}
+    {"path":"items[].priority","target":"items[].priority","enum":{"ITEM_THING_PRIORITY_HIGH":"high","ITEM_THING_PRIORITY_LOW":"low","ITEM_THING_PRIORITY_UNSPECIFIED":null}},
+    {"path":"items[].trigger","target":"items[].trigger"},
+    {"path":"items[].trigger.after","target":"items[].trigger.after"},
+    {"path":"items[].trigger.after.seconds","target":"items[].trigger.after.seconds","number":"int"},
+    {"path":"items[].trigger.every","target":"items[].trigger.every"},
+    {"path":"items[].trigger.every.value","target":"items[].trigger.every.value"},
+    {"path":"mode","target":"mode","enum":{"ITEM_THING_MODE_HIGH":"high","ITEM_THING_MODE_LOW":"low","ITEM_THING_MODE_UNSPECIFIED":null}},
+    {"path":"name","target":"name"},
+    {"path":"target","target":"target"},
+    {"path":"target.prefix","target":"target.prefix"},
+    {"path":"target.prefix.value","target":"target.prefix.value"},
+    {"path":"target.some","target":"target.some"},
+    {"path":"target.some.ids","target":"target.some.ids","collection":"list"}
   ]
 }

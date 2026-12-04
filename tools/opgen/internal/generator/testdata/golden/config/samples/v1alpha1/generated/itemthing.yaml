@@ -11,3 +11,12 @@ spec:
         key: sample-key
         value: sample-value
       note: sample-note
+      priority: low
+      trigger:
+        after:
+          seconds: 1
+  mode: low
+  target:
+    some:
+      ids:
+        - sample-ids

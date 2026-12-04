@@ -20,6 +20,7 @@ package e2e
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"time"
 
@@ -47,9 +48,23 @@ const (
         "key": "sample-key",
         "value": "sample-value"
       },
-      "note": "sample-note"
+      "note": "sample-note",
+      "priority": "low",
+      "trigger": {
+        "after": {
+          "seconds": 1
+        }
+      }
     }
-  ]
+  ],
+  "mode": "low",
+  "target": {
+    "some": {
+      "ids": [
+        "sample-ids"
+      ]
+    }
+  }
 }`
 	itemThingMinimalSpec = `{
   "name": "sample-name"
@@ -177,3 +192,95 @@ func waitForItemThingGenerated(ctx context.Context, crClient client.Client, name
 	}, time.Minute, time.Second).Should(Succeed())
 	return id
 }
+
+// The coverage steps send an accepted enum value and a oneOf arm that the full spec does not. Each
+// step creates all its copies, waits until each is synced, reads each from the API, and deletes each.
+var itemThingCoverageSteps = [][]string{
+	{
+		`{
+  "name": "sample-name",
+  "items": [
+    {
+      "label": {
+        "key": "sample-key",
+        "value": "sample-value"
+      },
+      "note": "sample-note",
+      "priority": "high",
+      "trigger": {
+        "every": {
+          "value": "sample-value"
+        }
+      }
+    }
+  ],
+  "mode": "high",
+  "target": {
+    "prefix": {
+      "value": "sample-value"
+    }
+  }
+}`,
+	},
+}
+
+var _ = Describe("ItemThing (coverage)", Ordered, Label("coverage"), func() {
+	var (
+		crClient  client.Client
+		apiClient *itemthingsservice.ItemThingsServiceAPIService
+		base      string
+	)
+
+	BeforeAll(func() {
+		crClient = ClientsInstance.GetControllerRuntimeClient()
+		apiClient = newOpenAPIClientSet().ItemThings()
+		base = uniqueName("e2e-itemthing-cov")
+	})
+
+	for i, step := range itemThingCoverageSteps {
+		It(fmt.Sprintf("sends step %d", i+1), Label(fmt.Sprintf("coverage-itemthing-%d", i+1)), func(ctx context.Context) {
+			var (
+				objects []client.Object
+				names   []string
+				ids     []string
+			)
+			DeferCleanup(func(ctx context.Context) {
+				for _, object := range objects {
+					_ = crClient.Delete(ctx, object)
+				}
+				for _, id := range ids {
+					removeItemThingGenerated(ctx, apiClient, id)
+				}
+			})
+
+			for j, spec := range step {
+				name := fmt.Sprintf("%s-%d-%d", base, i+1, j+1)
+				cr := newItemThingGenerated(name, spec)
+				Expect(crClient.Create(ctx, cr)).To(Succeed())
+				objects = append(objects, cr)
+				names = append(names, name)
+			}
+
+			By("Waiting until every copy is synced and the API returns it")
+			for _, name := range names {
+				id := waitForItemThingGenerated(ctx, crClient, name)
+				ids = append(ids, id)
+				Eventually(func(g Gomega) {
+					_, httpResp, err := apiClient.ItemThingsServiceGetItemThing(ctx, id).Execute()
+					g.Expect(cxsdk.NewAPIError(httpResp, err)).To(Succeed())
+				}, time.Minute, time.Second).Should(Succeed())
+			}
+
+			By("Deleting every copy")
+			for _, object := range objects {
+				Expect(crClient.Delete(ctx, object)).To(Succeed())
+			}
+			for _, id := range ids {
+				Eventually(func() bool {
+					_, httpResp, err := apiClient.ItemThingsServiceGetItemThing(ctx, id).Execute()
+					return cxsdk.IsNotFound(cxsdk.NewAPIError(httpResp, err))
+				}, time.Minute, time.Second).Should(BeTrue())
+			}
+		})
+	}
+})

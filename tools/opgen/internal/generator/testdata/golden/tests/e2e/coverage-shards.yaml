@@ -5,22 +5,22 @@
   "shards": [
     {
       "name": "coverage-1",
-      "filter": "coverage && (coverage-armthing-1 || coverage-maskthing-1 || coverage-memberthing-1 || coverage-patchthing-1)",
+      "filter": "coverage && (coverage-armthing-1 || coverage-itemthing-1 || coverage-maskthing-1 || coverage-memberthing-1)",
       "steps": 4
     },
     {
       "name": "coverage-2",
-      "filter": "coverage && (coverage-queryidthing-1 || coverage-settingthing-1 || coverage-thing-1 || coverage-thingpolicies-1)",
+      "filter": "coverage && (coverage-patchthing-1 || coverage-queryidthing-1 || coverage-settingthing-1 || coverage-thing-1)",
       "steps": 4
     },
     {
       "name": "coverage-3",
-      "filter": "coverage && (coverage-thingtags-1)",
-      "steps": 1
+      "filter": "coverage && (coverage-thingpolicies-1 || coverage-thingtags-1)",
+      "steps": 2
     },
     {
       "name": "coverage-rest",
-      "filter": "coverage && !org-key && !(coverage-armthing-1 || coverage-maskthing-1 || coverage-memberthing-1 || coverage-patchthing-1 || coverage-queryidthing-1 || coverage-settingthing-1 || coverage-thing-1 || coverage-thingpolicies-1 || coverage-thingtags-1)",
+      "filter": "coverage && !org-key && !(coverage-armthing-1 || coverage-itemthing-1 || coverage-maskthing-1 || coverage-memberthing-1 || coverage-patchthing-1 || coverage-queryidthing-1 || coverage-settingthing-1 || coverage-thing-1 || coverage-thingpolicies-1 || coverage-thingtags-1)",
       "steps": 0
     }
   ]

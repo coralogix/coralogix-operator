@@ -66,14 +66,86 @@ spec:
                       type: object
                     note:
                       type: string
+                    priority:
+                      enum:
+                      - low
+                      - high
+                      type: string
+                    trigger:
+                      description: When the item fires. Without a trigger, it never
+                        fires.
+                      properties:
+                        after:
+                          description: ItemThingAfter is the ItemThingAfter object
+                            of the API.
+                          properties:
+                            seconds:
+                              format: int32
+                              minimum: 1
+                              type: integer
+                          required:
+                          - seconds
+                          type: object
+                        every:
+                          description: ItemThingEvery is the ItemThingEvery object
+                            of the API.
+                          properties:
+                            value:
+                              minLength: 1
+                              type: string
+                          required:
+                          - value
+                          type: object
+                      type: object
+                      x-kubernetes-validations:
+                      - message: At most one of after, every can be set
+                        rule: '(has(self.after) ? 1 : 0) + (has(self.every) ? 1 :
+                          0) <= 1'
                   required:
                   - label
                   type: object
                 maxItems: 10
                 type: array
+              mode:
+                enum:
+                - low
+                - high
+                type: string
               name:
                 minLength: 1
                 type: string
+              target:
+                description: The things that it applies to. Without a target, it applies
+                  to every thing.
+                properties:
+                  prefix:
+                    description: ItemThingPrefix is the ItemThingPrefix object of
+                      the API.
+                    properties:
+                      value:
+                        minLength: 1
+                        type: string
+                    required:
+                    - value
+                    type: object
+                  some:
+                    description: ItemThingSome is the ItemThingSome object of the
+                      API.
+                    properties:
+                      ids:
+                        items:
+                          minLength: 1
+                          type: string
+                        minItems: 1
+                        type: array
+                    required:
+                    - ids
+                    type: object
+                type: object
+                x-kubernetes-validations:
+                - message: At most one of some, prefix can be set
+                  rule: '(has(self.some) ? 1 : 0) + (has(self.prefix) ? 1 : 0) <=
+                    1'
             required:
             - name
             type: object

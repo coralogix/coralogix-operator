@@ -1008,6 +1008,8 @@ paths:
                   type: array
                   maxItems: 10
                   items: {$ref: '#/components/schemas/CreateItemThingItem'}
+                mode: {$ref: '#/components/schemas/ItemThingMode'}
+                target: {$ref: '#/components/schemas/ItemThingTarget'}
               required: [name]
       responses:
         '200':
@@ -1045,6 +1047,8 @@ paths:
                   type: array
                   maxItems: 10
                   items: {$ref: '#/components/schemas/UpdateItemThingItem'}
+                mode: {$ref: '#/components/schemas/ItemThingMode'}
+                target: {$ref: '#/components/schemas/ItemThingTarget'}
       responses:
         '200':
           description: Updated
@@ -1701,6 +1705,8 @@ components:
           type: array
           maxItems: 10
           items: {$ref: '#/components/schemas/ItemThingItem'}
+        mode: {$ref: '#/components/schemas/ItemThingMode'}
+        target: {$ref: '#/components/schemas/ItemThingTarget'}
     ItemThingItem:
       type: object
       required: [id, label]
@@ -1708,12 +1714,16 @@ components:
         id: {type: string, readOnly: true}
         label: {$ref: '#/components/schemas/ItemThingLabel'}
         note: {type: string, x-coralogix-presence: true}
+        priority: {$ref: '#/components/schemas/ItemThingPriority'}
+        trigger: {$ref: '#/components/schemas/ItemThingTrigger'}
     CreateItemThingItem:
       type: object
       required: [label]
       properties:
         label: {$ref: '#/components/schemas/ItemThingLabel'}
         note: {type: string, x-coralogix-presence: true}
+        priority: {$ref: '#/components/schemas/ItemThingPriority'}
+        trigger: {$ref: '#/components/schemas/ItemThingTrigger'}
     UpdateItemThingItem:
       type: object
       required: [label]
@@ -1721,6 +1731,63 @@ components:
         id: {type: string, readOnly: true}
         label: {$ref: '#/components/schemas/ItemThingLabel'}
         note: {type: string, x-coralogix-presence: true}
+        priority: {$ref: '#/components/schemas/ItemThingPriority'}
+        trigger: {$ref: '#/components/schemas/ItemThingTrigger'}
+    ItemThingMode:
+      type: string
+      enum: [ITEM_THING_MODE_UNSPECIFIED, ITEM_THING_MODE_LOW, ITEM_THING_MODE_HIGH]
+    ItemThingPriority:
+      type: string
+      enum: [ITEM_THING_PRIORITY_UNSPECIFIED, ITEM_THING_PRIORITY_LOW, ITEM_THING_PRIORITY_HIGH]
+    ItemThingTarget:
+      type: object
+      description: The things that it applies to. Without a target, it applies to every thing.
+      properties:
+        some: {$ref: '#/components/schemas/ItemThingSome'}
+        prefix: {$ref: '#/components/schemas/ItemThingPrefix'}
+      oneOf:
+        - required: [some]
+        - required: [prefix]
+        - not:
+            anyOf:
+              - required: [some]
+              - required: [prefix]
+    ItemThingSome:
+      type: object
+      required: [ids]
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          items: {type: string, minLength: 1}
+    ItemThingPrefix:
+      type: object
+      required: [value]
+      properties:
+        value: {type: string, minLength: 1}
+    ItemThingTrigger:
+      type: object
+      description: When the item fires. Without a trigger, it never fires.
+      properties:
+        after: {$ref: '#/components/schemas/ItemThingAfter'}
+        every: {$ref: '#/components/schemas/ItemThingEvery'}
+      oneOf:
+        - required: [after]
+        - required: [every]
+        - not:
+            anyOf:
+              - required: [after]
+              - required: [every]
+    ItemThingAfter:
+      type: object
+      required: [seconds]
+      properties:
+        seconds: {type: integer, format: int32, minimum: 1}
+    ItemThingEvery:
+      type: object
+      required: [value]
+      properties:
+        value: {type: string, minLength: 1}
     ItemThingLabel:
       type: object
       required: [key, value]

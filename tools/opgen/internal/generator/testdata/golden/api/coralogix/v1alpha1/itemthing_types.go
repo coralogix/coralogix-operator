@@ -29,6 +29,14 @@ type ItemThingSpec struct {
 	// +optional
 	// +kubebuilder:validation:MaxItems=10
 	Items []ItemThingItem `json:"items,omitempty"`
+
+	// +optional
+	// +kubebuilder:validation:Enum=low;high
+	Mode *string `json:"mode,omitempty"`
+
+	// The things that it applies to. Without a target, it applies to every thing.
+	// +optional
+	Target *ItemThingTarget `json:"target,omitempty"`
 }
 
 // ItemThingItem is the ItemThingItem object of the API.
@@ -37,6 +45,14 @@ type ItemThingItem struct {
 
 	// +optional
 	Note *string `json:"note,omitempty"`
+
+	// +optional
+	// +kubebuilder:validation:Enum=low;high
+	Priority *string `json:"priority,omitempty"`
+
+	// When the item fires. Without a trigger, it never fires.
+	// +optional
+	Trigger *ItemThingTrigger `json:"trigger,omitempty"`
 }
 
 // ItemThingLabel is the ItemThingLabel object of the API.
@@ -44,6 +60,51 @@ type ItemThingLabel struct {
 	// +kubebuilder:validation:MinLength=1
 	Key string `json:"key"`
 
+	// +kubebuilder:validation:MinLength=1
+	Value string `json:"value"`
+}
+
+// ItemThingTrigger is the ItemThingTrigger object of the API.
+// +kubebuilder:validation:XValidation:rule="(has(self.after) ? 1 : 0) + (has(self.every) ? 1 : 0) <= 1",message="At most one of after, every can be set"
+type ItemThingTrigger struct {
+	// +optional
+	After *ItemThingAfter `json:"after,omitempty"`
+
+	// +optional
+	Every *ItemThingEvery `json:"every,omitempty"`
+}
+
+// ItemThingAfter is the ItemThingAfter object of the API.
+type ItemThingAfter struct {
+	// +kubebuilder:validation:Minimum=1
+	Seconds int32 `json:"seconds"`
+}
+
+// ItemThingEvery is the ItemThingEvery object of the API.
+type ItemThingEvery struct {
+	// +kubebuilder:validation:MinLength=1
+	Value string `json:"value"`
+}
+
+// ItemThingTarget is the ItemThingTarget object of the API.
+// +kubebuilder:validation:XValidation:rule="(has(self.some) ? 1 : 0) + (has(self.prefix) ? 1 : 0) <= 1",message="At most one of some, prefix can be set"
+type ItemThingTarget struct {
+	// +optional
+	Some *ItemThingSome `json:"some,omitempty"`
+
+	// +optional
+	Prefix *ItemThingPrefix `json:"prefix,omitempty"`
+}
+
+// ItemThingSome is the ItemThingSome object of the API.
+type ItemThingSome struct {
+	// +kubebuilder:validation:MinItems=1
+	// +kubebuilder:validation:items:MinLength=1
+	Ids []string `json:"ids"`
+}
+
+// ItemThingPrefix is the ItemThingPrefix object of the API.
+type ItemThingPrefix struct {
 	// +kubebuilder:validation:MinLength=1
 	Value string `json:"value"`
 }

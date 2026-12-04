@@ -19,13 +19,14 @@ package v1alpha1
 
 import (
 	"context"
+	"fmt"
 
 	itemthingsservice "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/item_things_service"
 )
 
 // ItemThingUpdateMask lists every field that Update sends. The operator keeps no prior spec, so
 // Update sets every field, and a field that the spec leaves out is cleared.
-const ItemThingUpdateMask = "name,items"
+const ItemThingUpdateMask = "name,items,mode,target"
 
 // CreateRequest returns the body of the Create request of the ItemThing.
 func (in *ItemThing) CreateRequest(ctx context.Context) (*itemthingsservice.CreateItemThingRequest, error) {
@@ -45,6 +46,40 @@ func (in *ItemThingLabel) toItemThingLabel(ctx context.Context, namespace string
 	return out, nil
 }
 
+// toItemThingAfter converts the ItemThingAfter to the API type ItemThingAfter.
+func (in *ItemThingAfter) toItemThingAfter(ctx context.Context, namespace string) (*itemthingsservice.ItemThingAfter, error) {
+	out := &itemthingsservice.ItemThingAfter{}
+	out.Seconds = in.Seconds
+	return out, nil
+}
+
+// toItemThingEvery converts the ItemThingEvery to the API type ItemThingEvery.
+func (in *ItemThingEvery) toItemThingEvery(ctx context.Context, namespace string) (*itemthingsservice.ItemThingEvery, error) {
+	out := &itemthingsservice.ItemThingEvery{}
+	out.Value = in.Value
+	return out, nil
+}
+
+// toItemThingTrigger converts the ItemThingTrigger to the API type ItemThingTrigger.
+func (in *ItemThingTrigger) toItemThingTrigger(ctx context.Context, namespace string) (*itemthingsservice.ItemThingTrigger, error) {
+	out := &itemthingsservice.ItemThingTrigger{}
+	if in.After != nil {
+		v5, err := in.After.toItemThingAfter(ctx, namespace)
+		if err != nil {
+			return nil, err
+		}
+		out.After = v5
+	}
+	if in.Every != nil {
+		v6, err := in.Every.toItemThingEvery(ctx, namespace)
+		if err != nil {
+			return nil, err
+		}
+		out.Every = v6
+	}
+	return out, nil
+}
+
 // toCreateItemThingItem converts the ItemThingItem to the API type CreateItemThingItem.
 func (in *ItemThingItem) toCreateItemThingItem(ctx context.Context, namespace string) (*itemthingsservice.CreateItemThingItem, error) {
 	out := &itemthingsservice.CreateItemThingItem{}
@@ -54,6 +89,54 @@ func (in *ItemThingItem) toCreateItemThingItem(ctx context.Context, namespace st
 	}
 	out.Label = *v3
 	out.Note = in.Note
+	if in.Priority != nil {
+		v4, err := itemThingPriorityToAPI(*in.Priority)
+		if err != nil {
+			return nil, fmt.Errorf("spec.items[].priority: %w", err)
+		}
+		out.Priority = &v4
+	}
+	if in.Trigger != nil {
+		v7, err := in.Trigger.toItemThingTrigger(ctx, namespace)
+		if err != nil {
+			return nil, err
+		}
+		out.Trigger = v7
+	}
+	return out, nil
+}
+
+// toItemThingSome converts the ItemThingSome to the API type ItemThingSome.
+func (in *ItemThingSome) toItemThingSome(ctx context.Context, namespace string) (*itemthingsservice.ItemThingSome, error) {
+	out := &itemthingsservice.ItemThingSome{}
+	out.Ids = in.Ids
+	return out, nil
+}
+
+// toItemThingPrefix converts the ItemThingPrefix to the API type ItemThingPrefix.
+func (in *ItemThingPrefix) toItemThingPrefix(ctx context.Context, namespace string) (*itemthingsservice.ItemThingPrefix, error) {
+	out := &itemthingsservice.ItemThingPrefix{}
+	out.Value = in.Value
+	return out, nil
+}
+
+// toItemThingTarget converts the ItemThingTarget to the API type ItemThingTarget.
+func (in *ItemThingTarget) toItemThingTarget(ctx context.Context, namespace string) (*itemthingsservice.ItemThingTarget, error) {
+	out := &itemthingsservice.ItemThingTarget{}
+	if in.Some != nil {
+		v12, err := in.Some.toItemThingSome(ctx, namespace)
+		if err != nil {
+			return nil, err
+		}
+		out.Some = v12
+	}
+	if in.Prefix != nil {
+		v13, err := in.Prefix.toItemThingPrefix(ctx, namespace)
+		if err != nil {
+			return nil, err
+		}
+		out.Prefix = v13
+	}
 	return out, nil
 }
 
@@ -64,13 +147,27 @@ func (in *ItemThingSpec) toCreateItemThingRequest(ctx context.Context, namespace
 	if len(in.Items) != 0 {
 		v1 := make([]itemthingsservice.CreateItemThingItem, 0, len(in.Items))
 		for _, e2 := range in.Items {
-			v4, err := e2.toCreateItemThingItem(ctx, namespace)
+			v8, err := e2.toCreateItemThingItem(ctx, namespace)
 			if err != nil {
 				return nil, err
 			}
-			v1 = append(v1, *v4)
+			v1 = append(v1, *v8)
 		}
 		out.Items = v1
+	}
+	if in.Mode != nil {
+		v9, err := itemThingModeToAPI(*in.Mode)
+		if err != nil {
+			return nil, fmt.Errorf("spec.mode: %w", err)
+		}
+		out.Mode = &v9
+	}
+	if in.Target != nil {
+		v14, err := in.Target.toItemThingTarget(ctx, namespace)
+		if err != nil {
+			return nil, err
+		}
+		out.Target = v14
 	}
 	return out, nil
 }
@@ -78,30 +175,88 @@ func (in *ItemThingSpec) toCreateItemThingRequest(ctx context.Context, namespace
 // toUpdateItemThingItem converts the ItemThingItem to the API type UpdateItemThingItem.
 func (in *ItemThingItem) toUpdateItemThingItem(ctx context.Context, namespace string) (*itemthingsservice.UpdateItemThingItem, error) {
 	out := &itemthingsservice.UpdateItemThingItem{}
-	v8, err := in.Label.toItemThingLabel(ctx, namespace)
+	v18, err := in.Label.toItemThingLabel(ctx, namespace)
 	if err != nil {
 		return nil, err
 	}
-	out.Label = *v8
+	out.Label = *v18
 	out.Note = in.Note
+	if in.Priority != nil {
+		v19, err := itemThingPriorityToAPI(*in.Priority)
+		if err != nil {
+			return nil, fmt.Errorf("spec.items[].priority: %w", err)
+		}
+		out.Priority = &v19
+	}
+	if in.Trigger != nil {
+		v20, err := in.Trigger.toItemThingTrigger(ctx, namespace)
+		if err != nil {
+			return nil, err
+		}
+		out.Trigger = v20
+	}
 	return out, nil
 }
 
 // toUpdateItemThingRequest converts the ItemThingSpec to the API type UpdateItemThingRequest.
 func (in *ItemThingSpec) toUpdateItemThingRequest(ctx context.Context, namespace string) (*itemthingsservice.UpdateItemThingRequest, error) {
 	out := &itemthingsservice.UpdateItemThingRequest{}
-	v5 := in.Name
-	out.Name = &v5
+	v15 := in.Name
+	out.Name = &v15
 	if len(in.Items) != 0 {
-		v6 := make([]itemthingsservice.UpdateItemThingItem, 0, len(in.Items))
-		for _, e7 := range in.Items {
-			v9, err := e7.toUpdateItemThingItem(ctx, namespace)
+		v16 := make([]itemthingsservice.UpdateItemThingItem, 0, len(in.Items))
+		for _, e17 := range in.Items {
+			v21, err := e17.toUpdateItemThingItem(ctx, namespace)
 			if err != nil {
 				return nil, err
 			}
-			v6 = append(v6, *v9)
+			v16 = append(v16, *v21)
 		}
-		out.Items = v6
+		out.Items = v16
+	}
+	if in.Mode != nil {
+		v22, err := itemThingModeToAPI(*in.Mode)
+		if err != nil {
+			return nil, fmt.Errorf("spec.mode: %w", err)
+		}
+		out.Mode = &v22
+	}
+	if in.Target != nil {
+		v23, err := in.Target.toItemThingTarget(ctx, namespace)
+		if err != nil {
+			return nil, err
+		}
+		out.Target = v23
 	}
 	return out, nil
+}
+
+// itemThingPriorityValues maps each value of the spec to the API value.
+var itemThingPriorityValues = map[string]itemthingsservice.ItemThingPriority{
+	"low":  itemthingsservice.ITEMTHINGPRIORITY_ITEM_THING_PRIORITY_LOW,
+	"high": itemthingsservice.ITEMTHINGPRIORITY_ITEM_THING_PRIORITY_HIGH,
+}
+
+// itemThingPriorityToAPI returns the API value of a spec value.
+func itemThingPriorityToAPI(value string) (itemthingsservice.ItemThingPriority, error) {
+	v, ok := itemThingPriorityValues[value]
+	if !ok {
+		return "", fmt.Errorf("unknown value %q", value)
+	}
+	return v, nil
+}
+
+// itemThingModeValues maps each value of the spec to the API value.
+var itemThingModeValues = map[string]itemthingsservice.ItemThingMode{
+	"low":  itemthingsservice.ITEMTHINGMODE_ITEM_THING_MODE_LOW,
+	"high": itemthingsservice.ITEMTHINGMODE_ITEM_THING_MODE_HIGH,
+}
+
+// itemThingModeToAPI returns the API value of a spec value.
+func itemThingModeToAPI(value string) (itemthingsservice.ItemThingMode, error) {
+	v, ok := itemThingModeValues[value]
+	if !ok {
+		return "", fmt.Errorf("unknown value %q", value)
+	}
+	return v, nil
 }

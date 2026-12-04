@@ -7,16 +7,62 @@ import (
 	"net/http"
 )
 
+type ItemThingMode string
+
+const (
+	ITEMTHINGMODE_ITEM_THING_MODE_UNSPECIFIED ItemThingMode = "ITEM_THING_MODE_UNSPECIFIED"
+	ITEMTHINGMODE_ITEM_THING_MODE_LOW         ItemThingMode = "ITEM_THING_MODE_LOW"
+	ITEMTHINGMODE_ITEM_THING_MODE_HIGH        ItemThingMode = "ITEM_THING_MODE_HIGH"
+)
+
+type ItemThingPriority string
+
+const (
+	ITEMTHINGPRIORITY_ITEM_THING_PRIORITY_UNSPECIFIED ItemThingPriority = "ITEM_THING_PRIORITY_UNSPECIFIED"
+	ITEMTHINGPRIORITY_ITEM_THING_PRIORITY_LOW         ItemThingPriority = "ITEM_THING_PRIORITY_LOW"
+	ITEMTHINGPRIORITY_ITEM_THING_PRIORITY_HIGH        ItemThingPriority = "ITEM_THING_PRIORITY_HIGH"
+)
+
+type ItemThingTarget struct {
+	Some   *ItemThingSome   `json:"some,omitempty"`
+	Prefix *ItemThingPrefix `json:"prefix,omitempty"`
+}
+
+type ItemThingSome struct {
+	Ids []string `json:"ids"`
+}
+
+type ItemThingPrefix struct {
+	Value string `json:"value"`
+}
+
+type ItemThingTrigger struct {
+	After *ItemThingAfter `json:"after,omitempty"`
+	Every *ItemThingEvery `json:"every,omitempty"`
+}
+
+type ItemThingAfter struct {
+	Seconds int32 `json:"seconds"`
+}
+
+type ItemThingEvery struct {
+	Value string `json:"value"`
+}
+
 type ItemThing struct {
-	Id    string          `json:"id"`
-	Name  string          `json:"name"`
-	Items []ItemThingItem `json:"items,omitempty"`
+	Mode   *ItemThingMode   `json:"mode,omitempty"`
+	Target *ItemThingTarget `json:"target,omitempty"`
+	Id     string           `json:"id"`
+	Name   string           `json:"name"`
+	Items  []ItemThingItem  `json:"items,omitempty"`
 }
 
 type ItemThingItem struct {
-	Id    string         `json:"id"`
-	Label ItemThingLabel `json:"label"`
-	Note  *string        `json:"note,omitempty"`
+	Priority *ItemThingPriority `json:"priority,omitempty"`
+	Trigger  *ItemThingTrigger  `json:"trigger,omitempty"`
+	Id       string             `json:"id"`
+	Label    ItemThingLabel     `json:"label"`
+	Note     *string            `json:"note,omitempty"`
 }
 
 type ItemThingLabel struct {
@@ -25,24 +71,32 @@ type ItemThingLabel struct {
 }
 
 type CreateItemThingItem struct {
-	Label ItemThingLabel `json:"label"`
-	Note  *string        `json:"note,omitempty"`
+	Priority *ItemThingPriority `json:"priority,omitempty"`
+	Trigger  *ItemThingTrigger  `json:"trigger,omitempty"`
+	Label    ItemThingLabel     `json:"label"`
+	Note     *string            `json:"note,omitempty"`
 }
 
 type UpdateItemThingItem struct {
-	Id    *string        `json:"id,omitempty"`
-	Label ItemThingLabel `json:"label"`
-	Note  *string        `json:"note,omitempty"`
+	Priority *ItemThingPriority `json:"priority,omitempty"`
+	Trigger  *ItemThingTrigger  `json:"trigger,omitempty"`
+	Id       *string            `json:"id,omitempty"`
+	Label    ItemThingLabel     `json:"label"`
+	Note     *string            `json:"note,omitempty"`
 }
 
 type CreateItemThingRequest struct {
-	Name  string                `json:"name"`
-	Items []CreateItemThingItem `json:"items,omitempty"`
+	Mode   *ItemThingMode        `json:"mode,omitempty"`
+	Target *ItemThingTarget      `json:"target,omitempty"`
+	Name   string                `json:"name"`
+	Items  []CreateItemThingItem `json:"items,omitempty"`
 }
 
 type UpdateItemThingRequest struct {
-	Name  *string               `json:"name,omitempty"`
-	Items []UpdateItemThingItem `json:"items,omitempty"`
+	Mode   *ItemThingMode        `json:"mode,omitempty"`
+	Target *ItemThingTarget      `json:"target,omitempty"`
+	Name   *string               `json:"name,omitempty"`
+	Items  []UpdateItemThingItem `json:"items,omitempty"`
 }
 
 var errFake = errors.New("the stand-in SDK sends no request")

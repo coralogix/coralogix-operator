@@ -51,16 +51,69 @@ var itemThingCoverageSpecs = []itemThingCoverageSpec{
         "key": "sample-key",
         "value": "sample-value"
       },
-      "note": "sample-note"
+      "note": "sample-note",
+      "priority": "low",
+      "trigger": {
+        "after": {
+          "seconds": 1
+        }
+      }
     }
-  ]
+  ],
+  "mode": "low",
+  "target": {
+    "some": {
+      "ids": [
+        "sample-ids"
+      ]
+    }
+  }
 }`,
+		expect: []string{
+			"\"ITEM_THING_PRIORITY_LOW\"",
+			"\"after\":",
+			"\"ITEM_THING_MODE_LOW\"",
+			"\"some\":",
+		},
 	},
 	{
 		name: "minimal spec",
 		spec: `{
   "name": "sample-name"
 }`,
+	},
+	{
+		name: "step 1 copy 1",
+		spec: `{
+  "name": "sample-name",
+  "items": [
+    {
+      "label": {
+        "key": "sample-key",
+        "value": "sample-value"
+      },
+      "note": "sample-note",
+      "priority": "high",
+      "trigger": {
+        "every": {
+          "value": "sample-value"
+        }
+      }
+    }
+  ],
+  "mode": "high",
+  "target": {
+    "prefix": {
+      "value": "sample-value"
+    }
+  }
+}`,
+		expect: []string{
+			"\"ITEM_THING_PRIORITY_HIGH\"",
+			"\"every\":",
+			"\"ITEM_THING_MODE_HIGH\"",
+			"\"prefix\":",
+		},
 	},
 }
 
