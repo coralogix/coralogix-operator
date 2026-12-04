@@ -3,6 +3,7 @@ package generator
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
@@ -129,22 +130,14 @@ func conflictKey(component string, f *crField) coverageKey {
 	return coverageKey{"conflict", component, f.API}
 }
 
-// addConflictKeys adds a coverage key for each side of a conflicts_with knob of the struct, so the
+// addConflictKeys adds a coverage key for each side of a conflict of the struct (fieldsConflict), so the
 // sweep sends each side once. A pair where a side cannot leave the spec (the CR or the API requires
 // it) has no keys: the spec always keeps that side, and the other side cannot be sent.
 func (c *coverage) addConflictKeys(t *crType, component, path string) {
-	byAPI := map[string]*crField{}
-	for _, f := range t.Fields {
-		byAPI[f.API] = f
-	}
 	shape := func(f *crField) bool { return f.Optional && !knobRequiredByAPI(f) }
-	for _, f := range t.Fields {
-		if f.iac == nil {
-			continue
-		}
-		for _, name := range f.iac.ConflictsWith {
-			other := byAPI[name]
-			if other == nil || !shape(f) || !shape(other) {
+	for i, f := range t.Fields {
+		for _, other := range t.Fields[i+1:] {
+			if !fieldsConflict(t, f, other) || !shape(f) || !shape(other) {
 				continue
 			}
 			for _, side := range []*crField{f, other} {
@@ -152,6 +145,43 @@ func (c *coverage) addConflictKeys(t *crType, component, path string) {
 			}
 		}
 	}
+}
+
+// fieldsConflict says that the API refuses the two fields together: a conflicts_with knob names one
+// of them on the other, or their requires knobs need different values of one sibling. Two arms of
+// one oneOf never meet, so their requires entries do not make a conflict.
+func fieldsConflict(t *crType, f, other *crField) bool {
+	if f.iac != nil && slices.Contains(f.iac.ConflictsWith, other.API) || other.iac != nil && slices.Contains(other.iac.ConflictsWith, f.API) {
+		return true
+	}
+	if f.iac == nil || other.iac == nil || sameOneOf(t, f, other) {
+		return false
+	}
+	for _, r := range f.iac.Requires {
+		for _, o := range other.iac.Requires {
+			if r.Field == o.Field && statesValue(r) && statesValue(o) && !slices.ContainsFunc(allowedValues(r), func(want any) bool {
+				return slices.ContainsFunc(allowedValues(o), func(got any) bool { return reflect.DeepEqual(want, got) })
+			}) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// sameOneOf says that the two fields are arms of one oneOf group of the struct.
+func sameOneOf(t *crType, f, other *crField) bool {
+	return slices.ContainsFunc(t.groups, func(g model.OneOfGroup) bool {
+		return slices.Contains(g.Arms, f.API) && slices.Contains(g.Arms, other.API)
+	})
+}
+
+// allowedValues lists the values of the sibling that a requires entry allows, or nil for any value.
+func allowedValues(r model.IaCRequires) []any {
+	if r.HasEquals {
+		return []any{r.Equals}
+	}
+	return r.EqualsAny
 }
 
 // knobRequiredByAPI says that the API refuses a create without the field, so the minimal spec sets it.
@@ -233,18 +263,16 @@ func (v *sampleValues) applyKnobRules(t *crType, prefix string, out *omap, full 
 	// A rule can change what another rule reads: a value that value_requires sets has needs of its
 	// own, and requires can set an enum. The rules run again until the object stays the same. A loop
 	// of rules that never settles stops after as many rounds as the object has fields.
-	pinned := map[string]bool{}
+	// pinned holds the siblings that a rule of the round needs. A true entry means that the rule
+	// needs the value the sibling has, so another rule that needs another value of it clashes.
 	for round := 0; round <= len(t.Fields); round++ {
 		before := specJSON(out)
-		set, err := v.setValueRequires(t, prefix, out, full, byAPI, arm)
-		if err != nil {
+		pinned := map[string]bool{}
+		if err := v.setValueRequires(t, prefix, out, full, byAPI, arm, pinned); err != nil {
 			return err
 		}
-		for name := range set {
-			pinned[name] = true
-		}
-		v.dropConflicts(t, prefix, out, byAPI, pinned)
-		if err := v.meetRequires(t, prefix, out, full, byAPI, arm); err != nil {
+		v.dropConflicts(t, prefix, out, pinned)
+		if err := v.meetRequires(t, prefix, out, full, byAPI, arm, pinned); err != nil {
 			return err
 		}
 		if specJSON(out) == before {
@@ -265,16 +293,15 @@ func (v *sampleValues) applyKnobRules(t *crType, prefix string, out *omap, full 
 // which a conflict keeps. A sibling that one value needs holds for the whole object: a later value
 // that needs another value of it clashes. A clashing item of a list of enums leaves the list, and
 // a clashing scalar enum takes another value (clashingValue). The sweep sends what left in another
-// copy.
-func (v *sampleValues) setValueRequires(t *crType, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool) (map[string]bool, error) {
-	pinned := map[string]bool{}
-	for _, f := range t.Fields {
+// copy. An enum that e2e.yaml sets goes first, so its needs win: e2e.yaml wins over a knob.
+func (v *sampleValues) setValueRequires(t *crType, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool, pinned map[string]bool) error {
+	for _, f := range v.fileFieldsFirst(t, prefix) {
 		if f.iac == nil || f.enum == nil || len(f.iac.ValueRequires) == 0 || (v.cov != nil && v.cov.coupled[prefix+f.JSON]) {
 			continue // no knob, or a when entry of e2e.yaml states what each value needs
 		}
 		if list, ok := out.get(f.JSON).([]any); ok {
 			if err := v.listValueRequires(f, list, prefix, out, full, byAPI, arm, pinned); err != nil {
-				return nil, err
+				return err
 			}
 			continue
 		}
@@ -284,15 +311,15 @@ func (v *sampleValues) setValueRequires(t *crType, prefix string, out *omap, ful
 		}
 		met, err := v.meetValueRequires(valueRequiresNamed(f, name), prefix, out, full, byAPI, arm, pinned)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		if !met {
 			if err := v.clashingValue(f, name, prefix, out, full, byAPI, arm, pinned); err != nil {
-				return nil, err
+				return err
 			}
 		}
 	}
-	return pinned, nil
+	return nil
 }
 
 // listValueRequires meets the value_requires entry of each item of a list of enums. An item whose
@@ -303,6 +330,9 @@ func (v *sampleValues) listValueRequires(f *crField, list []any, prefix string, 
 		met, err := v.meetValueRequires(valueRequiresNamed(f, name), prefix, out, full, byAPI, arm, pinned)
 		if err != nil {
 			return err
+		}
+		if !met && v.fileTouches(prefix+f.JSON) {
+			return clashError(prefix, f)
 		}
 		if met {
 			kept = append(kept, name)
@@ -322,6 +352,9 @@ func (v *sampleValues) listValueRequires(f *crField, list []any, prefix string, 
 // object needs. The enum takes its first other value that fits, or leaves the object when it can.
 // When neither works, the contract alone cannot make the object, and e2e.yaml has to.
 func (v *sampleValues) clashingValue(f *crField, name, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool, pinned map[string]bool) error {
+	if v.fileTouches(prefix + f.JSON) {
+		return clashError(prefix, f) // e2e.yaml sets the value, and only e2e.yaml can change it
+	}
 	for _, value := range f.enum.Values {
 		if value.Name == name || value.API == enumZero(f) || (v.cov != nil && v.cov.skipped[coverageKey{"enum", f.enum.schema, value.sent()}]) {
 			continue
@@ -339,9 +372,37 @@ func (v *sampleValues) clashingValue(f *crField, name, prefix string, out *omap,
 		v.leave(f, out)
 		return nil
 	}
-	return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":values." + prefix + f.JSON,
-		msg: "the value_requires knobs of the object need different values of one field, and no value of this field fits: set it in " + e2eFileName}
+	return clashError(prefix, f)
 }
+
+// fileFieldsFirst returns the fields of the object, the ones that e2e.yaml sets first. A rule of a
+// field that the file sets then pins its siblings first, so it wins a clash: e2e.yaml wins over a knob.
+func (v *sampleValues) fileFieldsFirst(t *crType, prefix string) []*crField {
+	var fixed, rest []*crField
+	for _, f := range t.Fields {
+		if v.fileTouches(prefix + f.JSON) {
+			fixed = append(fixed, f)
+		} else {
+			rest = append(rest, f)
+		}
+	}
+	return append(fixed, rest...)
+}
+
+// pin records that a rule needs the sibling, and its value when the entry states one.
+func pin(pinned map[string]bool, r model.IaCRequires) {
+	pinned[r.Field] = pinned[r.Field] || statesValue(r)
+}
+
+// clashError reports a field whose knobs need a value of a sibling that another rule of the object
+// needs with another value, when the field cannot change or leave.
+func clashError(prefix string, f *crField) error {
+	return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":values." + prefix + f.JSON,
+		msg: "the knobs of the object need different values of one sibling, and this field can neither change nor leave: set the values in " + e2eFileName}
+}
+
+// statesValue says that a requires entry needs a value of the sibling, not only the sibling.
+func statesValue(r model.IaCRequires) bool { return r.HasEquals || len(r.EqualsAny) != 0 }
 
 // valueRequiresNamed returns the value_requires entry of the enum value with the CR name, or nil.
 func valueRequiresNamed(f *crField, name string) *model.IaCValueRequires {
@@ -370,7 +431,7 @@ func (v *sampleValues) meetValueRequires(entry *model.IaCValueRequires, prefix s
 		if !v.canSet(sibling, prefix, arm) || v.requireMet(sibling, out, r) {
 			continue // the resource skips it, the file or an arm sets it, or it has the value already
 		}
-		if pinned[r.Field] {
+		if pinned[r.Field] && statesValue(r) {
 			return false, nil // an earlier value needs another value of the sibling
 		}
 		needed = append(needed, r)
@@ -385,7 +446,7 @@ func (v *sampleValues) meetValueRequires(entry *model.IaCValueRequires, prefix s
 	}
 	for _, r := range entry.Requires {
 		if v.canSet(byAPI[r.Field], prefix, arm) {
-			pinned[r.Field] = true
+			pin(pinned, r)
 		}
 	}
 	return true, nil
@@ -428,14 +489,13 @@ func (v *sampleValues) requiredValue(f *crField, path string, r model.IaCRequire
 		msg: fmt.Sprintf("the x-coralogix-iac knob needs %v here, which the CR cannot hold: set the value in %s", want, e2eFileName)}
 }
 
-func (v *sampleValues) dropConflicts(t *crType, prefix string, out *omap, byAPI map[string]*crField, pinned map[string]bool) {
-	for _, f := range t.Fields {
-		if f.iac == nil || out.get(f.JSON) == nil {
+func (v *sampleValues) dropConflicts(t *crType, prefix string, out *omap, pinned map[string]bool) {
+	for i, f := range t.Fields {
+		if out.get(f.JSON) == nil {
 			continue
 		}
-		for _, name := range f.iac.ConflictsWith {
-			other := byAPI[name]
-			if other == nil || out.get(other.JSON) == nil {
+		for _, other := range t.Fields[i+1:] {
+			if out.get(other.JSON) == nil || !fieldsConflict(t, f, other) {
 				continue
 			}
 			first, second := f, other
@@ -445,7 +505,8 @@ func (v *sampleValues) dropConflicts(t *crType, prefix string, out *omap, byAPI 
 			if v.sweeping && v.record && v.sendsNew(t, second, out) && !v.sendsNew(t, first, out) {
 				first, second = second, first // the sweep keeps the field that sends what no spec has sent
 			}
-			if pinned[second.API] && !pinned[first.API] {
+			_, needsFirst := pinned[first.API]
+			if _, needsSecond := pinned[second.API]; needsSecond && !needsFirst {
 				first, second = second, first // an enum value of the object needs this field
 			}
 			switch {
@@ -466,16 +527,30 @@ func (v *sampleValues) dropConflicts(t *crType, prefix string, out *omap, byAPI 
 // meetRequires makes every field that the object sets meet its requires entries. A sibling that it
 // adds can have entries of its own, so it goes over the fields again until nothing changes. A loop
 // of entries that never settles stops after as many rounds as the object has fields.
-func (v *sampleValues) meetRequires(t *crType, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool) error {
+func (v *sampleValues) meetRequires(t *crType, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool, base map[string]bool) error {
 	for round := 0; round <= len(t.Fields); round++ {
 		changed := false
-		for _, f := range t.Fields {
+		pinned := maps.Clone(base) // what value_requires pins, and what the fields before need
+		for _, f := range v.fileFieldsFirst(t, prefix) {
 			if f.iac == nil || len(f.iac.Requires) == 0 || arm[f.API] || out.get(f.JSON) == nil {
 				continue
 			}
 			for _, r := range f.iac.Requires {
+				settable := v.canSet(byAPI[r.Field], prefix, arm)
 				if v.requireMet(byAPI[r.Field], out, r) {
+					if settable {
+						pin(pinned, r)
+					}
 					continue
+				}
+				if settable && statesValue(r) && pinned[r.Field] {
+					// A field before needs another value of the sibling: this field leaves.
+					if !v.canLeave(f, prefix) {
+						return clashError(prefix, f)
+					}
+					v.leave(f, out)
+					changed = true
+					break
 				}
 				result, err := v.meetRequire(t, f, r, prefix, out, full, byAPI, arm)
 				if err != nil {
@@ -484,6 +559,9 @@ func (v *sampleValues) meetRequires(t *crType, prefix string, out *omap, full bo
 				changed = changed || result != requireLeft
 				if result == fieldLeft {
 					break
+				}
+				if settable && result == siblingSet {
+					pin(pinned, r)
 				}
 			}
 		}
@@ -541,7 +619,7 @@ func conflictsIn(t *crType, f *crField, out *omap) []*crField {
 		if other == f || out.get(other.JSON) == nil {
 			continue
 		}
-		if (f.iac != nil && slices.Contains(f.iac.ConflictsWith, other.API)) || (other.iac != nil && slices.Contains(other.iac.ConflictsWith, f.API)) {
+		if fieldsConflict(t, f, other) {
 			rivals = append(rivals, other)
 		}
 	}
@@ -566,10 +644,7 @@ func (v *sampleValues) requireMet(sibling *crField, out *omap, r model.IaCRequir
 	if got == nil {
 		return false
 	}
-	allowed := r.EqualsAny
-	if r.HasEquals {
-		allowed = []any{r.Equals}
-	}
+	allowed := allowedValues(r)
 	if len(allowed) == 0 {
 		return true
 	}
@@ -583,15 +658,7 @@ func (v *sampleValues) requireMet(sibling *crField, out *omap, r model.IaCRequir
 
 // inConflict says that a conflicts_with knob of the struct names the field, on either side.
 func inConflict(t *crType, f *crField) bool {
-	if f.iac != nil && len(f.iac.ConflictsWith) != 0 {
-		return true
-	}
-	for _, other := range t.Fields {
-		if other.iac != nil && slices.Contains(other.iac.ConflictsWith, f.API) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(t.Fields, func(other *crField) bool { return other != f && fieldsConflict(t, f, other) })
 }
 
 // openConflicts says that a struct at or below t has a conflict key that no spec has sent yet.

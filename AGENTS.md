@@ -103,8 +103,8 @@ cd tools/opgen && go run ./cmd/opgen check \
     | `examples` | The field takes `examples[0]`. Not for an enum: the sweep sets its values. |
     | `requiredByApi` | The minimal spec sets the field. |
     | `conflictsWith` | The full spec keeps the first field in field order. A sweep copy sends the other. |
-    | `requires` | The spec sets the sibling to the value that the knob names. A field whose enum sibling has another value leaves the spec. |
-    | `valueRequires` | An enum value sets the siblings that it needs. An `untestable` value is skipped. |
+    | `requires` | The spec sets the sibling to the value that the knob names. A field whose enum sibling has another value leaves the spec. Two fields that need different values of one sibling are a conflict, like `conflictsWith`, unless they are arms of one oneOf. |
+    | `valueRequires` | An enum value sets the siblings that it needs. An `untestable` value is skipped. An enum that `e2e.yaml` sets keeps its value: a knob value that clashes with it changes or leaves, else generation fails with `E2E_INVALID`. |
 
   - A line of `e2e.yaml` wins over a knob: a value or a `when` entry for the field, or for a path below it. Remove a line that only repeats a knob.
 - Every accepted enum value, enum list item, and oneOf arm of a generated kind must reach the real API in some test.

@@ -349,6 +349,58 @@ func TestCompetingValueRequiresOfTwoEnums(t *testing.T) {
 	}
 }
 
+// Two fields whose requires entries need different values of one sibling are not sent together:
+// the field after the first one that pins the value leaves, and the sweep sends it in another copy.
+func TestCompetingRequiresOfTwoFields(t *testing.T) {
+	t.Parallel()
+	str := func(name string) *crField {
+		return &crField{API: name, JSON: name, GoName: goName(name), Optional: true, typ: &model.Type{Kind: model.String}}
+	}
+	a, b, region := str("a"), str("b"), str("region")
+	a.iac = &model.IaCHints{Requires: []model.IaCRequires{{Field: "region", Equals: "eu", HasEquals: true}}}
+	b.iac = &model.IaCHints{Requires: []model.IaCRequires{{Field: "region", Equals: "us", HasEquals: true}}}
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{a, b, region}}}
+
+	sentA, sentB := false, false
+	for _, spec := range allSpecs(t, d) {
+		if spec.get("a") != nil && spec.get("region") != "eu" || spec.get("b") != nil && spec.get("region") != "us" {
+			t.Errorf("spec %s breaks a requires entry", specJSON(spec))
+		}
+		sentA, sentB = sentA || spec.get("a") != nil, sentB || spec.get("b") != nil
+	}
+	if !sentA || !sentB {
+		t.Errorf("a sent: %v, b sent: %v, want both", sentA, sentB)
+	}
+}
+
+// An enum value that e2e.yaml sets keeps its needs when another enum's value needs another value of
+// the same sibling: the other enum takes another value. The file wins over a knob.
+func TestFileValueWinsAValueRequiresClash(t *testing.T) {
+	t.Parallel()
+	a, b := enumField("a", "A", "a1", "a2"), enumField("b", "B", "b1", "b2")
+	a.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "A1", Requires: []model.IaCRequires{{Field: "region", Equals: "eu", HasEquals: true}}},
+		{Value: "A2"},
+	}}
+	b.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "B1", Requires: []model.IaCRequires{{Field: "region", Equals: "us", HasEquals: true}}},
+		{Value: "B2"},
+	}}
+	region := &crField{API: "region", JSON: "region", GoName: "Region", Optional: true, typ: &model.Type{Kind: model.String}}
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{a, b, region}}}
+
+	v := &sampleValues{file: &e2eFile{Values: map[string]any{"b": "b1"}}, used: map[string]bool{}}
+	out := &omap{}
+	out.set("a", "a1")
+	out.set("b", "b1")
+	if err := v.applyKnobRules(d.Spec, "", out, true); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := specJSON(out), `{"a":"a2","b":"b1","region":"us"}`; got != want {
+		t.Errorf("spec = %s, want %s", got, want)
+	}
+}
+
 // An object example that holds a side of a conflict counts it, and the sweep sends the other side.
 func TestObjectExampleWithAConflictSide(t *testing.T) {
 	t.Parallel()
