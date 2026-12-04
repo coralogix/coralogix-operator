@@ -39,7 +39,7 @@ import (
 	"github.com/coralogix/coralogix-operator/v2/internal/utils"
 )
 
-// The full spec sets compatible fields. The minimal spec sets only the required fields.
+// The full spec sets every field. The minimal spec sets only the required fields.
 const (
 	caseSettingsFullSpec = `{
   "caseLifecycle": {
@@ -212,6 +212,7 @@ const (
   "caseLifecycle": {
     "alertSuppressionStrategy": "ignore",
     "autoResolve": {
+      "enabled": true,
       "inactivePeriod": "86400s"
     },
     "resolutionSnoozePeriod": "600s",
@@ -272,8 +273,7 @@ var _ = Describe("CaseSettings (generated)", Ordered, Serial, func() {
 		Eventually(func(g Gomega) {
 			got, httpResp, err := apiClient.CaseSettingsServiceGetCaseSettings(ctx, fullID).Execute()
 			g.Expect(cxsdk.NewAPIError(httpResp, err)).To(Succeed())
-			g.Expect(got).NotTo(BeNil())
-			g.Expect(ptr.Deref(got.CaseSettings.Name, "")).To(Equal("e2e-case-settings-updated"))
+			g.Expect(ptr.Deref(got.Name, "")).To(Equal("e2e-case-settings-updated"))
 		}, time.Minute, time.Second).Should(Succeed())
 	})
 

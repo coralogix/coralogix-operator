@@ -64,7 +64,9 @@ spec:
                     properties:
                       postResolutionPeriod:
                         description: Period after which resolved cases are automatically
-                          closed.
+                          closed. A number of seconds with the suffix s, for example
+                          300s or 1.5s; units such as 5m or 1h are rejected. At most
+                          90 days (7776000s).
                         maxLength: 30
                         minLength: 2
                         type: string
@@ -75,14 +77,17 @@ spec:
                     description: Configuration for inactive cases resolution.
                     properties:
                       enabled:
-                        default: false
                         description: Enable/disable automatic resolution
                         type: boolean
                       inactivePeriod:
                         description: Period of inactivity after which cases are automatically
-                          resolved.
+                          resolved. A number of seconds with the suffix s, for example
+                          300s or 1.5s; units such as 5m or 1h are rejected.
+                        maxLength: 30
+                        minLength: 2
                         type: string
                     required:
+                    - enabled
                     - inactivePeriod
                     type: object
                   caseReactivationSettings:
@@ -99,6 +104,7 @@ spec:
                         minLength: 3
                         type: string
                       enabled:
+                        default: false
                         description: Enable or disable automatic case reactivation.
                         type: boolean
                       mode:
@@ -148,7 +154,6 @@ spec:
                         type: object
                     required:
                     - duration
-                    - enabled
                     - mode
                     type: object
                   kpi:
@@ -178,7 +183,10 @@ spec:
                               type: string
                             threshold:
                               description: Elapsed time after which the KPI is considered
-                                breached.
+                                breached. A number of seconds with the suffix s, for
+                                example 300s or 1.5s; units such as 5m or 1h are rejected.
+                              maxLength: 30
+                              minLength: 2
                               type: string
                             type:
                               description: Type of KPI this threshold applies to (acknowledgement
@@ -192,11 +200,12 @@ spec:
                         type: array
                     type: object
                   priorityEscalationSettings:
-                    description: Configuration for automatic priority escalation of
-                      unacknowledged cases. Omitted when not configured, either never
-                      set or cleared; otherwise returned as last written. On update,
-                      omitting this field clears the stored configuration; when present
-                      it replaces the stored configuration wholesale.
+                    description: 'Configuration for automatic priority escalation
+                      of unacknowledged cases. Optional in requests: when it is omitted,
+                      the system stores the default {enabled: false}, so no case is
+                      escalated. Always present in responses. On update, omitting
+                      this field resets the stored configuration to that default;
+                      when present it replaces the stored configuration wholesale.'
                     properties:
                       enabled:
                         description: Enable or disable priority escalation. When false,
@@ -233,10 +242,11 @@ spec:
                               minLength: 2
                               type: string
                             toPriority:
-                              description: Priority the case is raised to, for example
+                              description: 'Priority the case is raised to, for example
                                 CASE_PRIORITY_P2 when fromPriority is CASE_PRIORITY_P3.
-                                Must differ from fromPriority. CASE_PRIORITY_UNSPECIFIED
-                                is not accepted.
+                                Must be more severe than fromPriority: an equal or
+                                a less severe priority returns 400. CASE_PRIORITY_UNSPECIFIED
+                                is not accepted.'
                               enum:
                               - p1
                               - p2
@@ -300,23 +310,17 @@ spec:
                             object of the API.
                           properties:
                             enabled:
+                              default: false
                               description: Whether this resolution code is available
                                 for selection.
                               type: boolean
-                            id:
-                              description: Unique identifier of the custom resolution
-                                code. Generated by the backend when the code is first
-                                created; omit or send empty on create, echo the server-assigned
-                                value on subsequent updates.
-                              maxLength: 36
-                              minLength: 36
-                              type: string
                             label:
                               description: Label of the custom resolution code.
                               maxLength: 100
                               minLength: 1
                               type: string
                             order:
+                              default: 0
                               description: Display order within the custom codes list.
                                 Non-negative and unique within the list.
                               format: int32
@@ -324,9 +328,7 @@ spec:
                               minimum: 0
                               type: integer
                           required:
-                          - enabled
                           - label
-                          - order
                           type: object
                         maxItems: 100
                         type: array
@@ -338,6 +340,7 @@ spec:
                             object of the API.
                           properties:
                             enabled:
+                              default: false
                               description: Whether this resolution code is available
                                 for selection.
                               type: boolean
@@ -356,6 +359,7 @@ spec:
                               - suppressionRule
                               type: string
                             order:
+                              default: 0
                               description: Display order within the default codes
                                 list. Non-negative and unique within the list.
                               format: int32
@@ -363,9 +367,7 @@ spec:
                               minimum: 0
                               type: integer
                           required:
-                          - enabled
                           - kind
-                          - order
                           type: object
                         maxItems: 100
                         type: array
@@ -380,11 +382,17 @@ spec:
                     type: object
                   resolutionSnoozePeriod:
                     description: Period after resolution during which new cases are
-                      snoozed.
+                      snoozed. A number of seconds with the suffix s, for example
+                      300s or 1.5s; units such as 5m or 1h are rejected.
+                    maxLength: 30
+                    minLength: 2
                     type: string
                   suppressionPeriod:
                     description: Default period during which duplicate or related
-                      cases are suppressed.
+                      cases are suppressed. A number of seconds with the suffix s,
+                      for example 300s or 1.5s; units such as 5m or 1h are rejected.
+                    maxLength: 30
+                    minLength: 2
                     type: string
                 required:
                 - alertSuppressionStrategy
@@ -406,7 +414,9 @@ spec:
                         of the API.
                       properties:
                         enabled:
-                          description: Enable or disable this rule.
+                          default: false
+                          description: Enable or disable this rule. An omitted value
+                            is false.
                           type: boolean
                         matchLabels:
                           description: Label conditions that a case must satisfy for
@@ -437,13 +447,12 @@ spec:
                           minItems: 1
                           type: array
                         muteChildCases:
+                          default: false
                           description: When true, newly linked child cases are automatically
-                            muted.
+                            muted. An omitted value is false.
                           type: boolean
                       required:
-                      - enabled
                       - matchLabels
-                      - muteChildCases
                       type: object
                     maxItems: 100
                     type: array
@@ -581,7 +590,10 @@ spec:
                               properties:
                                 postResolutionPeriod:
                                   description: Period after which resolved cases are
-                                    automatically closed.
+                                    automatically closed. A number of seconds with
+                                    the suffix s, for example 300s or 1.5s; units
+                                    such as 5m or 1h are rejected. At most 90 days
+                                    (7776000s).
                                   maxLength: 30
                                   minLength: 2
                                   type: string
@@ -592,14 +604,18 @@ spec:
                               description: Configuration for inactive cases resolution.
                               properties:
                                 enabled:
-                                  default: false
                                   description: Enable/disable automatic resolution
                                   type: boolean
                                 inactivePeriod:
                                   description: Period of inactivity after which cases
-                                    are automatically resolved.
+                                    are automatically resolved. A number of seconds
+                                    with the suffix s, for example 300s or 1.5s; units
+                                    such as 5m or 1h are rejected.
+                                  maxLength: 30
+                                  minLength: 2
                                   type: string
                               required:
+                              - enabled
                               - inactivePeriod
                               type: object
                             caseReactivationSettings:
@@ -698,7 +714,11 @@ spec:
                                         type: string
                                       threshold:
                                         description: Elapsed time after which the
-                                          KPI is considered breached.
+                                          KPI is considered breached. A number of
+                                          seconds with the suffix s, for example 300s
+                                          or 1.5s; units such as 5m or 1h are rejected.
+                                        maxLength: 30
+                                        minLength: 2
                                         type: string
                                       type:
                                         description: Type of KPI this threshold applies
@@ -753,10 +773,12 @@ spec:
                                         minLength: 2
                                         type: string
                                       toPriority:
-                                        description: Priority the case is raised to,
-                                          for example CASE_PRIORITY_P2 when fromPriority
-                                          is CASE_PRIORITY_P3. Must differ from fromPriority.
-                                          CASE_PRIORITY_UNSPECIFIED is not accepted.
+                                        description: 'Priority the case is raised
+                                          to, for example CASE_PRIORITY_P2 when fromPriority
+                                          is CASE_PRIORITY_P3. Must be more severe
+                                          than fromPriority: an equal or a less severe
+                                          priority returns 400. CASE_PRIORITY_UNSPECIFIED
+                                          is not accepted.'
                                         enum:
                                         - p1
                                         - p2
@@ -811,13 +833,17 @@ spec:
                               type: string
                             resolutionSnoozePeriod:
                               description: Period after resolution during which new
-                                cases are snoozed.
+                                cases are snoozed. A number of seconds with the suffix
+                                s, for example 300s or 1.5s; units such as 5m or 1h
+                                are rejected.
                               maxLength: 30
                               minLength: 2
                               type: string
                             suppressionPeriod:
                               description: Period during which duplicate or related
-                                cases are suppressed.
+                                cases are suppressed. A number of seconds with the
+                                suffix s, for example 300s or 1.5s; units such as
+                                5m or 1h are rejected.
                               maxLength: 30
                               minLength: 2
                               type: string
@@ -827,13 +853,12 @@ spec:
                             to apply.
                           properties:
                             key:
-                              description: Key of the pair (e.g., label or grouping
-                                name)
+                              description: Key of the label.
                               maxLength: 4096
                               minLength: 1
                               type: string
                             value:
-                              description: Value associated with the key
+                              description: Value of the label.
                               maxLength: 4096
                               minLength: 1
                               type: string

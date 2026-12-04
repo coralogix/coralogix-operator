@@ -1,5 +1,5 @@
-# Case Settings: one configuration per account. The API wraps the resource in `caseSettings` and
-# updates it with a PATCH whose update mask is a body property (a comma separated list of fields).
+# Case Settings: one configuration per account. The API updates it with a PATCH whose update mask
+# is a body property (a comma separated list of fields).
 resource: CaseSettings
 mode: existing
 validators:
@@ -12,7 +12,6 @@ api:
 # without one, and the CR holds no ids. Update reads the stored configuration and echoes the stored
 # ids, a code matched by its label and an override by its label key and value.
 keepItemIDs:
-  storedAt: caseSettings
   lists:
     - {list: caseLifecycle.resolutionCodes.customCodes, id: id, matchBy: [label]}
     - {list: labelOverrides.items, id: id, matchBy: [label.key, label.value]}
@@ -38,13 +37,3 @@ types:
       kpi:
         description: >-
           KPI thresholds for acknowledgement and resolution, grouped by case priority. Removing it from the resource removes all KPI thresholds.
-      # The contract leaves these optional, and the API answers 400 ("must be specified") when a
-      # create or an update omits one.
-      suppressionPeriod: {required: true}
-      resolutionSnoozePeriod: {required: true}
-      autoResolve: {required: true}
-      alertSuppressionStrategy: {required: true}
-  AutoResolveConfig:
-    fields:
-      # Also required inside a label override that sets autoResolve.
-      inactivePeriod: {required: true}

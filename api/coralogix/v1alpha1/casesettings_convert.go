@@ -52,12 +52,11 @@ func (in *CaseSettingsAutoCloseConfig) toAutoCloseConfig(ctx context.Context, na
 	return out, nil
 }
 
-// toAutoResolveConfig converts the CaseSettingsAutoResolveConfig to the API type AutoResolveConfig.
-func (in *CaseSettingsAutoResolveConfig) toAutoResolveConfig(ctx context.Context, namespace string) (*casesettingsservice.AutoResolveConfig, error) {
-	out := &casesettingsservice.AutoResolveConfig{}
+// toCreateCaseSettingsAutoResolveConfig converts the CaseSettingsAutoResolveConfig to the API type CreateCaseSettingsAutoResolveConfig.
+func (in *CaseSettingsAutoResolveConfig) toCreateCaseSettingsAutoResolveConfig(ctx context.Context, namespace string) (*casesettingsservice.CreateCaseSettingsAutoResolveConfig, error) {
+	out := &casesettingsservice.CreateCaseSettingsAutoResolveConfig{}
 	out.Enabled = in.Enabled
-	v3 := in.InactivePeriod
-	out.InactivePeriod = &v3
+	out.InactivePeriod = in.InactivePeriod
 	return out, nil
 }
 
@@ -74,26 +73,26 @@ func (in *CaseSettingsMatchLabelCondition) toMatchLabelCondition(ctx context.Con
 // toMatchLabels converts the CaseSettingsMatchLabels to the API type MatchLabels.
 func (in *CaseSettingsMatchLabels) toMatchLabels(ctx context.Context, namespace string) (*casesettingsservice.MatchLabels, error) {
 	out := &casesettingsservice.MatchLabels{}
-	v5 := make([]casesettingsservice.MatchLabelCondition, 0, len(in.Labels))
-	for _, e6 := range in.Labels {
-		v9, err := e6.toMatchLabelCondition(ctx, namespace)
+	v4 := make([]casesettingsservice.MatchLabelCondition, 0, len(in.Labels))
+	for _, e5 := range in.Labels {
+		v8, err := e5.toMatchLabelCondition(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		v5 = append(v5, *v9)
+		v4 = append(v4, *v8)
 	}
-	out.Labels = v5
+	out.Labels = v4
 	return out, nil
 }
 
 // toCaseReactivationMode converts the CaseSettingsCaseReactivationMode to the API type CaseReactivationMode.
 func (in *CaseSettingsCaseReactivationMode) toCaseReactivationMode(ctx context.Context, namespace string) (*casesettingsservice.CaseReactivationMode, error) {
 	out := &casesettingsservice.CaseReactivationMode{}
-	v10, err := in.MatchLabels.toMatchLabels(ctx, namespace)
+	v9, err := in.MatchLabels.toMatchLabels(ctx, namespace)
 	if err != nil {
 		return nil, err
 	}
-	out.MatchLabels = *v10
+	out.MatchLabels = *v9
 	return out, nil
 }
 
@@ -102,11 +101,11 @@ func (in *CaseSettingsCaseReactivationSettings) toCaseReactivationSettings(ctx c
 	out := &casesettingsservice.CaseReactivationSettings{}
 	out.Duration = in.Duration
 	out.Enabled = in.Enabled
-	v11, err := in.Mode.toCaseReactivationMode(ctx, namespace)
+	v10, err := in.Mode.toCaseReactivationMode(ctx, namespace)
 	if err != nil {
 		return nil, err
 	}
-	out.Mode = *v11
+	out.Mode = *v10
 	return out, nil
 }
 
@@ -115,19 +114,19 @@ func (in *CaseSettingsKPISettings) toKPISettings(ctx context.Context, namespace 
 	out := &casesettingsservice.KPISettings{}
 	out.Enabled = in.Enabled
 	if in.Priority != nil {
-		v15, err := caseSettingsCasePriorityToAPI(*in.Priority)
+		v14, err := caseSettingsCasePriorityToAPI(*in.Priority)
 		if err != nil {
 			return nil, fmt.Errorf("spec.caseLifecycle.kpi.thresholds[].priority: %w", err)
 		}
-		out.Priority = &v15
+		out.Priority = &v14
 	}
 	out.Threshold = in.Threshold
 	if in.Type != nil {
-		v16, err := caseSettingsKPITypeToAPI(*in.Type)
+		v15, err := caseSettingsKPITypeToAPI(*in.Type)
 		if err != nil {
 			return nil, fmt.Errorf("spec.caseLifecycle.kpi.thresholds[].type: %w", err)
 		}
-		out.Type = &v16
+		out.Type = &v15
 	}
 	return out, nil
 }
@@ -136,15 +135,15 @@ func (in *CaseSettingsKPISettings) toKPISettings(ctx context.Context, namespace 
 func (in *CaseSettingsCaseKPIs) toCaseKPIs(ctx context.Context, namespace string) (*casesettingsservice.CaseKPIs, error) {
 	out := &casesettingsservice.CaseKPIs{}
 	if len(in.Thresholds) != 0 {
-		v13 := make([]casesettingsservice.KPISettings, 0, len(in.Thresholds))
-		for _, e14 := range in.Thresholds {
-			v17, err := e14.toKPISettings(ctx, namespace)
+		v12 := make([]casesettingsservice.KPISettings, 0, len(in.Thresholds))
+		for _, e13 := range in.Thresholds {
+			v16, err := e13.toKPISettings(ctx, namespace)
 			if err != nil {
 				return nil, err
 			}
-			v13 = append(v13, *v17)
+			v12 = append(v12, *v16)
 		}
-		out.Thresholds = v13
+		out.Thresholds = v12
 	}
 	return out, nil
 }
@@ -152,17 +151,17 @@ func (in *CaseSettingsCaseKPIs) toCaseKPIs(ctx context.Context, namespace string
 // toPriorityEscalationRule converts the CaseSettingsPriorityEscalationRule to the API type PriorityEscalationRule.
 func (in *CaseSettingsPriorityEscalationRule) toPriorityEscalationRule(ctx context.Context, namespace string) (*casesettingsservice.PriorityEscalationRule, error) {
 	out := &casesettingsservice.PriorityEscalationRule{}
-	v21, err := caseSettingsCasePriorityToAPI(in.FromPriority)
+	v20, err := caseSettingsCasePriorityToAPI(in.FromPriority)
 	if err != nil {
 		return nil, fmt.Errorf("spec.caseLifecycle.priorityEscalationSettings.rules[].fromPriority: %w", err)
 	}
-	out.FromPriority = v21
+	out.FromPriority = v20
 	out.Period = in.Period
-	v22, err := caseSettingsCasePriorityToAPI(in.ToPriority)
+	v21, err := caseSettingsCasePriorityToAPI(in.ToPriority)
 	if err != nil {
 		return nil, fmt.Errorf("spec.caseLifecycle.priorityEscalationSettings.rules[].toPriority: %w", err)
 	}
-	out.ToPriority = v22
+	out.ToPriority = v21
 	return out, nil
 }
 
@@ -171,15 +170,15 @@ func (in *CaseSettingsPriorityEscalationSettings) toPriorityEscalationSettings(c
 	out := &casesettingsservice.PriorityEscalationSettings{}
 	out.Enabled = in.Enabled
 	if len(in.Rules) != 0 {
-		v19 := make([]casesettingsservice.PriorityEscalationRule, 0, len(in.Rules))
-		for _, e20 := range in.Rules {
-			v23, err := e20.toPriorityEscalationRule(ctx, namespace)
+		v18 := make([]casesettingsservice.PriorityEscalationRule, 0, len(in.Rules))
+		for _, e19 := range in.Rules {
+			v22, err := e19.toPriorityEscalationRule(ctx, namespace)
 			if err != nil {
 				return nil, err
 			}
-			v19 = append(v19, *v23)
+			v18 = append(v18, *v22)
 		}
-		out.Rules = v19
+		out.Rules = v18
 	}
 	return out, nil
 }
@@ -188,24 +187,23 @@ func (in *CaseSettingsPriorityEscalationSettings) toPriorityEscalationSettings(c
 func (in *CaseSettingsCasePriorityUpdatesSettings) toCasePriorityUpdatesSettings(ctx context.Context, namespace string) (*casesettingsservice.CasePriorityUpdatesSettings, error) {
 	out := &casesettingsservice.CasePriorityUpdatesSettings{}
 	if len(in.AllowedUpdates) != 0 {
-		v25 := make([]casesettingsservice.CasePriorityUpdateSetting, 0, len(in.AllowedUpdates))
-		for _, e26 := range in.AllowedUpdates {
-			v27, err := caseSettingsCasePriorityUpdateSettingToAPI(e26)
+		v24 := make([]casesettingsservice.CasePriorityUpdateSetting, 0, len(in.AllowedUpdates))
+		for _, e25 := range in.AllowedUpdates {
+			v26, err := caseSettingsCasePriorityUpdateSettingToAPI(e25)
 			if err != nil {
 				return nil, fmt.Errorf("spec.caseLifecycle.priorityUpdatesSettings.allowedUpdates[]: %w", err)
 			}
-			v25 = append(v25, v27)
+			v24 = append(v24, v26)
 		}
-		out.AllowedUpdates = v25
+		out.AllowedUpdates = v24
 	}
 	return out, nil
 }
 
-// toCustomResolutionCode converts the CaseSettingsCustomResolutionCode to the API type CustomResolutionCode.
-func (in *CaseSettingsCustomResolutionCode) toCustomResolutionCode(ctx context.Context, namespace string) (*casesettingsservice.CustomResolutionCode, error) {
-	out := &casesettingsservice.CustomResolutionCode{}
+// toCreateCaseSettingsCustomResolutionCode converts the CaseSettingsCustomResolutionCode to the API type CreateCaseSettingsCustomResolutionCode.
+func (in *CaseSettingsCustomResolutionCode) toCreateCaseSettingsCustomResolutionCode(ctx context.Context, namespace string) (*casesettingsservice.CreateCaseSettingsCustomResolutionCode, error) {
+	out := &casesettingsservice.CreateCaseSettingsCustomResolutionCode{}
 	out.Enabled = in.Enabled
-	out.Id = in.Id
 	out.Label = in.Label
 	out.Order = in.Order
 	return out, nil
@@ -215,56 +213,56 @@ func (in *CaseSettingsCustomResolutionCode) toCustomResolutionCode(ctx context.C
 func (in *CaseSettingsDefaultResolutionCode) toDefaultResolutionCode(ctx context.Context, namespace string) (*casesettingsservice.DefaultResolutionCode, error) {
 	out := &casesettingsservice.DefaultResolutionCode{}
 	out.Enabled = in.Enabled
-	v34, err := caseSettingsSystemResolutionCodeKindToAPI(in.Kind)
+	v33, err := caseSettingsSystemResolutionCodeKindToAPI(in.Kind)
 	if err != nil {
 		return nil, fmt.Errorf("spec.caseLifecycle.resolutionCodes.defaultCodes[].kind: %w", err)
 	}
-	out.Kind = v34
+	out.Kind = v33
 	out.Order = in.Order
 	return out, nil
 }
 
-// toResolutionCodeSettings converts the CaseSettingsResolutionCodeSettings to the API type ResolutionCodeSettings.
-func (in *CaseSettingsResolutionCodeSettings) toResolutionCodeSettings(ctx context.Context, namespace string) (*casesettingsservice.ResolutionCodeSettings, error) {
-	out := &casesettingsservice.ResolutionCodeSettings{}
+// toCreateCaseSettingsResolutionCodeSettings converts the CaseSettingsResolutionCodeSettings to the API type CreateCaseSettingsResolutionCodeSettings.
+func (in *CaseSettingsResolutionCodeSettings) toCreateCaseSettingsResolutionCodeSettings(ctx context.Context, namespace string) (*casesettingsservice.CreateCaseSettingsResolutionCodeSettings, error) {
+	out := &casesettingsservice.CreateCaseSettingsResolutionCodeSettings{}
 	if len(in.CustomCodes) != 0 {
-		v29 := make([]casesettingsservice.CustomResolutionCode, 0, len(in.CustomCodes))
-		for _, e30 := range in.CustomCodes {
-			v31, err := e30.toCustomResolutionCode(ctx, namespace)
+		v28 := make([]casesettingsservice.CreateCaseSettingsCustomResolutionCode, 0, len(in.CustomCodes))
+		for _, e29 := range in.CustomCodes {
+			v30, err := e29.toCreateCaseSettingsCustomResolutionCode(ctx, namespace)
 			if err != nil {
 				return nil, err
 			}
-			v29 = append(v29, *v31)
+			v28 = append(v28, *v30)
 		}
-		out.CustomCodes = v29
+		out.CustomCodes = v28
 	}
 	if len(in.DefaultCodes) != 0 {
-		v32 := make([]casesettingsservice.DefaultResolutionCode, 0, len(in.DefaultCodes))
-		for _, e33 := range in.DefaultCodes {
-			v35, err := e33.toDefaultResolutionCode(ctx, namespace)
+		v31 := make([]casesettingsservice.DefaultResolutionCode, 0, len(in.DefaultCodes))
+		for _, e32 := range in.DefaultCodes {
+			v34, err := e32.toDefaultResolutionCode(ctx, namespace)
 			if err != nil {
 				return nil, err
 			}
-			v32 = append(v32, *v35)
+			v31 = append(v31, *v34)
 		}
-		out.DefaultCodes = v32
+		out.DefaultCodes = v31
 	}
-	v36, err := caseSettingsResolutionCodeEnforcementToAPI(in.Enforcement)
+	v35, err := caseSettingsResolutionCodeEnforcementToAPI(in.Enforcement)
 	if err != nil {
 		return nil, fmt.Errorf("spec.caseLifecycle.resolutionCodes.enforcement: %w", err)
 	}
-	out.Enforcement = v36
+	out.Enforcement = v35
 	return out, nil
 }
 
-// toCaseLifecycle converts the CaseSettingsCaseLifecycle to the API type CaseLifecycle.
-func (in *CaseSettingsCaseLifecycle) toCaseLifecycle(ctx context.Context, namespace string) (*casesettingsservice.CaseLifecycle, error) {
-	out := &casesettingsservice.CaseLifecycle{}
+// toCreateCaseSettingsCaseLifecycle converts the CaseSettingsCaseLifecycle to the API type CreateCaseSettingsCaseLifecycle.
+func (in *CaseSettingsCaseLifecycle) toCreateCaseSettingsCaseLifecycle(ctx context.Context, namespace string) (*casesettingsservice.CreateCaseSettingsCaseLifecycle, error) {
+	out := &casesettingsservice.CreateCaseSettingsCaseLifecycle{}
 	v1, err := caseSettingsAlertSuppressionStrategyToAPI(in.AlertSuppressionStrategy)
 	if err != nil {
 		return nil, fmt.Errorf("spec.caseLifecycle.alertSuppressionStrategy: %w", err)
 	}
-	out.AlertSuppressionStrategy = &v1
+	out.AlertSuppressionStrategy = v1
 	if in.AutoClose != nil {
 		v2, err := in.AutoClose.toAutoCloseConfig(ctx, namespace)
 		if err != nil {
@@ -272,50 +270,48 @@ func (in *CaseSettingsCaseLifecycle) toCaseLifecycle(ctx context.Context, namesp
 		}
 		out.AutoClose = v2
 	}
-	v4, err := in.AutoResolve.toAutoResolveConfig(ctx, namespace)
+	v3, err := in.AutoResolve.toCreateCaseSettingsAutoResolveConfig(ctx, namespace)
 	if err != nil {
 		return nil, err
 	}
-	out.AutoResolve = v4
+	out.AutoResolve = *v3
 	if in.CaseReactivationSettings != nil {
-		v12, err := in.CaseReactivationSettings.toCaseReactivationSettings(ctx, namespace)
+		v11, err := in.CaseReactivationSettings.toCaseReactivationSettings(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.CaseReactivationSettings = v12
+		out.CaseReactivationSettings = v11
 	}
 	if in.Kpi != nil {
-		v18, err := in.Kpi.toCaseKPIs(ctx, namespace)
+		v17, err := in.Kpi.toCaseKPIs(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.Kpi = v18
+		out.Kpi = v17
 	}
 	if in.PriorityEscalationSettings != nil {
-		v24, err := in.PriorityEscalationSettings.toPriorityEscalationSettings(ctx, namespace)
+		v23, err := in.PriorityEscalationSettings.toPriorityEscalationSettings(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.PriorityEscalationSettings = v24
+		out.PriorityEscalationSettings = v23
 	}
 	if in.PriorityUpdatesSettings != nil {
-		v28, err := in.PriorityUpdatesSettings.toCasePriorityUpdatesSettings(ctx, namespace)
+		v27, err := in.PriorityUpdatesSettings.toCasePriorityUpdatesSettings(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.PriorityUpdatesSettings = v28
+		out.PriorityUpdatesSettings = v27
 	}
 	if in.ResolutionCodes != nil {
-		v37, err := in.ResolutionCodes.toResolutionCodeSettings(ctx, namespace)
+		v36, err := in.ResolutionCodes.toCreateCaseSettingsResolutionCodeSettings(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.ResolutionCodes = v37
+		out.ResolutionCodes = v36
 	}
-	v38 := in.ResolutionSnoozePeriod
-	out.ResolutionSnoozePeriod = &v38
-	v39 := in.SuppressionPeriod
-	out.SuppressionPeriod = &v39
+	out.ResolutionSnoozePeriod = in.ResolutionSnoozePeriod
+	out.SuppressionPeriod = in.SuppressionPeriod
 	return out, nil
 }
 
@@ -333,15 +329,15 @@ func (in *CaseSettingsLinkingLabelRule) toCreateCaseSettingsLinkingLabelRule(ctx
 func (in *CaseSettingsLinkingRule) toCreateCaseSettingsLinkingRule(ctx context.Context, namespace string) (*casesettingsservice.CreateCaseSettingsLinkingRule, error) {
 	out := &casesettingsservice.CreateCaseSettingsLinkingRule{}
 	out.Enabled = in.Enabled
-	v43 := make([]casesettingsservice.CreateCaseSettingsLinkingLabelRule, 0, len(in.MatchLabels))
-	for _, e44 := range in.MatchLabels {
-		v47, err := e44.toCreateCaseSettingsLinkingLabelRule(ctx, namespace)
+	v40 := make([]casesettingsservice.CreateCaseSettingsLinkingLabelRule, 0, len(in.MatchLabels))
+	for _, e41 := range in.MatchLabels {
+		v44, err := e41.toCreateCaseSettingsLinkingLabelRule(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		v43 = append(v43, *v47)
+		v40 = append(v40, *v44)
 	}
-	out.MatchLabels = v43
+	out.MatchLabels = v40
 	out.MuteChildCases = in.MuteChildCases
 	return out, nil
 }
@@ -350,15 +346,15 @@ func (in *CaseSettingsLinkingRule) toCreateCaseSettingsLinkingRule(ctx context.C
 func (in *CaseSettingsCaseLinkingOptions) toCreateCaseSettingsLinkingOptions(ctx context.Context, namespace string) (*casesettingsservice.CreateCaseSettingsLinkingOptions, error) {
 	out := &casesettingsservice.CreateCaseSettingsLinkingOptions{}
 	if len(in.Rules) != 0 {
-		v41 := make([]casesettingsservice.CreateCaseSettingsLinkingRule, 0, len(in.Rules))
-		for _, e42 := range in.Rules {
-			v48, err := e42.toCreateCaseSettingsLinkingRule(ctx, namespace)
+		v38 := make([]casesettingsservice.CreateCaseSettingsLinkingRule, 0, len(in.Rules))
+		for _, e39 := range in.Rules {
+			v45, err := e39.toCreateCaseSettingsLinkingRule(ctx, namespace)
 			if err != nil {
 				return nil, err
 			}
-			v41 = append(v41, *v48)
+			v38 = append(v38, *v45)
 		}
-		out.Rules = v41
+		out.Rules = v38
 	}
 	return out, nil
 }
@@ -375,15 +371,15 @@ func (in *CaseSettingsV1KeyValue) toV1KeyValue(ctx context.Context, namespace st
 func (in *CaseSettingsEntityLabelFilterValues) toEntityLabelFilterValues(ctx context.Context, namespace string) (*casesettingsservice.EntityLabelFilterValues, error) {
 	out := &casesettingsservice.EntityLabelFilterValues{}
 	if len(in.Items) != 0 {
-		v52 := make([]casesettingsservice.V1KeyValue, 0, len(in.Items))
-		for _, e53 := range in.Items {
-			v54, err := e53.toV1KeyValue(ctx, namespace)
+		v49 := make([]casesettingsservice.V1KeyValue, 0, len(in.Items))
+		for _, e50 := range in.Items {
+			v51, err := e50.toV1KeyValue(ctx, namespace)
 			if err != nil {
 				return nil, err
 			}
-			v52 = append(v52, *v54)
+			v49 = append(v49, *v51)
 		}
-		out.Items = v52
+		out.Items = v49
 	}
 	return out, nil
 }
@@ -395,11 +391,11 @@ func (in *CaseSettingsEntityLabelFilter) toEntityLabelFilter(ctx context.Context
 		out.All = map[string]interface{}{}
 	}
 	if in.Values != nil {
-		v55, err := in.Values.toEntityLabelFilterValues(ctx, namespace)
+		v52, err := in.Values.toEntityLabelFilterValues(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.Values = v55
+		out.Values = v52
 	}
 	return out, nil
 }
@@ -408,15 +404,15 @@ func (in *CaseSettingsEntityLabelFilter) toEntityLabelFilter(ctx context.Context
 func (in *CaseSettingsIndicatorPriorityFilterValues) toIndicatorPriorityFilterValues(ctx context.Context, namespace string) (*casesettingsservice.IndicatorPriorityFilterValues, error) {
 	out := &casesettingsservice.IndicatorPriorityFilterValues{}
 	if len(in.Items) != 0 {
-		v57 := make([]casesettingsservice.IndicatorPriority, 0, len(in.Items))
-		for _, e58 := range in.Items {
-			v59, err := caseSettingsIndicatorPriorityToAPI(e58)
+		v54 := make([]casesettingsservice.IndicatorPriority, 0, len(in.Items))
+		for _, e55 := range in.Items {
+			v56, err := caseSettingsIndicatorPriorityToAPI(e55)
 			if err != nil {
 				return nil, fmt.Errorf("spec.globalIndicatorSettings.filteringConditions[].priorities.values.items[]: %w", err)
 			}
-			v57 = append(v57, v59)
+			v54 = append(v54, v56)
 		}
-		out.Items = v57
+		out.Items = v54
 	}
 	return out, nil
 }
@@ -428,11 +424,11 @@ func (in *CaseSettingsIndicatorPriorityFilter) toIndicatorPriorityFilter(ctx con
 		out.All = map[string]interface{}{}
 	}
 	if in.Values != nil {
-		v60, err := in.Values.toIndicatorPriorityFilterValues(ctx, namespace)
+		v57, err := in.Values.toIndicatorPriorityFilterValues(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.Values = v60
+		out.Values = v57
 	}
 	return out, nil
 }
@@ -442,18 +438,18 @@ func (in *CaseSettingsIndicatorFilter) toIndicatorFilter(ctx context.Context, na
 	out := &casesettingsservice.IndicatorFilter{}
 	out.Enabled = in.Enabled
 	if in.EntityLabels != nil {
-		v56, err := in.EntityLabels.toEntityLabelFilter(ctx, namespace)
+		v53, err := in.EntityLabels.toEntityLabelFilter(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.EntityLabels = v56
+		out.EntityLabels = v53
 	}
 	if in.Priorities != nil {
-		v61, err := in.Priorities.toIndicatorPriorityFilter(ctx, namespace)
+		v58, err := in.Priorities.toIndicatorPriorityFilter(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.Priorities = v61
+		out.Priorities = v58
 	}
 	return out, nil
 }
@@ -463,16 +459,26 @@ func (in *CaseSettingsGlobalIndicatorSettings) toGlobalIndicatorSettings(ctx con
 	out := &casesettingsservice.GlobalIndicatorSettings{}
 	out.Enabled = in.Enabled
 	if len(in.FilteringConditions) != 0 {
-		v50 := make([]casesettingsservice.IndicatorFilter, 0, len(in.FilteringConditions))
-		for _, e51 := range in.FilteringConditions {
-			v62, err := e51.toIndicatorFilter(ctx, namespace)
+		v47 := make([]casesettingsservice.IndicatorFilter, 0, len(in.FilteringConditions))
+		for _, e48 := range in.FilteringConditions {
+			v59, err := e48.toIndicatorFilter(ctx, namespace)
 			if err != nil {
 				return nil, err
 			}
-			v50 = append(v50, *v62)
+			v47 = append(v47, *v59)
 		}
-		out.FilteringConditions = v50
+		out.FilteringConditions = v47
 	}
+	return out, nil
+}
+
+// toAutoResolveConfig converts the CaseSettingsAutoResolveConfig to the API type AutoResolveConfig.
+func (in *CaseSettingsAutoResolveConfig) toAutoResolveConfig(ctx context.Context, namespace string) (*casesettingsservice.AutoResolveConfig, error) {
+	out := &casesettingsservice.AutoResolveConfig{}
+	v65 := in.Enabled
+	out.Enabled = &v65
+	v66 := in.InactivePeriod
+	out.InactivePeriod = &v66
 	return out, nil
 }
 
@@ -481,11 +487,11 @@ func (in *CaseSettingsCaseReactivationSettingsOverride) toCaseReactivationSettin
 	out := &casesettingsservice.CaseReactivationSettingsOverride{}
 	out.Duration = in.Duration
 	out.Enabled = in.Enabled
-	v69, err := in.Mode.toCaseReactivationMode(ctx, namespace)
+	v68, err := in.Mode.toCaseReactivationMode(ctx, namespace)
 	if err != nil {
 		return nil, err
 	}
-	out.Mode = *v69
+	out.Mode = *v68
 	return out, nil
 }
 
@@ -493,79 +499,87 @@ func (in *CaseSettingsCaseReactivationSettingsOverride) toCaseReactivationSettin
 func (in *CaseSettingsCaseLifecycleOverride) toCaseLifecycleOverride(ctx context.Context, namespace string) (*casesettingsservice.CaseLifecycleOverride, error) {
 	out := &casesettingsservice.CaseLifecycleOverride{}
 	if in.AlertSuppressionStrategy != nil {
-		v66, err := caseSettingsAlertSuppressionStrategyToAPI(*in.AlertSuppressionStrategy)
+		v63, err := caseSettingsAlertSuppressionStrategyToAPI(*in.AlertSuppressionStrategy)
 		if err != nil {
 			return nil, fmt.Errorf("spec.labelOverrides.items[].caseLifecycle.alertSuppressionStrategy: %w", err)
 		}
-		out.AlertSuppressionStrategy = &v66
+		out.AlertSuppressionStrategy = &v63
 	}
 	if in.AutoClose != nil {
-		v67, err := in.AutoClose.toAutoCloseConfig(ctx, namespace)
+		v64, err := in.AutoClose.toAutoCloseConfig(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.AutoClose = v67
+		out.AutoClose = v64
 	}
 	if in.AutoResolve != nil {
-		v68, err := in.AutoResolve.toAutoResolveConfig(ctx, namespace)
+		v67, err := in.AutoResolve.toAutoResolveConfig(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.AutoResolve = v68
+		out.AutoResolve = v67
 	}
 	if in.CaseReactivationSettings != nil {
-		v70, err := in.CaseReactivationSettings.toCaseReactivationSettingsOverride(ctx, namespace)
+		v69, err := in.CaseReactivationSettings.toCaseReactivationSettingsOverride(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.CaseReactivationSettings = v70
+		out.CaseReactivationSettings = v69
 	}
 	if in.Kpi != nil {
-		v71, err := in.Kpi.toCaseKPIs(ctx, namespace)
+		v70, err := in.Kpi.toCaseKPIs(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.Kpi = v71
+		out.Kpi = v70
 	}
 	if in.PriorityEscalationSettings != nil {
-		v72, err := in.PriorityEscalationSettings.toPriorityEscalationSettings(ctx, namespace)
+		v71, err := in.PriorityEscalationSettings.toPriorityEscalationSettings(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.PriorityEscalationSettings = v72
+		out.PriorityEscalationSettings = v71
 	}
 	if in.PriorityUpdatesSettings != nil {
-		v73, err := in.PriorityUpdatesSettings.toCasePriorityUpdatesSettings(ctx, namespace)
+		v72, err := in.PriorityUpdatesSettings.toCasePriorityUpdatesSettings(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.PriorityUpdatesSettings = v73
+		out.PriorityUpdatesSettings = v72
 	}
 	if in.ResolutionCodeEnforcement != nil {
-		v74, err := caseSettingsResolutionCodeEnforcementToAPI(*in.ResolutionCodeEnforcement)
+		v73, err := caseSettingsResolutionCodeEnforcementToAPI(*in.ResolutionCodeEnforcement)
 		if err != nil {
 			return nil, fmt.Errorf("spec.labelOverrides.items[].caseLifecycle.resolutionCodeEnforcement: %w", err)
 		}
-		out.ResolutionCodeEnforcement = &v74
+		out.ResolutionCodeEnforcement = &v73
 	}
 	out.ResolutionSnoozePeriod = in.ResolutionSnoozePeriod
 	out.SuppressionPeriod = in.SuppressionPeriod
 	return out, nil
 }
 
+// toLabelOverrideLabel converts the CaseSettingsLabelOverrideLabel to the API type LabelOverrideLabel.
+func (in *CaseSettingsLabelOverrideLabel) toLabelOverrideLabel(ctx context.Context, namespace string) (*casesettingsservice.LabelOverrideLabel, error) {
+	out := &casesettingsservice.LabelOverrideLabel{}
+	out.Key = in.Key
+	out.Value = in.Value
+	return out, nil
+}
+
 // toCreateCaseSettingsLabelOverride converts the CaseSettingsLabelOverride to the API type CreateCaseSettingsLabelOverride.
 func (in *CaseSettingsLabelOverride) toCreateCaseSettingsLabelOverride(ctx context.Context, namespace string) (*casesettingsservice.CreateCaseSettingsLabelOverride, error) {
 	out := &casesettingsservice.CreateCaseSettingsLabelOverride{}
-	v75, err := in.CaseLifecycle.toCaseLifecycleOverride(ctx, namespace)
+	v74, err := in.CaseLifecycle.toCaseLifecycleOverride(ctx, namespace)
 	if err != nil {
 		return nil, err
 	}
-	out.CaseLifecycle = *v75
-	v76, err := in.Label.toV1KeyValue(ctx, namespace)
+	out.CaseLifecycle = *v74
+	v75, err := in.Label.toLabelOverrideLabel(ctx, namespace)
 	if err != nil {
 		return nil, err
 	}
-	out.Label = *v76
+	out.Label = *v75
 	return out, nil
 }
 
@@ -573,15 +587,15 @@ func (in *CaseSettingsLabelOverride) toCreateCaseSettingsLabelOverride(ctx conte
 func (in *CaseSettingsLabelOverrides) toCreateCaseSettingsLabelOverrides(ctx context.Context, namespace string) (*casesettingsservice.CreateCaseSettingsLabelOverrides, error) {
 	out := &casesettingsservice.CreateCaseSettingsLabelOverrides{}
 	if len(in.Items) != 0 {
-		v64 := make([]casesettingsservice.CreateCaseSettingsLabelOverride, 0, len(in.Items))
-		for _, e65 := range in.Items {
-			v77, err := e65.toCreateCaseSettingsLabelOverride(ctx, namespace)
+		v61 := make([]casesettingsservice.CreateCaseSettingsLabelOverride, 0, len(in.Items))
+		for _, e62 := range in.Items {
+			v76, err := e62.toCreateCaseSettingsLabelOverride(ctx, namespace)
 			if err != nil {
 				return nil, err
 			}
-			v64 = append(v64, *v77)
+			v61 = append(v61, *v76)
 		}
-		out.Items = v64
+		out.Items = v61
 	}
 	return out, nil
 }
@@ -589,31 +603,145 @@ func (in *CaseSettingsLabelOverrides) toCreateCaseSettingsLabelOverrides(ctx con
 // toCreateCaseSettingsRequest converts the CaseSettingsSpec to the API type CreateCaseSettingsRequest.
 func (in *CaseSettingsSpec) toCreateCaseSettingsRequest(ctx context.Context, namespace string) (*casesettingsservice.CreateCaseSettingsRequest, error) {
 	out := &casesettingsservice.CreateCaseSettingsRequest{}
-	v40, err := in.CaseLifecycle.toCaseLifecycle(ctx, namespace)
+	v37, err := in.CaseLifecycle.toCreateCaseSettingsCaseLifecycle(ctx, namespace)
 	if err != nil {
 		return nil, err
 	}
-	out.CaseLifecycle = *v40
+	out.CaseLifecycle = *v37
 	if in.CaseLinkingOptions != nil {
-		v49, err := in.CaseLinkingOptions.toCreateCaseSettingsLinkingOptions(ctx, namespace)
+		v46, err := in.CaseLinkingOptions.toCreateCaseSettingsLinkingOptions(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.CaseLinkingOptions = v49
+		out.CaseLinkingOptions = v46
 	}
-	v63, err := in.GlobalIndicatorSettings.toGlobalIndicatorSettings(ctx, namespace)
+	v60, err := in.GlobalIndicatorSettings.toGlobalIndicatorSettings(ctx, namespace)
 	if err != nil {
 		return nil, err
 	}
-	out.GlobalIndicatorSettings = *v63
+	out.GlobalIndicatorSettings = *v60
 	if in.LabelOverrides != nil {
-		v78, err := in.LabelOverrides.toCreateCaseSettingsLabelOverrides(ctx, namespace)
+		v77, err := in.LabelOverrides.toCreateCaseSettingsLabelOverrides(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.LabelOverrides = v78
+		out.LabelOverrides = v77
 	}
 	out.Name = in.Name
+	return out, nil
+}
+
+// toUpdateCaseSettingsAutoResolveConfig converts the CaseSettingsAutoResolveConfig to the API type UpdateCaseSettingsAutoResolveConfig.
+func (in *CaseSettingsAutoResolveConfig) toUpdateCaseSettingsAutoResolveConfig(ctx context.Context, namespace string) (*casesettingsservice.UpdateCaseSettingsAutoResolveConfig, error) {
+	out := &casesettingsservice.UpdateCaseSettingsAutoResolveConfig{}
+	v80 := in.Enabled
+	out.Enabled = &v80
+	v81 := in.InactivePeriod
+	out.InactivePeriod = &v81
+	return out, nil
+}
+
+// toUpdateCaseSettingsCustomResolutionCode converts the CaseSettingsCustomResolutionCode to the API type UpdateCaseSettingsCustomResolutionCode.
+func (in *CaseSettingsCustomResolutionCode) toUpdateCaseSettingsCustomResolutionCode(ctx context.Context, namespace string) (*casesettingsservice.UpdateCaseSettingsCustomResolutionCode, error) {
+	out := &casesettingsservice.UpdateCaseSettingsCustomResolutionCode{}
+	out.Enabled = in.Enabled
+	out.Label = in.Label
+	out.Order = in.Order
+	return out, nil
+}
+
+// toUpdateCaseSettingsResolutionCodeSettings converts the CaseSettingsResolutionCodeSettings to the API type UpdateCaseSettingsResolutionCodeSettings.
+func (in *CaseSettingsResolutionCodeSettings) toUpdateCaseSettingsResolutionCodeSettings(ctx context.Context, namespace string) (*casesettingsservice.UpdateCaseSettingsResolutionCodeSettings, error) {
+	out := &casesettingsservice.UpdateCaseSettingsResolutionCodeSettings{}
+	if len(in.CustomCodes) != 0 {
+		v87 := make([]casesettingsservice.UpdateCaseSettingsCustomResolutionCode, 0, len(in.CustomCodes))
+		for _, e88 := range in.CustomCodes {
+			v89, err := e88.toUpdateCaseSettingsCustomResolutionCode(ctx, namespace)
+			if err != nil {
+				return nil, err
+			}
+			v87 = append(v87, *v89)
+		}
+		out.CustomCodes = v87
+	}
+	if len(in.DefaultCodes) != 0 {
+		v90 := make([]casesettingsservice.DefaultResolutionCode, 0, len(in.DefaultCodes))
+		for _, e91 := range in.DefaultCodes {
+			v92, err := e91.toDefaultResolutionCode(ctx, namespace)
+			if err != nil {
+				return nil, err
+			}
+			v90 = append(v90, *v92)
+		}
+		out.DefaultCodes = v90
+	}
+	v93, err := caseSettingsResolutionCodeEnforcementToAPI(in.Enforcement)
+	if err != nil {
+		return nil, fmt.Errorf("spec.caseLifecycle.resolutionCodes.enforcement: %w", err)
+	}
+	out.Enforcement = v93
+	return out, nil
+}
+
+// toUpdateCaseSettingsCaseLifecycle converts the CaseSettingsCaseLifecycle to the API type UpdateCaseSettingsCaseLifecycle.
+func (in *CaseSettingsCaseLifecycle) toUpdateCaseSettingsCaseLifecycle(ctx context.Context, namespace string) (*casesettingsservice.UpdateCaseSettingsCaseLifecycle, error) {
+	out := &casesettingsservice.UpdateCaseSettingsCaseLifecycle{}
+	v78, err := caseSettingsAlertSuppressionStrategyToAPI(in.AlertSuppressionStrategy)
+	if err != nil {
+		return nil, fmt.Errorf("spec.caseLifecycle.alertSuppressionStrategy: %w", err)
+	}
+	out.AlertSuppressionStrategy = &v78
+	if in.AutoClose != nil {
+		v79, err := in.AutoClose.toAutoCloseConfig(ctx, namespace)
+		if err != nil {
+			return nil, err
+		}
+		out.AutoClose = v79
+	}
+	v82, err := in.AutoResolve.toUpdateCaseSettingsAutoResolveConfig(ctx, namespace)
+	if err != nil {
+		return nil, err
+	}
+	out.AutoResolve = v82
+	if in.CaseReactivationSettings != nil {
+		v83, err := in.CaseReactivationSettings.toCaseReactivationSettings(ctx, namespace)
+		if err != nil {
+			return nil, err
+		}
+		out.CaseReactivationSettings = v83
+	}
+	if in.Kpi != nil {
+		v84, err := in.Kpi.toCaseKPIs(ctx, namespace)
+		if err != nil {
+			return nil, err
+		}
+		out.Kpi = v84
+	}
+	if in.PriorityEscalationSettings != nil {
+		v85, err := in.PriorityEscalationSettings.toPriorityEscalationSettings(ctx, namespace)
+		if err != nil {
+			return nil, err
+		}
+		out.PriorityEscalationSettings = v85
+	}
+	if in.PriorityUpdatesSettings != nil {
+		v86, err := in.PriorityUpdatesSettings.toCasePriorityUpdatesSettings(ctx, namespace)
+		if err != nil {
+			return nil, err
+		}
+		out.PriorityUpdatesSettings = v86
+	}
+	if in.ResolutionCodes != nil {
+		v94, err := in.ResolutionCodes.toUpdateCaseSettingsResolutionCodeSettings(ctx, namespace)
+		if err != nil {
+			return nil, err
+		}
+		out.ResolutionCodes = v94
+	}
+	v95 := in.ResolutionSnoozePeriod
+	out.ResolutionSnoozePeriod = &v95
+	v96 := in.SuppressionPeriod
+	out.SuppressionPeriod = &v96
 	return out, nil
 }
 
@@ -631,15 +759,15 @@ func (in *CaseSettingsLinkingLabelRule) toUpdateCaseSettingsLinkingLabelRule(ctx
 func (in *CaseSettingsLinkingRule) toUpdateCaseSettingsLinkingRule(ctx context.Context, namespace string) (*casesettingsservice.UpdateCaseSettingsLinkingRule, error) {
 	out := &casesettingsservice.UpdateCaseSettingsLinkingRule{}
 	out.Enabled = in.Enabled
-	v82 := make([]casesettingsservice.UpdateCaseSettingsLinkingLabelRule, 0, len(in.MatchLabels))
-	for _, e83 := range in.MatchLabels {
-		v86, err := e83.toUpdateCaseSettingsLinkingLabelRule(ctx, namespace)
+	v100 := make([]casesettingsservice.UpdateCaseSettingsLinkingLabelRule, 0, len(in.MatchLabels))
+	for _, e101 := range in.MatchLabels {
+		v104, err := e101.toUpdateCaseSettingsLinkingLabelRule(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		v82 = append(v82, *v86)
+		v100 = append(v100, *v104)
 	}
-	out.MatchLabels = v82
+	out.MatchLabels = v100
 	out.MuteChildCases = in.MuteChildCases
 	return out, nil
 }
@@ -648,15 +776,15 @@ func (in *CaseSettingsLinkingRule) toUpdateCaseSettingsLinkingRule(ctx context.C
 func (in *CaseSettingsCaseLinkingOptions) toUpdateCaseSettingsLinkingOptions(ctx context.Context, namespace string) (*casesettingsservice.UpdateCaseSettingsLinkingOptions, error) {
 	out := &casesettingsservice.UpdateCaseSettingsLinkingOptions{}
 	if len(in.Rules) != 0 {
-		v80 := make([]casesettingsservice.UpdateCaseSettingsLinkingRule, 0, len(in.Rules))
-		for _, e81 := range in.Rules {
-			v87, err := e81.toUpdateCaseSettingsLinkingRule(ctx, namespace)
+		v98 := make([]casesettingsservice.UpdateCaseSettingsLinkingRule, 0, len(in.Rules))
+		for _, e99 := range in.Rules {
+			v105, err := e99.toUpdateCaseSettingsLinkingRule(ctx, namespace)
 			if err != nil {
 				return nil, err
 			}
-			v80 = append(v80, *v87)
+			v98 = append(v98, *v105)
 		}
-		out.Rules = v80
+		out.Rules = v98
 	}
 	return out, nil
 }
@@ -664,16 +792,16 @@ func (in *CaseSettingsCaseLinkingOptions) toUpdateCaseSettingsLinkingOptions(ctx
 // toUpdateCaseSettingsLabelOverride converts the CaseSettingsLabelOverride to the API type UpdateCaseSettingsLabelOverride.
 func (in *CaseSettingsLabelOverride) toUpdateCaseSettingsLabelOverride(ctx context.Context, namespace string) (*casesettingsservice.UpdateCaseSettingsLabelOverride, error) {
 	out := &casesettingsservice.UpdateCaseSettingsLabelOverride{}
-	v92, err := in.CaseLifecycle.toCaseLifecycleOverride(ctx, namespace)
+	v110, err := in.CaseLifecycle.toCaseLifecycleOverride(ctx, namespace)
 	if err != nil {
 		return nil, err
 	}
-	out.CaseLifecycle = *v92
-	v93, err := in.Label.toV1KeyValue(ctx, namespace)
+	out.CaseLifecycle = *v110
+	v111, err := in.Label.toLabelOverrideLabel(ctx, namespace)
 	if err != nil {
 		return nil, err
 	}
-	out.Label = *v93
+	out.Label = *v111
 	return out, nil
 }
 
@@ -681,15 +809,15 @@ func (in *CaseSettingsLabelOverride) toUpdateCaseSettingsLabelOverride(ctx conte
 func (in *CaseSettingsLabelOverrides) toUpdateCaseSettingsLabelOverrides(ctx context.Context, namespace string) (*casesettingsservice.UpdateCaseSettingsLabelOverrides, error) {
 	out := &casesettingsservice.UpdateCaseSettingsLabelOverrides{}
 	if len(in.Items) != 0 {
-		v90 := make([]casesettingsservice.UpdateCaseSettingsLabelOverride, 0, len(in.Items))
-		for _, e91 := range in.Items {
-			v94, err := e91.toUpdateCaseSettingsLabelOverride(ctx, namespace)
+		v108 := make([]casesettingsservice.UpdateCaseSettingsLabelOverride, 0, len(in.Items))
+		for _, e109 := range in.Items {
+			v112, err := e109.toUpdateCaseSettingsLabelOverride(ctx, namespace)
 			if err != nil {
 				return nil, err
 			}
-			v90 = append(v90, *v94)
+			v108 = append(v108, *v112)
 		}
-		out.Items = v90
+		out.Items = v108
 	}
 	return out, nil
 }
@@ -697,29 +825,29 @@ func (in *CaseSettingsLabelOverrides) toUpdateCaseSettingsLabelOverrides(ctx con
 // toUpdateCaseSettingsRequest converts the CaseSettingsSpec to the API type UpdateCaseSettingsRequest.
 func (in *CaseSettingsSpec) toUpdateCaseSettingsRequest(ctx context.Context, namespace string) (*casesettingsservice.UpdateCaseSettingsRequest, error) {
 	out := &casesettingsservice.UpdateCaseSettingsRequest{}
-	v79, err := in.CaseLifecycle.toCaseLifecycle(ctx, namespace)
+	v97, err := in.CaseLifecycle.toUpdateCaseSettingsCaseLifecycle(ctx, namespace)
 	if err != nil {
 		return nil, err
 	}
-	out.CaseLifecycle = v79
+	out.CaseLifecycle = v97
 	if in.CaseLinkingOptions != nil {
-		v88, err := in.CaseLinkingOptions.toUpdateCaseSettingsLinkingOptions(ctx, namespace)
+		v106, err := in.CaseLinkingOptions.toUpdateCaseSettingsLinkingOptions(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.CaseLinkingOptions = v88
+		out.CaseLinkingOptions = v106
 	}
-	v89, err := in.GlobalIndicatorSettings.toGlobalIndicatorSettings(ctx, namespace)
+	v107, err := in.GlobalIndicatorSettings.toGlobalIndicatorSettings(ctx, namespace)
 	if err != nil {
 		return nil, err
 	}
-	out.GlobalIndicatorSettings = v89
+	out.GlobalIndicatorSettings = v107
 	if in.LabelOverrides != nil {
-		v95, err := in.LabelOverrides.toUpdateCaseSettingsLabelOverrides(ctx, namespace)
+		v113, err := in.LabelOverrides.toUpdateCaseSettingsLabelOverrides(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.LabelOverrides = v95
+		out.LabelOverrides = v113
 	}
 	out.Name = in.Name
 	return out, nil

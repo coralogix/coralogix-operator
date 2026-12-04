@@ -11912,14 +11912,14 @@ Case lifecycle settings for the team
         <td><b>resolutionSnoozePeriod</b></td>
         <td>string</td>
         <td>
-          Period after resolution during which new cases are snoozed.<br/>
+          Period after resolution during which new cases are snoozed. A number of seconds with the suffix s, for example 300s or 1.5s; units such as 5m or 1h are rejected.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>suppressionPeriod</b></td>
         <td>string</td>
         <td>
-          Default period during which duplicate or related cases are suppressed.<br/>
+          Default period during which duplicate or related cases are suppressed. A number of seconds with the suffix s, for example 300s or 1.5s; units such as 5m or 1h are rejected.<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -11947,7 +11947,7 @@ Case lifecycle settings for the team
         <td><b><a href="#casesettingsspeccaselifecyclepriorityescalationsettings">priorityEscalationSettings</a></b></td>
         <td>object</td>
         <td>
-          Configuration for automatic priority escalation of unacknowledged cases. Omitted when not configured, either never set or cleared; otherwise returned as last written. On update, omitting this field clears the stored configuration; when present it replaces the stored configuration wholesale.<br/>
+          Configuration for automatic priority escalation of unacknowledged cases. Optional in requests: when it is omitted, the system stores the default {enabled: false}, so no case is escalated. Always present in responses. On update, omitting this field resets the stored configuration to that default; when present it replaces the stored configuration wholesale.<br/>
         </td>
         <td>false</td>
       </tr><tr>
@@ -11985,21 +11985,19 @@ Configuration for inactive cases resolution.
         </tr>
     </thead>
     <tbody><tr>
-        <td><b>inactivePeriod</b></td>
-        <td>string</td>
-        <td>
-          Period of inactivity after which cases are automatically resolved.<br/>
-        </td>
-        <td>true</td>
-      </tr><tr>
         <td><b>enabled</b></td>
         <td>boolean</td>
         <td>
           Enable/disable automatic resolution<br/>
-          <br/>
-            <i>Default</i>: false<br/>
         </td>
-        <td>false</td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>inactivePeriod</b></td>
+        <td>string</td>
+        <td>
+          Period of inactivity after which cases are automatically resolved. A number of seconds with the suffix s, for example 300s or 1.5s; units such as 5m or 1h are rejected.<br/>
+        </td>
+        <td>true</td>
       </tr></tbody>
 </table>
 
@@ -12024,7 +12022,7 @@ Configuration for automatically closing resolved cases after a certain period. R
         <td><b>postResolutionPeriod</b></td>
         <td>string</td>
         <td>
-          Period after which resolved cases are automatically closed.<br/>
+          Period after which resolved cases are automatically closed. A number of seconds with the suffix s, for example 300s or 1.5s; units such as 5m or 1h are rejected. At most 90 days (7776000s).<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -12055,19 +12053,21 @@ Configuration for automatic case reactivation. On update, omitting this field cl
         </td>
         <td>true</td>
       </tr><tr>
-        <td><b>enabled</b></td>
-        <td>boolean</td>
-        <td>
-          Enable or disable automatic case reactivation.<br/>
-        </td>
-        <td>true</td>
-      </tr><tr>
         <td><b><a href="#casesettingsspeccaselifecyclecasereactivationsettingsmode">mode</a></b></td>
         <td>object</td>
         <td>
           Configures automatic case reactivation for cases that satisfy all configured label conditions.<br/>
         </td>
         <td>true</td>
+      </tr><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Enable or disable automatic case reactivation.<br/>
+          <br/>
+            <i>Default</i>: false<br/>
+        </td>
+        <td>false</td>
       </tr></tbody>
 </table>
 
@@ -12225,7 +12225,7 @@ CaseSettingsKPISettings is the KPISettings object of the API.
         <td><b>threshold</b></td>
         <td>string</td>
         <td>
-          Elapsed time after which the KPI is considered breached.<br/>
+          Elapsed time after which the KPI is considered breached. A number of seconds with the suffix s, for example 300s or 1.5s; units such as 5m or 1h are rejected.<br/>
         </td>
         <td>false</td>
       </tr><tr>
@@ -12246,7 +12246,7 @@ CaseSettingsKPISettings is the KPISettings object of the API.
 
 
 
-Configuration for automatic priority escalation of unacknowledged cases. Omitted when not configured, either never set or cleared; otherwise returned as last written. On update, omitting this field clears the stored configuration; when present it replaces the stored configuration wholesale.
+Configuration for automatic priority escalation of unacknowledged cases. Optional in requests: when it is omitted, the system stores the default {enabled: false}, so no case is escalated. Always present in responses. On update, omitting this field resets the stored configuration to that default; when present it replaces the stored configuration wholesale.
 
 <table>
     <thead>
@@ -12311,7 +12311,7 @@ CaseSettingsPriorityEscalationRule is the PriorityEscalationRule object of the A
         <td><b>toPriority</b></td>
         <td>enum</td>
         <td>
-          Priority the case is raised to, for example CASE_PRIORITY_P2 when fromPriority is CASE_PRIORITY_P3. Must differ from fromPriority. CASE_PRIORITY_UNSPECIFIED is not accepted.<br/>
+          Priority the case is raised to, for example CASE_PRIORITY_P2 when fromPriority is CASE_PRIORITY_P3. Must be more severe than fromPriority: an equal or a less severe priority returns 400. CASE_PRIORITY_UNSPECIFIED is not accepted.<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -12409,13 +12409,6 @@ CaseSettingsCustomResolutionCode is the CustomResolutionCode object of the API.
         </tr>
     </thead>
     <tbody><tr>
-        <td><b>enabled</b></td>
-        <td>boolean</td>
-        <td>
-          Whether this resolution code is available for selection.<br/>
-        </td>
-        <td>true</td>
-      </tr><tr>
         <td><b>label</b></td>
         <td>string</td>
         <td>
@@ -12423,21 +12416,24 @@ CaseSettingsCustomResolutionCode is the CustomResolutionCode object of the API.
         </td>
         <td>true</td>
       </tr><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Whether this resolution code is available for selection.<br/>
+          <br/>
+            <i>Default</i>: false<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
         <td><b>order</b></td>
         <td>integer</td>
         <td>
           Display order within the custom codes list. Non-negative and unique within the list.<br/>
           <br/>
             <i>Format</i>: int32<br/>
+            <i>Default</i>: 0<br/>
             <i>Minimum</i>: 0<br/>
             <i>Maximum</i>: 100<br/>
-        </td>
-        <td>true</td>
-      </tr><tr>
-        <td><b>id</b></td>
-        <td>string</td>
-        <td>
-          Unique identifier of the custom resolution code. Generated by the backend when the code is first created; omit or send empty on create, echo the server-assigned value on subsequent updates.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -12461,13 +12457,6 @@ CaseSettingsDefaultResolutionCode is the DefaultResolutionCode object of the API
         </tr>
     </thead>
     <tbody><tr>
-        <td><b>enabled</b></td>
-        <td>boolean</td>
-        <td>
-          Whether this resolution code is available for selection.<br/>
-        </td>
-        <td>true</td>
-      </tr><tr>
         <td><b>kind</b></td>
         <td>enum</td>
         <td>
@@ -12477,16 +12466,26 @@ CaseSettingsDefaultResolutionCode is the DefaultResolutionCode object of the API
         </td>
         <td>true</td>
       </tr><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Whether this resolution code is available for selection.<br/>
+          <br/>
+            <i>Default</i>: false<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
         <td><b>order</b></td>
         <td>integer</td>
         <td>
           Display order within the default codes list. Non-negative and unique within the list.<br/>
           <br/>
             <i>Format</i>: int32<br/>
+            <i>Default</i>: 0<br/>
             <i>Minimum</i>: 0<br/>
             <i>Maximum</i>: 100<br/>
         </td>
-        <td>true</td>
+        <td>false</td>
       </tr></tbody>
 </table>
 
@@ -12776,13 +12775,6 @@ CaseSettingsLinkingRule is the LinkingRule object of the API.
         </tr>
     </thead>
     <tbody><tr>
-        <td><b>enabled</b></td>
-        <td>boolean</td>
-        <td>
-          Enable or disable this rule.<br/>
-        </td>
-        <td>true</td>
-      </tr><tr>
         <td><b><a href="#casesettingsspeccaselinkingoptionsrulesindexmatchlabelsindex">matchLabels</a></b></td>
         <td>[]object</td>
         <td>
@@ -12790,12 +12782,23 @@ CaseSettingsLinkingRule is the LinkingRule object of the API.
         </td>
         <td>true</td>
       </tr><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Enable or disable this rule. An omitted value is false.<br/>
+          <br/>
+            <i>Default</i>: false<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
         <td><b>muteChildCases</b></td>
         <td>boolean</td>
         <td>
-          When true, newly linked child cases are automatically muted.<br/>
+          When true, newly linked child cases are automatically muted. An omitted value is false.<br/>
+          <br/>
+            <i>Default</i>: false<br/>
         </td>
-        <td>true</td>
+        <td>false</td>
       </tr></tbody>
 </table>
 
@@ -12975,14 +12978,14 @@ The case lifecycle settings that this override changes.
         <td><b>resolutionSnoozePeriod</b></td>
         <td>string</td>
         <td>
-          Period after resolution during which new cases are snoozed.<br/>
+          Period after resolution during which new cases are snoozed. A number of seconds with the suffix s, for example 300s or 1.5s; units such as 5m or 1h are rejected.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>suppressionPeriod</b></td>
         <td>string</td>
         <td>
-          Period during which duplicate or related cases are suppressed.<br/>
+          Period during which duplicate or related cases are suppressed. A number of seconds with the suffix s, for example 300s or 1.5s; units such as 5m or 1h are rejected.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -13009,7 +13012,7 @@ Configuration for automatically closing resolved cases after a certain period.
         <td><b>postResolutionPeriod</b></td>
         <td>string</td>
         <td>
-          Period after which resolved cases are automatically closed.<br/>
+          Period after which resolved cases are automatically closed. A number of seconds with the suffix s, for example 300s or 1.5s; units such as 5m or 1h are rejected. At most 90 days (7776000s).<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -13033,21 +13036,19 @@ Configuration for inactive cases resolution.
         </tr>
     </thead>
     <tbody><tr>
-        <td><b>inactivePeriod</b></td>
-        <td>string</td>
-        <td>
-          Period of inactivity after which cases are automatically resolved.<br/>
-        </td>
-        <td>true</td>
-      </tr><tr>
         <td><b>enabled</b></td>
         <td>boolean</td>
         <td>
           Enable/disable automatic resolution<br/>
-          <br/>
-            <i>Default</i>: false<br/>
         </td>
-        <td>false</td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>inactivePeriod</b></td>
+        <td>string</td>
+        <td>
+          Period of inactivity after which cases are automatically resolved. A number of seconds with the suffix s, for example 300s or 1.5s; units such as 5m or 1h are rejected.<br/>
+        </td>
+        <td>true</td>
       </tr></tbody>
 </table>
 
@@ -13246,7 +13247,7 @@ CaseSettingsKPISettings is the KPISettings object of the API.
         <td><b>threshold</b></td>
         <td>string</td>
         <td>
-          Elapsed time after which the KPI is considered breached.<br/>
+          Elapsed time after which the KPI is considered breached. A number of seconds with the suffix s, for example 300s or 1.5s; units such as 5m or 1h are rejected.<br/>
         </td>
         <td>false</td>
       </tr><tr>
@@ -13332,7 +13333,7 @@ CaseSettingsPriorityEscalationRule is the PriorityEscalationRule object of the A
         <td><b>toPriority</b></td>
         <td>enum</td>
         <td>
-          Priority the case is raised to, for example CASE_PRIORITY_P2 when fromPriority is CASE_PRIORITY_P3. Must differ from fromPriority. CASE_PRIORITY_UNSPECIFIED is not accepted.<br/>
+          Priority the case is raised to, for example CASE_PRIORITY_P2 when fromPriority is CASE_PRIORITY_P3. Must be more severe than fromPriority: an equal or a less severe priority returns 400. CASE_PRIORITY_UNSPECIFIED is not accepted.<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -13390,14 +13391,14 @@ The label that a case must have for this override to apply.
         <td><b>key</b></td>
         <td>string</td>
         <td>
-          Key of the pair (e.g., label or grouping name)<br/>
+          Key of the label.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>value</b></td>
         <td>string</td>
         <td>
-          Value associated with the key<br/>
+          Value of the label.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
