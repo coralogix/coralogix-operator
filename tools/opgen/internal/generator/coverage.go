@@ -25,6 +25,9 @@ const (
 	maxExtraItemsPerStep = 20
 	// The sweep stops with an error after this many steps.
 	maxSweepSteps = 100
+	// A sweep copy that sends nothing new is made again with at most this many other combinations of
+	// sameGroup groups: a knob rule can need a value that the best group of another path lacks.
+	maxGroupTries = 64
 	// An uncovered oneOf arm always wins over an arm with only uncovered values below it.
 	uncoveredArmWeight = 1000
 )
@@ -485,8 +488,14 @@ func (c *coverage) sweep(v *sampleValues, d *kindData) ([][]sweepCopy, error) {
 				return nil, err
 			}
 			if len(c.covered) == before {
+				if v.groupTry+1 < min(v.groupCombinations(), maxGroupTries) {
+					v.groupTry++ // another combination of sameGroup groups can keep a knob rule
+					continue
+				}
+				v.groupTry = 0
 				break
 			}
+			v.groupTry = 0
 			step = append(step, sweepCopy{spec: spec, keys: keys})
 		}
 		if len(step) == 0 {

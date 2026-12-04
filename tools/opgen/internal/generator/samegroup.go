@@ -1,6 +1,7 @@
 package generator
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -146,8 +147,9 @@ func (p *distinctPlan) readArm(parentType *crType, parentPath, fieldName, name, 
 	return nil
 }
 
-// chooseGroup picks the group that the items of a list take for a field. A sweep takes the group with
-// the most values and arms that no test sends yet, and the first group on a tie. Without a sweep
+// chooseGroup picks the group that the items of a list take for a field. A sweep ranks the groups by
+// the values and arms that no test sends yet, the first group first on a tie, and takes the rank that
+// groupTry gives: the best group, unless a copy with it sent nothing new. Without a sweep
 // the group holds the default value of the field, so a single item keeps its default.
 func (v *sampleValues) chooseGroup(path string) int {
 	def := v.distinct.sameGroup[path]
@@ -162,7 +164,7 @@ func (v *sampleValues) chooseGroup(path string) int {
 		return 0
 	}
 	parentType := v.parentType(path)
-	best, bestScore := 0, -1
+	scores := make([]int, len(def.values))
 	for i := range def.values {
 		score := 0
 		for _, name := range def.values[i] {
@@ -182,11 +184,43 @@ func (v *sampleValues) chooseGroup(path string) int {
 				}
 			}
 		}
-		if score > bestScore {
-			best, bestScore = i, score
+		scores[i] = score
+	}
+	order := make([]int, len(def.values))
+	for i := range order {
+		order[i] = i
+	}
+	slices.SortStableFunc(order, func(a, b int) int { return cmp.Compare(scores[b], scores[a]) })
+	return order[v.groupDigit(path)]
+}
+
+// groupCombinations is the number of combinations of sameGroup groups that a sweep copy can take.
+func (v *sampleValues) groupCombinations() int {
+	n := 1
+	if v.distinct == nil {
+		return n
+	}
+	for _, def := range v.distinct.sameGroup {
+		n *= len(def.values)
+		if n >= maxGroupTries {
+			return maxGroupTries
 		}
 	}
-	return best
+	return n
+}
+
+// groupDigit is the rank of the group that the path takes in the current try: groupTry counts over
+// the paths in name order, as a number with one digit for each path.
+func (v *sampleValues) groupDigit(path string) int {
+	try := v.groupTry
+	for _, other := range sortedKeys(v.distinct.sameGroup) {
+		size := len(v.distinct.sameGroup[other].values)
+		if other == path {
+			return try % size
+		}
+		try /= size
+	}
+	return 0
 }
 
 // parentType returns the type of the object that holds the field at path.

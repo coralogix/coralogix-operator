@@ -283,15 +283,22 @@ func (s *knobSearch) candidates(f *crField) []*knobCandidate {
 			if proposed == nil {
 				cost = 5 // the arm with the value
 			}
-			values := s.ruleValues(f)
-			if f.enum != nil && f.typ.Kind == model.Enum {
-				values = append(s.enumValues(f), values...) // a scalar enum arm takes every value, as another enum does
-			}
 			seen := map[string]bool{valueText(proposed): true}
-			for _, value := range values {
+			add := func(value any, cost int) {
 				if text := valueText(value); !seen[text] {
 					seen[text] = true
 					list = append(list, s.candidate(value, cost+s.zeroItems(f, value)))
+				}
+			}
+			for _, value := range s.ruleValues(f) {
+				add(value, cost)
+			}
+			if f.enum != nil && f.typ.Kind == model.Enum {
+				// A scalar enum arm takes every value, as another enum does. Moving off a
+				// sent value costs 3, as for another enum, so a rule keeps the value.
+				other := max(cost, 3)
+				for _, value := range s.enumValues(f) {
+					add(value, other)
 				}
 			}
 		}

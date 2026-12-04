@@ -362,6 +362,9 @@ type sampleValues struct {
 	root     *crType
 	distinct *distinctPlan
 	scopes   map[string]*distinctScope
+	// groupTry picks the sameGroup groups of a sweep copy: 0 takes the best group of each path, and
+	// the next numbers take the other combinations. The sweep counts up when a copy sends nothing new.
+	groupTry int
 }
 
 // buildValues makes up the full and the minimal spec from the contract and e2e.yaml.

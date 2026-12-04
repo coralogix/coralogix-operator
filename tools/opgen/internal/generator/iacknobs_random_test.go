@@ -787,11 +787,10 @@ func bruteForce(t *crType, file *e2eFile) ([]*omap, bool) {
 				}
 				for _, want := range allowedValues(r) {
 					value, ok := crValue(f, f.typ, want)
-					if ok && f.enum != nil && slices.ContainsFunc(literalStrings(value), func(name string) bool {
-						v := enumValueNamed(f.enum, name)
-						return v != nil && skipped(file, t, f, v) && len(usableValues(file, t, f)) != len(f.enum.Values)
-					}) {
-						continue // the generator does not send a skipped value
+					one := &omap{}
+					one.set(f.JSON, value)
+					if ok && len(skipProblems(t, file, one)) != 0 {
+						continue // the generator does not send a skipped value, also inside an object
 					}
 					if ok && !slices.ContainsFunc(values, func(v any) bool { return valueText(v) == valueText(value) }) {
 						values = append(values, value)
