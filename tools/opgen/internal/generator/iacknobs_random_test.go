@@ -130,7 +130,7 @@ func randomKind(r *rand.Rand) *kindData {
 			spec.Fields = append(spec.Fields, f)
 			arms = append(arms, name)
 		}
-		spec.groups = []model.OneOfGroup{{Arms: arms}}
+		spec.groups = []model.OneOfGroup{{Arms: arms, AllowNone: r.IntN(3) == 0}}
 	}
 	for _, f := range spec.Fields {
 		if f.iac == nil {

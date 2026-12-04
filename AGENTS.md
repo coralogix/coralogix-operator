@@ -100,7 +100,7 @@ cd tools/opgen && go run ./cmd/opgen check \
 
     | Knob | What the e2e spec does |
     |---|---|
-    | `examples` | The field takes `examples[0]`. Not for an enum: the sweep sets its values. A number, here and in a `requires` value, takes the spelling that a `resource.Quantity` admits: `0.5` becomes `"0.5"`. |
+    | `examples` | The field takes `examples[0]`. Not for an enum: the sweep sets its values. A number, here and in a `requires` value, takes the spelling that a `resource.Quantity` admits: `0.5` becomes `"0.5"`. A whole number stays an exact int64: it never goes through a float64, which would change one above 2^53. |
     | `requiredByApi` | The minimal spec sets the field. |
     | `conflictsWith` | The spec sends one side. A sweep copy sends the other. |
     | `requires` | When the field is in the spec, the sibling is too, with the value that the knob names. A selected oneOf arm follows its entries too. A sibling can be a oneOf arm: the spec then selects that arm, or leaves the field out. |
@@ -115,7 +115,7 @@ cd tools/opgen && go run ./cmd/opgen check \
     | set or change a plain value | 1 |
     | leave out a plain field | 2 |
     | an enum, a list item, an object | 3 |
-    | switch the oneOf arm | 5 |
+    | switch the oneOf arm, or add one to a oneOf that allows none | 5 |
     | an accepted enum zero value | +1 for each one |
     | in the sweep, a value that sends nothing unsent, when another value of the field does | +1000: more than every other change |
 

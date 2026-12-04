@@ -1064,6 +1064,55 @@ func TestRequiresObjectMatchesInAnyKeyOrder(t *testing.T) {
 	}
 }
 
+// A required field that requires an arm of a oneOf that allows none gets the arm in the minimal spec,
+// which starts with no arm.
+func TestRequiresAddsAnArmToAnEmptyOneOf(t *testing.T) {
+	t.Parallel()
+	mode := plainField("mode")
+	mode.Optional = false
+	mode.iac = &model.IaCHints{Requires: []model.IaCRequires{{Field: "http"}}}
+	spec := &crType{Name: "ThingSpec", schema: "ThingSpec", Fields: []*crField{mode, plainField("http"), plainField("queue")},
+		groups: []model.OneOfGroup{{Arms: []string{"http", "queue"}, AllowNone: true}}}
+	// mode is in every spec, so no spec can send queue.
+	file := &e2eFile{SkipChoices: map[string]e2eSkipChoices{"ThingSpec": {Choices: []string{"queue"}, Reason: "mode needs http"}}}
+	v := &sampleValues{file: file, used: map[string]bool{}}
+	_, minimal, _, err := v.specs(&kindData{Kind: "Thing", Spec: spec})
+	if err != nil {
+		t.Fatalf("the http arm keeps the rule, but generation failed: %v", err)
+	}
+	if minimal.get("http") == nil {
+		t.Errorf("the minimal spec %s has no http arm, which mode requires", specJSON(minimal))
+	}
+}
+
+// A whole number above 2^53 keeps every digit: it never goes through a float64.
+func TestIntegerKnobValueStaysExact(t *testing.T) {
+	t.Parallel()
+	const big = int64(9007199254740993)
+	id := plainField("id")
+	id.Optional = false
+	id.typ = &model.Type{Kind: model.Integer, Format: "int64"}
+	id.iac = &model.IaCHints{Examples: []any{big}}
+	limit := plainField("limit")
+	limit.typ = &model.Type{Kind: model.Integer, Format: "int64"}
+	mode := plainField("mode")
+	mode.Optional = false
+	mode.iac = &model.IaCHints{Requires: []model.IaCRequires{{Field: "limit", Equals: "9007199254740993", HasEquals: true}}}
+	v := &sampleValues{file: &e2eFile{}, used: map[string]bool{}}
+	full, minimal, _, err := v.specs(&kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{id, limit, mode}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range []*omap{full, minimal} {
+		if got := s.get("id"); got != big {
+			t.Errorf("the spec %s has id %v, want the example %d", specJSON(s), got, big)
+		}
+		if got := s.get("limit"); got != big {
+			t.Errorf("the spec %s has limit %v, want the value %d that mode requires", specJSON(s), got, big)
+		}
+	}
+}
+
 // A plain list of enums can repeat an item to keep its minItems when the other items clash. A set
 // cannot, so the same rules cannot hold for a set.
 func TestPlainListRepeatsAnItemThatKeepsTheRules(t *testing.T) {

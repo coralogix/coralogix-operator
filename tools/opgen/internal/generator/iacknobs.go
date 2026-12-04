@@ -93,18 +93,10 @@ func crValue(f *crField, t *model.Type, api any) (any, bool) {
 			}
 			return f.intNames.Values[i].Name, true
 		}
-		n, ok := parseNumber(api)
-		if !ok || n != math.Trunc(n) {
-			return nil, false // an integer field cannot hold a fraction
-		}
-		return int64(n), true
+		return parseInteger(api) // an integer field cannot hold a fraction
 	case model.Number:
 		// The CR holds a number as a resource.Quantity: the spelling that the CRD admits.
-		n, ok := parseNumber(api)
-		if !ok {
-			return nil, false
-		}
-		return quantityValue(n), true
+		return numberCR(api)
 	case model.String, model.Bool:
 	}
 	switch api.(type) {
@@ -132,12 +124,47 @@ func parseNumber(value any) (float64, bool) {
 	return 0, false
 }
 
+// parseInteger reads a whole number exactly. A float64 round trip would change an int64 above 2^53,
+// so a whole number never goes through one.
+func parseInteger(value any) (int64, bool) {
+	switch x := value.(type) {
+	case int:
+		return int64(x), true
+	case int64:
+		return x, true
+	case uint64:
+		return int64(x), x <= math.MaxInt64
+	case float64:
+		return int64(x), x == math.Trunc(x) && math.Abs(x) <= 1<<53 // exact only up to 2^53
+	case json.Number:
+		n, err := x.Int64()
+		return n, err == nil
+	case string:
+		n, err := strconv.ParseInt(x, 10, 64)
+		return n, err == nil
+	}
+	return 0, false
+}
+
+// numberCR is the CR value of a number: a whole number as an exact int64, and any other number in the
+// spelling that a resource.Quantity admits.
+func numberCR(value any) (any, bool) {
+	if n, ok := parseInteger(value); ok {
+		return n, true
+	}
+	n, ok := parseNumber(value)
+	if !ok {
+		return nil, false
+	}
+	return quantityValue(n), true
+}
+
 // ruleText is the text that a knob rule compares: a number in the Quantity spelling, so 0.5 and
 // "0.5" are the same value.
 func ruleText(f *crField, value any) string {
 	if f.typ != nil && f.typ.Kind == model.Number {
-		if n, ok := parseNumber(value); ok {
-			return valueText(quantityValue(n))
+		if n, ok := numberCR(value); ok {
+			return valueText(n)
 		}
 	}
 	return valueText(value)

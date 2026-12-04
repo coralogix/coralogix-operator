@@ -200,23 +200,21 @@ func (s *knobSearch) involved() []*crField {
 	return slices.DeleteFunc(slices.Clone(s.t.Fields), func(f *crField) bool { return !in[f] })
 }
 
-// armRules keeps one arm of each oneOf that has as many arms set as the proposal.
+// armRules keeps the arm count of each oneOf: exactly one arm, or at most one when the oneOf allows
+// none. A rule can then add an arm to a oneOf that the proposal left empty.
 func (s *knobSearch) armRules(fields []*crField) []knobConstraint {
 	var rules []knobConstraint
 	for _, g := range s.t.groups {
 		var arms []*crField
-		want := 0
 		for _, a := range g.Arms {
 			if f := s.byAPI[a]; f != nil && slices.Contains(fields, f) {
 				arms = append(arms, f)
-				if s.out.get(f.JSON) != nil {
-					want++
-				}
 			}
 		}
 		if len(arms) == 0 {
 			continue
 		}
+		allowNone := g.AllowNone
 		rules = append(rules, knobConstraint{fields: arms, field: arms[0], ok: func(cur map[*crField]*knobCandidate) bool {
 			set := 0
 			for _, a := range arms {
@@ -224,7 +222,7 @@ func (s *knobSearch) armRules(fields []*crField) []knobConstraint {
 					set++
 				}
 			}
-			return set == want
+			return set == 1 || (set == 0 && allowNone)
 		}})
 	}
 	return rules
