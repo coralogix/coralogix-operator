@@ -155,7 +155,14 @@ func New(from, to, kind string, alerts []compare.Alert, rewrites []compare.SpecR
 			r.NormalizedSpecs = append(r.NormalizedSpecs, w)
 		}
 	}
-	for _, a := range alerts {
+	r.count()
+	return r
+}
+
+// count counts the Alerts by status.
+func (r *Report) count() {
+	r.Summary = Summary{}
+	for _, a := range r.Alerts {
 		r.Summary.Checked++
 		switch a.Status {
 		case compare.StatusSame:
@@ -178,7 +185,6 @@ func New(from, to, kind string, alerts []compare.Alert, rewrites []compare.SpecR
 	}
 	s := r.Summary
 	r.Summary.Unexpected = s.Checked - s.Same - s.Expected - s.Fixed
-	return r
 }
 
 // Clean tells whether the run has no unexpected finding. Same, expected, and fixed Alerts are no
@@ -186,7 +192,7 @@ func New(from, to, kind string, alerts []compare.Alert, rewrites []compare.SpecR
 func (r *Report) Clean() bool {
 	s := r.Summary
 	return s.Same+s.Expected+s.Fixed == s.Checked && !unexpectedAlerts(r.Bridge) && !unexpectedAlerts(r.Creates) &&
-		!r.unexpectedRemote() && !r.unexpectedMetadata() && len(r.SpecRewrites) == 0 && len(r.Rejected) == 0 &&
+		!r.unexpectedRemote() && !r.unexpectedMetadata() && !r.unexpectedRewrites() && len(r.Rejected) == 0 &&
 		len(r.Unsupported) == 0 && len(r.FailedReferences) == 0 && len(r.OperatorStops) == 0 &&
 		len(r.RBACDenials) == 0 && len(r.NotDeleted) == 0 && r.CRDUpgradeRefused == "" && r.APIHostChange == "" &&
 		len(r.CRDsRemoved) == 0 && len(r.Orphans) == 0
@@ -206,6 +212,15 @@ func unexpectedAlerts(alerts []compare.Alert) bool {
 func (r *Report) unexpectedRemote() bool {
 	for _, c := range r.RemoteChanges {
 		if c.Status != compare.RemoteChanged && c.Expected == "" || unexpectedChanges(c.Changes) {
+			return true
+		}
+	}
+	return false
+}
+
+func (r *Report) unexpectedRewrites() bool {
+	for _, w := range r.SpecRewrites {
+		if unexpectedChanges(w.Changes) {
 			return true
 		}
 	}
@@ -303,8 +318,8 @@ func (r *Report) Text() string {
 	for _, k := range r.NotChecked {
 		lines = append(lines, fmt.Sprintf("%s  %d objects   not checked: their requests are not compared", k.Kind, k.Objects))
 	}
-	if len(r.SpecRewrites) > 0 {
-		lines = append(lines, fmt.Sprintf("%d spec rewrites by the operator", len(r.SpecRewrites)))
+	if n := r.countRewrites(); n > 0 {
+		lines = append(lines, fmt.Sprintf("%d spec rewrites by the operator", n))
 	}
 
 	if groups := r.changesByField(); len(groups) > 0 {
@@ -361,9 +376,14 @@ func (r *Report) Text() string {
 		details = append(details, fmt.Sprintf("OPERATOR STOPPED  %s in phase %s (%s)", stop.Version, stop.Phase, stop.Reason))
 	}
 	for _, w := range r.SpecRewrites {
+		if !unexpectedChanges(w.Changes) {
+			continue
+		}
 		details = append(details, fmt.Sprintf("SPEC REWRITTEN %s %s/%s (in phase %s, by %s)", w.Kind, w.Namespace, w.Name, w.Phase, w.Version))
 		for _, c := range w.Changes {
-			details = append(details, "  spec."+changeText(c))
+			if c.Expected == "" {
+				details = append(details, "  spec."+changeText(c))
+			}
 		}
 	}
 	for _, x := range r.Rejected {
@@ -419,6 +439,17 @@ func (r *Report) Text() string {
 		lines = append(lines, "", "NOTE  "+note)
 	}
 	return strings.Join(lines, "\n") + "\n"
+}
+
+// countRewrites counts the spec rewrites with an unexpected change.
+func (r *Report) countRewrites() int {
+	n := 0
+	for _, w := range r.SpecRewrites {
+		if unexpectedChanges(w.Changes) {
+			n++
+		}
+	}
+	return n
 }
 
 // alertLines are the lines of the Alerts that are not the same, with a prefix before each status.
@@ -499,7 +530,8 @@ func (r *Report) Markdown() string {
 }
 
 // expectedByField lists each expected change of a request, with its reason and the number of
-// Alerts that have it, as Markdown list items.
+// Alerts that have it, and each approved change of a spec, metadata, or a remote object, as
+// Markdown list items.
 func (r *Report) expectedByField() []string {
 	counts := map[string]int{}
 	for _, group := range [][]compare.Alert{r.Alerts, r.Creates, r.Bridge} {
@@ -518,6 +550,31 @@ func (r *Report) expectedByField() []string {
 		}
 	}
 	out := countLines(counts, r.Kind)
+	// The approved changes outside the requests, by object.
+	others := map[string]int{}
+	count := func(prefix string, changes []compare.Change) {
+		seen := map[string]bool{}
+		for _, c := range changes {
+			if !strings.HasPrefix(c.Expected, ApprovedPrefix) {
+				continue
+			}
+			text := fmt.Sprintf("`%s%s` %s: %s", prefix, c.Path, c.Kind, c.Expected)
+			if !seen[text] {
+				seen[text] = true
+				others[text]++
+			}
+		}
+	}
+	for _, w := range r.SpecRewrites {
+		count("spec.", w.Changes)
+	}
+	for _, m := range r.MetadataChanges {
+		count("metadata.", m.Changes)
+	}
+	for _, c := range r.RemoteChanges {
+		count("remote "+c.Kind+" ", c.Changes)
+	}
+	out = append(out, countLines(others, "object")...)
 	for i, line := range out {
 		out[i] = "- " + strings.TrimSpace(line)
 	}

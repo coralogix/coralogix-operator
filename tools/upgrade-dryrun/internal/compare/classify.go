@@ -8,6 +8,10 @@ import (
 	"github.com/coralogix/coralogix-operator/v2/tools/upgrade-dryrun/internal/fake"
 )
 
+// ReasonUnsetEmpty explains an empty value that one version sends and the other leaves out, of a
+// field without presence. The API reads both the same, so release notes leave it out.
+const ReasonUnsetEmpty = "an empty value without presence: the API reads it as unset"
+
 // Classifier marks the request changes that are no finding. It reads the API contracts of the two
 // versions, so it needs no hand-written list: a regenerated kind that gains a field passes with no
 // edit. A change that it cannot explain stays unexpected.
@@ -67,14 +71,14 @@ func (c Classifier) reason(change Change, oldMethod, oldRoute, newMethod, newRou
 			return "new in the API of " + c.To
 		}
 		if isZero(change.After) && c.New.HasNoPresence(newField) {
-			return "an empty value without presence: the API reads it as unset"
+			return ReasonUnsetEmpty
 		}
 	case KindRemoved:
 		if newKnown && oldKnown && oldField != nil && newField == nil {
 			return "no longer in the API of " + c.To
 		}
 		if isZero(change.Before) && c.New.HasNoPresence(newField) {
-			return "an empty value without presence: the API reads it as unset"
+			return ReasonUnsetEmpty
 		}
 	}
 	return ""

@@ -126,13 +126,66 @@ Every other change is unexpected, such as a new value of a field that both contr
 
 A version that is not a git ref (`--from-binary`, `--to-binary`) has no known contract. Then no change is expected, and a note says so.
 
+**Approved.** A change that the contracts do not explain stays unexpected until a reviewer approves it. See "Approve an intended change".
+
 **Fixed.** An Alert that the old version fails on (failed, not handled, or not stable), and that the new version syncs, is `fixed`, not a finding. Its new remote object, its new finalizer, and the same old problem in the bridge phase are no finding either. A missing write (`no write`) is never fixed.
+
+### Approve an intended change
+
+An upgrade can change behavior on purpose, such as a fix of a default. The contracts cannot explain it, so it is a finding. A reviewer approves it in an approvals file (`--approvals <file>`):
+
+```yaml
+approvals:
+  - in: request                      # request, remote, spec, or metadata; leave out to match each
+    path: alertDefProperties.enabled # the path that the report shows; [*] matches any list index
+    kind: changed                    # changed, added, removed, or order; leave out to match each
+    before: true                     # leave out to match any old value
+    after: false                     # leave out to match any new value
+    reason: the new version fixes the default of enabled
+```
+
+- Each change that an entry matches is expected, with the reason `approved: <reason>`. An Alert whose every change is expected is `expected`.
+- `in` names the place of the change: `request` (an Update, a fresh Create, or a bridge Update of an Alert), `remote` (a stored remote object), `spec` (a spec that the operator rewrote; the path has no `spec.`), or `metadata`.
+- `reason` is required. The release notes show it.
+- An entry that matches no change gets a note: remove it, because a later upgrade may need another value.
+- An approval never hides a problem: a failed, not handled, or not stable Alert, a missing RBAC rule, or a remote object that nothing explains stays a finding.
+- The file is only for intended changes of behavior. A field that a new SDK adds, or removes, needs no entry: the contracts explain it. So a regenerated kind never needs an edit of the file.
+- `--from-report` takes `--approvals` too: a reviewer approves a change of a saved report with no new run.
+
+The file is `testdata/approvals-example.yaml` in full.
+
+### Release notes
+
+`--output release-notes` writes the notes of the upgrade for users, in Markdown, from the report:
+
+```markdown
+## Operator v2.24.1 -> v2.25.0
+
+### Behavior changes
+
+- `alertDefProperties.enabled` changed in the API requests of Alert (3 objects): the new version fixes the default of enabled
+
+### API changes
+
+- `ignoreInfinity` added in the API requests of Alert (475 objects): new in the API of v2.25.0
+
+### Fixed
+
+- 1 Alert   in phase before, reason RemoteCreationFailed: the old version failed on them, and the new version syncs them
+
+### Not checked
+
+- Connector (2 objects): the dry run does not compare their requests
+```
+
+- "Behavior changes" are the approved changes. "API changes" are the changes that the contracts explain. An empty value without presence changes nothing that the API reads, so the notes leave it out.
+- A report with an unexpected finding gets a warning at the top: the notes list only the expected changes.
 
 ### Exit codes
 
 | Code | Meaning |
 |---|---|
-| 0 | No unexpected finding: every Alert is the same, expected, or fixed. |
+| 0 | No unexpected finding: every Alert is the same, expected (by the contracts or an approval), or fixed. |
 | 1 | An unexpected finding. |
 | 2 | The tool failed. |
 
@@ -148,8 +201,9 @@ KUBEBUILDER_ASSETS="$(make -s upgrade-dryrun-assets)" \
 
 - `--from` and `--to` are any git refs of this repository. `HEAD` is the last commit: the tool warns when the working tree has changes that are not committed. The tool builds the operator at that ref in a temporary git worktree, so your working tree does not change. It caches the binary, the CRDs, and the ClusterRole by commit and Go version.
 - `--from-binary` and `--from-crds` (or `--to-binary` and `--to-crds`) run an operator that you built instead. When the CRD directory is `config/crd/bases` of a checkout, the role is the chart ClusterRole of it, or its `config/rbac/role.yaml`. Otherwise pass the role file of the same version with `--from-role` (or `--to-role`): the operator never runs as a cluster admin, so the tool stops when it has no role.
-- `--output json` writes the report as JSON, for CI. `--output markdown` writes a table of each kind (same, expected, fixed, unexpected), the expected changes with their reasons, the fixed Alerts, and the text report, for a pull request or release notes.
-- `--from-report <file>` reads a JSON report of an earlier run and writes it in the format of `--output`, with the same exit code. It runs no dry run.
+- `--output json` writes the report as JSON, for CI. `--output markdown` writes a table of each kind (same, expected, fixed, unexpected), the expected changes with their reasons, the fixed Alerts, and the text report, for a pull request. `--output release-notes` writes the release notes (see "Release notes").
+- `--approvals <file>` reads the changes that a reviewer approved (see "Approve an intended change"). A bad file stops the tool before the run.
+- `--from-report <file>` reads a JSON report of an earlier run, applies `--approvals`, and writes it in the format of `--output`, with its exit code. It runs no dry run.
 - `--snapshot` is the YAML of `kubectl get <kinds> -A -o yaml`, or YAML documents separated by `---`. The tool removes `status` and the metadata that the API server owns.
 - `--skip-rejected` loads the objects that the CRD of `--from` rejects, and the objects that refer to them, only after the CRD upgrade, in the `bridge` phase (with `--no-bridge`, it leaves them out). Their Updates in `after` are compared with their Updates in `bridge`. The fresh stage leaves them out.
 - `--write-alert-scenarios <file>` writes every Alert scenario of `--from` (default `HEAD`) as a snapshot, and runs no dry run. See "Every Alert scenario".
@@ -182,7 +236,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: operator-snapshot
-          path: snapshots/alerts.yaml
+          path: |
+            snapshots/alerts.yaml
+            snapshots/approvals.yaml
   dry-run:
     needs: snapshot
     uses: coralogix/coralogix-operator/.github/workflows/upgrade-dryrun-snapshot.yaml@main
@@ -191,12 +247,17 @@ jobs:
       to: v2.25.0
       snapshot-artifact: operator-snapshot
       snapshot-file: alerts.yaml
+      approvals-file: approvals.yaml # optional
       name: production
+      phase-timeout: 10m             # optional, default 5m: raise it for a large snapshot
+      timeout-minutes: 180           # optional, default 120: raise it with phase-timeout
 ```
 
 - The job fails only on an unexpected finding (exit 1) or a tool failure (exit 2). Make it a required check of the caller to gate the upgrade.
-- The job summary holds the Markdown report. A reviewer approves the expected changes there, with the pull request.
-- The artifact `upgrade-dryrun-<name>` holds `report.json` and `report.md`. Release notes can take the expected changes from `report.json` (`--from-report report.json --output markdown`).
+- The job summary holds the release notes and the Markdown report. A reviewer reads the expected changes there.
+- To approve an intended change, the pull request adds it to the approvals file of the caller. The reviewer approves the pull request, and so the change. `snapshot-file` and `approvals-file` are paths in the artifact. An upload of two files of one directory keeps both at the root of the artifact, as in the example.
+- The artifact `upgrade-dryrun-<name>` holds `report.json`, `report.md`, and `release-notes.md`.
+- `phase-timeout` bounds each phase, so a stuck object cannot reach the job timeout. A phase of a large snapshot takes longer: raise both inputs together.
 - Call the workflow once for each snapshot, with another `name`, such as a large export of a real environment and the small set of manifests of the repository.
 - The workflow builds the tool from its own commit: the ref of the `uses` line. Pin a tag or a commit there to pin the tool.
 - The report shows values of the snapshot. The summary and the artifact belong to the run of the caller: a private repository keeps them private.

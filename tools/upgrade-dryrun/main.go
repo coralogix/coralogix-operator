@@ -75,6 +75,8 @@ const (
 	outputJSON = "json"
 	// outputMarkdown is for a pull request comment or a job summary.
 	outputMarkdown = "markdown"
+	// outputReleaseNotes is the notes of the upgrade for users, in Markdown.
+	outputReleaseNotes = "release-notes"
 )
 
 type options struct {
@@ -104,6 +106,9 @@ type options struct {
 	// fromReport, when set, is a JSON report of an earlier run. The tool writes it in the format of
 	// --output, and runs no dry run.
 	fromReport string
+	// approvals, when set, is a YAML file of the changes that a reviewer approved. Each change that
+	// it names is expected.
+	approvals string
 }
 
 func main() {
@@ -129,7 +134,9 @@ func parseFlags() options {
 	flag.StringVar(&opts.toCRDs, "to-crds", "", "the CRD directory of --to-binary")
 	flag.StringVar(&opts.toRole, "to-role", "",
 		"the ClusterRole file of --to-binary; default the role of the checkout of --to-crds")
-	flag.StringVar(&opts.output, "output", outputText, "the report format: text, json, or markdown")
+	flag.StringVar(&opts.output, "output", outputText, "the report format: text, json, markdown, or release-notes")
+	flag.StringVar(&opts.approvals, "approvals", "",
+		"a YAML file of the changes that a reviewer approved for this upgrade; each change that it names is expected")
 	flag.StringVar(&opts.snapshotPath, "snapshot", "", "YAML file of the custom resources to load")
 	flag.StringVar(&opts.envtestAssets, "envtest-assets", os.Getenv("KUBEBUILDER_ASSETS"),
 		"directory of the envtest binaries (kube-apiserver, etcd); default $KUBEBUILDER_ASSETS")
@@ -168,11 +175,19 @@ func run(ctx context.Context, opts options, out io.Writer) (int, error) {
 		}
 		return exitOK, nil
 	}
-	if opts.output != outputText && opts.output != outputJSON && opts.output != outputMarkdown {
-		return exitToolError, fmt.Errorf("--output must be %s, %s, or %s", outputText, outputJSON, outputMarkdown)
+	switch opts.output {
+	case outputText, outputJSON, outputMarkdown, outputReleaseNotes:
+	default:
+		return exitToolError, fmt.Errorf("--output must be %s, %s, %s, or %s", outputText, outputJSON, outputMarkdown,
+			outputReleaseNotes)
+	}
+	// Read the approvals first: a bad file fails before a long run.
+	approvals, err := report.LoadApprovals(opts.approvals)
+	if err != nil {
+		return exitToolError, err
 	}
 	if opts.fromReport != "" {
-		return rewriteReport(opts.fromReport, opts.output, out)
+		return rewriteReport(opts.fromReport, opts.output, approvals, out)
 	}
 	if opts.snapshotPath == "" {
 		return exitToolError, errors.New("--snapshot is required")
@@ -245,12 +260,14 @@ func run(ctx context.Context, opts options, out io.Writer) (int, error) {
 	if opts.keep {
 		runFiles = workDir
 	}
-	return writeReport(result, opts.output, runFiles, out)
+	return writeReport(result, opts.output, runFiles, approvals, out)
 }
 
-// writeReport writes the report in the format and returns the exit code: 0 when the report has no
-// unexpected finding. runFiles, when set, is the directory of the kept run files.
-func writeReport(result *report.Report, format, runFiles string, out io.Writer) (int, error) {
+// writeReport applies the approvals, writes the report in the format, and returns the exit code: 0
+// when the report has no unexpected finding. runFiles, when set, is the directory of the kept run
+// files.
+func writeReport(result *report.Report, format, runFiles string, approvals []report.Approval, out io.Writer) (int, error) {
+	result.Approve(approvals)
 	var output []byte
 	switch format {
 	case outputJSON:
@@ -260,6 +277,8 @@ func writeReport(result *report.Report, format, runFiles string, out io.Writer) 
 		}
 	case outputMarkdown:
 		output = []byte(result.Markdown())
+	case outputReleaseNotes:
+		output = []byte(result.ReleaseNotes())
 	default:
 		text := result.Text()
 		if runFiles != "" {
@@ -276,9 +295,10 @@ func writeReport(result *report.Report, format, runFiles string, out io.Writer) 
 	return exitFindings, nil
 }
 
-// rewriteReport reads a JSON report of an earlier run and writes it in the format, with the same
-// exit code. A CI job keeps the JSON report, and renders it for a pull request or release notes.
-func rewriteReport(path, format string, out io.Writer) (int, error) {
+// rewriteReport reads a JSON report of an earlier run, applies the approvals, and writes it in the
+// format with its exit code. A CI job keeps the JSON report, and renders it for a pull request or
+// release notes; a reviewer can approve a change of a saved report with no new run.
+func rewriteReport(path, format string, approvals []report.Approval, out io.Writer) (int, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return exitToolError, fmt.Errorf("read the report: %w", err)
@@ -287,7 +307,7 @@ func rewriteReport(path, format string, out io.Writer) (int, error) {
 	if err := json.Unmarshal(data, &result); err != nil {
 		return exitToolError, fmt.Errorf("decode the report %s: %w", path, err)
 	}
-	return writeReport(&result, format, "", out)
+	return writeReport(&result, format, "", approvals, out)
 }
 
 func resolveVersion(ctx context.Context, ref, binary, crds, role, flagName string) (*build.Version, error) {

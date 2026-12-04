@@ -174,7 +174,9 @@ jobs:
           {
             echo "## $title"
             # The job summary holds at most 1 MiB in all.
-            bin/upgrade-dryrun --from-report "$RUNNER_TEMP/report.json" --output markdown | head -c 900000 || true
+            bin/upgrade-dryrun --from-report "$RUNNER_TEMP/report.json" --output release-notes | head -c 100000 || true
+            echo
+            bin/upgrade-dryrun --from-report "$RUNNER_TEMP/report.json" --output markdown | head -c 800000 || true
           } >> "$GITHUB_STEP_SUMMARY"
           # A rollback report only informs: a newer version meets an older ClusterRole and older CRDs
           # in the bridge phase, so a rollback over a release that adds kinds always has findings.
@@ -186,7 +188,7 @@ jobs:
 
   # The reusable workflow, called as another repository calls it on an operator version bump. One
   # version against itself must pass (T1), so this checks the plumbing: the snapshot artifact, the
-  # checkout of the tool, the JSON and Markdown reports, and the exit code.
+  # approvals file, the checkout of the tool, the reports and release notes, and the exit code.
   snapshot-upload:
     name: Snapshot for the reusable workflow
     runs-on: ubuntu-latest
@@ -197,7 +199,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: upgrade-dryrun-test-snapshot
-          path: tools/upgrade-dryrun/testdata/t1-references.yaml
+          path: |
+            tools/upgrade-dryrun/testdata/t1-references.yaml
+            tools/upgrade-dryrun/testdata/approvals-example.yaml
 
   snapshot-workflow:
     name: Reusable workflow
@@ -208,6 +212,9 @@ jobs:
       to: HEAD
       snapshot-artifact: upgrade-dryrun-test-snapshot
       snapshot-file: t1-references.yaml
+      # The example matches no change of one version against itself: the run passes with a note.
+      approvals-file: approvals-example.yaml
+      phase-timeout: 5m
       name: self-test
 
   notify:
