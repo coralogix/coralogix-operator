@@ -49,8 +49,34 @@ jobs:
       - name: Check CRD sizes
         run: make crd-size-check
 
+  # The generator tests run in shards on runners of their own, next to the other generator checks.
+  # A shard runs its tests one at a time (-parallel 1): the tests of one package in parallel need
+  # more memory than a runner has.
   opgen:
-    name: Operator generator
+    name: Operator generator (shard ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            tools/opgen/go.sum
+      - name: Download the operator modules
+        run: go mod download
+      - name: Build and vet the generator
+        if: matrix.shard == 0
+        run: cd tools/opgen && go build ./... && go vet ./...
+      - name: Test the generator
+        run: make opgen-test-shard SHARD=${{ matrix.shard }} SHARDS=4 OPGEN_TEST_FLAGS=-parallel=1
+
+  opgen-checks:
+    name: Operator generator checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -64,8 +90,6 @@ jobs:
             tools/opgen/go.sum
       - name: Download the operator modules
         run: go mod download
-      - name: Build and test the generator
-        run: make opgen-test
       - name: Check that each coverage spec runs in exactly one shard
         run: |
           make ginkgo
