@@ -88,8 +88,10 @@ func deriveArmValues(doc docType, entry kindEntry, file *overrides.File) (*overr
 
 // armValuesOf returns, for each component that the resource reaches, each discriminator string that
 // the arms name, and the value that each arm states for it: component, then discriminator, then arm.
-// A component has a discriminator when at least one of its properties has a requires knob whose
-// equals is a string and whose field is a string property of the same component.
+// A component has a discriminator when at least one of its oneOf arms has a requires knob whose
+// equals is a string and whose field is a string property of the same component. A requires knob on
+// a property that no oneOf entry names is a plain field rule, such as a text that the API takes only
+// next to one value of an enum, and states no arm value.
 func armValuesOf(doc docType, resource string) map[string]map[string]map[string]string {
 	out := map[string]map[string]map[string]string{}
 	seen := map[string]bool{}
@@ -104,8 +106,12 @@ func armValuesOf(doc docType, resource string) map[string]map[string]map[string]
 			return
 		}
 		schema := proxy.Schema()
+		arms := oneOfArms(schema)
 		for property, child := range schema.Properties.FromOldest() {
 			for _, requirement := range knobRequirements(child) {
+				if !arms[property] {
+					continue
+				}
 				target := schema.Properties.GetOrZero(requirement.field)
 				if target == nil || target.Schema() == nil || !slices.Contains(target.Schema().Type, "string") {
 					continue
@@ -123,6 +129,20 @@ func armValuesOf(doc docType, resource string) map[string]map[string]map[string]
 	}
 	visit(resource)
 	return out
+}
+
+// oneOfArms returns the properties that an entry of the oneOf of a schema requires: the arms.
+func oneOfArms(schema *base.Schema) map[string]bool {
+	arms := map[string]bool{}
+	for _, entry := range schema.OneOf {
+		if entry == nil || entry.Schema() == nil {
+			continue
+		}
+		for _, name := range entry.Schema().Required {
+			arms[name] = true
+		}
+	}
+	return arms
 }
 
 // knobRequirement is one requires entry of a knob: the sibling field and the string it must equal.
