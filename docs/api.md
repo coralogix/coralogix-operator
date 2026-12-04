@@ -15074,14 +15074,14 @@ GlobalRouterSpec defines the desired state of a GlobalRouter.
         <td><b><a href="#globalrouterspecfallbackindex">fallback</a></b></td>
         <td>[]object</td>
         <td>
-          The fallback destinations to be used if no rule matches. Deprecated: use fallbackTargets. A router cannot set both fallback and fallbackTargets. The server does not keep the order of the targets.<br/>
+          The fallback destinations to be used if no rule matches. Deprecated: use fallbackTargets. A router cannot set both fallback and fallbackTargets. The server does not keep the order of the targets. Omitted in the `BASIC` List view.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#globalrouterspecfallbacktargetsindex">fallbackTargets</a></b></td>
         <td>[]object</td>
         <td>
-          The fallback targets. A router cannot set both fallback and fallbackTargets. The server does not keep the order of the fallback targets.<br/>
+          The fallback targets. A router cannot set both fallback and fallbackTargets. The server does not keep the order of the fallback targets. Omitted in the `BASIC` List view.<br/>
         </td>
         <td>false</td>
       </tr><tr>
@@ -15102,7 +15102,7 @@ GlobalRouterSpec defines the desired state of a GlobalRouter.
         <td><b><a href="#globalrouterspecrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          List of rules.<br/>
+          List of rules. Omitted in the `BASIC` List view.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
