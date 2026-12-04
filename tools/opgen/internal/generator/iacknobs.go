@@ -130,14 +130,14 @@ func conflictKey(component string, f *crField) coverageKey {
 }
 
 // addConflictKeys adds a coverage key for each side of a conflicts_with knob of the struct, so the
-// sweep sends each side once. A pair where a side cannot leave the spec has no keys: the spec always
-// keeps that side.
+// sweep sends each side once. A pair where a side cannot leave the spec (the CR or the API requires
+// it) has no keys: the spec always keeps that side, and the other side cannot be sent.
 func (c *coverage) addConflictKeys(t *crType, component, path string) {
 	byAPI := map[string]*crField{}
 	for _, f := range t.Fields {
 		byAPI[f.API] = f
 	}
-	shape := func(f *crField) bool { return f.Optional && f.enum == nil && f.object == nil }
+	shape := func(f *crField) bool { return f.Optional && !knobRequiredByAPI(f) }
 	for _, f := range t.Fields {
 		if f.iac == nil {
 			continue
@@ -230,13 +230,26 @@ func (v *sampleValues) applyKnobRules(t *crType, prefix string, out *omap, full 
 			arm[a] = true
 		}
 	}
-	pinned, err := v.setValueRequires(t, prefix, out, full, byAPI, arm)
-	if err != nil {
-		return err
-	}
-	v.dropConflicts(t, prefix, out, byAPI, pinned)
-	if err := v.meetRequires(t, prefix, out, full, byAPI, arm); err != nil {
-		return err
+	// A rule can change what another rule reads: a value that value_requires sets has needs of its
+	// own, and requires can set an enum. The rules run again until the object stays the same. A loop
+	// of rules that never settles stops after as many rounds as the object has fields.
+	pinned := map[string]bool{}
+	for round := 0; round <= len(t.Fields); round++ {
+		before := specJSON(out)
+		set, err := v.setValueRequires(t, prefix, out, full, byAPI, arm)
+		if err != nil {
+			return err
+		}
+		for name := range set {
+			pinned[name] = true
+		}
+		v.dropConflicts(t, prefix, out, byAPI, pinned)
+		if err := v.meetRequires(t, prefix, out, full, byAPI, arm); err != nil {
+			return err
+		}
+		if specJSON(out) == before {
+			break
+		}
 	}
 	if v.record {
 		for _, f := range t.Fields {
@@ -375,17 +388,17 @@ func (v *sampleValues) dropConflicts(t *crType, prefix string, out *omap, byAPI 
 			if slices.Index(t.Fields, other) < slices.Index(t.Fields, f) {
 				first, second = other, f
 			}
-			if v.sweeping && v.record && v.cov.open(conflictKey(v.cov.owner[t], second)) {
-				first, second = second, first // the sweep keeps the field that no spec has sent yet
+			if v.sweeping && v.record && v.sendsNew(t, second, out) && !v.sendsNew(t, first, out) {
+				first, second = second, first // the sweep keeps the field that sends what no spec has sent
 			}
 			if pinned[second.API] && !pinned[first.API] {
 				first, second = second, first // an enum value of the object needs this field
 			}
 			switch {
-			case v.droppable(second, prefix):
-				out.delete(second.JSON)
-			case v.droppable(first, prefix):
-				out.delete(first.JSON)
+			case v.canLeave(second, prefix):
+				v.leave(second, out)
+			case v.canLeave(first, prefix):
+				v.leave(first, out)
 			}
 			if v.fileTouches(prefix+first.JSON) || v.fileTouches(prefix+second.JSON) {
 				// e2e.yaml sets one of the two, so no spec sends the other.
@@ -514,10 +527,41 @@ func (v *sampleValues) requireMet(sibling *crField, out *omap, r model.IaCRequir
 	return false
 }
 
-// droppable says that the field can leave the object: it is optional, e2e.yaml does not set it, and
-// it sends no enum value or arm that coverage has counted.
+// canLeave says that the field can leave the object: it is optional, the API does not require it,
+// and e2e.yaml does not set it.
+func (v *sampleValues) canLeave(f *crField, prefix string) bool {
+	return f.Optional && !knobRequiredByAPI(f) && !v.fileTouches(prefix+f.JSON)
+}
+
+// droppable says that the field can leave the object and sends no enum value or arm, so leaving
+// costs no coverage. requires drops only such a field; a conflict can drop any field that can leave.
 func (v *sampleValues) droppable(f *crField, prefix string) bool {
-	return f.Optional && f.enum == nil && f.object == nil && !v.fileTouches(prefix+f.JSON)
+	return v.canLeave(f, prefix) && f.enum == nil && f.object == nil
+}
+
+// leave takes the field out of the object, and takes back the coverage of its value: the sweep
+// sends that value in another copy.
+func (v *sampleValues) leave(f *crField, out *omap) {
+	if v.record {
+		for _, key := range v.cov.literalKeys(f, plainJSON(out.get(f.JSON))) {
+			v.cov.unsend(key)
+		}
+	}
+	out.delete(f.JSON)
+}
+
+// sendsNew says that the field, as the object holds it, sends a key that no spec before this one
+// has sent: its conflict key, or an enum value or arm of its value.
+func (v *sampleValues) sendsNew(t *crType, f *crField, out *omap) bool {
+	if v.cov.open(conflictKey(v.cov.owner[t], f)) {
+		return true
+	}
+	for _, key := range v.cov.literalKeys(f, plainJSON(out.get(f.JSON))) {
+		if !v.cov.before[key] && !v.cov.skipped[key] {
+			return true
+		}
+	}
+	return false
 }
 
 // fileTouches says that e2e.yaml, or a when entry in force, sets the path or a path below it.

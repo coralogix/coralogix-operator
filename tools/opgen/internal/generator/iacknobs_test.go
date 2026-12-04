@@ -9,6 +9,7 @@ import (
 
 // TestCRValueSpellsAnAPIValueAsTheCR turns knob values, which the API writes, into the CR spelling.
 func TestCRValueSpellsAnAPIValueAsTheCR(t *testing.T) {
+	t.Parallel()
 	kind := &crField{API: "kind", JSON: "kind", typ: &model.Type{Kind: model.Enum},
 		enum: &enumMap{Values: []enumValue{{API: "KIND_FAST", Name: "fast"}}}}
 	retries := &crField{API: "retries", JSON: "retries", typ: &model.Type{Kind: model.Integer},
@@ -47,6 +48,7 @@ func TestCRValueSpellsAnAPIValueAsTheCR(t *testing.T) {
 
 // A knob example yields to a value of e2e.yaml below the field: the file wins over a knob.
 func TestKnobExampleYieldsToAFileValueBelow(t *testing.T) {
+	t.Parallel()
 	endpoint := &crField{API: "endpoint", JSON: "endpoint", GoName: "Endpoint", Optional: true, typ: &model.Type{Kind: model.String}}
 	config := objectField("config", model.Object, &crType{schema: "Config", Fields: []*crField{endpoint}})
 	config.iac = &model.IaCHints{Examples: []any{map[string]any{"endpoint": "https://example"}}}
@@ -68,6 +70,7 @@ func TestKnobExampleYieldsToAFileValueBelow(t *testing.T) {
 // A value_requires entry that replaces a sibling enum takes back the coverage of the value it
 // replaced: every enum value that a copy counts is in its spec, and the sweep still sends each value.
 func TestValueRequiresTakesBackTheReplacedValue(t *testing.T) {
+	t.Parallel()
 	mode := enumField("mode", "Mode", "a", "b")
 	level := enumField("level", "Level", "l1", "l2", "l3")
 	mode.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
@@ -99,6 +102,7 @@ func TestValueRequiresTakesBackTheReplacedValue(t *testing.T) {
 
 // An object example with an enum below counts the enum value as sent.
 func TestObjectExampleCountsItsEnumValues(t *testing.T) {
+	t.Parallel()
 	config := objectField("config", model.Object, &crType{schema: "Config", Fields: []*crField{enumField("kind", "Kind", "a")}})
 	config.iac = &model.IaCHints{Examples: []any{map[string]any{"kind": "A"}}}
 	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{config}}}
@@ -109,6 +113,7 @@ func TestObjectExampleCountsItsEnumValues(t *testing.T) {
 
 // A required field with a requires knob sets its sibling in the full and the minimal spec.
 func TestRequiresOfARequiredFieldSetsTheSibling(t *testing.T) {
+	t.Parallel()
 	mode := enumField("mode", "Mode", "a")
 	mode.Optional = false
 	mode.iac = &model.IaCHints{Requires: []model.IaCRequires{{Field: "endpoint", Equals: "https://needed", HasEquals: true}}}
@@ -130,6 +135,7 @@ func TestRequiresOfARequiredFieldSetsTheSibling(t *testing.T) {
 // A list of enums meets the value_requires entry of each item. An item whose needs clash with an
 // earlier item's goes to another copy.
 func TestValueRequiresOfEnumListItems(t *testing.T) {
+	t.Parallel()
 	levels := enumListField("levels", "Level", "l1", "l2", "l3")
 	levels.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
 		{Value: "L1"},
@@ -164,6 +170,7 @@ func TestValueRequiresOfEnumListItems(t *testing.T) {
 
 // In the sweep, an object example lets the enum values below it vary, and keeps its plain parts.
 func TestSweepVariesTheEnumOfAnObjectExample(t *testing.T) {
+	t.Parallel()
 	endpoint := &crField{API: "endpoint", JSON: "endpoint", GoName: "Endpoint", Optional: true, typ: &model.Type{Kind: model.String}}
 	config := objectField("config", model.Object, &crType{schema: "Config", Fields: []*crField{enumField("kind", "Kind", "a", "b"), endpoint}})
 	config.iac = &model.IaCHints{Examples: []any{map[string]any{"kind": "A", "endpoint": "https://example"}}}
@@ -180,6 +187,7 @@ func TestSweepVariesTheEnumOfAnObjectExample(t *testing.T) {
 
 // A sibling that a requires entry adds meets its own requires entries, even when it comes first.
 func TestRequiresAreMetThroughAddedSiblings(t *testing.T) {
+	t.Parallel()
 	str := func(name string) *crField {
 		return &crField{API: name, JSON: name, GoName: goName(name), Optional: true, typ: &model.Type{Kind: model.String}}
 	}
@@ -202,6 +210,7 @@ func TestRequiresAreMetThroughAddedSiblings(t *testing.T) {
 
 // A requires entry never adds back a field that a conflicts_with entry took out.
 func TestRequiresDoNotRestoreAConflict(t *testing.T) {
+	t.Parallel()
 	str := func(name string) *crField {
 		return &crField{API: name, JSON: name, GoName: goName(name), Optional: true, typ: &model.Type{Kind: model.String}}
 	}
@@ -227,6 +236,85 @@ func TestRequiresDoNotRestoreAConflict(t *testing.T) {
 		}
 		if spec.get("c") != nil && spec.get("b") == nil {
 			t.Errorf("spec %s sends c without b", specJSON(spec))
+		}
+	}
+}
+
+// allSpecs lists the full spec and every copy of the sweep.
+func allSpecs(t *testing.T, d *kindData) []*omap {
+	t.Helper()
+	v := &sampleValues{file: &e2eFile{}, used: map[string]bool{}}
+	full, _, steps, err := v.specs(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	specs := []*omap{full}
+	for _, step := range steps {
+		for _, c := range step {
+			specs = append(specs, c.spec)
+		}
+	}
+	return specs
+}
+
+// A value that value_requires sets on an earlier enum meets its own value_requires entry.
+func TestValueRequiresOfAValueThatAnotherRuleSets(t *testing.T) {
+	t.Parallel()
+	transport := enumField("transport", "Transport", "a", "b")
+	transport.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "A"},
+		{Value: "B", Requires: []model.IaCRequires{{Field: "endpoint", Equals: "https://b", HasEquals: true}}},
+	}}
+	mode := enumField("mode", "Mode", "x", "y")
+	mode.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "X", Requires: []model.IaCRequires{{Field: "transport", Equals: "B", HasEquals: true}}},
+		{Value: "Y"},
+	}}
+	endpoint := &crField{API: "endpoint", JSON: "endpoint", GoName: "Endpoint", Optional: true, typ: &model.Type{Kind: model.String}}
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{transport, mode, endpoint}}}
+
+	for _, spec := range allSpecs(t, d) {
+		if spec.get("transport") == "b" && spec.get("endpoint") != "https://b" {
+			t.Errorf("spec %s sends transport b without endpoint https://b", specJSON(spec))
+		}
+	}
+}
+
+// Two optional enums that conflict are never sent together, and the sweep sends each value.
+func TestConflictingEnumsLeaveEachOther(t *testing.T) {
+	t.Parallel()
+	left, right := enumField("left", "Left", "a", "b"), enumField("right", "Right", "c", "d")
+	left.iac = &model.IaCHints{ConflictsWith: []string{"right"}}
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{left, right}}}
+
+	sent := map[any]bool{}
+	for _, spec := range allSpecs(t, d) {
+		if spec.get("left") != nil && spec.get("right") != nil {
+			t.Errorf("spec %s sends left with right", specJSON(spec))
+		}
+		sent[spec.get("left")], sent[spec.get("right")] = true, true
+	}
+	for _, value := range []string{"a", "b", "c", "d"} {
+		if !sent[value] {
+			t.Errorf("no spec sends %s", value)
+		}
+	}
+}
+
+// A field that the API requires stays in every spec, and the field that conflicts with it leaves.
+func TestARequiredByAPIFieldWinsItsConflict(t *testing.T) {
+	t.Parallel()
+	str := func(name string) *crField {
+		return &crField{API: name, JSON: name, GoName: goName(name), Optional: true, typ: &model.Type{Kind: model.String}}
+	}
+	a, b := str("a"), str("b")
+	a.iac = &model.IaCHints{ConflictsWith: []string{"b"}}
+	b.iac = &model.IaCHints{RequiredByAPI: true}
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{a, b}}}
+
+	for _, spec := range allSpecs(t, d) {
+		if spec.get("b") == nil || spec.get("a") != nil {
+			t.Errorf("spec %s, want b without a", specJSON(spec))
 		}
 	}
 }
