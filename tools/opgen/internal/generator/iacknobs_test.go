@@ -465,6 +465,66 @@ func TestSelectedArmFollowsItsRequires(t *testing.T) {
 	}
 }
 
+// A field that conflicts with the selected oneOf arm leaves, even when it comes first: the object
+// keeps its arm.
+func TestConflictKeepsTheSelectedArm(t *testing.T) {
+	t.Parallel()
+	str := func(name string) *crField {
+		return &crField{API: name, JSON: name, GoName: goName(name), Optional: true, typ: &model.Type{Kind: model.String}}
+	}
+	note, http, queue := str("note"), str("http"), str("queue")
+	note.iac = &model.IaCHints{ConflictsWith: []string{"http"}}
+	spec := &crType{Name: "ThingSpec", Fields: []*crField{note, http, queue}, groups: []model.OneOfGroup{{Arms: []string{"http", "queue"}}}}
+
+	v := &sampleValues{file: &e2eFile{}, used: map[string]bool{}}
+	out := &omap{}
+	out.set("note", "sample-note")
+	out.set("http", "sample-http")
+	if err := v.applyKnobRules(spec, "", out, true); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := specJSON(out), `{"http":"sample-http"}`; got != want {
+		t.Errorf("spec = %s, want %s", got, want)
+	}
+}
+
+// A field that an enum value needs follows its own requires entries when the value is picked: mode
+// m1 needs endpoint, endpoint needs region eu, and policy p1 needs region us. No spec breaks a rule,
+// and the sweep still sends every value.
+func TestValueRequiresFollowsTheRequiresOfANeededField(t *testing.T) {
+	t.Parallel()
+	mode, policy := enumField("mode", "Mode", "m1", "m2"), enumField("policy", "Policy", "p1", "p2")
+	mode.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "M1", Requires: []model.IaCRequires{{Field: "endpoint"}}},
+		{Value: "M2"},
+	}}
+	policy.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "P1", Requires: []model.IaCRequires{{Field: "region", Equals: "us", HasEquals: true}}},
+		{Value: "P2"},
+	}}
+	str := func(name string) *crField {
+		return &crField{API: name, JSON: name, GoName: goName(name), Optional: true, typ: &model.Type{Kind: model.String}}
+	}
+	endpoint, region := str("endpoint"), str("region")
+	endpoint.iac = &model.IaCHints{Requires: []model.IaCRequires{{Field: "region", Equals: "eu", HasEquals: true}}}
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{mode, policy, endpoint, region}}}
+
+	sent := map[any]bool{}
+	for _, spec := range allSpecs(t, d) {
+		if spec.get("mode") == "m1" && spec.get("endpoint") == nil ||
+			spec.get("endpoint") != nil && spec.get("region") != "eu" ||
+			spec.get("policy") == "p1" && spec.get("region") != "us" {
+			t.Errorf("spec %s breaks a knob rule", specJSON(spec))
+		}
+		sent[spec.get("mode")], sent[spec.get("policy")] = true, true
+	}
+	for _, value := range []string{"m1", "m2", "p1", "p2"} {
+		if !sent[value] {
+			t.Errorf("no spec sends %s", value)
+		}
+	}
+}
+
 // An object example that holds a side of a conflict counts it, and the sweep sends the other side.
 func TestObjectExampleWithAConflictSide(t *testing.T) {
 	t.Parallel()

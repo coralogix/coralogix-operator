@@ -263,15 +263,14 @@ func (v *sampleValues) applyKnobRules(t *crType, prefix string, out *omap, full 
 	// A rule can change what another rule reads: a value that value_requires sets has needs of its
 	// own, and requires can set an enum. The rules run again until the object stays the same. A loop
 	// of rules that never settles stops after as many rounds as the object has fields.
-	// pinned holds the siblings that a rule of the round needs. A true entry means that the rule
-	// needs the value the sibling has, so another rule that needs another value of it clashes.
+	// pinned holds the siblings that a rule of the round needs, and the values that it allows.
 	for round := 0; round <= len(t.Fields); round++ {
 		before := specJSON(out)
-		pinned := map[string]bool{}
+		pinned := pins{}
 		if err := v.setValueRequires(t, prefix, out, full, byAPI, arm, pinned); err != nil {
 			return err
 		}
-		v.dropConflicts(t, prefix, out, pinned)
+		v.dropConflicts(t, prefix, out, arm, pinned)
 		if err := v.meetRequires(t, prefix, out, full, byAPI, arm, pinned); err != nil {
 			return err
 		}
@@ -294,7 +293,7 @@ func (v *sampleValues) applyKnobRules(t *crType, prefix string, out *omap, full 
 // that needs another value of it clashes. A clashing item of a list of enums leaves the list, and
 // a clashing scalar enum takes another value (clashingValue). The sweep sends what left in another
 // copy. An enum that e2e.yaml sets goes first, so its needs win: e2e.yaml wins over a knob.
-func (v *sampleValues) setValueRequires(t *crType, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool, pinned map[string]bool) error {
+func (v *sampleValues) setValueRequires(t *crType, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool, pinned pins) error {
 	for _, f := range v.fileFieldsFirst(t, prefix) {
 		if f.iac == nil || f.enum == nil || len(f.iac.ValueRequires) == 0 || (v.cov != nil && v.cov.coupled[prefix+f.JSON]) {
 			continue // no knob, or a when entry of e2e.yaml states what each value needs
@@ -324,7 +323,7 @@ func (v *sampleValues) setValueRequires(t *crType, prefix string, out *omap, ful
 
 // listValueRequires meets the value_requires entry of each item of a list of enums. An item whose
 // needs clash with what an earlier value needs leaves the list, and gives back its coverage.
-func (v *sampleValues) listValueRequires(f *crField, list []any, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool, pinned map[string]bool) error {
+func (v *sampleValues) listValueRequires(f *crField, list []any, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool, pinned pins) error {
 	var kept []any
 	for _, name := range literalStrings(list) {
 		met, err := v.meetValueRequires(valueRequiresNamed(f, name), prefix, out, full, byAPI, arm, pinned)
@@ -351,17 +350,14 @@ func (v *sampleValues) listValueRequires(f *crField, list []any, prefix string, 
 // clashingValue replaces the value of an enum whose needs clash with what an earlier value of the
 // object needs. The enum takes its first other value that fits, or leaves the object when it can.
 // When neither works, the contract alone cannot make the object, and e2e.yaml has to.
-func (v *sampleValues) clashingValue(f *crField, name, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool, pinned map[string]bool) error {
+func (v *sampleValues) clashingValue(f *crField, name, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool, pinned pins) error {
 	if v.fileTouches(prefix + f.JSON) {
 		return clashError(prefix, f) // e2e.yaml sets the value, and only e2e.yaml can change it
 	}
-	valuePinned, needed := pinned[f.API]
-	if valuePinned {
-		return clashError(prefix, f) // an earlier rule needs this value of the field
-	}
 	for _, value := range f.enum.Values {
-		if value.Name == name || value.API == enumZero(f) || (v.cov != nil && v.cov.skipped[coverageKey{"enum", f.enum.schema, value.sent()}]) {
-			continue
+		if value.Name == name || value.API == enumZero(f) || (v.cov != nil && v.cov.skipped[coverageKey{"enum", f.enum.schema, value.sent()}]) ||
+			!pinned.allows(f.API, value.API) {
+			continue // the value is the one that clashes, the zero value, skipped, or another rule needs another value
 		}
 		met, err := v.meetValueRequires(valueRequiresNamed(f, value.Name), prefix, out, full, byAPI, arm, pinned)
 		if err != nil {
@@ -372,7 +368,7 @@ func (v *sampleValues) clashingValue(f *crField, name, prefix string, out *omap,
 			return nil
 		}
 	}
-	if v.canLeave(f, prefix) && !needed {
+	if v.canLeave(f, prefix) && !pinned.needs(f.API) {
 		v.leave(f, out)
 		return nil
 	}
@@ -393,9 +389,49 @@ func (v *sampleValues) fileFieldsFirst(t *crType, prefix string) []*crField {
 	return append(fixed, rest...)
 }
 
-// pin records that a rule needs the sibling, and its value when the entry states one.
-func pin(pinned map[string]bool, r model.IaCRequires) {
-	pinned[r.Field] = pinned[r.Field] || statesValue(r)
+// pins holds the siblings that the rules of an object need, by API name. A nil entry means that a
+// rule needs the sibling with any value; otherwise the entry lists the values that every rule allows.
+type pins map[string][]any
+
+// add records what a requires entry needs of its sibling.
+func (p pins) add(r model.IaCRequires) {
+	cur, ok := p[r.Field]
+	switch {
+	case !statesValue(r):
+		if !ok {
+			p[r.Field] = nil
+		}
+	case cur == nil:
+		p[r.Field] = slices.Clone(allowedValues(r))
+	default:
+		both := make([]any, 0, len(cur))
+		for _, value := range cur {
+			if containsValue(allowedValues(r), value) {
+				both = append(both, value)
+			}
+		}
+		p[r.Field] = both
+	}
+}
+
+// clashes says that the entry needs a value of its sibling that no rule before allows.
+func (p pins) clashes(r model.IaCRequires) bool {
+	return statesValue(r) && p[r.Field] != nil && !slices.ContainsFunc(allowedValues(r), func(want any) bool { return containsValue(p[r.Field], want) })
+}
+
+// allows says that every rule allows the value of the sibling.
+func (p pins) allows(field string, value any) bool {
+	return p[field] == nil || containsValue(p[field], value)
+}
+
+// needs says that a rule needs the sibling.
+func (p pins) needs(field string) bool {
+	_, ok := p[field]
+	return ok
+}
+
+func containsValue(values []any, value any) bool {
+	return slices.ContainsFunc(values, func(v any) bool { return reflect.DeepEqual(v, value) })
 }
 
 // clashError reports a field whose knobs need a value of a sibling that another rule of the object
@@ -428,12 +464,13 @@ func valueRequiresNamed(f *crField, name string) *model.IaCValueRequires {
 // meetValueRequires sets the siblings that an enum value needs, and adds them to pinned. It returns
 // false, and changes nothing, when a sibling that an earlier value pinned does not have the value
 // that this one needs.
-func (v *sampleValues) meetValueRequires(entry *model.IaCValueRequires, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool, pinned map[string]bool) (bool, error) {
+func (v *sampleValues) meetValueRequires(entry *model.IaCValueRequires, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool, pinned pins) (bool, error) {
 	if entry == nil {
 		return true, nil
 	}
-	if !v.valueFits(entry, prefix, out, full, byAPI, arm, maps.Clone(pinned), map[string]bool{}) {
-		return false, nil // the value, or a value that it needs, needs another value of a pinned sibling
+	trial := maps.Clone(pinned)
+	if !v.valueFits(entry.Requires, prefix, out, full, byAPI, arm, trial, map[string]bool{}) {
+		return false, nil // the value, or a value or field that it needs, needs another value of a pinned sibling
 	}
 	var needed []model.IaCRequires
 	for _, r := range entry.Requires {
@@ -451,45 +488,44 @@ func (v *sampleValues) meetValueRequires(entry *model.IaCValueRequires, prefix s
 		}
 		v.setSibling(sibling, out, value)
 	}
-	for _, r := range entry.Requires {
-		if v.canSet(byAPI[r.Field], prefix, arm) {
-			pin(pinned, r)
-		}
-	}
+	maps.Copy(pinned, trial) // what the value needs, also through the values and fields that it needs
 	return true, nil
 }
 
-// valueFits says that the object can meet the entry without a change to the value of a pinned
-// sibling. An enum sibling that the entry keeps or sets has value_requires entries of its own, so it
-// follows them too: a rule then never picks an enum value whose needs clash with what another rule
-// needs. seen stops a loop of entries.
-func (v *sampleValues) valueFits(entry *model.IaCValueRequires, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool, pinned, seen map[string]bool) bool {
-	if entry == nil {
-		return true
-	}
-	for _, r := range entry.Requires {
+// valueFits says that the object can meet the requires entries without a value of a sibling that
+// a rule before does not allow, and adds what they need to pinned. A sibling that an entry keeps or
+// sets has needs of its own: the value_requires entry of its enum value, and its requires entries.
+// It follows them too, so a rule never picks a value whose needs clash with what another rule needs.
+// seen stops a loop of entries.
+func (v *sampleValues) valueFits(entries []model.IaCRequires, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool, pinned pins, seen map[string]bool) bool {
+	for _, r := range entries {
 		sibling := byAPI[r.Field]
 		if !v.canSet(sibling, prefix, arm) {
 			continue
 		}
-		met := v.requireMet(sibling, out, r)
-		if !met && pinned[r.Field] && statesValue(r) {
+		if pinned.clashes(r) {
 			return false
 		}
-		pin(pinned, r)
-		if sibling.enum == nil || seen[sibling.API] {
+		pinned.add(r)
+		if seen[sibling.API] {
+			continue
+		}
+		seen[sibling.API] = true
+		if sibling.iac != nil && !v.valueFits(sibling.iac.Requires, prefix, out, full, byAPI, arm, pinned, seen) {
+			return false
+		}
+		if sibling.enum == nil {
 			continue
 		}
 		name, ok := out.get(sibling.JSON).(string)
-		if !met {
+		if !v.requireMet(sibling, out, r) {
 			value, err := v.requiredValue(sibling, prefix+sibling.JSON, r, full)
 			if err != nil {
 				continue // the rule that sets the sibling reports the error
 			}
 			name, ok = value.(string)
 		}
-		seen[sibling.API] = true
-		if ok && !v.valueFits(valueRequiresNamed(sibling, name), prefix, out, full, byAPI, arm, pinned, seen) {
+		if entry := valueRequiresNamed(sibling, name); ok && entry != nil && !v.valueFits(entry.Requires, prefix, out, full, byAPI, arm, pinned, seen) {
 			return false
 		}
 	}
@@ -533,7 +569,7 @@ func (v *sampleValues) requiredValue(f *crField, path string, r model.IaCRequire
 		msg: fmt.Sprintf("the x-coralogix-iac knob needs %v here, which the CR cannot hold: set the value in %s", want, e2eFileName)}
 }
 
-func (v *sampleValues) dropConflicts(t *crType, prefix string, out *omap, pinned map[string]bool) {
+func (v *sampleValues) dropConflicts(t *crType, prefix string, out *omap, arm map[string]bool, pinned pins) {
 	for i, f := range t.Fields {
 		if out.get(f.JSON) == nil {
 			continue
@@ -549,14 +585,14 @@ func (v *sampleValues) dropConflicts(t *crType, prefix string, out *omap, pinned
 			if v.sweeping && v.record && v.sendsNew(t, second, out) && !v.sendsNew(t, first, out) {
 				first, second = second, first // the sweep keeps the field that sends what no spec has sent
 			}
-			_, needsFirst := pinned[first.API]
-			if _, needsSecond := pinned[second.API]; needsSecond && !needsFirst {
+			if pinned.needs(second.API) && !pinned.needs(first.API) {
 				first, second = second, first // an enum value of the object needs this field
 			}
+			// The object keeps the arm that it selects: the other side leaves.
 			switch {
-			case v.canLeave(second, prefix):
+			case !arm[second.API] && v.canLeave(second, prefix):
 				v.leave(second, out)
-			case v.canLeave(first, prefix):
+			case !arm[first.API] && v.canLeave(first, prefix):
 				v.leave(first, out)
 			}
 			if v.fileTouches(prefix+first.JSON) || v.fileTouches(prefix+second.JSON) {
@@ -571,7 +607,7 @@ func (v *sampleValues) dropConflicts(t *crType, prefix string, out *omap, pinned
 // meetRequires makes every field that the object sets meet its requires entries. A sibling that it
 // adds can have entries of its own, so it goes over the fields again until nothing changes. A loop
 // of entries that never settles stops after as many rounds as the object has fields.
-func (v *sampleValues) meetRequires(t *crType, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool, base map[string]bool) error {
+func (v *sampleValues) meetRequires(t *crType, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool, base pins) error {
 	for round := 0; round <= len(t.Fields); round++ {
 		changed := false
 		pinned := maps.Clone(base) // what value_requires pins, and what the fields before need
@@ -581,22 +617,23 @@ func (v *sampleValues) meetRequires(t *crType, prefix string, out *omap, full bo
 			}
 			for _, r := range f.iac.Requires {
 				settable := v.canSet(byAPI[r.Field], prefix, arm)
-				if v.requireMet(byAPI[r.Field], out, r) {
-					if settable {
-						pin(pinned, r)
-					}
-					continue
-				}
-				if settable && statesValue(r) && pinned[r.Field] {
-					// A field before needs another value of the sibling: this field leaves.
-					if arm[f.API] || !v.canLeave(f, prefix) {
+				if settable && pinned.clashes(r) {
+					// A rule before needs another value of the sibling: this field leaves, unless the
+					// object selects it as an arm or a rule needs it.
+					if arm[f.API] || pinned.needs(f.API) || !v.canLeave(f, prefix) {
 						return clashError(prefix, f)
 					}
 					v.leave(f, out)
 					changed = true
 					break
 				}
-				result, err := v.meetRequire(t, f, r, prefix, out, full, byAPI, arm)
+				if v.requireMet(byAPI[r.Field], out, r) {
+					if settable {
+						pinned.add(r)
+					}
+					continue
+				}
+				result, err := v.meetRequire(t, f, r, prefix, out, full, byAPI, arm, pinned)
 				if err != nil {
 					return err
 				}
@@ -605,7 +642,7 @@ func (v *sampleValues) meetRequires(t *crType, prefix string, out *omap, full bo
 					break
 				}
 				if settable && result == siblingSet {
-					pin(pinned, r)
+					pinned.add(r)
 				}
 			}
 		}
@@ -621,13 +658,15 @@ func (v *sampleValues) meetRequires(t *crType, prefix string, out *omap, full bo
 // an object (the sweep keeps sending the other values of the sibling), or add a field that the API
 // refuses next to one that the object sets. When neither works, e2e.yaml or an arm sets the sibling,
 // and a line of e2e.yaml wins over a knob.
-func (v *sampleValues) meetRequire(t *crType, f *crField, r model.IaCRequires, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool) (requireResult, error) {
+func (v *sampleValues) meetRequire(t *crType, f *crField, r model.IaCRequires, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool, pinned pins) (requireResult, error) {
 	sibling := byAPI[r.Field]
 	plain := sibling != nil && sibling.enum == nil && sibling.object == nil
-	canLeave := !arm[f.API] && v.droppable(f, prefix) // the object keeps the arm that it selects
+	// The object keeps the arm that it selects, and a field that a rule needs.
+	keep := func(f *crField) bool { return arm[f.API] || pinned.needs(f.API) }
+	canLeave := !keep(f) && v.droppable(f, prefix)
 	if v.canSet(sibling, prefix, arm) && (plain || !canLeave) {
 		rivals := conflictsIn(t, sibling, out)
-		if len(rivals) == 0 || (!canLeave && v.allDroppable(rivals, prefix)) {
+		if len(rivals) == 0 || (!canLeave && v.allDroppable(rivals, prefix) && !slices.ContainsFunc(rivals, keep)) {
 			for _, rival := range rivals {
 				out.delete(rival.JSON)
 			}
