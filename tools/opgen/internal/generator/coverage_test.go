@@ -96,6 +96,7 @@ func shapeOf(t *testing.T, err error, code string) *shapeError {
 }
 
 func TestSweepReachesEveryValueAndArm(t *testing.T) {
+	t.Parallel()
 	steps, v, err := specsOf(t, coverageSpec(), &e2eFile{})
 	if err != nil {
 		t.Fatal(err)
@@ -120,6 +121,7 @@ func TestSweepReachesEveryValueAndArm(t *testing.T) {
 }
 
 func TestSweepArmsDoNotStarve(t *testing.T) {
+	t.Parallel()
 	// Step 0 sets the first arm (logs). The arm with more open values must not wait behind it.
 	steps, v, err := specsOf(t, coverageSpec(), &e2eFile{})
 	if err != nil {
@@ -134,6 +136,7 @@ func TestSweepArmsDoNotStarve(t *testing.T) {
 }
 
 func TestSweepUsesCopiesForARootOneOf(t *testing.T) {
+	t.Parallel()
 	d := coverageSpec()
 	armA := &crType{schema: "RootA", Fields: []*crField{enumField("kind", "RootKindA", "k1")}}
 	armB := &crType{schema: "RootB", Fields: []*crField{enumField("kind", "RootKindB", "k2")}}
@@ -152,6 +155,7 @@ func TestSweepUsesCopiesForARootOneOf(t *testing.T) {
 }
 
 func TestFixedValueCoversOnlyWhatItSends(t *testing.T) {
+	t.Parallel()
 	file := &e2eFile{Values: map[string]any{"query": map[string]any{"spans": map[string]any{"agg": "p"}}, "mode": "a"}}
 	_, _, err := specsOf(t, coverageSpec(), file)
 	shape := shapeOf(t, err, codeE2ECoverageMissing)
@@ -174,6 +178,7 @@ func TestFixedValueCoversOnlyWhatItSends(t *testing.T) {
 }
 
 func TestGuardCountsEnumListItems(t *testing.T) {
+	t.Parallel()
 	file := &e2eFile{Values: map[string]any{"tags": []any{"x"}}}
 	_, _, err := specsOf(t, coverageSpec(), file)
 	shape := shapeOf(t, err, codeE2ECoverageMissing)
@@ -183,6 +188,7 @@ func TestGuardCountsEnumListItems(t *testing.T) {
 }
 
 func TestSkipsRemoveValuesAndArmsFromTheGuardAndTheSweep(t *testing.T) {
+	t.Parallel()
 	file := &e2eFile{
 		SkipValues:  map[string]e2eSkipValues{"Mode": {Values: []string{"B"}, Reason: "the API rejects it"}},
 		SkipChoices: map[string]e2eSkipChoices{"Query": {Choices: []string{"spans"}, Reason: "the team has no span data"}},
@@ -204,6 +210,7 @@ func TestSkipsRemoveValuesAndArmsFromTheGuardAndTheSweep(t *testing.T) {
 }
 
 func TestSkipThatNamesNothingIsUnused(t *testing.T) {
+	t.Parallel()
 	for name, file := range map[string]*e2eFile{
 		"enum component": {SkipValues: map[string]e2eSkipValues{"Nope": {Values: []string{"A"}, Reason: "r"}}},
 		"enum value":     {SkipValues: map[string]e2eSkipValues{"Mode": {Values: []string{"NOPE"}, Reason: "r"}}},
@@ -219,6 +226,7 @@ func TestSkipThatNamesNothingIsUnused(t *testing.T) {
 }
 
 func TestSkipNeedsAReasonAndAValue(t *testing.T) {
+	t.Parallel()
 	for name, text := range map[string]string{
 		"no reason":  "skipValues:\n  Mode: {values: [A]}\n",
 		"no values":  "skipValues:\n  Mode: {reason: r}\n",
@@ -242,6 +250,7 @@ func TestSkipNeedsAReasonAndAValue(t *testing.T) {
 }
 
 func TestOmittedFieldIsNotAnExemption(t *testing.T) {
+	t.Parallel()
 	file := &e2eFile{Omit: []string{"mode"}}
 	_, _, err := specsOf(t, coverageSpec(), file)
 	shape := shapeOf(t, err, codeE2ECoverageMissing)
@@ -252,6 +261,7 @@ func TestOmittedFieldIsNotAnExemption(t *testing.T) {
 
 // The offline conversion check needs to know what each spec sends: the sweep records the keys of every copy.
 func TestEachSpecRecordsWhatItSends(t *testing.T) {
+	t.Parallel()
 	steps, v, err := specsOf(t, coverageSpec(), &e2eFile{})
 	if err != nil {
 		t.Fatal(err)
@@ -286,6 +296,7 @@ func TestEachSpecRecordsWhatItSends(t *testing.T) {
 // An arm counts only when its field is in the spec. An omit can drop a selected arm, and the
 // guard must then name it.
 func TestOmittedArmIsNotCovered(t *testing.T) {
+	t.Parallel()
 	armA := &crType{schema: "ArmA"}
 	armB := &crType{schema: "ArmB"}
 	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{
@@ -308,6 +319,7 @@ func TestOmittedArmIsNotCovered(t *testing.T) {
 // The values below a skipped arm can never be sent. They must not count when the sweep ranks arms,
 // or an arm that holds them wins every time and starves the reachable arms.
 func TestSkippedSubtreeDoesNotStarveReachableArms(t *testing.T) {
+	t.Parallel()
 	deep := &crType{schema: "Deep", Fields: []*crField{enumField("level", "Level", "l1", "l2", "l3", "l4", "l5", "l6")}}
 	inner := &crType{schema: "Inner", Fields: []*crField{objectField("deep", model.Object, deep), objectField("shallow", model.Object, &crType{schema: "Shallow"})}}
 	inner.groups = []model.OneOfGroup{{Arms: []string{"deep", "shallow"}}}
@@ -329,6 +341,7 @@ func TestSkippedSubtreeDoesNotStarveReachableArms(t *testing.T) {
 // An allow-none group whose arms are all skipped stays empty. The skip says that no test may send
 // the arms, so the fallback of a required group must not apply.
 func TestAllowNoneGroupStaysEmptyWhenEveryArmIsSkipped(t *testing.T) {
+	t.Parallel()
 	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{
 		objectField("a", model.Object, &crType{schema: "ArmA"}), objectField("b", model.Object, &crType{schema: "ArmB"}),
 	}}}
@@ -360,6 +373,7 @@ func TestAllowNoneGroupStaysEmptyWhenEveryArmIsSkipped(t *testing.T) {
 // An alias maps a CR spelling to another business value. The conversion sends the target, so the
 // sweep counts the target and the offline test expects it.
 func TestAliasCountsTheValueThatIsSent(t *testing.T) {
+	t.Parallel()
 	priority := enumField("priority", "Priority", "low", "pager")
 	priority.enum.Values[0].Send = "PAGER" // low is aliased to pager
 	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{priority}}}
@@ -383,6 +397,7 @@ func TestAliasCountsTheValueThatIsSent(t *testing.T) {
 // A trial list item that adds nothing is dropped. It must not leave its keys behind: the offline
 // test expects every recorded key in the Create request, and a dropped item is not in it.
 func TestDroppedTrialItemLeavesNoKeysBehind(t *testing.T) {
+	t.Parallel()
 	choice := &crType{schema: "Choice", Fields: []*crField{objectField("a", model.Object, &crType{schema: "ChoiceA"}), objectField("b", model.Object, &crType{schema: "ChoiceB"})}}
 	choice.groups = []model.OneOfGroup{{Arms: []string{"a", "b"}}}
 	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{listOf(objectField("choices", model.Object, choice))}}}

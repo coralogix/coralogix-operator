@@ -10,6 +10,7 @@ import (
 )
 
 func TestStatuslessSingletonNeedsAnExistingLifecycle(t *testing.T) {
+	t.Parallel()
 	const head = "resource: RuleSet\nmode: existing\nvalidators: {inferred: true}\n"
 	const operations = "api:\n  operations: {create: Rules_Create, get: Rules_Get, update: Rules_Replace, delete: Rules_Delete}\n"
 	valid, err := overrides.Parse([]byte(head + "singletonID: {none: true}\n" + operations))
@@ -34,6 +35,7 @@ func TestStatuslessSingletonNeedsAnExistingLifecycle(t *testing.T) {
 }
 
 func TestListItemUpdateFindsTheSameItemInTheAPI(t *testing.T) {
+	t.Parallel()
 	key := &crField{API: "entityType", JSON: "entityType", GoName: "EntityType", GoType: "string", typ: &model.Type{Kind: model.String}}
 	enabled := &crField{API: "enabled", JSON: "enabled", GoName: "Enabled", GoType: "bool", typ: &model.Type{Kind: model.Bool}}
 	list := &crField{API: "rules", JSON: "rules", GoName: "Rules", GoType: "[]Rule", object: &crType{Fields: []*crField{key, enabled}}, Markers: []string{"+listType=map", "+listMapKey=entityType"}}
@@ -65,6 +67,7 @@ func TestListItemUpdateFindsTheSameItemInTheAPI(t *testing.T) {
 }
 
 func TestStatuslessSingletonRendersReplaceFinalizerAndDelete(t *testing.T) {
+	t.Parallel()
 	d := &kindData{Kind: "RuleSet", Plural: "rulesets", Finalizer: "ruleset.coralogix.com/finalizer",
 		Module: "example.com/operator", SDKPath: "example.com/sdk/rules", SDKAlias: "rules", CxsdkPath: "example.com/sdk/cxsdk",
 		Client: "RulesClient", UpdateMethod: "Replace", UpdateSetter: "Body", UpdateBody: "ReplaceRequest", DeleteMethod: "Delete",

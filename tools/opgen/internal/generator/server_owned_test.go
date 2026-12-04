@@ -13,6 +13,7 @@ import (
 // the server's. The CR has no id, Update reads the list with Get and sends each tag with the id at
 // its position, and Delete makes no call, because the API cannot remove a tag.
 func TestServerOwnedFieldComesFromGet(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -62,6 +63,7 @@ func TestServerOwnedFieldComesFromGet(t *testing.T) {
 // serverOwned needs an overwrite resource, a field of an item, and no other key. A new kind may
 // state the operations and the write name of an overwrite resource, and nothing else of api.
 func TestServerOwnedKeyRules(t *testing.T) {
+	t.Parallel()
 	const head = "resource: GetThingTagsResponse\nmode: new\n"
 	const api = "api:\n  overwrite: {writeReturnsResource: true}\n  operations:\n    create: ThingTagsService_UpdateThingTags\n    get: ThingTagsService_GetThingTags\n    update: ThingTagsService_UpdateThingTags\n    delete: ThingTagsService_UpdateThingTags\n"
 	for name, tc := range map[string]struct {
@@ -93,6 +95,7 @@ func TestServerOwnedKeyRules(t *testing.T) {
 // without the serverOwned line would build a CR that asks for the id, and a Delete that sends an
 // empty list, so the run stops and names the line to add.
 func TestUndeclaredServerOwnedFieldStopsTheRun(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	file := filepath.Join(root, "tools", "opgen", "kinds", "thingtags", "behavior-overrides.yaml")
 	raw, err := os.ReadFile(file)

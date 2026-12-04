@@ -18,6 +18,7 @@ import (
 // isActive and level in spec, which the CR holds flat (inline on the resource), and the arm that no
 // request sends is gone (skip).
 func TestSingletonKindSetsOneResource(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -71,6 +72,7 @@ func TestSingletonKindSetsOneResource(t *testing.T) {
 }
 
 func TestSingletonKeysAreChecked(t *testing.T) {
+	t.Parallel()
 	const head = "resource: S\nmode: existing\nvalidators: {inferred: true}\n"
 	const ops = "api:\n  operations: {create: S_Set, get: S_Get, update: S_Set, delete: none}\n"
 	for name, tc := range map[string]string{
@@ -121,6 +123,7 @@ func reshapeSetting(t *testing.T, edit func(string) string, lines string) (*over
 func same(s string) string { return s }
 
 func TestReshapeAddsTheUpsertAndInlines(t *testing.T) {
+	t.Parallel()
 	file, out, err := reshapeSetting(t, same, "      spec: {inline: true}\n      otherItem: {skip: true}\n")
 	if err != nil {
 		t.Fatal(err)
@@ -155,6 +158,7 @@ func TestReshapeAddsTheUpsertAndInlines(t *testing.T) {
 
 // A skipped arm that a request sends keeps its group: the shared module then decides.
 func TestReshapeKeepsAnArmThatARequestSends(t *testing.T) {
+	t.Parallel()
 	file, out, err := reshapeSetting(t, same, "      item: {skip: true}\n")
 	if err != nil {
 		t.Fatal(err)
@@ -169,6 +173,7 @@ func TestReshapeKeepsAnArmThatARequestSends(t *testing.T) {
 }
 
 func TestReshapeRejects(t *testing.T) {
+	t.Parallel()
 	const inline = "      spec: {inline: true}\n"
 	for name, tc := range map[string]struct {
 		edit  func(string) string
@@ -206,6 +211,7 @@ func TestReshapeRejects(t *testing.T) {
 
 // A skipped arm needs the requests: without them it cannot be known to be response-only.
 func TestPruneNeedsTheRequests(t *testing.T) {
+	t.Parallel()
 	file, err := overrides.Parse([]byte("resource: SettingThing\nmode: existing\nvalidators: {inferred: true}\napi:\n  operations: {create: Missing_Create, get: SettingThingsService_GetSettingThing, update: Missing_Create, delete: D}\ntypes:\n  SettingThing:\n    fields:\n      otherItem: {skip: true}\n"))
 	if err != nil {
 		t.Fatal(err)
@@ -219,6 +225,7 @@ func TestPruneNeedsTheRequests(t *testing.T) {
 
 // The content key cannot go with a reshape: it cuts the resource down to its id.
 func TestContentCannotGoWithAReshape(t *testing.T) {
+	t.Parallel()
 	file, err := overrides.Parse([]byte(settingOverrides + "      spec: {inline: true}\n"))
 	if err != nil {
 		t.Fatal(err)
@@ -233,6 +240,7 @@ func TestContentCannotGoWithAReshape(t *testing.T) {
 
 // Only a singleton that one POST sets has a fixed id. Another singleton is not supported.
 func TestSingletonWithoutUpsertIsRejected(t *testing.T) {
+	t.Parallel()
 	err := checkLifecycle(&model.Resource{Singleton: true}, nil)
 	if err == nil || !strings.Contains(err.Error(), "delete: none") {
 		t.Errorf("want the singleton message, got %v", err)
@@ -242,6 +250,7 @@ func TestSingletonWithoutUpsertIsRejected(t *testing.T) {
 // The e2e test of a singleton reads the env values of e2e.yaml as the other e2e tests do: it
 // requires each variable and expands @{env.NAME} in the spec. The offline coverage test does not.
 func TestSingletonE2EReadsTheEnvValues(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)

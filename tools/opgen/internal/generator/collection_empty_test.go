@@ -30,6 +30,7 @@ func testBuilder(field overrides.Field) *builder {
 }
 
 func TestRequiredListCanOmitEmptyRequestValue(t *testing.T) {
+	t.Parallel()
 	b := testBuilder(overrides.Field{OmitEmptyInRequest: true})
 	list := &model.Type{Kind: model.List, Elem: &model.Type{Kind: model.String}}
 	f, err := b.field("ThingConfig", "ThingConfig", "items", "", list, true, false, "spec.items", false)
@@ -49,6 +50,7 @@ func TestRequiredListCanOmitEmptyRequestValue(t *testing.T) {
 }
 
 func TestOmitEmptyRequestNeedsRequiredCollection(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name     string
 		typ      *model.Type
@@ -68,6 +70,7 @@ func TestOmitEmptyRequestNeedsRequiredCollection(t *testing.T) {
 }
 
 func TestEmptyObjectArm(t *testing.T) {
+	t.Parallel()
 	empty := &model.Type{Kind: model.Object, Schema: "EmptyConfig"}
 	for _, tt := range []struct {
 		name, shape string
@@ -100,6 +103,7 @@ func TestEmptyObjectArm(t *testing.T) {
 }
 
 func TestSetAsReleasedList(t *testing.T) {
+	t.Parallel()
 	item := &model.Type{Kind: model.Object, Schema: "Item", Fields: []*model.Field{{
 		Name: "entityType", Type: &model.Type{Kind: model.String}, Behavior: model.Normal,
 		Create: &model.Attrs{Required: true},
@@ -146,6 +150,7 @@ func TestSetAsReleasedList(t *testing.T) {
 }
 
 func TestCollectionOverrideNeedsASetAndAValidKey(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name     string
 		field    overrides.Field
@@ -174,6 +179,7 @@ func TestCollectionOverrideNeedsASetAndAValidKey(t *testing.T) {
 }
 
 func TestCollectionOverrideParsing(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name, mode, field string
 		valid             bool

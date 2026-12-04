@@ -18,6 +18,7 @@ const retriesNames = "{integerNames: [{name: Never, value: 0}, {name: Once, valu
 // The CR names the integers of the field. The CRD accepts only the names, and Create and Update send
 // the integer of the name.
 func TestIntegerNamesShowAnIntegerAsNames(t *testing.T) {
+	t.Parallel()
 	root, input := skipRoot(t, nil, nil)
 	writeOverrides(t, root, integerNamesOverrides(retriesNames))
 	if err := generateFromInput(input, root, root); err != nil {
@@ -54,6 +55,7 @@ func TestIntegerNamesShowAnIntegerAsNames(t *testing.T) {
 }
 
 func TestIntegerNamesRejectOtherShapes(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct{ overrides, code string }{
 		"a string field": {
 			"resource: Thing\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  Thing:\n    fields:\n      description: " + retriesNames + "\n",
@@ -71,6 +73,7 @@ func TestIntegerNamesRejectOtherShapes(t *testing.T) {
 }
 
 func TestIntegerNamesParsing(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, mode, line string
 		valid            bool
@@ -98,6 +101,7 @@ func TestIntegerNamesParsing(t *testing.T) {
 
 // A fixture of another API version, such as the v1beta1 Alert, uses the package of that version.
 func TestE2EFixtureOfAnotherVersion(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	writeThingE2E(t, root, "values:\n  destinations: [https://example.com]\n"+
 		"fixtures:\n  - {kind: Alert, version: v1beta1, suffix: -alert, statusField: ID, spec: {name: '@{run}-alert'}}\n"+
@@ -128,6 +132,7 @@ func TestE2EFixtureOfAnotherVersion(t *testing.T) {
 
 // A reference with a version names a handwritten kind of that API version.
 func TestRefKindOfAnotherVersion(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	file, err := overrides.Parse([]byte("resource: BodyIDThing\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  BodyIDThing:\n    fields:\n      alertIds: {ref: {kind: Alert, version: v1beta1}}\n"))
 	if err != nil {
@@ -175,6 +180,7 @@ func TestRefKindOfAnotherVersion(t *testing.T) {
 
 // An API default of an integerNames field is written as its name, because the CR holds names.
 func TestIntegerNamesDefault(t *testing.T) {
+	t.Parallel()
 	// The contract declares retries in the resource and in both requests, with the same default.
 	withDefault := func(value string) func(string) string {
 		return func(api string) string {

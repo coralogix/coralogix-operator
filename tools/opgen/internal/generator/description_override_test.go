@@ -9,6 +9,7 @@ import (
 
 // A description line replaces the contract description of the CR field, in the Go type and in the CRD.
 func TestDescriptionOverrideReplacesTheContractText(t *testing.T) {
+	t.Parallel()
 	root, input := skipRoot(t, nil, nil)
 	writeOverrides(t, root, sendNullOverrides("      description: {description: The released text of the field.}\n"))
 	if err := generateFromInput(input, root, root); err != nil {
@@ -26,6 +27,7 @@ func TestDescriptionOverrideReplacesTheContractText(t *testing.T) {
 }
 
 func TestDescriptionOverrideOnAnUnknownFieldIsRejected(t *testing.T) {
+	t.Parallel()
 	root, input := skipRoot(t, nil, nil)
 	writeOverrides(t, root, sendNullOverrides("      missing: {description: text}\n"))
 	if err := generateFromInput(input, root, root); err == nil {
@@ -34,6 +36,7 @@ func TestDescriptionOverrideOnAnUnknownFieldIsRejected(t *testing.T) {
 }
 
 func TestDescriptionOverrideParsing(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, mode, line string
 		valid            bool

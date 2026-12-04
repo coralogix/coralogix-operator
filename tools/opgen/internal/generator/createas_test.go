@@ -51,6 +51,7 @@ func writeOverrides(t *testing.T, root, text string) {
 // The CR keeps the flat Create field. Create sends it as it is. Update builds the object when the
 // field is set, and leaves it out otherwise, so the API keeps its stored value or default.
 func TestCreateAsKeepsTheFlatCreateField(t *testing.T) {
+	t.Parallel()
 	root, input := skipRoot(t, foldContract(t, ""), foldSDK(t, ""))
 	writeOverrides(t, root, foldOverrides)
 	if err := generateFromInput(input, root, root); err != nil {
@@ -80,6 +81,7 @@ func TestCreateAsKeepsTheFlatCreateField(t *testing.T) {
 
 // A line in validators.fields names the flat CR field.
 func TestCreateAsTakesValidatorLinesOnTheFlatField(t *testing.T) {
+	t.Parallel()
 	root, input := skipRoot(t, foldContract(t, ""), foldSDK(t, ""))
 	writeOverrides(t, root, "resource: Thing\nmode: existing\nvalidators:\n  inferred: true\n  fields:\n    spec.capacityLimit: {inferred: false}\ntypes:\n  Thing:\n    fields:\n      capacity: {createAs: {limit: capacityLimit}}\n")
 	if err := generateFromInput(input, root, root); err != nil {
@@ -93,6 +95,7 @@ func TestCreateAsTakesValidatorLinesOnTheFlatField(t *testing.T) {
 // A property of the object that no line names has no CR field. The shared model marks it computed,
 // because Create cannot send it: the CR never sets it, and no request sends it.
 func TestCreateAsComputesAPropertyThatNoLineNames(t *testing.T) {
+	t.Parallel()
 	editAPI := func(s string) string {
 		s = foldContract(t, "        burst: {type: integer, format: int32}\n")(s)
 		return s
@@ -109,6 +112,7 @@ func TestCreateAsComputesAPropertyThatNoLineNames(t *testing.T) {
 }
 
 func TestCreateAsLineIsChecked(t *testing.T) {
+	t.Parallel()
 	const head = "resource: Thing\nmode: existing\nvalidators: {inferred: true}\n"
 	for name, tc := range map[string]string{
 		"a new kind":            "resource: Thing\nmode: new\ntypes:\n  Thing:\n    fields:\n      capacity: {createAs: {limit: capacityLimit}}\n",
@@ -129,6 +133,7 @@ func TestCreateAsLineIsChecked(t *testing.T) {
 
 // A line that names a Create field that the API does not have changes nothing and stops the run.
 func TestCreateAsRejectsAMissingCreateField(t *testing.T) {
+	t.Parallel()
 	root, input := skipRoot(t, foldContract(t, ""), foldSDK(t, ""))
 	writeOverrides(t, root, strings.Replace(foldOverrides, "capacityLimit", "missingLimit", 1))
 	if err := generateFromInput(input, root, root); err == nil {
@@ -139,6 +144,7 @@ func TestCreateAsRejectsAMissingCreateField(t *testing.T) {
 // With two flat fields, a CR can set one and leave the other out. Update would send the object
 // with the missing property at zero. The run stops instead.
 func TestCreateAsRejectsTwoPropertiesInOneObject(t *testing.T) {
+	t.Parallel()
 	editAPI := func(s string) string {
 		s = foldContract(t, "        burst: {type: integer, format: int32, minimum: 1}\n")(s)
 		s = replaceOnce(t, s, "      required: [limit]\n", "      required: [limit, burst]\n")
@@ -160,6 +166,7 @@ func TestCreateAsRejectsTwoPropertiesInOneObject(t *testing.T) {
 // The CR holds a createAs field flat, and the API response nests it. The e2e update step reads the
 // nested value, so a folded field can be the field that the test changes.
 func TestCreateAsFieldCanBeTheE2EUpdateField(t *testing.T) {
+	t.Parallel()
 	root, input := skipRoot(t, foldContract(t, ""), foldSDK(t, ""))
 	writeOverrides(t, root, foldOverrides)
 	e2e := filepath.Join(root, kindsDir, "thing", "e2e.yaml")

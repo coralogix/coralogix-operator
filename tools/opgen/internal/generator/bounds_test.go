@@ -12,6 +12,7 @@ import (
 
 // exclusiveBoundsExact keeps the values that a schema accepts and gives them an inclusive form.
 func TestExclusiveBoundsExact(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name   string
 		schema string
@@ -190,6 +191,7 @@ func toFloat(v any) (float64, bool) {
 // A contract with no exclusive bound is returned byte for byte, and a property that is named
 // exclusiveMinimum is not a bound.
 func TestExclusiveBoundsExactLeavesOtherContractsAlone(t *testing.T) {
+	t.Parallel()
 	plain := []byte("components:\n  schemas:\n    Thing: {type: integer, minimum: 1}\n")
 	if out, err := exclusiveBoundsExact(plain); err != nil || !bytes.Equal(out, plain) {
 		t.Errorf("a contract with no exclusive bound changed: %q, %v", out, err)
@@ -204,6 +206,7 @@ func TestExclusiveBoundsExactLeavesOtherContractsAlone(t *testing.T) {
 // inclusive form that has the same values, so the kind passes the check. Without a step it stays
 // refused, with the code of the shared module.
 func TestExclusiveBoundsAreRewrittenBeforeTheCheck(t *testing.T) {
+	t.Parallel()
 	data, err := os.ReadFile(filepath.Join("testdata", "openapi.yaml"))
 	if err != nil {
 		t.Fatal(err)

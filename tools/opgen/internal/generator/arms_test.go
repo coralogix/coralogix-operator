@@ -68,6 +68,7 @@ const patchThingExisting = "resource: PatchThing\nmode: existing\nvalidators: {i
 // A mask of top-level paths cannot select an arm of a nested oneOf. With updateMask: omit, Update
 // sends no mask and the server replaces the whole target, so the kind generates.
 func TestUpdateMaskOmitSendsNoMask(t *testing.T) {
+	t.Parallel()
 	contract := topLevelMaskContract(t)
 	_, err := renderKindFixture(t, contract, patchThingExisting)
 	wantCode(t, err, "UPDATE_MASK_NESTED_ONEOF_UNSUPPORTED")
@@ -91,6 +92,7 @@ func TestUpdateMaskOmitSendsNoMask(t *testing.T) {
 
 // The key needs a mask in the body, and an existing kind.
 func TestUpdateMaskOmitNeedsABodyMaskOfAnExistingKind(t *testing.T) {
+	t.Parallel()
 	for name, file := range map[string]string{
 		"a query mask":        "resource: PatchThing\nmode: existing\nvalidators: {inferred: true}\nupdateMask: omit\n",
 		"a new kind":          "resource: PatchThing\nmode: new\nupdateMask: omit\n",
@@ -105,6 +107,7 @@ func TestUpdateMaskOmitNeedsABodyMaskOfAnExistingKind(t *testing.T) {
 
 // An unsupported arm leaves the CR, the requests, and the oneOf rule. The other arm stays.
 func TestUnsupportedArmLeavesTheCR(t *testing.T) {
+	t.Parallel()
 	file := patchThingExisting + "updateMask: omit\ntypes:\n  PatchThingTarget:\n    unsupportedArms:\n      - {arm: prefix, reason: another kind manages prefixes}\n"
 	files, err := renderKindFixture(t, topLevelMaskContract(t), file)
 	if err != nil {
@@ -127,6 +130,7 @@ func TestUnsupportedArmLeavesTheCR(t *testing.T) {
 
 // Each arm must be a oneOf arm of its component, with a reason, and no other line may name it.
 func TestUnsupportedArmRejectsWrongLines(t *testing.T) {
+	t.Parallel()
 	contract := topLevelMaskContract(t)
 	base := patchThingExisting + "updateMask: omit\ntypes:\n"
 	for name, tc := range map[string]struct{ types, code string }{
@@ -157,6 +161,7 @@ func TestUnsupportedArmRejectsWrongLines(t *testing.T) {
 // An immutable line makes a field that Update accepts one that only Create sends: the CRD rejects
 // a change of it, and Update leaves it out, so a PATCH keeps the stored value.
 func TestImmutableFieldLeavesUpdate(t *testing.T) {
+	t.Parallel()
 	contract := topLevelMaskContract(t)
 	file := patchThingExisting + "updateMask: omit\ntypes:\n  PatchThing:\n    fields:\n      name: {immutable: true}\n"
 	files, err := renderKindFixture(t, contract, file)

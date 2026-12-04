@@ -11,6 +11,7 @@ import (
 // The pinned GlobalRouter contract accepts the G6 reference names and validation and the G14
 // skip line. The kind stays handwritten until its released CRD is compared with generated output.
 func TestGlobalRouterGapOverrides(t *testing.T) {
+	t.Parallel()
 	root, err := filepath.Abs(filepath.Join("..", "..", "..", ".."))
 	if err != nil {
 		t.Fatal(err)

@@ -14,6 +14,7 @@ import (
 )
 
 func TestSplitReferenceKeepsTwoReleasedFields(t *testing.T) {
+	t.Parallel()
 	file, err := overrides.Parse([]byte("resource: RefThing\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  RefThing:\n    fields:\n      thingId: {name: thing, ref: {kind: Thing, type: NCRef}}\n      parentId: {name: parentFolderId, ref: {kind: Thing, form: split, resourceField: parentFolderRef}}\n"))
 	if err != nil {
 		t.Fatal(err)
@@ -45,6 +46,7 @@ func TestSplitReferenceKeepsTwoReleasedFields(t *testing.T) {
 }
 
 func TestNumericAndVersionedReferenceConversion(t *testing.T) {
+	t.Parallel()
 	b := &builder{}
 	f := &crField{ref: "Alert", refIDType: "int32", refVersion: "v1beta1"}
 	code, value := b.referenceValue(f, "in.Alert", "spec.alert")
@@ -57,6 +59,7 @@ func TestNumericAndVersionedReferenceConversion(t *testing.T) {
 }
 
 func TestNamedReferencePassesSecondClientAndLookup(t *testing.T) {
+	t.Parallel()
 	file, err := overrides.Parse([]byte("resource: RefThing\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  RefThing:\n    fields:\n      thingId: {name: thing, ref: {kind: Thing, type: NCRef}}\n      parentId: {ref: {kind: Thing, form: named, lookup: LookupThingName}}\n"))
 	if err != nil {
 		t.Fatal(err)
@@ -89,6 +92,7 @@ func TestNamedReferencePassesSecondClientAndLookup(t *testing.T) {
 }
 
 func TestNumericAndListReferenceTypes(t *testing.T) {
+	t.Parallel()
 	file, err := overrides.Parse([]byte("resource: BodyIDThing\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  BodyIDThing:\n    fields:\n      roleId: {ref: {kind: CustomRole, backendIdType: uint32}}\n      alertIds: {ref: {kind: Alert, version: v1beta1}}\n"))
 	if err != nil {
 		t.Fatal(err)
@@ -107,6 +111,7 @@ func TestNumericAndListReferenceTypes(t *testing.T) {
 }
 
 func TestNamedNumericReferenceUsesNumericCRField(t *testing.T) {
+	t.Parallel()
 	file, err := overrides.Parse([]byte("resource: BodyIDThing\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  BodyIDThing:\n    fields:\n      webhookId: {ref: {kind: OutboundWebhook, form: named, lookup: LookupWebhookName}}\n"))
 	if err != nil {
 		t.Fatal(err)
@@ -124,6 +129,7 @@ func TestNamedNumericReferenceUsesNumericCRField(t *testing.T) {
 }
 
 func TestReleasedNamedBackendOnlyReferenceUsesItsGoType(t *testing.T) {
+	t.Parallel()
 	file, err := overrides.Parse([]byte("resource: BodyIDThing\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  BodyIDThing:\n    fields:\n      retentionId: {ref: {kind: ArchiveRetention, form: namedBackendOnly, lookup: LookupArchiveRetentionName, type: ArchiveRetention, idField: Id}}\n"))
 	if err != nil {
 		t.Fatal(err)
@@ -150,6 +156,7 @@ func syntheticContract(t *testing.T) string {
 }
 
 func TestReleasedFieldPresenceAndName(t *testing.T) {
+	t.Parallel()
 	file := "resource: BodyIDThing\nmode: existing\nvalidators: {inferred: false}\napi: {updateIDInBody: true}\ntypes:\n  BodyIDThing:\n    fields:\n      name: {name: title}\n      limit: {required: true}\n"
 	files := checkLifecycleFixture(t, "BodyIDThing", syntheticContract(t), file)
 	types := string(files["api/coralogix/v1alpha1/bodyidthing_types.go"])
@@ -168,6 +175,7 @@ func TestReleasedFieldPresenceAndName(t *testing.T) {
 }
 
 func TestNestedReleasedFieldPresenceAndName(t *testing.T) {
+	t.Parallel()
 	file := "resource: Thing\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  ThingItem:\n    fields:\n      name: {name: label}\n      weight: {required: true}\n"
 	files := checkLifecycleFixture(t, "Thing", syntheticContract(t), file)
 	types := string(files["api/coralogix/v1alpha1/thing_types.go"])
@@ -181,6 +189,7 @@ func TestNestedReleasedFieldPresenceAndName(t *testing.T) {
 }
 
 func TestReleasedRequiredScalarWithoutPresence(t *testing.T) {
+	t.Parallel()
 	contract := syntheticContract(t)
 	start := strings.Index(contract, "  /body-id-things:\n")
 	if start < 0 {
@@ -216,6 +225,7 @@ func TestReleasedRequiredScalarWithoutPresence(t *testing.T) {
 }
 
 func TestReleasedFieldValidationOverride(t *testing.T) {
+	t.Parallel()
 	file := "resource: BodyIDThing\nmode: existing\napi: {updateIDInBody: true}\nvalidators:\n  inferred: true\n  fields:\n    spec.title: {inferred: false}\n    spec.limit:\n      remove: ['+kubebuilder:validation:Maximum=10']\n      add: ['+kubebuilder:validation:Maximum=9']\ntypes:\n  BodyIDThing:\n    fields:\n      name: {name: title}\n"
 	files := checkLifecycleFixture(t, "BodyIDThing", syntheticContract(t), file)
 	types := string(files["api/coralogix/v1alpha1/bodyidthing_types.go"])
@@ -231,6 +241,7 @@ func TestReleasedFieldValidationOverride(t *testing.T) {
 }
 
 func TestSharedObjectKeepsValidationAtEachCRPath(t *testing.T) {
+	t.Parallel()
 	file, err := overrides.Parse([]byte(`resource: ReuseThing
 mode: existing
 validators:
@@ -284,6 +295,7 @@ validators:
 }
 
 func TestPerFieldInferredDefaultCountsAsUsed(t *testing.T) {
+	t.Parallel()
 	file := "resource: Thing\nmode: existing\nvalidators:\n  inferred: false\n  fields:\n    spec.enabled: {inferred: true}\n"
 	files := checkLifecycleFixture(t, "Thing", syntheticContract(t), file)
 	types := string(files["api/coralogix/v1alpha1/thing_types.go"])
@@ -293,6 +305,7 @@ func TestPerFieldInferredDefaultCountsAsUsed(t *testing.T) {
 }
 
 func TestNestedAndGroupedValidationUsesCRPaths(t *testing.T) {
+	t.Parallel()
 	nested := "resource: Thing\nmode: existing\nvalidators:\n  inferred: true\n  fields:\n    spec.items[].label: {inferred: false}\ntypes:\n  ThingItem:\n    fields:\n      name: {name: label}\n"
 	files := checkLifecycleFixture(t, "Thing", syntheticContract(t), nested)
 	types := string(files["api/coralogix/v1alpha1/thing_types.go"])
@@ -316,6 +329,7 @@ func TestNestedAndGroupedValidationUsesCRPaths(t *testing.T) {
 }
 
 func TestReleasedCELAndDefaultOverrides(t *testing.T) {
+	t.Parallel()
 	base := checkLifecycleFixture(t, "PatchThing", syntheticContract(t), "resource: PatchThing\nmode: existing\nvalidators: {inferred: true}\n")
 	var oldRule string
 	for _, line := range strings.Split(string(base["api/coralogix/v1alpha1/patchthing_types.go"]), "\n") {
@@ -342,6 +356,7 @@ func TestReleasedCELAndDefaultOverrides(t *testing.T) {
 }
 
 func TestDateTimeUsesMetav1TimeAndSDKTime(t *testing.T) {
+	t.Parallel()
 	typ := &model.Type{Kind: model.String, Format: "date-time"}
 	goType, err := scalarType(typ, "spec.fromTime")
 	if err != nil || goType != "metav1.Time" {
@@ -358,6 +373,7 @@ func TestDateTimeUsesMetav1TimeAndSDKTime(t *testing.T) {
 }
 
 func TestEmptyCollectionAndObjectContractDefaults(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		kind  model.Kind
 		value string
@@ -380,6 +396,7 @@ func TestEmptyCollectionAndObjectContractDefaults(t *testing.T) {
 }
 
 func TestReleasedEnumValues(t *testing.T) {
+	t.Parallel()
 	file := "resource: Thing\nmode: existing\nvalidators: {inferred: true}\nenums:\n  ThingPriority:\n    zero: unspecified\n    rejected: [{value: THING_PRIORITY_PAGER_DUTY_INCIDENTS, reason: test reason}]\n    names: {THING_PRIORITY_LOW: alerts}\n    aliases: {unspecified: alerts}\n"
 	files := checkLifecycleFixture(t, "Thing", syntheticContract(t), file)
 	types := string(files["api/coralogix/v1alpha1/thing_types.go"])
@@ -394,6 +411,7 @@ func TestReleasedEnumValues(t *testing.T) {
 }
 
 func TestReleasedEnumCanRejectExplicitZero(t *testing.T) {
+	t.Parallel()
 	file := "resource: Thing\nmode: existing\nvalidators: {inferred: true}\nenums:\n  ThingPriority:\n    zero: unspecified\n    rejectZero: true\n    rejected: [{value: THING_PRIORITY_PAGER_DUTY_INCIDENTS, reason: test reason}]\n"
 	files := checkLifecycleFixture(t, "Thing", syntheticContract(t), file)
 	types := string(files["api/coralogix/v1alpha1/thing_types.go"])
@@ -407,6 +425,7 @@ func TestReleasedEnumCanRejectExplicitZero(t *testing.T) {
 }
 
 func TestReleasedRequiredAndNameLinesMustChangeOutput(t *testing.T) {
+	t.Parallel()
 	for _, line := range []string{"name: {required: true}", "name: {name: name}", "limit: {optional: true}"} {
 		t.Run(line, func(t *testing.T) {
 			file := "resource: BodyIDThing\nmode: existing\nvalidators: {inferred: false}\napi: {updateIDInBody: true}\ntypes:\n  BodyIDThing:\n    fields:\n      " + line + "\n"
@@ -425,6 +444,7 @@ func TestReleasedRequiredAndNameLinesMustChangeOutput(t *testing.T) {
 }
 
 func TestReleasedOptionalField(t *testing.T) {
+	t.Parallel()
 	file := "resource: BodyIDThing\nmode: existing\nvalidators: {inferred: false}\napi: {updateIDInBody: true}\ntypes:\n  BodyIDThing:\n    fields:\n      name: {optional: true}\n"
 	files := checkLifecycleFixture(t, "BodyIDThing", syntheticContract(t), file)
 	if !strings.Contains(string(files["api/coralogix/v1alpha1/bodyidthing_types.go"]), "Name *string `json:\"name,omitempty\"`") {
@@ -433,6 +453,7 @@ func TestReleasedOptionalField(t *testing.T) {
 }
 
 func TestSkipReleasedTopLevelField(t *testing.T) {
+	t.Parallel()
 	file := "resource: BodyIDThing\nmode: existing\nvalidators: {inferred: false}\napi: {updateIDInBody: true}\ntypes:\n  BodyIDThing:\n    fields:\n      limit: {skip: true}\n"
 	files := checkLifecycleFixture(t, "BodyIDThing", syntheticContract(t), file)
 	for path, absent := range map[string][]string{
@@ -449,6 +470,7 @@ func TestSkipReleasedTopLevelField(t *testing.T) {
 }
 
 func TestSkipRejectsInvalidLines(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, field, code string
 	}{
@@ -484,6 +506,7 @@ func TestSkipRejectsInvalidLines(t *testing.T) {
 }
 
 func TestReleasedEnumVerbatimTrimmedAndBusinessFirst(t *testing.T) {
+	t.Parallel()
 	file := "resource: Thing\nmode: existing\nvalidators: {inferred: true}\nenums:\n  ThingPriority:\n    zero: unspecified\n    trimPrefix: THING_PRIORITY_\n    verbatim: true\n"
 	files := checkLifecycleFixture(t, "Thing", syntheticContract(t), file)
 	types := string(files["api/coralogix/v1alpha1/thing_types.go"])
@@ -499,6 +522,7 @@ func TestReleasedEnumVerbatimTrimmedAndBusinessFirst(t *testing.T) {
 }
 
 func TestReleasedEnumNameKeepsOtherDefaultNames(t *testing.T) {
+	t.Parallel()
 	file := "resource: Thing\nmode: existing\nvalidators: {inferred: true}\nenums:\n  ThingPriority:\n    zero: unspecified\n    names: {THING_PRIORITY_LOW: alerts}\n"
 	files := checkLifecycleFixture(t, "Thing", syntheticContract(t), file)
 	if !strings.Contains(string(files["api/coralogix/v1alpha1/thing_types.go"]), "Enum=unspecified;alerts;pagerDutyIncidents") {
@@ -507,6 +531,7 @@ func TestReleasedEnumNameKeepsOtherDefaultNames(t *testing.T) {
 }
 
 func TestCompatibilityLinesRejectInvalidValues(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		resource, fields string
 		code             string
@@ -544,6 +569,7 @@ func TestCompatibilityLinesRejectInvalidValues(t *testing.T) {
 }
 
 func TestEnumLineWithoutOutputChangeIsUnused(t *testing.T) {
+	t.Parallel()
 	contract := strings.Replace(syntheticContract(t), "enum: [THING_PRIORITY_UNSPECIFIED, THING_PRIORITY_LOW, THING_PRIORITY_PAGER_DUTY_INCIDENTS]", "enum: [THING_PRIORITY_LOW, THING_PRIORITY_PAGER_DUTY_INCIDENTS]", 1)
 	file := "resource: Thing\nmode: existing\nvalidators: {inferred: true}\nenums:\n  ThingPriority: {}\n"
 	dir := t.TempDir()
@@ -558,6 +584,7 @@ func TestEnumLineWithoutOutputChangeIsUnused(t *testing.T) {
 }
 
 func TestEnumMarkerDelimitersAreRejected(t *testing.T) {
+	t.Parallel()
 	for name, line := range map[string]string{
 		"zero":    "zero: 'unspec,ified'",
 		"names":   "names: {THING_PRIORITY_LOW: 'foo,bar'}",

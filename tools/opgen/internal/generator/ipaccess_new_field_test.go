@@ -12,6 +12,7 @@ import (
 
 // A new optional API field reaches every generated IPAccess surface without a new override.
 func TestIPAccessNewFieldWithoutOverrides(t *testing.T) {
+	t.Parallel()
 	input, err := source.Resolve(".")
 	if err != nil {
 		if os.Getenv("CI") != "" {

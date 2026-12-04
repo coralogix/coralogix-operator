@@ -12,6 +12,7 @@ import (
 
 // A new optional API field reaches every generated OutboundWebhook surface without a new override.
 func TestOutboundWebhookNewFieldWithoutOverrides(t *testing.T) {
+	t.Parallel()
 	input, err := source.Resolve(".")
 	if err != nil {
 		if os.Getenv("CI") != "" {

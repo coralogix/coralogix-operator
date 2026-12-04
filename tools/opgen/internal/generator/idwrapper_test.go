@@ -59,6 +59,7 @@ func renderBoxedIDThingE2E(t *testing.T, behavior string, e2e *e2eFile) (map[str
 }
 
 func TestIDInsideAWrapperIsReadFromTheCreateResponse(t *testing.T) {
+	t.Parallel()
 	files, err := renderBoxedIDThing(t, boxedIDThingOverrides)
 	if err != nil {
 		t.Fatal(err)
@@ -82,6 +83,7 @@ func TestIDInsideAWrapperIsReadFromTheCreateResponse(t *testing.T) {
 }
 
 func TestIDInsideAWrapperNeedsACreateResponseThatHoldsOnlyTheID(t *testing.T) {
+	t.Parallel()
 	_, err := renderBoxedIDThing(t, strings.Replace(boxedIDThingOverrides, "  createResponseOnlyIDProperty: thingId\n", "", 1))
 	if err == nil {
 		t.Fatal("a wrapped id with no create response id must stop the run")
@@ -91,6 +93,7 @@ func TestIDInsideAWrapperNeedsACreateResponseThatHoldsOnlyTheID(t *testing.T) {
 // The API answers a Get of a deleted resource with a 400, not a 404. The key gone makes the live
 // tests read that answer as a missing resource, besides a 404.
 func TestGoneAnswerIsReadAsAMissingResource(t *testing.T) {
+	t.Parallel()
 	files, err := renderBoxedIDThingE2E(t, boxedIDThingOverrides, &e2eFile{Gone: &e2eGone{Status: 400, Message: " Not Found "}})
 	if err != nil {
 		t.Fatal(err)
@@ -127,6 +130,7 @@ func TestGoneAnswerIsReadAsAMissingResource(t *testing.T) {
 // The controller reads the answer too: a CR whose remote was deleted must delete, and a remote that
 // disappears while the CR stays must be created again. Without the key only a 404 counts.
 func TestGoneAnswerIsReadByTheController(t *testing.T) {
+	t.Parallel()
 	files, err := renderBoxedIDThingE2E(t, boxedIDThingOverrides, &e2eFile{Gone: &e2eGone{Status: 400, Message: "not found"}})
 	if err != nil {
 		t.Fatal(err)
@@ -160,6 +164,7 @@ func TestGoneAnswerIsReadByTheController(t *testing.T) {
 
 // The message is written into Go source, so a quote or a backslash in it must not break the file.
 func TestGoneMessageIsQuotedInTheGeneratedGo(t *testing.T) {
+	t.Parallel()
 	message := `no "such" team \ gone`
 	files, err := renderBoxedIDThingE2E(t, boxedIDThingOverrides, &e2eFile{Gone: &e2eGone{Status: 400, Message: message}})
 	if err != nil {
@@ -181,6 +186,7 @@ func strconvQuote(s string) string { return strconv.Quote(strings.ToLower(s)) }
 // An API that only a key of a certain kind may call answers 403 to any other key. skipOnForbidden
 // makes the live tests skip then, so a run with the wrong key does not fail.
 func TestSkipOnForbiddenSkipsTheLiveTests(t *testing.T) {
+	t.Parallel()
 	reason := "the API takes only an organization key"
 	files, err := renderBoxedIDThingE2E(t, boxedIDThingOverrides, &e2eFile{SkipOnForbidden: reason})
 	if err != nil {
@@ -218,6 +224,7 @@ func TestSkipOnForbiddenSkipsTheLiveTests(t *testing.T) {
 }
 
 func TestGoneNeedsAClientErrorAndAMessage(t *testing.T) {
+	t.Parallel()
 	for name, gone := range map[string]*e2eGone{
 		"404 is read already":     {Status: 404, Message: "not found"},
 		"a server error":          {Status: 500, Message: "not found"},
@@ -234,6 +241,7 @@ func TestGoneNeedsAClientErrorAndAMessage(t *testing.T) {
 // A kind that only an organization key may use keeps its coverage steps. They carry the label
 // org-key too: the shards leave it out and the org-key job runs it. Thing has coverage steps.
 func TestSkipOnForbiddenLabelsTheCoverageSpecsToo(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	writeThingE2E(t, root, "values:\n  destinations: [https://example.com]\nskipOnForbidden: the API takes only an organization key\n")
 	if err := generateFromInput(input, root, root); err != nil {

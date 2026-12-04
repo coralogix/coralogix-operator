@@ -10,6 +10,7 @@ import (
 // The golden BatchThing reads itself with a batch Get (api.getByIDs): Get has no id in its path,
 // takes the id as the one item of its id list, and answers a list. Only the e2e test calls Get.
 func TestBatchGetSendsTheIDInItsList(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -42,6 +43,7 @@ func TestBatchGetSendsTheIDInItsList(t *testing.T) {
 }
 
 func TestGetByIDsNeedsAnExistingKind(t *testing.T) {
+	t.Parallel()
 	const file = "resource: S\nmode: new\napi:\n  getByIDs: ids\n"
 	_, err := overrides.Parse([]byte(file))
 	if err == nil || !strings.Contains(err.Error(), "mode new sets no api key") {

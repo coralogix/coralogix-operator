@@ -87,6 +87,26 @@ func Check(options CheckOptions) error {
 	if err != nil {
 		return fmt.Errorf("read candidate OpenAPI %s: %w", options.OpenAPIPath, err)
 	}
+	return checkIn(&documents{raw: data}, options)
+}
+
+// CheckEach checks each resource on its own, as Check does, and reads the OpenAPI file once. It
+// calls report with the resource and the error of its check (nil when it passes).
+func CheckEach(openAPIPath string, resources []string, report func(resource string, err error)) error {
+	data, err := os.ReadFile(openAPIPath)
+	if err != nil {
+		return fmt.Errorf("read candidate OpenAPI %s: %w", openAPIPath, err)
+	}
+	docs := &documents{raw: data}
+	for _, resource := range resources {
+		report(resource, checkIn(docs, CheckOptions{Resource: resource, OpenAPIPath: openAPIPath}))
+	}
+	return nil
+}
+
+// checkIn checks one resource of the documents, which keep the parsed contract between calls.
+func checkIn(docs *documents, options CheckOptions) error {
+	var err error
 	entry := kindEntry{Kind: options.Kind, Resource: options.Resource}
 	if entry.Kind == "" {
 		entry.Kind = options.Resource
@@ -101,7 +121,7 @@ func Check(options CheckOptions) error {
 	if err != nil {
 		return asEligibility(entry, err)
 	}
-	doc, err := (&documents{raw: data}).forKind(entry, file)
+	doc, err := docs.forKind(entry, file)
 	if err != nil {
 		if shape, ok := isShapeError(err); ok {
 			return asEligibility(entry, shape)

@@ -35,6 +35,7 @@ types:
 // field that only Replace has is in the CR with the default of the contract, Create is the
 // conversion of the spec, and Replace puts the converted resource and the status id in the wrapper.
 func TestFlatCreateAndWrappedUpdate(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "behavior-overrides.yaml")
 	if err := os.WriteFile(path, []byte(flatCreateOverrides), 0o644); err != nil {
 		t.Fatal(err)
