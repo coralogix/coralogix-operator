@@ -111,7 +111,7 @@ func walk(path string, a, b any, hasA, hasB bool, out *[]Change) {
 }
 
 func unionKeys(a, b map[string]any) []string {
-	keys := make([]string, 0, len(a)+len(b))
+	var keys []string
 	for key := range a {
 		keys = append(keys, key)
 	}
