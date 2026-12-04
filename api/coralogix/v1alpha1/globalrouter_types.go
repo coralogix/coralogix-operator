@@ -34,11 +34,11 @@ type GlobalRouterSpec struct {
 	// +optional
 	EntityLabels map[string]string `json:"entityLabels,omitempty"`
 
-	// The fallback destinations to be used if no rule matches. Deprecated: use fallbackTargets. A router cannot set both fallback and fallbackTargets. The server does not keep the order of the targets.
+	// The fallback destinations to be used if no rule matches. Deprecated: use fallbackTargets. A router cannot set both fallback and fallbackTargets. The server does not keep the order of the targets. Omitted in the `BASIC` List view.
 	// +optional
 	Fallback []GlobalRouterRoutingTarget `json:"fallback,omitempty"`
 
-	// The fallback targets. A router cannot set both fallback and fallbackTargets. The server does not keep the order of the fallback targets.
+	// The fallback targets. A router cannot set both fallback and fallbackTargets. The server does not keep the order of the fallback targets. Omitted in the `BASIC` List view.
 	// +optional
 	FallbackTargets []GlobalRouterFallbackTarget `json:"fallbackTargets,omitempty"`
 
@@ -53,7 +53,7 @@ type GlobalRouterSpec struct {
 	// +optional
 	RoutingLabels *GlobalRouterRoutingLabels `json:"routingLabels,omitempty"`
 
-	// List of rules.
+	// List of rules. Omitted in the `BASIC` List view.
 	// +optional
 	Rules []GlobalRouterRoutingRule `json:"rules,omitempty"`
 }
