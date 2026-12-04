@@ -53,3 +53,20 @@ func TestRemovedKindsLeaveLaterLoads(t *testing.T) {
 		t.Errorf("the late objects: %v", got)
 	}
 }
+
+// TestHandledKinds: a phase waits only for the kinds that the running version reconciles, so an
+// old version is never blamed for a kind that only a newer version has.
+func TestHandledKinds(t *testing.T) {
+	alert := schema.GroupVersionKind{Group: "coralogix.com", Version: "v1beta1", Kind: "Alert"}
+	webhook := schema.GroupVersionKind{Group: "coralogix.com", Version: "v1alpha1", Kind: "OutboundWebhook"}
+	action := schema.GroupVersionKind{Group: "coralogix.com", Version: "v1alpha1", Kind: "Action"}
+	r := phaseRunner{gvk: alert, references: []schema.GroupVersionKind{webhook, action}}
+
+	old := &build.Version{Kinds: map[string]bool{"Alert": true, "OutboundWebhook": true}}
+	if got := r.handled(old); !reflect.DeepEqual(got, []schema.GroupVersionKind{alert, webhook}) {
+		t.Errorf("the old version: %v", got)
+	}
+	if got := r.handled(&build.Version{}); len(got) != 3 {
+		t.Errorf("a version with unknown kinds handles every kind: %v", got)
+	}
+}

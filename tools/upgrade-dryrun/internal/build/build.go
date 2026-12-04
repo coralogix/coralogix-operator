@@ -23,6 +23,14 @@ type Version struct {
 	// Role is the file of the ClusterRole that the operator gets: the chart ClusterRole, or
 	// config/rbac/role.yaml. Every version has one: the operator never runs as a cluster admin.
 	Role string
+	// Kinds are the kinds of the CRDs of the version: the kinds that it reconciles. Nil when they
+	// are not read yet; then every kind counts.
+	Kinds map[string]bool
+}
+
+// Handles tells whether the version reconciles the kind.
+func (v *Version) Handles(kind string) bool {
+	return v.Kinds == nil || v.Kinds[kind]
 }
 
 // FromRef builds the operator at a git ref of the repository. It checks the ref out into a

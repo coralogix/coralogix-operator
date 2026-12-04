@@ -65,6 +65,19 @@ type failedReference struct {
 	phase string
 }
 
+// handled are the checked kind and the referenced kinds that the version reconciles. The phase
+// waits only for their objects: an old version never handles a kind that only a newer version
+// has, such as an object that --skip-rejected loads after the CRD upgrade.
+func (r phaseRunner) handled(version *build.Version) []schema.GroupVersionKind {
+	kinds := []schema.GroupVersionKind{r.gvk}
+	for _, gvk := range r.references {
+		if version.Handles(gvk.Kind) {
+			kinds = append(kinds, gvk)
+		}
+	}
+	return kinds
+}
+
 // errStopped ends the wait of a phase whose operator stopped by itself.
 var errStopped = errors.New("the operator stopped by itself")
 
@@ -75,7 +88,7 @@ var errStopped = errors.New("the operator stopped by itself")
 // objects keep the state that they have.
 // A blocker, when set, holds back the objects of the waves that refer to a rejected object.
 func (r phaseRunner) run(ctx context.Context, phase string, version *build.Version, kubeconfig string, waves [][]*unstructured.Unstructured, blocker *snapshot.Blocker) (*phaseResult, error) {
-	kinds := append([]schema.GroupVersionKind{r.gvk}, r.references...)
+	kinds := r.handled(version)
 	statusRejected, err := r.cluster.ResetConditions(ctx, kinds)
 	if err != nil {
 		return nil, err
@@ -144,7 +157,7 @@ func (r phaseRunner) run(ctx context.Context, phase string, version *build.Versi
 			result.remoteIDs.Add(state.ID, gvk.Kind, state.Namespace, state.Name)
 		}
 	}
-	for _, gvk := range r.references {
+	for _, gvk := range kinds[1:] {
 		for _, state := range byKind[gvk] {
 			if state.State != kube.StateSynced {
 				result.references = append(result.references, failedReference{gvk: gvk, state: state, phase: phase})

@@ -206,6 +206,13 @@ func run(ctx context.Context, opts options, out io.Writer) (int, error) {
 	if err != nil {
 		return exitToolError, err
 	}
+	// A version reconciles only the kinds of its own CRDs. A kind of the snapshot that only the
+	// new version has is no finding of the old one.
+	for _, v := range []*build.Version{oldVersion, newVersion} {
+		if v.Kinds, err = kube.CRDKinds(v.CRDsDir); err != nil {
+			return exitToolError, err
+		}
+	}
 	for _, v := range []*build.Version{oldVersion, newVersion} {
 		if err := operator.CheckPlatform(v.Binary); err != nil {
 			return exitToolError, err

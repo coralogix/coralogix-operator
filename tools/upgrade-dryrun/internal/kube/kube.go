@@ -21,6 +21,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	rbacv1 "k8s.io/api/rbac/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -211,6 +212,19 @@ type RemovedCRD struct {
 // RemovedCRDs returns the CRDs of the cluster that the directory does not have, with the number
 // of objects of each. Helm deletes a CRD that leaves the chart, and with it every object of the
 // kind: the operator then deletes their remote objects.
+// CRDKinds returns the kinds of the CRDs of a directory.
+func CRDKinds(dir string) (map[string]bool, error) {
+	options := &envtest.CRDInstallOptions{Paths: []string{dir}, ErrorIfPathMissing: true}
+	if err := envtest.ReadCRDFiles(options); err != nil {
+		return nil, fmt.Errorf("read the CRDs of %s: %w", dir, err)
+	}
+	kinds := map[string]bool{}
+	for _, crd := range options.CRDs {
+		kinds[crd.Spec.Names.Kind] = true
+	}
+	return kinds, nil
+}
+
 func (c *Cluster) RemovedCRDs(ctx context.Context, dir string) ([]RemovedCRD, error) {
 	options := &envtest.CRDInstallOptions{Paths: []string{dir}, ErrorIfPathMissing: true}
 	if err := envtest.ReadCRDFiles(options); err != nil {
@@ -442,6 +456,13 @@ func (c *Cluster) Load(ctx context.Context, namespaces []string, objects []*unst
 				rejected = append(rejected, LoadError{obj.GetKind(), obj.GetNamespace(), obj.GetName(), err})
 				continue
 			}
+			// A kind that the CRDs do not serve, such as a kind that only a newer version has: the
+			// CRDs reject the object as much as a field that they do not know.
+			if meta.IsNoMatchError(err) {
+				rejected = append(rejected, LoadError{obj.GetKind(), obj.GetNamespace(), obj.GetName(),
+					fmt.Errorf("the CRDs serve no kind %s", obj.GroupVersionKind())})
+				continue
+			}
 			return nil, nil, fmt.Errorf("create %s %s/%s: %w", obj.GetKind(), obj.GetNamespace(), obj.GetName(), err)
 		}
 		stored = append(stored, obj) // Create wrote the stored object into obj
@@ -580,6 +601,7 @@ func (c *Cluster) Specs(ctx context.Context, gvk schema.GroupVersionKind) (map[s
 }
 
 // SpecSchema returns the OpenAPI schema of the spec of the kind, as the API server serves it now.
+// It returns nil when no CRD serves the kind.
 func (c *Cluster) SpecSchema(ctx context.Context, gvk schema.GroupVersionKind) (map[string]any, error) {
 	cl, err := c.client()
 	if err != nil {
@@ -609,13 +631,20 @@ func (c *Cluster) SpecSchema(ctx context.Context, gvk schema.GroupVersionKind) (
 			return spec, nil
 		}
 	}
-	return nil, fmt.Errorf("no CRD serves %s", gvk)
+	// No CRD serves the kind, such as a kind of the snapshot that only the new version has, before
+	// the CRD upgrade. The kind has no objects, so no spec to compare.
+	return nil, nil
 }
 
 func (c *Cluster) list(ctx context.Context, cl client.Client, gvk schema.GroupVersionKind) (*unstructured.UnstructuredList, error) {
 	list := &unstructured.UnstructuredList{}
 	list.SetGroupVersionKind(gvk.GroupVersion().WithKind(gvk.Kind + "List"))
 	if err := cl.List(ctx, list); err != nil {
+		// A kind without a CRD has no objects, such as a kind of the snapshot that only the new
+		// version serves, before the CRD upgrade.
+		if meta.IsNoMatchError(err) {
+			return list, nil
+		}
 		return nil, fmt.Errorf("list %s: %w", gvk.Kind, err)
 	}
 	sort.Slice(list.Items, func(i, j int) bool {

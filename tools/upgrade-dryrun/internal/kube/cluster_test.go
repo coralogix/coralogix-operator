@@ -100,6 +100,25 @@ func TestCluster(t *testing.T) {
 		t.Fatalf("rejected: %+v", rejected)
 	}
 
+	// A kind that the CRDs do not serve, in a known group and in an unknown one: the object is
+	// rejected, not a failure of the load, and the kind lists no objects.
+	gadget := widget("gadget", 1, nil)
+	gadget.SetKind("Gadget")
+	other := widget("other", 1, nil)
+	other.SetAPIVersion("other.example.com/v1")
+	_, rejected, err = c.Load(ctx, []string{"ns"}, []*unstructured.Unstructured{gadget, other})
+	if err != nil {
+		t.Fatalf("a kind without a CRD fails the load: %v", err)
+	}
+	if len(rejected) != 2 || !strings.Contains(rejected[0].Err.Error(), "serve no kind") {
+		t.Fatalf("rejected: %+v", rejected)
+	}
+	for _, gvk := range []schema.GroupVersionKind{gadget.GroupVersionKind(), other.GroupVersionKind()} {
+		if specs, err := c.Specs(ctx, gvk); err != nil || len(specs) != 0 {
+			t.Errorf("%s lists %v, %v; want no objects", gvk.Kind, specs, err)
+		}
+	}
+
 	// A new CRD that rejects a stored object: the check finds it, with ratcheting off.
 	if err := c.InstallCRDs(ctx, widgetCRD(t, "5")); err != nil {
 		t.Fatal(err)
