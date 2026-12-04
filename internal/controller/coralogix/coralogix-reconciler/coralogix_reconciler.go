@@ -199,6 +199,8 @@ func ReconcileResource(ctx context.Context, req ctrl.Request, obj coralogix.Obje
 // saved.
 func reconcileCreation(ctx context.Context, log logr.Logger, obj coralogix.Object, r CoralogixReconciler) (ctrl.Result, error) {
 	log.Info("Resource ID is missing; handling creation for resource")
+	// The Create sends the spec of this generation.
+	generation := obj.GetGeneration()
 	before, err := statusOf(obj)
 	if err != nil {
 		return ManageErrorWithRequeue(ctx, obj, "create", utils.ReasonInternalK8sError, err)
@@ -222,6 +224,15 @@ func reconcileCreation(ctx context.Context, log logr.Logger, obj coralogix.Objec
 	// resource with the saved id. The follow-up step does not run for a CR that is going away.
 	if !obj.GetDeletionTimestamp().IsZero() {
 		log.Info("Resource was deleted during creation; handling deletion next")
+		return ctrl.Result{Requeue: true}, nil
+	}
+
+	// The spec changed during the Create. The status write returned the newer generation, but the
+	// Create sent the older spec, so RemoteSynced must not acknowledge the newer generation. The next
+	// run takes the Update path and sends the new spec. Its afterUpdate step does what the skipped
+	// follow-up step would have done.
+	if obj.GetGeneration() != generation {
+		log.Info("Resource spec changed during creation; handling update next")
 		return ctrl.Result{Requeue: true}, nil
 	}
 
