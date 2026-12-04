@@ -43,6 +43,7 @@ func TestKeepItemIDsReadsTheStoredIDsInUpdate(t *testing.T) {
 		"if err := r.keepItemIDs(ctx, id, body); err != nil {",
 		"r.Client.ItemThingsServiceGetItemThing(ctx, id).Execute()",
 		"{List: \"items\", ID: \"id\", MatchBy: []string{\"label.key\", \"label.value\"}},",
+		"itemids.Needed(body, rules)",
 		"itemids.Keep(body, stored, \"\", rules)",
 		"coralogixreconciler.ErrRemoteResourceGone",
 	} {

@@ -43,6 +43,21 @@ type Rule struct {
 	MatchBy []string
 }
 
+// Needed reports whether a list of the rules has an item in body. A body without an item has no id
+// to keep, so the stored resource is not worth reading.
+func Needed(body any, rules []Rule) (bool, error) {
+	request, err := toMap(body)
+	if err != nil {
+		return false, fmt.Errorf("reading the request: %w", err)
+	}
+	for _, rule := range rules {
+		if items, ok := lookup(request, rule.List).([]any); ok && len(items) > 0 {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // Keep writes the stored ids into the items of body that have no id, for each rule. storedAt is the
 // dotted path of the resource inside stored, empty when stored is the resource. A list that the body
 // or the stored resource does not have is left as it is.

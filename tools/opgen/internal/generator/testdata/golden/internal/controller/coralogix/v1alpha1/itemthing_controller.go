@@ -103,9 +103,20 @@ func (r *ItemThingReconciler) HandleUpdate(ctx context.Context, log logr.Logger,
 }
 
 // keepItemIDs reads the stored ItemThing once and writes the stored id into each item of the lists
-// below that has none. An item is matched to a stored item by the fields in matchBy. An item that the
+// below that has none, when the body has an item in one of them. An item is matched to a stored item by the fields in matchBy. An item that the
 // API does not know yet keeps no id. Running it again on the same input gives the same body.
 func (r *ItemThingReconciler) keepItemIDs(ctx context.Context, id string, body *itemthingsservice.UpdateItemThingRequest) error {
+	rules := []itemids.Rule{
+		{List: "items", ID: "id", MatchBy: []string{"label.key", "label.value"}},
+	}
+	// A body with no item has no id to keep, so the stored resource is not read.
+	needed, err := itemids.Needed(body, rules)
+	if err != nil {
+		return fmt.Errorf("error on keeping the item ids of ItemThing %s: %w", id, err)
+	}
+	if !needed {
+		return nil
+	}
 	stored, httpResp, err := r.Client.ItemThingsServiceGetItemThing(ctx, id).Execute()
 	if err != nil {
 		apiErr := cxsdk.NewAPIError(httpResp, err)
@@ -116,9 +127,6 @@ func (r *ItemThingReconciler) keepItemIDs(ctx context.Context, id string, body *
 	}
 	if stored == nil {
 		return fmt.Errorf("the get response of ItemThing %s has no resource", id)
-	}
-	rules := []itemids.Rule{
-		{List: "items", ID: "id", MatchBy: []string{"label.key", "label.value"}},
 	}
 	if err := itemids.Keep(body, stored, "", rules); err != nil {
 		return fmt.Errorf("error on keeping the item ids of ItemThing %s: %w", id, err)

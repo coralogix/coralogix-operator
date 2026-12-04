@@ -130,3 +130,22 @@ func TestKeepWithoutAStoredAtReadsTheRoot(t *testing.T) {
 		t.Fatal("a stored path that is not there must be an error")
 	}
 }
+
+func TestNeededIsTrueOnlyForABodyWithAnItem(t *testing.T) {
+	for name, c := range map[string]struct {
+		in   *body
+		want bool
+	}{
+		"no group":    {&body{}, false},
+		"no items":    {&body{Group: &group{}}, false},
+		"an item":     {&body{Group: &group{Items: []item{{Name: "a"}}}}, true},
+		"empty title": {&body{Title: ""}, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got, err := Needed(c.in, byName)
+			if err != nil || got != c.want {
+				t.Fatalf("Needed = %v, %v; want %v", got, err, c.want)
+			}
+		})
+	}
+}
