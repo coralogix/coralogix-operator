@@ -66,7 +66,7 @@ Every finding:
 | `CRD REMOVED` | The new version has no CRD for a kind of the old version. Helm deletes the CRD and every object of the kind, and the operator deletes their remote objects. The number of objects is shown. |
 | `ORPHAN` | A remote Alert of the fresh stage that no Alert names in its status: a duplicate Create. (In the upgrade stage, the delete phase finds one: nothing deletes it.) |
 | `CRD UPGRADE REFUSED` | The API server refuses the CRDs of the new version, such as a CRD that drops a stored version. Helm fails; no later step runs. |
-| `API HOST CHANGED` | In `bridge`, `after`, or `delete`, the operator calls a host that it did not call in `before`, such as `api.<domain>` instead of `<domain>`. An egress allowlist or a proxy rule for the old host stops the operator. |
+| `API HOST CHANGED` | In `bridge`, `after`, or `delete`, the operator calls a host that the old version did not call in `create`, `before`, or `repeat`, such as `api.<domain>` instead of `<domain>`. An egress allowlist or a proxy rule for the old host stops the operator. When the old version made no request at all, the host is not compared, and a note says so. |
 | `METADATA` | The finalizers, labels, or annotations of a CR differ between `before` and `after`, such as a renamed finalizer. |
 | `REMOTE CREATED`, `REMOTE DELETED`, `REMOTE CHANGED` | A remote object of any kind (webhook, connector, preset, SLO, Alert) differs between the end of `before` and the end of `after`. The field changes of Alerts are in `CHANGED`. |
 | `NOT DELETED` | After the `delete` phase, a CR is still there (its finalizers are shown), or a remote object got no Delete. |

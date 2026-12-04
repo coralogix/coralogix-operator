@@ -3,6 +3,7 @@ package compare
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -165,15 +166,21 @@ func Notes(records []fake.Record, beforePhase, afterPhase string) []string {
 }
 
 // HostChange returns "old -> new" when the operator calls a host in a later phase that it did not
-// call in the before phase, or "". A cluster that allows egress only to the old host, or routes it
-// through a proxy, stops the operator, so a new host is a finding. A host that is no longer called
-// breaks nothing.
-func HostChange(records []fake.Record, beforePhase string, laterPhases ...string) string {
+// call in any of the base phases, or "". A cluster that allows egress only to the old host, or
+// routes it through a proxy, stops the operator, so a new host is a finding. A host that is no
+// longer called breaks nothing.
+//
+// known is false when the base phases called no host, such as when every object failed before its
+// first request: then nothing shows the old host, and no host is a change.
+func HostChange(records []fake.Record, basePhases []string, laterPhases ...string) (change string, known bool) {
 	old := map[string]bool{}
 	for _, rec := range records {
-		if rec.Phase == beforePhase && !rec.Unsupported {
+		if slices.Contains(basePhases, rec.Phase) && !rec.Unsupported {
 			old[rec.Host] = true
 		}
+	}
+	if len(old) == 0 {
+		return "", false
 	}
 	seen := map[string]bool{}
 	var added []string
@@ -186,10 +193,15 @@ func HostChange(records []fake.Record, beforePhase string, laterPhases ...string
 		}
 	}
 	if len(added) == 0 {
-		return ""
+		return "", true
 	}
 	sort.Strings(added)
-	return distinct(records, beforePhase, func(rec fake.Record) string { return rec.Host }) + " -> " + strings.Join(added, ", ")
+	hosts := make([]string, 0, len(old))
+	for host := range old {
+		hosts = append(hosts, host)
+	}
+	sort.Strings(hosts)
+	return strings.Join(hosts, ", ") + " -> " + strings.Join(added, ", "), true
 }
 
 // distinct joins the sorted distinct values of the records of a phase.

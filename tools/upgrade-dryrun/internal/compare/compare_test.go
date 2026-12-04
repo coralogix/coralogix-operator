@@ -427,15 +427,26 @@ func TestNotes(t *testing.T) {
 	if got := Notes(records[:1], "before", "before"); got != nil {
 		t.Errorf("no change, no note: %q", got)
 	}
-	if got := HostChange(records, "before", "after"); got != "localhost -> api.localhost" {
-		t.Errorf("host change: %q", got)
+	before := []string{"before"}
+	if got, known := HostChange(records, before, "after"); got != "localhost -> api.localhost" || !known {
+		t.Errorf("host change: %q %v", got, known)
 	}
-	if got := HostChange(records[:1], "before", "before"); got != "" {
+	if got, _ := HostChange(records[:1], before, "before"); got != "" {
 		t.Errorf("no change: %q", got)
 	}
 	gone := []fake.Record{{Phase: "before", Host: "a"}, {Phase: "before", Host: "b"}, {Phase: "after", Host: "a"}}
-	if got := HostChange(gone, "before", "after"); got != "" {
+	if got, _ := HostChange(gone, before, "after"); got != "" {
 		t.Errorf("a host that is no longer called breaks nothing: %q", got)
+	}
+	// Every object of the old version failed before its first request: no base host.
+	failed := []fake.Record{{Phase: "after", Host: "api.localhost"}}
+	if got, known := HostChange(failed, before, "after"); got != "" || known {
+		t.Errorf("without a base host there is no change: %q %v", got, known)
+	}
+	// The base is every phase of the old version.
+	created := []fake.Record{{Phase: "create", Host: "localhost"}, {Phase: "after", Host: "localhost"}}
+	if got, known := HostChange(created, []string{"create", "before"}, "after"); got != "" || !known {
+		t.Errorf("a host of the create phase is a base host: %q %v", got, known)
 	}
 }
 

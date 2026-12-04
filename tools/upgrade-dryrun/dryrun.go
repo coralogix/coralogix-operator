@@ -509,7 +509,13 @@ func (d *dryRun) execute(ctx context.Context) (*report.Report, []fake.Record, er
 	all := append(append([]fake.Record(nil), records...), freshRecords...)
 	result := d.report(alerts, all)
 	result.CRDsRemoved = removedCRDs
-	result.APIHostChange = compare.HostChange(records, phaseBefore, phaseBridge, phaseAfter, phaseDelete)
+	hostChange, hostKnown := compare.HostChange(records, []string{phaseCreate, phaseBefore, phaseRepeat},
+		phaseBridge, phaseAfter, phaseDelete)
+	result.APIHostChange = hostChange
+	if !hostKnown {
+		result.Notes = append(result.Notes, "The API host is not compared: the old version made no API request, "+
+			"so nothing shows its host.")
+	}
 	result.Orphans = d.orphans
 	result.RemoteChanges = remoteChanges
 	result.Bridge = bridgeAlerts
