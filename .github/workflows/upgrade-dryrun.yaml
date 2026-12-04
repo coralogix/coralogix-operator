@@ -1,0 +1,168 @@
+name: upgrade dry-run
+
+# Runs the operator upgrade dry-run tool (tools/upgrade-dryrun). It needs no Kubernetes cluster and
+# no Coralogix account: each operator version runs on the runner against a private API server
+# (envtest) and a fake Coralogix API. The unit tests of the tool run in the sanity workflow.
+on:
+  pull_request:
+    branches:
+      - main
+      - release-*
+    paths:
+      - "api/**"
+      - "cmd/**"
+      - "internal/**"
+      - "config/crd/**"
+      - "config/rbac/**"
+      - "charts/coralogix-operator/templates/**"
+      - "go.mod"
+      - "go.sum"
+      - "tests/e2e/alert_generated_test.go"
+      - "tools/upgrade-dryrun/**"
+      - "Makefile"
+      - ".github/workflows/upgrade-dryrun.yaml"
+  schedule:
+    - cron: "0 3 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A manual run never cancels the scheduled run of the same branch: the scheduled run alerts.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  run-tests:
+    name: Upgrade dry-run tests
+    runs-on: ubuntu-latest
+    # The tests stop at 80 minutes (go test -timeout), so a hang ends with a goroutine dump.
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the tests build released tags
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            tools/upgrade-dryrun/go.sum
+      # The operator builds of the released tags that the tests use. The tool caches each build by
+      # commit, so a cache entry never goes stale.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/coralogix-operator-upgrade-dryrun
+          key: upgrade-dryrun-builds-${{ runner.os }}-${{ hashFiles('go.mod', 'tools/upgrade-dryrun/run_test.go') }}
+      - name: Run T1-T9
+        run: make upgrade-dryrun-run-tests
+
+  latest-release:
+    name: Latest release and this commit
+    runs-on: ubuntu-latest
+    # 3 reports of about 7 phases, each at most 5 minutes (--phase-timeout), and the builds.
+    timeout-minutes: 150
+    # Not blocking yet: an intended change of a request also shows as a finding. The job summary
+    # holds the reports.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            tools/upgrade-dryrun/go.sum
+      - name: Find the latest release of this branch
+        id: release
+        # The newest release tag that this commit contains, so a release branch compares with its
+        # own line. Pre-release tags (v1.2.3-rc.1) are left out.
+        run: |
+          set -eu
+          tag="$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' HEAD)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/coralogix-operator-upgrade-dryrun
+          key: upgrade-dryrun-release-${{ runner.os }}-${{ steps.release.outputs.tag }}-${{ hashFiles('go.mod') }}
+      - name: Build the tool
+        run: make upgrade-dryrun
+      - name: Upgrade from the latest release, and roll back to it
+        env:
+          LATEST: ${{ steps.release.outputs.tag }}
+        run: |
+          set -eu
+          KUBEBUILDER_ASSETS="$(make -s upgrade-dryrun-assets)"
+          export KUBEBUILDER_ASSETS
+          scenarios_head="$RUNNER_TEMP/alerts-head.yaml"
+          scenarios_latest="$RUNNER_TEMP/alerts-latest.yaml"
+          bin/upgrade-dryrun --write-alert-scenarios "$scenarios_head"
+          bin/upgrade-dryrun --from "$LATEST" --write-alert-scenarios "$scenarios_latest"
+
+          status=0
+          report() {
+            local title="$1"; shift
+            local code=0
+            # One phase waits at most 5 minutes, so a stuck object cannot reach the job timeout.
+            bin/upgrade-dryrun --phase-timeout 5m "$@" > "$RUNNER_TEMP/report.txt" 2>&1 || code=$?
+            {
+              echo "### $title (exit $code)"
+              # A longer fence, so a line of the report with three backticks cannot end the block.
+              echo '`````text'
+              # The job summary holds at most 1 MiB in all.
+              head -c 300000 "$RUNNER_TEMP/report.txt"
+              echo '`````'
+            } >> "$GITHUB_STEP_SUMMARY"
+            if [ "$code" -ne 0 ]; then status=1; fi
+          }
+          # Upgrade: what users of the release can have.
+          report "Upgrade $LATEST -> this commit, Alerts of $LATEST" \
+            --from "$LATEST" --to HEAD --snapshot "$scenarios_latest"
+          # Upgrade with the Alerts of this commit: the ones that the release CRD rejects go in
+          # with the new CRDs, while the old operator is still the leader.
+          report "Upgrade $LATEST -> this commit, Alerts of this commit" \
+            --from "$LATEST" --to HEAD --snapshot "$scenarios_head" --skip-rejected
+          # Rollback: what this commit wrote, read again by the release.
+          report "Rollback this commit -> $LATEST, Alerts of this commit" \
+            --from HEAD --to "$LATEST" --snapshot "$scenarios_head"
+          exit "$status"
+
+  notify:
+    name: Notify Slack on failure
+    # Scheduled runs alert. Pull request runs stay quiet.
+    if: ${{ always() && github.event_name == 'schedule' }}
+    needs:
+      - run-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post failure to Slack
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        env:
+          # Slack incoming webhook URL, from the SLACK_CI_WEBHOOK_URL repository secret.
+          # Keep the URL out of both the logs and the process list.
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_CI_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SLACK_WEBHOOK_URL:-}" ]; then
+            echo "::warning::SLACK_CI_WEBHOOK_URL is not set; skipping the Slack notification."
+            exit 0
+          fi
+          umask 077
+          curl_config="$(mktemp)"
+          trap 'rm -f "$curl_config"' EXIT
+          printf 'url = "%s"\n' "$SLACK_WEBHOOK_URL" > "$curl_config"
+          jq -n --arg repo "$REPOSITORY" --arg ref "$REF_NAME" --arg url "$RUN_URL" \
+            '{text: ":rotating_light: Upgrade dry-run tests failed\n*Repository:* \($repo)\n*Ref:* \($ref)\n<\($url)|View the workflow run>"}' \
+            | curl --config "$curl_config" \
+                --fail --silent --show-error \
+                --max-time 30 --retry 3 --retry-connrefused \
+                --header 'Content-Type: application/json' \
+                --data @- \
+                --output /dev/null \
+                --write-out 'Slack responded with HTTP %{http_code}\n'

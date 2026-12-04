@@ -1,0 +1,247 @@
+# Public samples of config/samples/v1beta1/alerts, for a run of one version against itself (T1).
+---
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  labels:
+    app.kubernetes.io/name: alert
+    app.kubernetes.io/instance: alert-sample
+    app.kubernetes.io/part-of: coralogix-operator
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/created-by: coralogix-operator
+  name: logs-immediate-alert
+spec:
+  name: logs-immediate alert example
+  description: alert from k8s operator
+  priority: p2
+  entityLabels:
+    alert_type: security
+    security_severity: high
+  alertType:
+    logsImmediate:
+      logsFilter:
+        simpleFilter:
+          luceneQuery: remote_addr_enriched:/.*/
+          labelFilters:
+            applicationName:
+              - operation: includes
+                value: nginx
+              - operation: endsWith
+                value: "1.29"
+            subsystemName:
+              - value: warning
+                operation: is
+              - value: info
+                operation: endsWith
+            severity: [ "warning", "info" ]
+  notificationGroup:
+    router:
+      notifyOn: triggeredAndResolved
+  schedule:
+    timeZone: UTC+02
+    activeOn:
+      dayOfWeek: [ "wednesday", "thursday" ]
+      startTime: 08:30
+      endTime: 20:30
+
+---
+
+apiVersion: coralogix.com/v1alpha1
+kind: OutboundWebhook
+metadata:
+  labels:
+    app.kubernetes.io/created-by: coralogix-operator
+  name: slack-webhook
+spec:
+  name: slack-webhook
+  outboundWebhookType:
+    slack:
+      url: https://hooks.slack.com/services
+---
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  labels:
+    app.kubernetes.io/name: alert
+    app.kubernetes.io/instance: alert-sample
+    app.kubernetes.io/part-of: coralogix-operator
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/created-by: coralogix-operator
+  name: logs-threshold
+spec:
+  name: logs-threshold alert example
+  description: alert from k8s operator
+  entityLabels:
+    alert_type: security
+    security_severity: high
+  dataSources:
+    - dataSpace: default
+      dataSet: logs
+  alertType:
+    logsThreshold:
+      logsFilter:
+        simpleFilter:
+          luceneQuery: remote_addr_enriched:/.*/
+          labelFilters:
+            applicationName:
+              - operation: includes
+                value: nginx
+              - operation: endsWith
+                value: "1.29"
+            subsystemName:
+              - operation: is
+                value: webapp
+            severity: [ "warning", "info" ]
+      noDataPolicy:
+        state: alerting
+        autoRetireSeconds: 1800
+      evaluationDelayMs: 30000
+      notificationPayloadFilter: [ "coralogix.metadata.sdkId" ]
+      rules:
+        - condition:
+            timeWindow:
+              specificValue: 5m
+            threshold: "100.4"
+            logsThresholdConditionType: moreThan
+          override:
+            priority: p3
+  notificationGroup:
+    webhooks:
+    router:
+      notifyOn: triggeredAndResolved
+---
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  labels:
+    app.kubernetes.io/name: alert
+    app.kubernetes.io/instance: alert-sample
+    app.kubernetes.io/part-of: coralogix-operator
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/created-by: coralogix-operator
+  name: metric-threshold
+spec:
+  name: metric-threshold alert example
+  description: alert from k8s operator
+  entityLabels:
+    alert_type: security
+    security_severity: high
+  alertType:
+    metricThreshold:
+      metricFilter:
+        promql: |
+          sum(rate(http_requests_total{job="api-server"}[5m])) by (status)
+      missingValues:
+        minNonNullValuesPct: 60
+      noDataPolicy:
+        state: ok
+        autoRetireSeconds: 3600
+      evaluationDelayMs: 60000
+      rules:
+        - condition:
+            threshold: "100.4"
+            forOverPct: 20
+            ofTheLast:
+              dynamicDuration: 1h15m
+            conditionType: moreThan
+          override:
+            priority: p4
+  notificationGroup:
+    router:
+      notifyOn: triggeredAndResolved
+---
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  labels:
+    app.kubernetes.io/name: alert
+    app.kubernetes.io/instance: alert-sample
+    app.kubernetes.io/part-of: coralogix-operator
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/created-by: coralogix-operator
+  name: logs-new-value
+spec:
+  name: logs-new-value alert example
+  description: alert from k8s operator
+  priority: p3
+  entityLabels:
+    alert_type: security
+    security_severity: high
+  alertType:
+    logsNewValue:
+      logsFilter:
+        simpleFilter:
+          luceneQuery: remote_addr_enriched:/.*/
+          labelFilters:
+            applicationName:
+              - operation: includes
+                value: nginx
+              - operation: endsWith
+                value: "1.29"
+            subsystemName:
+              - operation: is
+                value: webapp
+            severity: [ "warning", "info" ]
+      rules:
+        - condition:
+            keypathToTrack: "response_time"
+            timeWindow:
+              specificValue: 12h
+      notificationPayloadFilter: [ "coralogix.metadata.sdkId" ]
+  notificationGroup:
+    router:
+      notifyOn: triggeredAndResolved
+---
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  labels:
+    app.kubernetes.io/name: alert
+    app.kubernetes.io/instance: alert-sample
+    app.kubernetes.io/part-of: coralogix-operator
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/created-by: coralogix-operator
+  name: flow
+spec:
+  name: flow alert example
+  description: alert from k8s operator
+  priority: p1
+  entityLabels:
+    alert_type: security
+    security_severity: high
+  alertType:
+    flow:
+      stages:
+        - timeframeMs: 1000
+          timeframeType: upTo
+          flowStagesType:
+            groups:
+              - alertDefs:
+                  - alertRef:
+                      resourceRef:
+                        name: logs-new-value
+                  - alertRef:
+                      resourceRef:
+                        name: metric-threshold
+                    not: true
+                nextOp: and
+                alertsOp: or
+        - timeframeMs: 1000
+          timeframeType: upTo
+          flowStagesType:
+            groups:
+              - alertDefs:
+                  - alertRef:
+                      resourceRef:
+                        name: logs-new-value
+                  - alertRef:
+                      resourceRef:
+                        name: logs-threshold
+                    not: true
+                nextOp: and
+                alertsOp: or
+      enforceSuppression: false
+  notificationGroup:
+    router:
+      notifyOn: triggeredAndResolved
+    

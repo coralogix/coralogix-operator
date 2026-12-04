@@ -54,6 +54,12 @@ func TestExpandAlertScheduleTimeZone(t *testing.T) {
 	})
 }
 
+// A schedule with only a time zone names no window: the request has no schedule, as without one.
+func TestExpandAlertScheduleWithoutActiveOn(t *testing.T) {
+	require.Nil(t, expandAlertSchedule(&AlertSchedule{TimeZone: "UTC+02"}))
+	require.Nil(t, ExpandAlertSchedule(nil))
+}
+
 // The days of the week move with the day that the start time falls on in UTC.
 func TestExpandAlertScheduleDayShift(t *testing.T) {
 	tests := []struct {

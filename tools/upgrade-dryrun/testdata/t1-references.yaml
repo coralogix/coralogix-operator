@@ -1,0 +1,71 @@
+# References that the fake must resolve: a webhook by backend name, a webhook by custom resource,
+# and an alert by backend name. No custom resource creates the backend objects; the fake answers
+# the name lookups. Public example values only.
+apiVersion: coralogix.com/v1alpha1
+kind: OutboundWebhook
+metadata:
+  name: slack-webhook
+  namespace: references
+spec:
+  name: slack-webhook
+  outboundWebhookType:
+    slack:
+      url: https://hooks.slack.example.com/services
+---
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  name: webhooks-by-name-and-resource
+  namespace: references
+spec:
+  name: webhooks by name and resource
+  priority: p3
+  alertType:
+    logsImmediate:
+      logsFilter:
+        simpleFilter:
+          luceneQuery: "message:error"
+          # v2.0.5 panics on a simple filter without label filters.
+          labelFilters:
+            applicationName:
+              - value: payments
+                operation: is
+  notificationGroup:
+    webhooks:
+      - integration:
+          integrationRef:
+            backendRef:
+              name: backend-webhook
+        notifyOn: triggeredOnly
+        retriggeringPeriod:
+          minutes: 10
+      - integration:
+          integrationRef:
+            resourceRef:
+              name: slack-webhook
+        notifyOn: triggeredAndResolved
+        retriggeringPeriod:
+          minutes: 5
+---
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  name: flow-by-backend-name
+  namespace: references
+spec:
+  name: flow by backend name
+  priority: p2
+  alertType:
+    flow:
+      enforceSuppression: false
+      stages:
+        - flowStagesType:
+            groups:
+              - alertDefs:
+                  - alertRef:
+                      backendRef:
+                        name: backend-alert
+                nextOp: and
+                alertsOp: or
+          timeframeMs: 600000
+          timeframeType: upTo

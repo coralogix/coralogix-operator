@@ -379,13 +379,32 @@ An optional reference that is not set must leave its field out of the request. D
 
 During a Helm upgrade, the old operator pod can stay leader for about 20–30 seconds after the new CRDs are applied. It writes objects back with its own Go types, so it drops spec fields it does not know. The new operator must handle the result: a resource with a status id and without those fields.
 
+So an operator write of a CR changes only what it owns. Add and remove a finalizer with `utils.AddFinalizer` and `utils.RemoveFinalizer`, a patch of the finalizers that holds the resourceVersion, and write status through the status subresource. A full `Update` of a CR writes the whole spec, and a later operator version then never sees a field that this version did not know.
+
 Deep-copy status values that contain slices or maps before change detection. A shallow copy can hide in-place condition changes.
+
+## Upgrade Dry Run
+
+`tools/upgrade-dryrun` runs released operator binaries, so it must work with every old version.
+
+- Read CRs as unstructured YAML. Never import the operator's Go types: they change between versions.
+- The fake answers only known endpoints. An unknown endpoint answers 501 and shows as `UNSUPPORTED`; never answer it silently. When an SDK moves an endpoint, route the old and the new path to one store.
+- A response must hold every field that the SDK of any supported version marks required, or the operator fails to decode it.
+- A Go binary whose `go.mod` names Go before 1.27 ignores `SSL_CERT_FILE` on macOS. The tool sets `GODEBUG=x509sslcertoverrideplatform=1` for the operator, and refuses a binary built with Go before 1.27 on macOS.
+- envtest reads `USE_EXISTING_CLUSTER`. Always set `UseExistingCluster` to false, so the tool never reaches a real cluster. The operator process gets a fixed environment: never the user's kubeconfig or API key.
+- An SDK can send a resource flat or in a wrapper (`{"slo": {...}}`). The fake accepts both. When an Alert fails in a dry run, check the referenced objects first (`REF FAILED`): a fake gap in a webhook, connector, preset, or SLO API fails every Alert that refers to it.
+- The tool never loads a Secret from a snapshot. It creates a placeholder for each Secret key that a CR names. Each key gets its own value, so a version that reads another key sends another value.
+- The T4 run test and `internal/coverage` must cover every field, enum value, and presence item (an absent optional field, a zero scalar, a list of two items) of the Alert CRD. When a CRD change fails the coverage test, add the field to a testdata file; do not loosen the check.
+- A finding must not depend on timing. The fake makes ids from the Create body, without `requestId` and random UUIDs, never from the order of requests. The snapshot loads in waves, so a referenced object is synced before its referrer exists. A field that one version changes on every write (a random UUID) is volatile: the remote comparison leaves it out and the report notes it.
+- Each operator version runs with its own ClusterRole (the Helm chart ClusterRole of its ref, else `config/rbac/role.yaml`), and the API server validates strictly with `CRDValidationRatcheting=false`. Do not run the operator as a cluster admin or loosen validation to make a run pass.
+- Every operator version binds `0.0.0.0:8888` (pprof). Run one dry run at a time on a host.
 
 ## Review Checklist
 
 - Check CRD compatibility: field names, JSON tags, enum strings, defaulting, validation markers, required/optional behavior, and status shape.
 - Check `+kubebuilder:default` against presence semantics: a zero-value default on a non-pointer `omitempty` field is a no-op, and a non-zero default needs a pointer field.
 - Check that the Go type can decode every value that admission accepts. One stored object that fails to decode, such as a negative number in a `uint32` field, fails the typed List of the whole kind, so the controller stops reconciling every object of that kind.
+- Check every optional pointer of a CR type for nil before the conversion reads a field of it. Admission accepts the object without it, so one such object panics the reconcile of that object on every retry.
 - Keep CRD validation no stricter than the remote API. A validation marker or CEL rule may move a remote error earlier, from a failed reconcile to admission. It must not reject a value the API accepts. Loosening a rule later is safe; tightening one is a breaking change, so an unverified rule has to be settled before it ships.
 - Bound lists used by CEL rules with the API limit. An unbounded list can make a nested CRD exceed the Kubernetes CEL cost budget.
 - Trace touched fields end to end: CR spec -> controller conversion -> Coralogix API request -> remote response -> status/conditions -> samples/docs.
@@ -476,6 +495,7 @@ Use this map to choose the smallest useful reading set before opening broad dire
 - `tests/e2e/` contains Go/Ginkgo tests that hit real Coralogix APIs. `tests/integration/` contains KUTTL scenarios.
 - `manifests/` holds the generated manifest of each opgen kind (`<Kind>.json`) and the Go package that embeds them. Do not edit the JSON files.
 - `tools/cxo-observer/` is a supporting observer tool.
+- `tools/upgrade-dryrun/` is the upgrade dry-run tool: its own Go module. It builds the operator at a git ref and runs it against envtest and a fake HTTPS Coralogix API, to show which API requests an upgrade changes. See its README.
 - `.claude/skills/<skill-name>/SKILL.md` stores short agent lessons. `.cursor/skills` is a symlink to that directory.
 
 Primary resource kinds:

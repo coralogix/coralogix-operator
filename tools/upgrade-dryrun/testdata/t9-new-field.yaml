@@ -1,0 +1,16 @@
+# T9: an Alert with a field that only the new CRD has. It goes in while the old operator is still
+# the leader, and the old operator must keep the field when it adds its finalizer.
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  name: new-field
+  namespace: default
+spec:
+  name: new field
+  priority: p2
+  futureField: kept
+  alertType:
+    logsImmediate:
+      logsFilter:
+        simpleFilter:
+          luceneQuery: error

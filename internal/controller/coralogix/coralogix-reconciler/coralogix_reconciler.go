@@ -259,8 +259,7 @@ func clearRemoteStatus(ctx context.Context, obj client.Object, r CoralogixReconc
 func AddFinalizer(ctx context.Context, log logr.Logger, obj client.Object, r CoralogixReconciler) error {
 	if !controllerutil.ContainsFinalizer(obj, r.FinalizerName()) {
 		log.Info("Adding finalizer")
-		controllerutil.AddFinalizer(obj, r.FinalizerName())
-		if err := config.GetClient().Update(ctx, obj); err != nil {
+		if err := utils.AddFinalizer(ctx, config.GetClient(), obj, r.FinalizerName()); err != nil {
 			return err
 		}
 	}
@@ -269,8 +268,7 @@ func AddFinalizer(ctx context.Context, log logr.Logger, obj client.Object, r Cor
 
 func RemoveFinalizer(ctx context.Context, log logr.Logger, obj client.Object, r CoralogixReconciler) error {
 	log.Info("Removing finalizer")
-	controllerutil.RemoveFinalizer(obj, r.FinalizerName())
-	return config.GetClient().Update(ctx, obj)
+	return utils.RemoveFinalizer(ctx, config.GetClient(), obj, r.FinalizerName())
 }
 
 func ManageErrorWithRequeue(ctx context.Context, obj coralogix.Object, operation, reason string, err error) (reconcile.Result, error) {

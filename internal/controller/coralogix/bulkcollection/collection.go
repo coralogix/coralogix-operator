@@ -175,8 +175,7 @@ func (r *Reconciler[T, C, R]) Reconcile(ctx context.Context, req ctrl.Request) (
 	}
 
 	if !controllerutil.ContainsFinalizer(cr, r.cfg.Finalizer) {
-		controllerutil.AddFinalizer(cr, r.cfg.Finalizer)
-		if err := config.GetClient().Update(ctx, cr); err != nil {
+		if err := utils.AddFinalizer(ctx, config.GetClient(), cr, r.cfg.Finalizer); err != nil {
 			if k8serrors.IsConflict(err) {
 				return ctrl.Result{Requeue: true}, nil
 			}
@@ -284,8 +283,7 @@ func (r *Reconciler[T, C, R]) reconcileDeletion(ctx context.Context, reconcileLo
 		return ctrl.Result{}, fmt.Errorf("update %s deletion progress failed", r.cfg.Kind)
 	}
 	if controllerutil.ContainsFinalizer(cr, r.cfg.Finalizer) {
-		controllerutil.RemoveFinalizer(cr, r.cfg.Finalizer)
-		if err := config.GetClient().Update(ctx, cr); err != nil {
+		if err := utils.RemoveFinalizer(ctx, config.GetClient(), cr, r.cfg.Finalizer); err != nil {
 			if k8serrors.IsNotFound(err) {
 				monitoring.DeleteResourceInfoMetric(r.cfg.Kind, cr.GetName(), cr.GetNamespace())
 				return ctrl.Result{}, nil
@@ -320,8 +318,7 @@ func (r *Reconciler[T, C, R]) reconcileSelectorMismatch(ctx context.Context, rec
 		return ctrl.Result{}, fmt.Errorf("clear %s status after selector mismatch failed", r.cfg.Kind)
 	}
 	if controllerutil.ContainsFinalizer(cr, r.cfg.Finalizer) {
-		controllerutil.RemoveFinalizer(cr, r.cfg.Finalizer)
-		if err := config.GetClient().Update(ctx, cr); err != nil {
+		if err := utils.RemoveFinalizer(ctx, config.GetClient(), cr, r.cfg.Finalizer); err != nil {
 			if k8serrors.IsConflict(err) {
 				return ctrl.Result{Requeue: true}, nil
 			}

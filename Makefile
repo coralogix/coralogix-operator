@@ -3,6 +3,11 @@
 IMG ?= coralogixrepo/coralogix-operator:latest
 # ENVTEST_K8S_VERSION refers to the version of kubebuilder assets to be downloaded by envtest binary.
 ENVTEST_K8S_VERSION = 1.30.3
+# UPGRADE_DRYRUN_K8S_VERSION is the API server version of the upgrade dry-run tool, apart from the
+# unit tests. The tool turns off the CRDValidationRatcheting feature gate, and a later Kubernetes
+# locks the gate on: its API server does not start with the flag. Raise this only to a version
+# that still accepts the flag.
+UPGRADE_DRYRUN_K8S_VERSION = 1.30.3
 
 # Get the currently used golang install path (in GOPATH/bin, unless GOBIN is set)
 ifeq (,$(shell go env GOBIN))
@@ -70,6 +75,26 @@ opgen-test: controller-gen ## Build, vet, and test the operator generator.
 .PHONY: crd-size-check
 crd-size-check: ## Fail when a CRD is too large for a client-side apply.
 	bash scripts/crd-size-check.sh
+
+##@ Upgrade dry run
+
+.PHONY: upgrade-dryrun
+upgrade-dryrun: ## Build the operator upgrade dry-run tool into bin/upgrade-dryrun.
+	cd tools/upgrade-dryrun && go build -o $(LOCALBIN)/upgrade-dryrun .
+
+.PHONY: upgrade-dryrun-test
+upgrade-dryrun-test: ## Build, vet, and test the upgrade dry-run tool. Runs no operator.
+	cd tools/upgrade-dryrun && go build ./... && go vet -tags dryrun ./... && go test ./...
+
+.PHONY: upgrade-dryrun-run-tests
+upgrade-dryrun-run-tests: envtest ## Run T1-T9 and the API server tests: build operator versions and run them against the fake API (minutes).
+	cd tools/upgrade-dryrun && \
+	KUBEBUILDER_ASSETS="$(shell $(ENVTEST) use $(UPGRADE_DRYRUN_K8S_VERSION) --bin-dir $(LOCALBIN) -p path)" \
+	go test -tags dryrun -timeout 80m -v . ./internal/kube/
+
+.PHONY: upgrade-dryrun-assets
+upgrade-dryrun-assets: envtest ## Print the envtest binary directory that the upgrade dry-run tool uses.
+	@$(ENVTEST) use $(UPGRADE_DRYRUN_K8S_VERSION) --bin-dir $(LOCALBIN) -p path
 
 ##@ Documentation
 .PHONY: generate-api-docs
