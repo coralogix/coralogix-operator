@@ -14,6 +14,7 @@ import (
 // list that the CR leaves out (unwrap, sendNullAsEmpty), and enabled is in Update only
 // (updateDefault).
 func TestKeyThingRequests(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -85,6 +86,7 @@ func keyThingOverrides(t *testing.T) string {
 // A request that nests an inlined object needs a requestAs line for each field of the object, or
 // the request would lose the field.
 func TestInlineOfAnObjectThatARequestNestsNeedsRequestAs(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	writeKeyThingOverrides(t, root, replaceOnce(t, keyThingOverrides(t), "requestAs: keyPermissions.permissions, ", ""))
 	err := generateFromInput(input, root, root)
@@ -96,6 +98,7 @@ func TestInlineOfAnObjectThatARequestNestsNeedsRequestAs(t *testing.T) {
 // A field that only Update has is in the CR only with an updateDefault line, which states the
 // value that Create stores.
 func TestUpdateOnlyFieldNeedsUpdateDefault(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	writeKeyThingOverrides(t, root, replaceOnce(t, keyThingOverrides(t), ", updateDefault: 'true'", ""))
 	err := generateFromInput(input, root, root)
@@ -105,6 +108,7 @@ func TestUpdateOnlyFieldNeedsUpdateDefault(t *testing.T) {
 }
 
 func TestUpdateDefaultAndItemNameLines(t *testing.T) {
+	t.Parallel()
 	const head = "resource: S\nmode: existing\nvalidators: {inferred: true}\n"
 	for _, c := range []struct {
 		name, file, want string

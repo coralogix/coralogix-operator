@@ -33,6 +33,7 @@ func validateKindFixture(t *testing.T, resource, contract, override string) erro
 // keepItemIDs makes Update read the stored resource and write the stored ids into the items that
 // have none. The CR has no field for the id, and Create never sends it.
 func TestKeepItemIDsReadsTheStoredIDsInUpdate(t *testing.T) {
+	t.Parallel()
 	files, err := renderNamedKindFixture(t, "ItemThing", syntheticContract(t), itemThingFile)
 	if err != nil {
 		t.Fatal(err)
@@ -72,6 +73,7 @@ func TestKeepItemIDsReadsTheStoredIDsInUpdate(t *testing.T) {
 
 // A path that the contract does not have would do nothing at run time, so the run stops.
 func TestKeepItemIDsChecksThePathsAgainstTheContract(t *testing.T) {
+	t.Parallel()
 	cases := map[string]struct {
 		line string
 		want string
@@ -95,6 +97,7 @@ func TestKeepItemIDsChecksThePathsAgainstTheContract(t *testing.T) {
 
 // The key needs a kind with an id in its status: a singleton has none to read the resource by.
 func TestKeepItemIDsNeedsAnIDKind(t *testing.T) {
+	t.Parallel()
 	base, err := os.ReadFile(filepath.Join("testdata", "root", "tools", "opgen", "kinds", "settingthing", "behavior-overrides.yaml"))
 	if err != nil {
 		t.Fatal(err)
@@ -107,6 +110,7 @@ func TestKeepItemIDsNeedsAnIDKind(t *testing.T) {
 }
 
 func TestKeepItemIDsKeyIsChecked(t *testing.T) {
+	t.Parallel()
 	for name, c := range map[string]struct{ body, want string }{
 		"no lists":          {"keepItemIDs: {storedAt: thing}\n", "name a list"},
 		"a bad list path":   {"keepItemIDs:\n  lists:\n    - {list: 'a..b', id: id, matchBy: [x]}\n", "not a property path"},
@@ -129,6 +133,7 @@ func TestKeepItemIDsKeyIsChecked(t *testing.T) {
 // to the resource inside it. The generated code names the wrapper property, so Needed and Keep look
 // for the lists inside the resource of the request and not in the outer request.
 func TestKeepItemIDsLooksInsideTheRequestWrapper(t *testing.T) {
+	t.Parallel()
 	base, err := os.ReadFile(filepath.Join("testdata", "root", "tools", "opgen", "kinds", "secretthing", "behavior-overrides.yaml"))
 	if err != nil {
 		t.Fatal(err)
@@ -154,6 +159,7 @@ func TestKeepItemIDsLooksInsideTheRequestWrapper(t *testing.T) {
 // reads that answer in the Get of keepItemIDs too: Update then returns ErrRemoteResourceGone for it, so
 // the shared reconciler removes status.id and creates the resource again. Without the key only a 404 counts.
 func TestKeepItemIDsReadsTheGoneAnswer(t *testing.T) {
+	t.Parallel()
 	render := func(e2e *e2eFile) string {
 		t.Helper()
 		file, err := overrides.Parse([]byte(itemThingFile))

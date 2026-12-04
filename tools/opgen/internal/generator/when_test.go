@@ -80,6 +80,7 @@ func copiesOf(t *testing.T, steps [][]sweepCopy) []map[string]any {
 }
 
 func TestWhenEntriesSetTheirValuesInTheCopyOfTheirMatch(t *testing.T) {
+	t.Parallel()
 	file := &e2eFile{When: kindEntries()}
 	file.Values = map[string]any{"kind": "slack", "parent": "p-slack"} // the full spec: a consistent base
 	steps, _, err := specsOf(t, whenSpec(), file)
@@ -100,6 +101,7 @@ func TestWhenEntriesSetTheirValuesInTheCopyOfTheirMatch(t *testing.T) {
 }
 
 func TestWhenEntriesThatSetOnePathLandInDifferentCopies(t *testing.T) {
+	t.Parallel()
 	file := &e2eFile{When: kindEntries(), Values: map[string]any{"kind": "slack", "parent": "p-slack"}}
 	steps, _, err := specsOf(t, whenSpec(), file)
 	if err != nil {
@@ -111,6 +113,7 @@ func TestWhenEntriesThatSetOnePathLandInDifferentCopies(t *testing.T) {
 }
 
 func TestWhenMatchesAnArmAndSetsItsData(t *testing.T) {
+	t.Parallel()
 	file := &e2eFile{When: queryEntries(), Values: map[string]any{"query": map[string]any{"logs": map[string]any{"lucene": "a"}}, "source": "s-logs"}}
 	steps, _, err := specsOf(t, whenSpec(), file)
 	if err != nil {
@@ -132,6 +135,7 @@ func TestWhenMatchesAnArmAndSetsItsData(t *testing.T) {
 }
 
 func TestWhenAppliesPerListItem(t *testing.T) {
+	t.Parallel()
 	file := &e2eFile{When: aggEntries()}
 	steps, v, err := specsOf(t, whenSpec(), file)
 	if err != nil {
@@ -164,6 +168,7 @@ func TestWhenAppliesPerListItem(t *testing.T) {
 }
 
 func TestWhenListInMatchCoversEachValue(t *testing.T) {
+	t.Parallel()
 	entries := []e2eWhen{
 		{Match: map[string]any{"aggs.type": []any{"min", "max"}}, Set: map[string]any{"aggs.meta": map[string]any{"samples": map[string]any{"sampleType": "s1"}}}},
 		{Match: map[string]any{"aggs.type": "hist"}, Set: map[string]any{"aggs.meta": map[string]any{"histogram": map[string]any{"buckets": "1"}}}},
@@ -180,6 +185,7 @@ func TestWhenListInMatchCoversEachValue(t *testing.T) {
 }
 
 func TestWhenCoupledPathNeedsAnEntryForEveryValue(t *testing.T) {
+	t.Parallel()
 	entries := kindEntries()[:1]
 	_, _, err := specsOf(t, whenSpec(), &e2eFile{When: entries})
 	shape := shapeOf(t, err, codeE2EWhenMissing)
@@ -200,6 +206,7 @@ func TestWhenCoupledPathNeedsAnEntryForEveryValue(t *testing.T) {
 }
 
 func TestWhenCoupledArmNeedsAnEntry(t *testing.T) {
+	t.Parallel()
 	_, _, err := specsOf(t, whenSpec(), &e2eFile{When: queryEntries()[:1]})
 	shape := shapeOf(t, err, codeE2EWhenMissing)
 	if !strings.Contains(shape.msg, "the oneOf arm spans of query") {
@@ -208,6 +215,7 @@ func TestWhenCoupledArmNeedsAnEntry(t *testing.T) {
 }
 
 func TestWhenValueWithoutAnEntryIsNotSweptAtACoupledPath(t *testing.T) {
+	t.Parallel()
 	// The sweep must not pick an open value at a coupled path: it has no data for it.
 	file := &e2eFile{When: kindEntries(), Values: map[string]any{"kind": "slack", "parent": "p-slack"}}
 	steps, _, err := specsOf(t, whenSpec(), file)
@@ -222,6 +230,7 @@ func TestWhenValueWithoutAnEntryIsNotSweptAtACoupledPath(t *testing.T) {
 }
 
 func TestWhenEntriesWithAnInvalidShapeFail(t *testing.T) {
+	t.Parallel()
 	cases := map[string]struct {
 		entry e2eWhen
 		code  string
@@ -246,6 +255,7 @@ func TestWhenEntriesWithAnInvalidShapeFail(t *testing.T) {
 
 // Two entries with different matches can set one path to two values. They must not share a copy.
 func TestWhenEntriesWithDifferentMatchesAndOneSetPathDoNotShareACopy(t *testing.T) {
+	t.Parallel()
 	entries := []e2eWhen{
 		{Match: map[string]any{"kind": "http"}, Set: map[string]any{"parent": "p-http"}},
 		{Match: map[string]any{"query": "spans"}, Set: map[string]any{"parent": "p-spans"}},
@@ -268,6 +278,7 @@ func TestWhenEntriesWithDifferentMatchesAndOneSetPathDoNotShareACopy(t *testing.
 }
 
 func TestWhenDecodesFromE2EYAML(t *testing.T) {
+	t.Parallel()
 	text := "when:\n  - match: {aggs.type: [min, max], kind: slack}\n    set:\n      parent: p\n      aggs.meta: {samples: {sampleType: s1}}\n"
 	path := filepath.Join(t.TempDir(), e2eFileName)
 	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
@@ -288,6 +299,7 @@ func TestWhenDecodesFromE2EYAML(t *testing.T) {
 // A fixed list in values: is the base of the full spec. The items that a copy plans for the same
 // list win over it, so a when entry in a list works with a fixed base.
 func TestPlannedItemsWinOverAFixedList(t *testing.T) {
+	t.Parallel()
 	fixed := []any{map[string]any{"type": "min", "meta": map[string]any{"samples": map[string]any{"sampleType": "s1"}}}}
 	file := &e2eFile{When: aggEntries(), Values: map[string]any{"aggs": fixed}}
 	steps, v, err := specsOf(t, whenSpec(), file)
@@ -311,6 +323,7 @@ func TestPlannedItemsWinOverAFixedList(t *testing.T) {
 // A list has a contract limit. A copy must not hold more planned items than the limit allows. The
 // entries that do not fit wait for another copy: none is dropped.
 func TestWhenPlannedItemsRespectTheListLimit(t *testing.T) {
+	t.Parallel()
 	d := whenSpec()
 	one := int64(1)
 	for _, f := range d.Spec.Fields {
@@ -340,6 +353,7 @@ func TestWhenPlannedItemsRespectTheListLimit(t *testing.T) {
 // A when entry that selects an arm must stay in play while values below the arm are open: at a
 // coupled path the sweep does not pick the arm by itself.
 func TestWhenArmIsRevisitedWhileItsValuesAreOpen(t *testing.T) {
+	t.Parallel()
 	entries := []e2eWhen{
 		{Match: map[string]any{"query": "logs"}},
 		{Match: map[string]any{"query": "spans"}},
@@ -362,6 +376,7 @@ func TestWhenArmIsRevisitedWhileItsValuesAreOpen(t *testing.T) {
 // One entry can list several arms. The sweep must come back to an arm of the list while values
 // below it are open, not fall back to the first arm.
 func TestWhenListOfArmsIsWorkedOffUntilEveryValueIsSent(t *testing.T) {
+	t.Parallel()
 	entries := []e2eWhen{{Match: map[string]any{"query": []any{"logs", "spans"}}}}
 	steps, v, err := specsOf(t, coverageSpec(), &e2eFile{When: entries})
 	if err != nil {
@@ -381,6 +396,7 @@ func TestWhenListOfArmsIsWorkedOffUntilEveryValueIsSent(t *testing.T) {
 // An entry that sets a whole object and an entry that matches an arm at the same path must not
 // share a copy: the literal would win, and the data of the arm entry would apply to the wrong arm.
 func TestWhenLiteralObjectAndForcedArmDoNotShareACopy(t *testing.T) {
+	t.Parallel()
 	entries := append(queryEntries(),
 		e2eWhen{Match: map[string]any{"kind": "http"}, Set: map[string]any{"query": map[string]any{"logs": map[string]any{"lucene": "http-only"}}}},
 		e2eWhen{Match: map[string]any{"kind": "mail"}},
@@ -401,6 +417,7 @@ func TestWhenLiteralObjectAndForcedArmDoNotShareACopy(t *testing.T) {
 }
 
 func TestOverlaysConflictOnASharedPathOrAParentPath(t *testing.T) {
+	t.Parallel()
 	mk := func(values map[string]any, arms map[string]string) *overlay {
 		o := newOverlay()
 		for k, v := range values {
@@ -434,6 +451,7 @@ func TestOverlaysConflictOnASharedPathOrAParentPath(t *testing.T) {
 // that sets the same item field differently would drop its match but keep its data: they must not
 // share a copy.
 func TestWhenGlobalEntryAndListItemEntriesDoNotShareACopyWhenTheyDisagree(t *testing.T) {
+	t.Parallel()
 	entries := []e2eWhen{
 		{Match: map[string]any{"kind": "http", "aggs.type": "min"}, Set: map[string]any{"parent": "p-http"}},
 		{Match: map[string]any{"kind": "mail"}},
@@ -466,6 +484,7 @@ func TestWhenGlobalEntryAndListItemEntriesDoNotShareACopyWhenTheyDisagree(t *tes
 // A fixed object in values: is the base. A when entry that sets a field inside it must reach the
 // copy: the value of the entry replaces the value of the base.
 func TestWhenSetsAFieldInsideAFixedObject(t *testing.T) {
+	t.Parallel()
 	entries := []e2eWhen{
 		{Match: map[string]any{"kind": "http"}, Set: map[string]any{"query.logs.lucene": "http-only"}},
 		{Match: map[string]any{"kind": "mail"}},
@@ -501,6 +520,7 @@ func TestWhenSetsAFieldInsideAFixedObject(t *testing.T) {
 // An entry that matches an arm and entries for the values below that arm belong in one copy: the
 // arm selects the object, and the value fills it. They are no conflict.
 func TestWhenArmAndEntriesForItsValuesCoexist(t *testing.T) {
+	t.Parallel()
 	entries := append(queryEntries()[:0:0],
 		e2eWhen{Match: map[string]any{"query": "logs"}},
 		e2eWhen{Match: map[string]any{"query": "spans"}},
@@ -524,6 +544,7 @@ func TestWhenArmAndEntriesForItsValuesCoexist(t *testing.T) {
 }
 
 func TestOverlaysOfAnArmAndOfAnotherArmsFieldConflict(t *testing.T) {
+	t.Parallel()
 	arm := newOverlay()
 	arm.arms["query"], arm.armNames["query"] = "spansQuery", "spans"
 	same := newOverlay()
@@ -540,6 +561,7 @@ func TestOverlaysOfAnArmAndOfAnotherArmsFieldConflict(t *testing.T) {
 
 // The contract can ask for more items than the selected entries give. The copy still needs them.
 func TestWhenPlannedItemsRespectTheListMinimum(t *testing.T) {
+	t.Parallel()
 	d := whenSpec()
 	two := int64(2)
 	for _, f := range d.Spec.Fields {
@@ -560,6 +582,7 @@ func TestWhenPlannedItemsRespectTheListMinimum(t *testing.T) {
 
 // A coupled field below a skipped arm needs no entry for each value: nothing can send them.
 func TestWhenCoupledValuesBelowASkippedArmNeedNoEntries(t *testing.T) {
+	t.Parallel()
 	entries := []e2eWhen{
 		{Match: map[string]any{"query": "logs"}},
 		{Match: map[string]any{"query.spans.agg": "p"}},
@@ -585,6 +608,7 @@ func pairEntries() []e2eWhen {
 // Padding a list to its minimum must keep the coupling: a padded item repeats a finished item
 // and does not pick a coupled value without its data.
 func TestWhenPaddedItemsKeepTheirCoupling(t *testing.T) {
+	t.Parallel()
 	d := pairSpec()
 	two := int64(2)
 	d.Spec.Fields[0].typ.MinItems = &two
@@ -609,6 +633,7 @@ func TestWhenPaddedItemsKeepTheirCoupling(t *testing.T) {
 
 // A list of enums below its minimum takes values that it does not hold yet: a set has no duplicates.
 func TestPaddedEnumListHasNoDuplicates(t *testing.T) {
+	t.Parallel()
 	d := coverageSpec()
 	three := int64(3)
 	for _, f := range d.Spec.Fields {
@@ -653,6 +678,7 @@ func TestPaddedEnumListHasNoDuplicates(t *testing.T) {
 
 // A map can need more than one entry.
 func TestMapIsPaddedToItsMinimumEntries(t *testing.T) {
+	t.Parallel()
 	two := int64(2)
 	labels := &crField{API: "labels", JSON: "labels", GoName: "Labels", Optional: true,
 		typ: &model.Type{Kind: model.Map, Elem: &model.Type{Kind: model.String}, MinItems: &two}}
@@ -670,6 +696,7 @@ func TestMapIsPaddedToItsMinimumEntries(t *testing.T) {
 // A fixed object above a list hides the items that entries plan below it: the object must come
 // from the type tree, or the data of the entries is lost.
 func TestFixedAncestorDoesNotHidePlannedItemsBelowIt(t *testing.T) {
+	t.Parallel()
 	d := whenSpec()
 	var aggs *crField
 	kept := d.Spec.Fields[:0:0]
@@ -704,6 +731,7 @@ func TestFixedAncestorDoesNotHidePlannedItemsBelowIt(t *testing.T) {
 // An item of an outer list holds an inner list. The overlay of an inner item wins over the overlay
 // of the outer item at a shared path: they must not share a copy when they disagree.
 func TestNestedListItemEntriesThatDisagreeDoNotShareACopy(t *testing.T) {
+	t.Parallel()
 	inner := &crType{schema: "Inner", Fields: []*crField{enumField("t", "InnerType", "t1", "t2")}}
 	outer := &crType{schema: "Outer", Fields: []*crField{enumField("k", "OuterKind", "k1", "k2"), listOf(objectField("inner", model.Object, inner))}}
 	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{listOf(objectField("outer", model.Object, outer))}}}
@@ -736,6 +764,7 @@ func TestNestedListItemEntriesThatDisagreeDoNotShareACopy(t *testing.T) {
 // A fixed object keeps the parts that entries do not touch. Only the planned list, or the forced
 // arm, is rebuilt: a sibling that names a real server-side object must stay what the file says.
 func TestFixedObjectKeepsItsSiblingsWhenAListBelowItIsPlanned(t *testing.T) {
+	t.Parallel()
 	d := pairSpec()
 	items := d.Spec.Fields[0]
 	wrapper := &crType{schema: "Wrapper", Fields: []*crField{stringField("resourceId"), items}}
@@ -762,6 +791,7 @@ func TestFixedObjectKeepsItsSiblingsWhenAListBelowItIsPlanned(t *testing.T) {
 }
 
 func TestFixedObjectKeepsItsSiblingsWhenAnArmIsForced(t *testing.T) {
+	t.Parallel()
 	conf := &crType{schema: "Conf", Fields: []*crField{stringField("id"),
 		objectField("x", model.Object, &crType{schema: "X", Fields: []*crField{stringField("note")}}),
 		objectField("y", model.Object, &crType{schema: "Y", Fields: []*crField{stringField("note")}})}}
@@ -798,6 +828,7 @@ func listMapSpec(key string) *kindData {
 // The items of a list-map need distinct keys. The extra items that the sweep adds, and the items
 // that entries plan, must not repeat a key: Kubernetes rejects the list.
 func TestListMapItemsGetDistinctKeys(t *testing.T) {
+	t.Parallel()
 	steps, _, err := specsOf(t, listMapSpec("id"), &e2eFile{})
 	if err != nil {
 		t.Fatal(err)
@@ -821,6 +852,7 @@ func TestListMapItemsGetDistinctKeys(t *testing.T) {
 }
 
 func TestListMapItemsOfWhenEntriesGetDistinctKeys(t *testing.T) {
+	t.Parallel()
 	entries := []e2eWhen{
 		{Match: map[string]any{"rules.mode": "a"}, Set: map[string]any{"rules.id": "same"}},
 		{Match: map[string]any{"rules.mode": "b"}, Set: map[string]any{"rules.id": "same"}},
@@ -847,6 +879,7 @@ func TestListMapItemsOfWhenEntriesGetDistinctKeys(t *testing.T) {
 
 // A key that a when entry sets is sent as it is. Entries with the same key go into separate copies.
 func TestListMapKeyOfAWhenEntryIsNotRenamed(t *testing.T) {
+	t.Parallel()
 	entries := []e2eWhen{
 		{Match: map[string]any{"rules.mode": "a"}, Set: map[string]any{"rules.id": "real-id"}},
 		{Match: map[string]any{"rules.mode": "b"}, Set: map[string]any{"rules.id": "real-id"}},
@@ -873,6 +906,7 @@ func TestListMapKeyOfAWhenEntryIsNotRenamed(t *testing.T) {
 
 // A generated key never takes the value of a key that an entry sets, in any order.
 func TestListMapGeneratedKeyAvoidsAnExplicitKey(t *testing.T) {
+	t.Parallel()
 	probe, _, err := specsOf(t, listMapSpec("id"), &e2eFile{})
 	if err != nil {
 		t.Fatal(err)
@@ -917,6 +951,7 @@ func TestListMapGeneratedKeyAvoidsAnExplicitKey(t *testing.T) {
 
 // A fixed key stays as it is. The sweep adds no second item, because it has no free key.
 func TestListMapFixedKeyIsNotRenamed(t *testing.T) {
+	t.Parallel()
 	file := &e2eFile{Values: map[string]any{"rules.id": "fixed-id"}}
 	steps, _, err := specsOf(t, listMapSpec("id"), file)
 	if err != nil {
@@ -934,6 +969,7 @@ func TestListMapFixedKeyIsNotRenamed(t *testing.T) {
 // A key that cannot be changed, an enum, drops the item that repeats it, and what the item would
 // have recorded. The list stays valid.
 func TestListMapEnumKeyDropsARepeatedItem(t *testing.T) {
+	t.Parallel()
 	steps, _, err := specsOf(t, listMapSpec("mode"), &e2eFile{})
 	if err != nil {
 		t.Fatal(err)

@@ -71,6 +71,7 @@ func readGenerated(t *testing.T, root, path string) string {
 
 // A nested optional scalar leaves the CR, the sample, and both requests.
 func TestNestedSkipRemovesAnOptionalField(t *testing.T) {
+	t.Parallel()
 	root, input := skipRoot(t, nil, nil)
 	writeThingOverrides(t, root, "types:\n  ThingItem:\n    fields:\n      weight: {skip: true}\n")
 	if err := generateFromInput(input, root, root); err != nil {
@@ -89,6 +90,7 @@ func TestNestedSkipRemovesAnOptionalField(t *testing.T) {
 // The E2M shape: an empty object arm of an optional oneOf. The shared module drops the arm, and
 // the CR keeps only the other arms.
 func TestNestedSkipRemovesAnEmptyOneOfArm(t *testing.T) {
+	t.Parallel()
 	editAPI := func(s string) string {
 		s = replaceOnce(t, s, "        queue: {$ref: '#/components/schemas/QueueThingConfig'}\n      oneOf:\n        - required: [http]\n        - required: [queue]\n",
 			"        queue: {$ref: '#/components/schemas/QueueThingConfig'}\n        none: {type: object}\n      oneOf:\n        - required: [http]\n        - required: [queue]\n        - required: [none]\n        - not:\n            anyOf:\n              - required: [http]\n              - required: [queue]\n              - required: [none]\n")
@@ -130,6 +132,7 @@ func TestNestedSkipRemovesAnEmptyOneOfArm(t *testing.T) {
 
 // A request that requires a nested field must send it, so the field cannot be skipped.
 func TestNestedSkipRejectsARequiredField(t *testing.T) {
+	t.Parallel()
 	root, input := skipRoot(t, nil, nil)
 	writeThingOverrides(t, root, "types:\n  ThingItem:\n    fields:\n      name: {skip: true}\n")
 	wantCode(t, generateFromInput(input, root, root), codeOverrideInvalid)
@@ -138,6 +141,7 @@ func TestNestedSkipRejectsARequiredField(t *testing.T) {
 // A line stays only while a request sends the field. The server sets revision: it is in the
 // resource and in no request.
 func TestNestedSkipRejectsAFieldThatNoRequestSends(t *testing.T) {
+	t.Parallel()
 	root, input := skipRoot(t, nil, nil)
 	writeThingOverrides(t, root, "types:\n  ThingSettings:\n    fields:\n      revision: {skip: true}\n")
 	wantCode(t, generateFromInput(input, root, root), codeOverrideUnused)
@@ -149,6 +153,7 @@ func TestNestedSkipRejectsAFieldThatNoRequestSends(t *testing.T) {
 // Create and Update name their own components for an object that the resource names ThingSettings.
 // The line names the component of the resource, and it changes both requests.
 func TestNestedSkipNamesTheComponentOfTheResource(t *testing.T) {
+	t.Parallel()
 	root, input := skipRoot(t, nil, nil)
 	writeThingOverrides(t, root, "types:\n  ThingSettings:\n    fields:\n      retries: {skip: true}\n")
 	if err := generateFromInput(input, root, root); err != nil {
@@ -165,6 +170,7 @@ func TestNestedSkipNamesTheComponentOfTheResource(t *testing.T) {
 
 // A request component can require the field under its own name. The merged type knows it.
 func TestNestedSkipRejectsAFieldThatARequestComponentRequires(t *testing.T) {
+	t.Parallel()
 	root, input := skipRoot(t, nil, nil)
 	writeThingOverrides(t, root, "types:\n  ThingSettings:\n    fields:\n      mode: {skip: true}\n")
 	wantCode(t, generateFromInput(input, root, root), codeOverrideInvalid)

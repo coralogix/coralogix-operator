@@ -15,6 +15,7 @@ import (
 // The alert properties are inlined in the CR and flattened in the requests, so this checks that no
 // requestAs line is needed for a field of the object.
 func TestAlertNewFieldWithoutOverrides(t *testing.T) {
+	t.Parallel()
 	input, err := source.Resolve(".")
 	if err != nil {
 		if os.Getenv("CI") != "" {

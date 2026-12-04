@@ -14,6 +14,7 @@ const statusFieldHead = "resource: BodyIDThing\nmode: existing\nvalidators: {inf
 // statusField sends another status field of the referenced resource, such as the numeric id that an
 // outbound webhook keeps in status.externalId.
 func TestReferenceStatusFieldResolvesThatField(t *testing.T) {
+	t.Parallel()
 	file, err := overrides.Parse([]byte(statusFieldHead + "      webhookId: {ref: {kind: OutboundWebhook, form: named, lookup: LookupWebhookName, statusField: externalId}}\n"))
 	if err != nil {
 		t.Fatal(err)
@@ -31,6 +32,7 @@ func TestReferenceStatusFieldResolvesThatField(t *testing.T) {
 }
 
 func TestReferenceStatusFieldNeedsANamedIntegerReference(t *testing.T) {
+	t.Parallel()
 	for name, line := range map[string]string{
 		"plain":          "      webhookId: {ref: {kind: OutboundWebhook, statusField: externalId}}\n",
 		"bad identifier": "      webhookId: {ref: {kind: OutboundWebhook, form: named, lookup: LookupWebhookName, statusField: 'a b'}}\n",
@@ -52,6 +54,7 @@ func TestReferenceStatusFieldNeedsANamedIntegerReference(t *testing.T) {
 
 // recorder gives the reconciler an event recorder, and the registry sets it from the manager.
 func TestRecorderKeyNeedsAHookAndAddsTheField(t *testing.T) {
+	t.Parallel()
 	const head = "resource: Thing\nmode: existing\nvalidators: {inferred: true}\n"
 	if _, err := overrides.Parse([]byte(head + "recorder: true\n")); err == nil || !strings.Contains(err.Error(), "recorder") {
 		t.Fatalf("recorder without a hook: Parse() error = %v", err)

@@ -107,6 +107,7 @@ func schemaProperties(t *testing.T, doc *yaml.Node, path ...string) []string {
 // are flattened the same way, so the shared model sees the same root oneOf group in all three. The
 // renderer nests the fields again at the object, with no requestAs line.
 func TestInlineOfAnObjectWithAOneOfMovesTheOneOfAndFlattensTheRequests(t *testing.T) {
+	t.Parallel()
 	out, file, err := reshapeInlineOneOf(t, inlineOneOfContract, inlineOneOfOverrides)
 	if err != nil {
 		t.Fatal(err)
@@ -149,6 +150,7 @@ func TestInlineOfAnObjectWithAOneOfMovesTheOneOfAndFlattensTheRequests(t *testin
 // A line that names the request path of a field wins over the derived path, and the shared model
 // never sees it.
 func TestFlattenedRequestPathUsesARequestAsLine(t *testing.T) {
+	t.Parallel()
 	_, file, err := reshapeInlineOneOf(t, inlineOneOfContract, strings.Replace(inlineOneOfOverrides, "      internal: {skip: true}\n", "      internal: {skip: true}\n      name: {requestAs: props.name}\n", 1))
 	if err != nil {
 		t.Fatal(err)
@@ -250,6 +252,7 @@ const renderableInlineOneOfOverrides = "resource: Thing\nmode: existing\nvalidat
 // the mask would name fields that the body does not have, and both arms of the oneOf. Such a kind
 // is rejected, and the same kind with a full-replace Update renders.
 func TestInlineOneOfRejectsAMaskedPatchUpdate(t *testing.T) {
+	t.Parallel()
 	if _, err := renderNamedKindFixture(t, "Thing", renderableInlineOneOfContract("put"), renderableInlineOneOfOverrides); err != nil {
 		t.Fatalf("the full-replace kind should render: %v", err)
 	}
@@ -262,6 +265,7 @@ func TestInlineOneOfRejectsAMaskedPatchUpdate(t *testing.T) {
 // A field of the object that has the name of another field of the request would be a key twice in
 // the flat request, and a name that both list as required would be listed twice.
 func TestInlineOneOfRejectsANameThatTheRequestAlreadyHas(t *testing.T) {
+	t.Parallel()
 	body := "              type: object\n              properties:\n                props:"
 	for name, c := range map[string]struct{ replace, want string }{
 		"a property":      {"              type: object\n              properties:\n                alpha: {type: string}\n                props:", `has the field "alpha"`},
@@ -279,6 +283,7 @@ func TestInlineOneOfRejectsANameThatTheRequestAlreadyHas(t *testing.T) {
 
 // A request with a oneOf of its own cannot take the oneOf of the object.
 func TestInlineOneOfNeedsRequestsWithoutAOneOf(t *testing.T) {
+	t.Parallel()
 	contract := strings.Replace(inlineOneOfContract, "              type: object\n              properties:\n                props:", "              type: object\n              oneOf: [{required: [props], type: object}]\n              properties:\n                props:", 1)
 	_, _, err := reshapeInlineOneOf(t, contract, inlineOneOfOverrides)
 	if err == nil || !strings.Contains(err.Error(), "oneOf of its own") {
@@ -288,6 +293,7 @@ func TestInlineOneOfNeedsRequestsWithoutAOneOf(t *testing.T) {
 
 // The resource and the other inlined objects must have no oneOf of their own.
 func TestInlineOneOfNeedsAResourceWithoutAOneOf(t *testing.T) {
+	t.Parallel()
 	contract := strings.Replace(inlineOneOfContract, "    Thing:\n      type: object\n", "    Thing:\n      type: object\n      oneOf: [{required: [id], type: object}]\n", 1)
 	_, _, err := reshapeInlineOneOf(t, contract, inlineOneOfOverrides)
 	if err == nil || !strings.Contains(err.Error(), "has a oneOf, which moves to the resource") {
@@ -298,6 +304,7 @@ func TestInlineOneOfNeedsAResourceWithoutAOneOf(t *testing.T) {
 // An object without a oneOf keeps the requests as they are, and a skipped field of it counts as
 // named: the rebuilt object leaves it out.
 func TestInlineWithoutAOneOfKeepsTheRequestsAndAcceptsASkippedField(t *testing.T) {
+	t.Parallel()
 	contract := strings.Replace(inlineOneOfContract, "      oneOf:\n        - {required: [alpha], type: object}\n        - {required: [beta], type: object}\n", "", 1)
 	file := strings.Replace(inlineOneOfOverrides, "      internal: {skip: true}\n", "      internal: {skip: true}\n      name: {requestAs: props.name}\n      alpha: {requestAs: props.alpha}\n      beta: {requestAs: props.beta}\n", 1)
 	out, parsed, err := reshapeInlineOneOf(t, contract, file)

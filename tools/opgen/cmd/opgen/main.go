@@ -5,6 +5,8 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
+	"strings"
 
 	"github.com/coralogix/coralogix-operator/v2/tools/opgen/internal/generator"
 	"github.com/coralogix/coralogix-operator/v2/tools/opgen/internal/version"
@@ -83,6 +85,8 @@ func runCheck(args []string) int {
 	openAPI := set.String("openapi", "", "local candidate OpenAPI file")
 	e2e := set.String("e2e", "", "e2e.yaml file of the kind")
 	overridesFile := set.String("overrides", "", "behavior-overrides.yaml file of the kind")
+	resourceList := set.String("resource-list", "", "file with one component name per line: check each on its own, with no kind files")
+	out := set.String("out", "", "with --resource-list: the directory for one report per component")
 	if err := set.Parse(args); err != nil {
 		return 2
 	}
@@ -90,7 +94,50 @@ func runCheck(args []string) int {
 		fmt.Fprintf(os.Stderr, "opgen: unexpected arguments: %v\n", set.Args())
 		return 2
 	}
+	if *resourceList != "" {
+		return runCheckEach(*resourceList, *openAPI, *out)
+	}
 	if err := generator.Check(generator.CheckOptions{Kind: *kind, Resource: *resource, OpenAPIPath: *openAPI, E2EPath: *e2e, OverridesPath: *overridesFile}); err != nil {
+		fmt.Fprintf(os.Stderr, "opgen: %s\n", err)
+		return 1
+	}
+	return 0
+}
+
+// runCheckEach checks each component of the list. It writes <out>/<component>.txt, with "/" as "_",
+// holding what `opgen check --resource <component>` prints and "exit 1" when that check fails, so a
+// report matches one that a shell writes for a single check.
+func runCheckEach(listPath, openAPI, out string) int {
+	if openAPI == "" || out == "" {
+		fmt.Fprintln(os.Stderr, "opgen: --resource-list needs --openapi and --out")
+		return 2
+	}
+	data, err := os.ReadFile(listPath)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "opgen: %s\n", err)
+		return 1
+	}
+	var resources []string
+	for _, line := range strings.Split(string(data), "\n") {
+		if line = strings.TrimSpace(line); line != "" {
+			resources = append(resources, line)
+		}
+	}
+	var writeErr error
+	err = generator.CheckEach(openAPI, resources, func(resource string, err error) {
+		text := ""
+		if err != nil {
+			text = fmt.Sprintf("opgen: %s\nexit 1\n", err)
+		}
+		file := filepath.Join(out, strings.ReplaceAll(resource, "/", "_")+".txt")
+		if werr := os.WriteFile(file, []byte(text), 0o644); werr != nil && writeErr == nil {
+			writeErr = werr
+		}
+	})
+	if err == nil {
+		err = writeErr
+	}
+	if err != nil {
 		fmt.Fprintf(os.Stderr, "opgen: %s\n", err)
 		return 1
 	}
@@ -100,6 +147,7 @@ func runCheck(args []string) int {
 func printUsage() {
 	fmt.Fprintln(os.Stderr, "usage: opgen generate")
 	fmt.Fprintln(os.Stderr, "       opgen check --resource <component> --openapi <candidate_openapi_file> [--kind <kind>] [--e2e <file>] [--overrides <file>]")
+	fmt.Fprintln(os.Stderr, "       opgen check --resource-list <file> --openapi <candidate_openapi_file> --out <dir>")
 	fmt.Fprintln(os.Stderr, "       opgen version")
 	fmt.Fprintln(os.Stderr, "       opgen check-schema --base <commit>")
 }

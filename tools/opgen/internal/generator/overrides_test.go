@@ -38,6 +38,7 @@ func checkRefThing(t *testing.T, edit func(string) string) error {
 }
 
 func TestOverridesFile(t *testing.T) {
+	t.Parallel()
 	if err := checkRefThing(t, func(s string) string { return s }); err != nil {
 		t.Fatalf("the seed file: %v", err)
 	}
@@ -157,6 +158,7 @@ func TestOverridesFile(t *testing.T) {
 
 // A ref line on a field that is not a string id is an error.
 func TestRefNeedsAStringID(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	overridesPath := filepath.Join(dir, "behavior-overrides.yaml")
 	file := "resource: Thing\nmode: new\ntypes:\n  Thing:\n    fields:\n      enabled:\n        ref: {kind: Thing}\n"
@@ -170,6 +172,7 @@ func TestRefNeedsAStringID(t *testing.T) {
 
 // A ref line names a kind of the operator.
 func TestRefKindMustExist(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	path := filepath.Join(root, kindsDir, "refthing", "behavior-overrides.yaml")
 	data, err := os.ReadFile(path)
@@ -185,6 +188,7 @@ func TestRefKindMustExist(t *testing.T) {
 // A released kind can use the one-rule NCRef for an optional field. An absent field must not
 // write a zero id to the API request.
 func TestOptionalReleasedReference(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	path := filepath.Join(root, kindsDir, "refthing", "behavior-overrides.yaml")
 	data, err := os.ReadFile(path)
@@ -232,6 +236,7 @@ func checkBodyIDThing(t *testing.T, edit func(string) string) error {
 
 // The validators and api keys of a kind that users already have.
 func TestValidatorsAndAPIKeys(t *testing.T) {
+	t.Parallel()
 	if err := checkBodyIDThing(t, func(s string) string { return s }); err != nil {
 		t.Fatalf("the seed file: %v", err)
 	}
@@ -306,6 +311,7 @@ func TestValidatorsAndAPIKeys(t *testing.T) {
 
 // validators.inferred: false on a contract without limits changes nothing, so the line is unused.
 func TestInferredFalseWithoutLimitsIsUnused(t *testing.T) {
+	t.Parallel()
 	data, err := os.ReadFile(filepath.Join("testdata", "openapi.yaml"))
 	if err != nil {
 		t.Fatal(err)

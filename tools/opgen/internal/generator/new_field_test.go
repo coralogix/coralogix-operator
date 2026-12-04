@@ -19,6 +19,7 @@ import (
 // renders it with the committed behavior-overrides file: the rendering keeps every line of the
 // rendering of the pinned contract, and adds the field.
 func TestReleasedKindTakesANewFieldWithoutOverrides(t *testing.T) {
+	t.Parallel()
 	input, err := source.Resolve(".")
 	if err != nil {
 		if os.Getenv("CI") != "" {
@@ -94,6 +95,7 @@ func TestReleasedKindTakesANewFieldWithoutOverrides(t *testing.T) {
 // A new GlobalRouter field enters the current generated test. The chart 2.0 create spec stays
 // fixed, because that chart cannot accept fields added after its release.
 func TestGlobalRouterNewFieldKeepsReleasedUpgradeSpec(t *testing.T) {
+	t.Parallel()
 	input, err := source.Resolve(".")
 	if err != nil {
 		if os.Getenv("CI") != "" {
@@ -233,6 +235,7 @@ func normalizeSpace(s string) string { return strings.Join(strings.Fields(s), " 
 // A new View field flows into the type, both requests, the sample, and the current generated
 // test with no behavior-overrides line. The chart 0.5 create spec stays fixed.
 func TestViewNewFieldWithoutOverrides(t *testing.T) {
+	t.Parallel()
 	input, err := source.Resolve(".")
 	if err != nil {
 		if os.Getenv("CI") != "" {
@@ -337,6 +340,7 @@ func withNewViewField(t *testing.T, spec []byte) []byte {
 // sample, and the e2e test with no new behavior-overrides line. The released chart upgrade check
 // stays as it is. The createAs, sendNullAsEmpty, and nested skip lines of the kind do not stop it.
 func TestEvents2MetricNewFieldWithoutOverrides(t *testing.T) {
+	t.Parallel()
 	input, err := source.Resolve(".")
 	if err != nil {
 		if os.Getenv("CI") != "" {
@@ -441,6 +445,7 @@ func withNewE2MField(t *testing.T, spec []byte) []byte {
 // and the e2e test of each TCO policies kind with no new behavior-overrides line. The request holds
 // the field in the policy wrapper. The released chart upgrade check stays as it is.
 func TestTCOPoliciesNewFieldWithoutOverrides(t *testing.T) {
+	t.Parallel()
 	input, err := source.Resolve(".")
 	if err != nil {
 		if os.Getenv("CI") != "" {
@@ -528,6 +533,7 @@ func withNewPolicyField(t *testing.T, spec []byte) []byte {
 // conversion sends it in both. The groups, ignored, optional, and enum lines of the kind do not stop
 // it, and the released chart upgrade check stays as it is.
 func TestSLONewFieldWithoutOverrides(t *testing.T) {
+	t.Parallel()
 	input, err := source.Resolve(".")
 	if err != nil {
 		if os.Getenv("CI") != "" {
@@ -633,6 +639,7 @@ func withNewSLOField(t *testing.T, spec []byte) []byte {
 // the top level, flow into the type, the request, the sample, and the generated test with no
 // behavior-overrides line. The chart 0.5 upgrade spec stays fixed.
 func TestArchiveLogsTargetNewFieldWithoutOverrides(t *testing.T) {
+	t.Parallel()
 	input, err := source.Resolve(".")
 	if err != nil {
 		if os.Getenv("CI") != "" {
@@ -722,6 +729,7 @@ func withNewArchiveFields(t *testing.T, spec []byte) []byte {
 // conversions, the sample, and the e2e test with no new behavior-overrides line. The unsupported
 // arms, the immutable fields, and updateMask: omit of the kind do not stop it.
 func TestAIEvaluationNewFieldWithoutOverrides(t *testing.T) {
+	t.Parallel()
 	input, err := source.Resolve(".")
 	if err != nil {
 		if os.Getenv("CI") != "" {
@@ -823,6 +831,7 @@ func withNewAIEvaluationField(t *testing.T, spec []byte) []byte {
 // A new optional field of the family reaches the type, both family conversions, the nested update
 // mask, the sample, and the e2e test with no new override line. The mask names it as family.probeNote.
 func TestConfigurationGroupNewFieldWithoutOverrides(t *testing.T) {
+	t.Parallel()
 	input, err := source.Resolve(".")
 	if err != nil {
 		if os.Getenv("CI") != "" {
@@ -908,6 +917,7 @@ func withNewFamilyField(t *testing.T, spec []byte) []byte {
 // A new rule field reaches the generated CR, both requests, the sample, and the live test.
 // The handwritten hooks only change the rules that the generated conversion built.
 func TestQuotaAllocationRuleSetNewRuleFieldWithoutOverrides(t *testing.T) {
+	t.Parallel()
 	input, err := source.Resolve(".")
 	if err != nil {
 		t.Fatal(err)
@@ -974,6 +984,7 @@ func TestQuotaAllocationRuleSetNewRuleFieldWithoutOverrides(t *testing.T) {
 // A new field of Integration reaches the type, both conversions, the sample, and the e2e test with
 // no new override line. The fields that the hooks set stay out of the conversions.
 func TestIntegrationNewFieldWithoutOverrides(t *testing.T) {
+	t.Parallel()
 	input, err := source.Resolve(".")
 	if err != nil {
 		if os.Getenv("CI") != "" {
@@ -1061,6 +1072,7 @@ func withComponentField(t *testing.T, spec []byte, components ...string) []byte 
 // and the e2e test with no new behavior-overrides line. The released chart upgrade check stays as
 // it is. The getByIDs, name, required, and description lines of the kind do not stop it.
 func TestScopeNewFieldWithoutOverrides(t *testing.T) {
+	t.Parallel()
 	input, err := source.Resolve(".")
 	if err != nil {
 		if os.Getenv("CI") != "" {
@@ -1165,6 +1177,7 @@ func withNewScopeField(t *testing.T, spec []byte) []byte {
 // it is. The inline, requestAs, updateAs, updateDefault, itemName, and hook lines of the kind do not
 // stop it.
 func TestApiKeyNewFieldWithoutOverrides(t *testing.T) {
+	t.Parallel()
 	input, err := source.Resolve(".")
 	if err != nil {
 		if os.Getenv("CI") != "" {
@@ -1271,6 +1284,7 @@ func withNewAPIKeyField(t *testing.T, spec []byte) []byte {
 // request conversions, the sample, and the e2e test with no new behavior-overrides line. The
 // response nests it in config, which the kind inlines, and the hooks and getFromList do not stop it.
 func TestAICustomEvaluationNewFieldWithoutOverrides(t *testing.T) {
+	t.Parallel()
 	input, err := source.Resolve(".")
 	if err != nil {
 		if os.Getenv("CI") != "" {
@@ -1373,6 +1387,7 @@ func withNewAICustomEvaluationField(t *testing.T, spec []byte) []byte {
 // and the e2e test with no new behavior-overrides line. The released chart upgrade check stays as
 // it is. The hook fields, the spec fields of the hooks, and the other lines of the kind do not stop it.
 func TestRuleGroupNewFieldWithoutOverrides(t *testing.T) {
+	t.Parallel()
 	input, err := source.Resolve(".")
 	if err != nil {
 		if os.Getenv("CI") != "" {
@@ -1477,6 +1492,7 @@ func withNewRuleGroupField(t *testing.T, spec []byte) []byte {
 // the conversions with no new behavior-overrides line: the subgroups and the rules are generated, and
 // the hooks set only the matchers, the orders, and the values that the API shows in another form.
 func TestRuleGroupNewRuleFieldsWithoutOverrides(t *testing.T) {
+	t.Parallel()
 	input, err := source.Resolve(".")
 	if err != nil {
 		if os.Getenv("CI") != "" {

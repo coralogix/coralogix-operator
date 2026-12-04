@@ -35,6 +35,7 @@ types:
 `
 
 func TestMethodAndUpdateNameGapsRender(t *testing.T) {
+	t.Parallel()
 	contract, err := os.ReadFile(filepath.Join("testdata", "methodthing.yaml"))
 	if err != nil {
 		t.Fatal(err)
@@ -74,6 +75,7 @@ func TestMethodAndUpdateNameGapsRender(t *testing.T) {
 }
 
 func TestMethodAndUpdateNameKeysAreChecked(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ name, override, code string }{
 		{"method policy is required", strings.ReplaceAll(strings.Replace(methodThingOverrides, "  methods: {create: PUT, update: POST}\n", "", 1), "updateMask: omit\n", ""), "OPERATION_METHOD_INCOMPATIBLE"},
 		{"an update name must exist", strings.Replace(methodThingOverrides, "updateAs: newName", "updateAs: missingName", 1), "REQUEST_NAME_NOT_FOUND"},

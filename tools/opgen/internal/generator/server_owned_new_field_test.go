@@ -13,6 +13,7 @@ import (
 // line in its kind files: the run passes, and the e2e test has coverage steps that send each new value
 // and arm. A guard that stops the run for this shape would fail the regeneration of ArchiveRetentions.
 func TestServerOwnedKindTakesNewFieldsWithoutOverrides(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 
 	// The stand-in SDK gets the same changes as the contract.

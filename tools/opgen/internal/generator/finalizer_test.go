@@ -10,6 +10,7 @@ import (
 )
 
 func TestFinalizerKeyParse(t *testing.T) {
+	t.Parallel()
 	const head = "resource: Thing\nmode: existing\nvalidators: {inferred: true}\n"
 	if _, err := overrides.Parse([]byte(head + "finalizer: thing.coralogix.com/finalizer\n")); err != nil {
 		t.Fatalf("a qualified name in mode existing: %v", err)
@@ -25,6 +26,7 @@ func TestFinalizerKeyParse(t *testing.T) {
 }
 
 func TestFinalizerKeyChangesTheGeneratedName(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	path := filepath.Join(root, kindsDir, "thing", "behavior-overrides.yaml")
 	write := func(finalizer string) {

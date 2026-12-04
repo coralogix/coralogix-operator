@@ -16,6 +16,7 @@ import (
 // shapes of the Product Analytics kinds: a singleton with only Get and Update, a top-level update
 // mask with a oneOf behind it, and a set of objects.
 func TestNewKindShapesOfProductAnalytics(t *testing.T) {
+	t.Parallel()
 	root, err := filepath.Abs(filepath.Join("..", "..", "..", ".."))
 	if err != nil {
 		t.Fatal(err)
@@ -38,12 +39,14 @@ func TestNewKindShapesOfProductAnalytics(t *testing.T) {
 }
 
 func TestAlwaysExistsSingletonNeedsNoOverrides(t *testing.T) {
+	t.Parallel()
 	if err := checkLifecycle(&model.Resource{Singleton: true, AlwaysExists: true}, nil); err != nil {
 		t.Fatalf("a singleton with only Get and Update must be supported for a new kind: %v", err)
 	}
 }
 
 func TestTopLevelMaskAcceptsAWholeOneOfOnlyForANewKind(t *testing.T) {
+	t.Parallel()
 	report := issue.Report{
 		{Code: "UPDATE_MASK_NESTED_ONEOF_UNSUPPORTED"},
 		{Code: "UPDATE_MASK_CONTRACT_INVALID"},
@@ -62,6 +65,7 @@ func TestTopLevelMaskAcceptsAWholeOneOfOnlyForANewKind(t *testing.T) {
 }
 
 func TestPluralKeepsAPluralNoun(t *testing.T) {
+	t.Parallel()
 	for kind, want := range map[string]string{
 		"ProductAnalyticsSettings": "productanalyticssettings",
 		"TCOLogsPolicies":          "tcologspolicies",
@@ -82,6 +86,7 @@ func TestPluralKeepsAPluralNoun(t *testing.T) {
 // The Update of the settings singleton is a PATCH, and the API requires update_mask. The generated
 // controller must send it, or every reconcile fails with 400.
 func TestAlwaysExistsSingletonSendsItsUpdateMask(t *testing.T) {
+	t.Parallel()
 	root, err := filepath.Abs(filepath.Join("..", "..", "..", ".."))
 	if err != nil {
 		t.Fatal(err)
@@ -113,6 +118,7 @@ func TestAlwaysExistsSingletonSendsItsUpdateMask(t *testing.T) {
 // settings singleton has the enabled field of that feature. The e2e tests of the saved views must
 // turn it on first, and the test of the settings defines the helper. Nothing in a kind file says so.
 func TestFeatureSwitchIsLinkedFromTheContract(t *testing.T) {
+	t.Parallel()
 	root, err := filepath.Abs(filepath.Join("..", "..", "..", ".."))
 	if err != nil {
 		t.Fatal(err)

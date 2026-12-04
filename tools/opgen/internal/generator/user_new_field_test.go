@@ -16,6 +16,7 @@ import (
 // A new optional API field of the user template reaches every generated User surface without a new
 // override, and the batch requests, the result and the delete stay as they are.
 func TestUserNewFieldWithoutOverrides(t *testing.T) {
+	t.Parallel()
 	input, render := userRenderer(t)
 	before := render(input.OpenAPI)
 	after := render(withUserProbeNote(t, input.OpenAPI))
@@ -126,6 +127,7 @@ func renderUser(input source.Input, file *overrides.File, e2e *e2eFile, spec []b
 // A new optional field inside a nested object of the access type reaches the generated type and both
 // requests with no override, as a new top-level field does: the arm is an object of the template.
 func TestUserNewNestedFieldWithoutOverrides(t *testing.T) {
+	t.Parallel()
 	input, render := userRenderer(t)
 	before := render(input.OpenAPI)
 	after := render(withNestedProbe(t, input.OpenAPI))
@@ -163,6 +165,7 @@ func withNestedProbe(t *testing.T, spec []byte) []byte {
 // no new line: a new field whose limits only the resource has, and the API aligning the limits of
 // the template with the resource, which used to make a field line report itself unused.
 func TestUserLimitsDriftWithoutOverrides(t *testing.T) {
+	t.Parallel()
 	input, render := userRenderer(t)
 	before := render(input.OpenAPI)
 
@@ -215,6 +218,7 @@ func mutateUserContract(t *testing.T, spec []byte, change func(template, resourc
 // states no requestValueBy, requireOne, or requiredMayBeEmpty line, and a new arm needs only its own
 // knob in the API.
 func TestUserArmValuesFromKnobs(t *testing.T) {
+	t.Parallel()
 	input, file, e2e := userInputs(t)
 	derived, err := renderUser(input, file, e2e, input.OpenAPI)
 	if err != nil {
@@ -336,6 +340,7 @@ func mutateAccessType(t *testing.T, spec []byte, change func(accessType map[stri
 // An arm with no fields is a map with no properties (kind-level emptyArms: map), and it is a struct
 // again as soon as the API gives it a field, with no line to change. The kind states no line for it.
 func TestUserEmptyArmGainsAField(t *testing.T) {
+	t.Parallel()
 	input, file, e2e := userInputs(t)
 	derived, err := renderUser(input, file, e2e, input.OpenAPI)
 	if err != nil {

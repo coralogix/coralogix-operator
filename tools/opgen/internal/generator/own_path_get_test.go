@@ -39,6 +39,7 @@ func checkOwnPathThing(t *testing.T, file string) error {
 // Without the key, the shared module wants Get on the path of Update. With it, opgen gives the
 // module a contract where Get is on that path.
 func TestGetAtOwnPathMovesGetToTheItemPath(t *testing.T) {
+	t.Parallel()
 	err := checkOwnPathThing(t, ownPathOverrides)
 	if err == nil || !strings.Contains(err.Error(), "RESOURCE_LIFECYCLE_INCOMPLETE") {
 		t.Fatalf("without the key, want RESOURCE_LIFECYCLE_INCOMPLETE, got %v", err)
@@ -76,6 +77,7 @@ func TestGetAtOwnPathMovesGetToTheItemPath(t *testing.T) {
 
 // Another operation on the path of Get keeps the path.
 func TestGetAtOwnPathKeepsAPathThatHasAnotherOperation(t *testing.T) {
+	t.Parallel()
 	file, err := overrides.Parse([]byte(ownPathOverrides + "  getAtOwnPath: true\n"))
 	if err != nil {
 		t.Fatal(err)
@@ -100,6 +102,7 @@ func TestGetAtOwnPathKeepsAPathThatHasAnotherOperation(t *testing.T) {
 
 // The parameters of the path of Get go with it, even when the item path has parameters of its own.
 func TestGetAtOwnPathKeepsTheParametersOfThePathOfGet(t *testing.T) {
+	t.Parallel()
 	file, err := overrides.Parse([]byte(ownPathOverrides + "  getAtOwnPath: true\n"))
 	if err != nil {
 		t.Fatal(err)
@@ -132,6 +135,7 @@ func TestGetAtOwnPathKeepsTheParametersOfThePathOfGet(t *testing.T) {
 }
 
 func TestGetAtOwnPathIsRejectedWhereItDoesNotApply(t *testing.T) {
+	t.Parallel()
 	for name, test := range map[string]struct{ file, want string }{
 		"no operations":         {"resource: T\nmode: existing\nvalidators:\n  inferred: true\napi:\n  getAtOwnPath: true\n", "needs api.operations"},
 		"id in the body":        {"resource: T\nmode: existing\nvalidators:\n  inferred: true\napi:\n  operations: {create: C, get: G, update: U, delete: D}\n  updateIDInBody: true\n  getAtOwnPath: true\n", "cannot go with"},
@@ -155,6 +159,7 @@ func TestGetAtOwnPathIsRejectedWhereItDoesNotApply(t *testing.T) {
 // The golden OwnPathThing has its Get on /own-path-things/id/{thing_id}. The generated code calls
 // each operation by its SDK name, with the id as an argument, so the path of Get never shows.
 func TestGetAtOwnPathGeneratesCallsByName(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)

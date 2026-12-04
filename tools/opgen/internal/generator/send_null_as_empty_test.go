@@ -14,6 +14,7 @@ func sendNullOverrides(lines string) string {
 
 // An unset optional string is sent as "", and an unset optional list as [], in Create and Update.
 func TestSendNullAsEmptySendsAnEmptyValue(t *testing.T) {
+	t.Parallel()
 	root, input := skipRoot(t, nil, nil)
 	writeOverrides(t, root, sendNullOverrides("      description: {sendNullAsEmpty: true}\n      items: {sendNullAsEmpty: true}\n"))
 	if err := generateFromInput(input, root, root); err != nil {
@@ -42,6 +43,7 @@ func TestSendNullAsEmptySendsAnEmptyValue(t *testing.T) {
 }
 
 func TestSendNullAsEmptyRejectsOtherShapes(t *testing.T) {
+	t.Parallel()
 	for name, line := range map[string]string{
 		"a required field":    "      name: {sendNullAsEmpty: true}\n",
 		"a bool":              "      enabled: {sendNullAsEmpty: true}\n",
@@ -63,6 +65,7 @@ func TestSendNullAsEmptyRejectsOtherShapes(t *testing.T) {
 }
 
 func TestSendNullAsEmptyParsing(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, mode, line string
 		valid            bool
