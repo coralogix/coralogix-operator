@@ -750,10 +750,15 @@ func (v *sampleValues) field(f *crField, path string, full bool) (any, error) {
 	}
 	// A knob example yields to e2e.yaml: a value or a when entry below the field is built in.
 	if value, ok := knobExample(f); ok && !armForced && !planned && !v.fileTouches(path) {
-		if v.record {
-			v.cov.literal(f, value)
+		if !v.sweepOpenBelow(f) {
+			if v.record {
+				v.cov.literal(f, value)
+			}
+			return value, nil
 		}
-		return value, nil
+		// The sweep has enum values or arms below the example to send yet: the plain parts of the
+		// example stay, and the rest is built.
+		v.keepExampleParts(f.object, path, plainJSON(value))
 	}
 	if f.joinedBy != "" {
 		item, err := stringValue(f.API, f.typ, path)
@@ -1087,6 +1092,43 @@ func (v *sampleValues) keepFixedParts(path string, value any) {
 	}
 	for key, part := range object {
 		v.virtual[path+"."+key] = part
+	}
+}
+
+// sweepOpenBelow says that the sweep has enum values or oneOf arms below the object field to send yet.
+func (v *sampleValues) sweepOpenBelow(f *crField) bool {
+	return v.sweeping && v.record && f.object != nil && v.cov.openBelow(f, map[*crType]bool{}) != 0
+}
+
+// keepExampleParts makes each plain part of an object example a fixed value of its own path. An
+// enum, a oneOf arm, and a list or map of objects are left to the sweep. A nested object is kept
+// part by part, the same way.
+func (v *sampleValues) keepExampleParts(t *crType, path string, value any) {
+	object, ok := value.(map[string]any)
+	if !ok || t == nil {
+		return
+	}
+	arms := map[string]bool{}
+	for _, g := range t.groups {
+		for _, a := range g.Arms {
+			arms[a] = true
+		}
+	}
+	for _, child := range t.Fields {
+		part, ok := object[child.JSON]
+		if !ok || child.enum != nil || arms[child.API] {
+			continue
+		}
+		childPath := path + "." + child.JSON
+		switch {
+		case child.object == nil:
+			if v.virtual == nil {
+				v.virtual = map[string]any{}
+			}
+			v.virtual[childPath] = part
+		case child.typ != nil && child.typ.Kind == model.Object:
+			v.keepExampleParts(child.object, childPath, part)
+		}
 	}
 }
 

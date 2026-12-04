@@ -230,10 +230,11 @@ func (v *sampleValues) applyKnobRules(t *crType, prefix string, out *omap, full 
 			arm[a] = true
 		}
 	}
-	if err := v.setValueRequires(t, prefix, out, full, byAPI, arm); err != nil {
+	pinned, err := v.setValueRequires(t, prefix, out, full, byAPI, arm)
+	if err != nil {
 		return err
 	}
-	v.dropConflicts(t, prefix, out, byAPI)
+	v.dropConflicts(t, prefix, out, byAPI, pinned)
 	if err := v.meetRequires(t, prefix, out, full, byAPI, arm); err != nil {
 		return err
 	}
@@ -247,7 +248,9 @@ func (v *sampleValues) applyKnobRules(t *crType, prefix string, out *omap, full 
 	return nil
 }
 
-func (v *sampleValues) setValueRequires(t *crType, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool) error {
+// setValueRequires returns the API names of the siblings that it set, which a conflict keeps.
+func (v *sampleValues) setValueRequires(t *crType, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool) (map[string]bool, error) {
+	pinned := map[string]bool{}
 	for _, f := range t.Fields {
 		if f.iac == nil || f.enum == nil || len(f.iac.ValueRequires) == 0 || (v.cov != nil && v.cov.coupled[prefix+f.JSON]) {
 			continue // no knob, or a when entry of e2e.yaml states what each value needs
@@ -259,7 +262,7 @@ func (v *sampleValues) setValueRequires(t *crType, prefix string, out *omap, ful
 		for _, name := range literalStrings(out.get(f.JSON)) {
 			met, err := v.meetValueRequires(valueRequiresNamed(f, name), prefix, out, full, byAPI, arm, forced)
 			if err != nil {
-				return err
+				return nil, err
 			}
 			if met {
 				kept = append(kept, name)
@@ -272,8 +275,11 @@ func (v *sampleValues) setValueRequires(t *crType, prefix string, out *omap, ful
 		if list, ok := out.get(f.JSON).([]any); ok && len(kept) < len(list) {
 			out.set(f.JSON, kept)
 		}
+		for name := range forced {
+			pinned[name] = true
+		}
 	}
-	return nil
+	return pinned, nil
 }
 
 // valueRequiresNamed returns the value_requires entry of the enum value with the CR name, or nil.
@@ -355,7 +361,7 @@ func (v *sampleValues) requiredValue(f *crField, path string, r model.IaCRequire
 		msg: fmt.Sprintf("the x-coralogix-iac knob needs %v here, which the CR cannot hold: set the value in %s", want, e2eFileName)}
 }
 
-func (v *sampleValues) dropConflicts(t *crType, prefix string, out *omap, byAPI map[string]*crField) {
+func (v *sampleValues) dropConflicts(t *crType, prefix string, out *omap, byAPI map[string]*crField, pinned map[string]bool) {
 	for _, f := range t.Fields {
 		if f.iac == nil || out.get(f.JSON) == nil {
 			continue
@@ -372,6 +378,9 @@ func (v *sampleValues) dropConflicts(t *crType, prefix string, out *omap, byAPI 
 			if v.sweeping && v.record && v.cov.open(conflictKey(v.cov.owner[t], second)) {
 				first, second = second, first // the sweep keeps the field that no spec has sent yet
 			}
+			if pinned[second.API] && !pinned[first.API] {
+				first, second = second, first // an enum value of the object needs this field
+			}
 			switch {
 			case v.droppable(second, prefix):
 				out.delete(second.JSON)
@@ -387,35 +396,98 @@ func (v *sampleValues) dropConflicts(t *crType, prefix string, out *omap, byAPI 
 	}
 }
 
+// meetRequires makes every field that the object sets meet its requires entries. A sibling that it
+// adds can have entries of its own, so it goes over the fields again until nothing changes. A loop
+// of entries that never settles stops after as many rounds as the object has fields.
 func (v *sampleValues) meetRequires(t *crType, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool) error {
-	for _, f := range t.Fields {
-		if f.iac == nil || len(f.iac.Requires) == 0 || arm[f.API] || out.get(f.JSON) == nil {
-			continue
-		}
-		for _, r := range f.iac.Requires {
-			sibling := byAPI[r.Field]
-			if v.requireMet(sibling, out, r) {
+	for round := 0; round <= len(t.Fields); round++ {
+		changed := false
+		for _, f := range t.Fields {
+			if f.iac == nil || len(f.iac.Requires) == 0 || arm[f.API] || out.get(f.JSON) == nil {
 				continue
 			}
-			// A field that can leave does, rather than change an enum or an object: the sweep keeps
-			// sending the other values of the sibling.
-			plain := sibling != nil && sibling.enum == nil && sibling.object == nil
-			if v.canSet(sibling, prefix, arm) && (plain || !v.droppable(f, prefix)) {
-				value, err := v.requiredValue(sibling, prefix+sibling.JSON, r, full)
+			for _, r := range f.iac.Requires {
+				if v.requireMet(byAPI[r.Field], out, r) {
+					continue
+				}
+				result, err := v.meetRequire(t, f, r, prefix, out, full, byAPI, arm)
 				if err != nil {
 					return err
 				}
-				v.setSibling(sibling, out, value)
-				continue
+				changed = changed || result != requireLeft
+				if result == fieldLeft {
+					break
+				}
 			}
-			if v.droppable(f, prefix) {
-				out.delete(f.JSON)
-				break
-			}
-			// e2e.yaml or an arm sets the sibling, and a line of e2e.yaml wins over a knob.
+		}
+		if !changed {
+			return nil
 		}
 	}
 	return nil
+}
+
+// meetRequire meets one requires entry that the object does not meet yet. It sets the sibling, or
+// takes the field out when it can leave: a field that can leave does, rather than change an enum or
+// an object (the sweep keeps sending the other values of the sibling), or add a field that the API
+// refuses next to one that the object sets. When neither works, e2e.yaml or an arm sets the sibling,
+// and a line of e2e.yaml wins over a knob.
+func (v *sampleValues) meetRequire(t *crType, f *crField, r model.IaCRequires, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool) (requireResult, error) {
+	sibling := byAPI[r.Field]
+	plain := sibling != nil && sibling.enum == nil && sibling.object == nil
+	canLeave := v.droppable(f, prefix)
+	if v.canSet(sibling, prefix, arm) && (plain || !canLeave) {
+		rivals := conflictsIn(t, sibling, out)
+		if len(rivals) == 0 || (!canLeave && v.allDroppable(rivals, prefix)) {
+			for _, rival := range rivals {
+				out.delete(rival.JSON)
+			}
+			value, err := v.requiredValue(sibling, prefix+sibling.JSON, r, full)
+			if err != nil {
+				return requireLeft, err
+			}
+			v.setSibling(sibling, out, value)
+			return siblingSet, nil
+		}
+	}
+	if canLeave {
+		out.delete(f.JSON)
+		return fieldLeft, nil
+	}
+	return requireLeft, nil
+}
+
+// requireResult is what meetRequire did.
+type requireResult int
+
+const (
+	requireLeft requireResult = iota // nothing: e2e.yaml or an arm decides the sibling
+	siblingSet                       // the sibling has the value that the entry needs
+	fieldLeft                        // the field left the object
+)
+
+// conflictsIn lists the fields that the object sets and that a conflicts_with entry pairs with the
+// field, in either direction.
+func conflictsIn(t *crType, f *crField, out *omap) []*crField {
+	var rivals []*crField
+	for _, other := range t.Fields {
+		if other == f || out.get(other.JSON) == nil {
+			continue
+		}
+		if (f.iac != nil && slices.Contains(f.iac.ConflictsWith, other.API)) || (other.iac != nil && slices.Contains(other.iac.ConflictsWith, f.API)) {
+			rivals = append(rivals, other)
+		}
+	}
+	return rivals
+}
+
+func (v *sampleValues) allDroppable(fields []*crField, prefix string) bool {
+	for _, f := range fields {
+		if !v.droppable(f, prefix) {
+			return false
+		}
+	}
+	return true
 }
 
 // requireMet says that the object sets the sibling, with a value that the entry allows.

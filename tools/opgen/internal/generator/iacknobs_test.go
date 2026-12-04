@@ -161,3 +161,72 @@ func TestValueRequiresOfEnumListItems(t *testing.T) {
 		t.Errorf("the sweep sent levels %v, want l2 and l3", sent)
 	}
 }
+
+// In the sweep, an object example lets the enum values below it vary, and keeps its plain parts.
+func TestSweepVariesTheEnumOfAnObjectExample(t *testing.T) {
+	endpoint := &crField{API: "endpoint", JSON: "endpoint", GoName: "Endpoint", Optional: true, typ: &model.Type{Kind: model.String}}
+	config := objectField("config", model.Object, &crType{schema: "Config", Fields: []*crField{enumField("kind", "Kind", "a", "b"), endpoint}})
+	config.iac = &model.IaCHints{Examples: []any{map[string]any{"kind": "A", "endpoint": "https://example"}}}
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{config}}}
+
+	steps, _, err := specsOf(t, d, &e2eFile{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := stepsJSON(t, steps), `[[{"config":{"kind":"b","endpoint":"https://example"}}]]`; got != want {
+		t.Errorf("steps = %s, want %s", got, want)
+	}
+}
+
+// A sibling that a requires entry adds meets its own requires entries, even when it comes first.
+func TestRequiresAreMetThroughAddedSiblings(t *testing.T) {
+	str := func(name string) *crField {
+		return &crField{API: name, JSON: name, GoName: goName(name), Optional: true, typ: &model.Type{Kind: model.String}}
+	}
+	b, a, c := str("b"), str("a"), str("c")
+	a.iac = &model.IaCHints{RequiredByAPI: true, Requires: []model.IaCRequires{{Field: "b"}}}
+	b.iac = &model.IaCHints{Requires: []model.IaCRequires{{Field: "c"}}}
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{b, a, c}}}
+
+	v := &sampleValues{file: &e2eFile{}, used: map[string]bool{}}
+	_, minimal, _, err := v.specs(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"a", "b", "c"} {
+		if minimal.get(name) == nil {
+			t.Errorf("minimal spec %s lacks %s", specJSON(minimal), name)
+		}
+	}
+}
+
+// A requires entry never adds back a field that a conflicts_with entry took out.
+func TestRequiresDoNotRestoreAConflict(t *testing.T) {
+	str := func(name string) *crField {
+		return &crField{API: name, JSON: name, GoName: goName(name), Optional: true, typ: &model.Type{Kind: model.String}}
+	}
+	a, b, c := str("a"), str("b"), str("c")
+	a.iac = &model.IaCHints{ConflictsWith: []string{"b"}}
+	c.iac = &model.IaCHints{Requires: []model.IaCRequires{{Field: "b"}}}
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{a, b, c}}}
+
+	v := &sampleValues{file: &e2eFile{}, used: map[string]bool{}}
+	full, _, steps, err := v.specs(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	specs := []*omap{full}
+	for _, step := range steps {
+		for _, copy := range step {
+			specs = append(specs, copy.spec)
+		}
+	}
+	for _, spec := range specs {
+		if spec.get("a") != nil && spec.get("b") != nil {
+			t.Errorf("spec %s sends a with b", specJSON(spec))
+		}
+		if spec.get("c") != nil && spec.get("b") == nil {
+			t.Errorf("spec %s sends c without b", specJSON(spec))
+		}
+	}
+}
