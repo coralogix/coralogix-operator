@@ -267,6 +267,9 @@ func (v *sampleValues) applyKnobRules(t *crType, prefix string, out *omap, full 
 	for round := 0; round <= len(t.Fields); round++ {
 		before := specJSON(out)
 		pinned := pins{}
+		if err := v.pinKeptFields(t, prefix, out, byAPI, arm, pinned); err != nil {
+			return err
+		}
 		if err := v.setValueRequires(t, prefix, out, full, byAPI, arm, pinned); err != nil {
 			return err
 		}
@@ -280,11 +283,66 @@ func (v *sampleValues) applyKnobRules(t *crType, prefix string, out *omap, full 
 			break
 		}
 	}
+	if err := v.checkKnobRules(t, prefix, out, byAPI, arm); err != nil {
+		return err
+	}
 	if v.record {
 		for _, f := range t.Fields {
 			if key := conflictKey(v.cov.owner[t], f); v.cov.label[key] != "" && out.get(f.JSON) != nil {
 				v.cov.mark(key)
 			}
+		}
+	}
+	return nil
+}
+
+// pinKeptFields pins what the requires entries of a field need, and what those needs need in turn,
+// when the object keeps the field: the API requires it, e2e.yaml sets it, or it is the arm that the
+// object selects. An enum value then never takes a value of a sibling that such a field needs.
+func (v *sampleValues) pinKeptFields(t *crType, prefix string, out *omap, byAPI map[string]*crField, arm map[string]bool, pinned pins) error {
+	for _, f := range v.fileFieldsFirst(t, prefix) {
+		if f.iac == nil || len(f.iac.Requires) == 0 || out.get(f.JSON) == nil || (!arm[f.API] && v.canLeave(f, prefix)) {
+			continue
+		}
+		trial := maps.Clone(pinned)
+		if !v.valueFits(t, f.iac.Requires, prefix, out, byAPI, arm, trial, map[string]bool{}) {
+			return clashError(prefix, f)
+		}
+		maps.Copy(pinned, trial)
+	}
+	return nil
+}
+
+// checkKnobRules fails when the rules end with an object that breaks one: a field without a sibling
+// that it needs, an enum value without what it needs, or both sides of a conflict. A rule whose
+// sibling e2e.yaml or an arm sets is the file's to meet, so it is not checked.
+func (v *sampleValues) checkKnobRules(t *crType, prefix string, out *omap, byAPI map[string]*crField, arm map[string]bool) error {
+	broken := func(reqs []model.IaCRequires) bool {
+		return slices.ContainsFunc(reqs, func(r model.IaCRequires) bool {
+			sibling := byAPI[r.Field]
+			return v.canSet(sibling, prefix, arm) && !v.requireMet(sibling, out, r)
+		})
+	}
+	for i, f := range t.Fields {
+		if f.iac == nil || out.get(f.JSON) == nil {
+			continue
+		}
+		bad := broken(f.iac.Requires)
+		if f.enum != nil && (v.cov == nil || !v.cov.coupled[prefix+f.JSON]) {
+			for _, name := range literalStrings(out.get(f.JSON)) {
+				if entry := valueRequiresNamed(f, name); entry != nil && broken(entry.Requires) {
+					bad = true
+				}
+			}
+		}
+		for _, other := range t.Fields[i+1:] {
+			if out.get(other.JSON) != nil && fieldsConflict(t, f, other) && !v.fileTouches(prefix+f.JSON) && !v.fileTouches(prefix+other.JSON) {
+				bad = true
+			}
+		}
+		if bad {
+			return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":values." + prefix + f.JSON,
+				msg: "the x-coralogix-iac knobs of the object cannot all hold in one spec: set the values in " + e2eFileName}
 		}
 	}
 	return nil
@@ -344,9 +402,46 @@ func (v *sampleValues) listValueRequires(t *crType, f *crField, list []any, pref
 		}
 	}
 	if len(kept) < len(list) {
+		var err error
+		if kept, err = v.refillList(t, f, kept, prefix, out, full, byAPI, arm, pinned); err != nil {
+			return err
+		}
 		out.set(f.JSON, kept)
 	}
 	return nil
+}
+
+// refillList adds enum values that fit to a list that lost items below its contract minimum, so the
+// list keeps the size that the CRD requires. When no value fits, e2e.yaml has to set the list.
+func (v *sampleValues) refillList(t *crType, f *crField, kept []any, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool, pinned pins) ([]any, error) {
+	if f.typ == nil || f.typ.MinItems == nil {
+		return kept, nil
+	}
+	for _, value := range f.enum.Values {
+		if int64(len(kept)) >= *f.typ.MinItems {
+			break
+		}
+		if slices.Contains(kept, any(value.Name)) || value.API == enumZero(f) || (v.cov != nil && v.cov.skipped[coverageKey{"enum", f.enum.schema, value.sent()}]) {
+			continue
+		}
+		met, err := v.meetValueRequires(t, valueRequiresNamed(f, value.Name), prefix, out, full, byAPI, arm, pinned)
+		if err != nil {
+			return nil, err
+		}
+		if !met {
+			continue
+		}
+		kept = append(kept, value.Name)
+		if v.record {
+			for _, key := range v.cov.literalKeys(f, value.Name) {
+				v.cov.mark(key)
+			}
+		}
+	}
+	if int64(len(kept)) < *f.typ.MinItems {
+		return nil, clashError(prefix, f)
+	}
+	return kept, nil
 }
 
 // clashingValue replaces the value of an enum whose needs clash with what an earlier value of the
@@ -832,8 +927,9 @@ func (v *sampleValues) sendsNew(t *crType, f *crField, out *omap) bool {
 }
 
 // fileTouches says that e2e.yaml, or a when entry in force, sets the path or a path below it.
+// A part of a knob example is not a value of the file: a knob rule can change it.
 func (v *sampleValues) fileTouches(path string) bool {
-	if v.hasValue(path) || v.armForcedBelow(path) {
+	if (v.hasValue(path) && !v.exampleParts[path]) || v.armForcedBelow(path) {
 		return true
 	}
 	below := func(p string) bool { return strings.HasPrefix(p, path+".") }
@@ -843,7 +939,7 @@ func (v *sampleValues) fileTouches(path string) bool {
 		}
 	}
 	for p := range v.virtual {
-		if below(p) {
+		if below(p) && !v.exampleParts[p] {
 			return true
 		}
 	}

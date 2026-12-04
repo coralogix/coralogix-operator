@@ -626,6 +626,111 @@ func TestEqualsAnyTakesAValueThatEveryRuleAllows(t *testing.T) {
 	}
 }
 
+// A plain part of an object example is not a value of e2e.yaml: a value_requires entry of an enum
+// that the sweep varies can replace it. Mode b needs endpoint us, and the example sends eu.
+func TestExamplePartYieldsToValueRequires(t *testing.T) {
+	t.Parallel()
+	mode := enumField("mode", "Mode", "a", "b")
+	mode.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "A"},
+		{Value: "B", Requires: []model.IaCRequires{{Field: "endpoint", Equals: "us", HasEquals: true}}},
+	}}
+	endpoint := &crField{API: "endpoint", JSON: "endpoint", GoName: "Endpoint", Optional: true, typ: &model.Type{Kind: model.String}}
+	config := objectField("config", model.Object, &crType{schema: "Config", Fields: []*crField{mode, endpoint}})
+	config.iac = &model.IaCHints{Examples: []any{map[string]any{"mode": "A", "endpoint": "eu"}}}
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{config}}}
+
+	sentB := false
+	for _, spec := range allSpecs(t, d) {
+		object, _ := spec.get("config").(*omap)
+		if object == nil || object.get("mode") != "b" {
+			continue
+		}
+		sentB = true
+		if object.get("endpoint") != "us" {
+			t.Errorf("spec %s sends mode b without endpoint us", specJSON(spec))
+		}
+	}
+	if !sentB {
+		t.Error("no spec sends mode b")
+	}
+}
+
+// A list of enums that loses a clashing item keeps the size that the contract requires: it takes
+// another value that fits. Policy p1 needs region us, and level l1 needs region eu.
+func TestEnumListKeepsItsMinItems(t *testing.T) {
+	t.Parallel()
+	policy := enumField("policy", "Policy", "p1", "p2")
+	policy.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "P1", Requires: []model.IaCRequires{{Field: "region", Equals: "us", HasEquals: true}}},
+		{Value: "P2"},
+	}}
+	levels := enumListField("levels", "Level", "l1", "l2", "l3")
+	levels.Optional = false
+	two := int64(2)
+	levels.typ.MinItems = &two
+	levels.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "L1", Requires: []model.IaCRequires{{Field: "region", Equals: "eu", HasEquals: true}}},
+		{Value: "L2"},
+		{Value: "L3"},
+	}}
+	region := &crField{API: "region", JSON: "region", GoName: "Region", Optional: true, typ: &model.Type{Kind: model.String}}
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{policy, levels, region}}}
+
+	sent := map[string]bool{}
+	for _, spec := range allSpecs(t, d) {
+		items, _ := spec.get("levels").([]any)
+		if len(items) < 2 {
+			t.Errorf("spec %s sends fewer than 2 levels", specJSON(spec))
+		}
+		for _, item := range items {
+			name, _ := item.(string)
+			sent[name] = true
+			if name == "l1" && spec.get("region") != "eu" {
+				t.Errorf("spec %s sends l1 without region eu", specJSON(spec))
+			}
+		}
+		if spec.get("policy") == "p1" && spec.get("region") != "us" {
+			t.Errorf("spec %s sends p1 without region us", specJSON(spec))
+		}
+	}
+	for _, value := range []string{"l1", "l2", "l3"} {
+		if !sent[value] {
+			t.Errorf("no spec sends %s", value)
+		}
+	}
+}
+
+// A field that the API requires pins what its needs need before an enum picks a value: mode needs
+// endpoint, endpoint needs region eu, and policy p1 needs region us. Policy takes p2.
+func TestRequiredFieldPinsItsNeedsFirst(t *testing.T) {
+	t.Parallel()
+	str := func(name string) *crField {
+		return &crField{API: name, JSON: name, GoName: goName(name), Optional: true, typ: &model.Type{Kind: model.String}}
+	}
+	endpoint, mode, region := str("endpoint"), str("mode"), str("region")
+	endpoint.iac = &model.IaCHints{Requires: []model.IaCRequires{{Field: "region", Equals: "eu", HasEquals: true}}}
+	mode.iac = &model.IaCHints{RequiredByAPI: true, Requires: []model.IaCRequires{{Field: "endpoint"}}}
+	policy := enumField("policy", "Policy", "p1", "p2")
+	policy.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "P1", Requires: []model.IaCRequires{{Field: "region", Equals: "us", HasEquals: true}}},
+		{Value: "P2"},
+	}}
+	spec := &crType{Name: "ThingSpec", Fields: []*crField{endpoint, mode, policy, region}}
+
+	v := &sampleValues{file: &e2eFile{}, used: map[string]bool{}}
+	out := &omap{}
+	out.set("endpoint", "sample-endpoint")
+	out.set("mode", "sample-mode")
+	out.set("policy", "p1")
+	if err := v.applyKnobRules(spec, "", out, true); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := specJSON(out), `{"endpoint":"sample-endpoint","mode":"sample-mode","policy":"p2","region":"eu"}`; got != want {
+		t.Errorf("spec = %s, want %s", got, want)
+	}
+}
+
 // An object example that holds a side of a conflict counts it, and the sweep sends the other side.
 func TestObjectExampleWithAConflictSide(t *testing.T) {
 	t.Parallel()

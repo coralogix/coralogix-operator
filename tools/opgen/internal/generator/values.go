@@ -346,6 +346,9 @@ type sampleValues struct {
 	record bool
 	// virtual holds the parts of a fixed object that stay fixed when the object is rebuilt from the type tree.
 	virtual map[string]any
+	// exampleParts marks the virtual paths that come from a knob example, not from e2e.yaml: a knob
+	// rule can still change them.
+	exampleParts map[string]bool
 	// fullKeys are the enum values and oneOf arms of the full spec.
 	fullKeys []coverageKey
 	// sweeping picks open arms and values instead of the first ones.
@@ -1126,7 +1129,11 @@ func (v *sampleValues) keepExampleParts(t *crType, path string, value any) {
 			if v.virtual == nil {
 				v.virtual = map[string]any{}
 			}
+			if v.exampleParts == nil {
+				v.exampleParts = map[string]bool{}
+			}
 			v.virtual[childPath] = part
+			v.exampleParts[childPath] = true
 		case child.typ != nil && child.typ.Kind == model.Object:
 			v.keepExampleParts(child.object, childPath, part)
 		}
