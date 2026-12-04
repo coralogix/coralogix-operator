@@ -597,6 +597,17 @@ func (v *sampleValues) specs(d *kindData) (full, minimal *omap, steps [][]sweepC
 	if err := v.cov.guard(); err != nil {
 		return nil, nil, nil, err
 	}
+	written := []*omap{full, minimal}
+	for _, step := range steps {
+		for _, c := range step {
+			written = append(written, c.spec)
+		}
+	}
+	for _, spec := range written {
+		if err := v.checkSpec(d.Spec, "", spec); err != nil {
+			return nil, nil, nil, err
+		}
+	}
 	return full, minimal, steps, nil
 }
 

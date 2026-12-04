@@ -1000,6 +1000,33 @@ func TestRequiresTakesTheAcceptedZeroValue(t *testing.T) {
 	}
 }
 
+// A value that e2e.yaml skips is never sent, also inside an object that a rule names.
+func TestRuleObjectNeverSendsASkippedValue(t *testing.T) {
+	t.Parallel()
+	kind := enumField("kind", "Kind", "k1", "k2")
+	kind.Optional = false
+	config := objectField("config", model.Object, &crType{schema: "Config", Fields: []*crField{kind}})
+	mode := enumField("mode", "Mode", "a", "b")
+	mode.Optional = false
+	mode.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "A", Requires: []model.IaCRequires{{Field: "config", Equals: map[string]any{"kind": "K1"}, HasEquals: true}}},
+	}}
+	file := &e2eFile{SkipValues: map[string]e2eSkipValues{"Kind": {Values: []string{"K1"}, Reason: "the test account cannot send it"}}}
+	v := &sampleValues{file: file, used: map[string]bool{}}
+	full, minimal, steps, err := v.specs(&kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{mode, config}}})
+	if err != nil {
+		if !strings.Contains(err.Error(), "the value A of mode") {
+			t.Fatalf("generation failed, but not for mode a, which cannot be sent without k1: %v", err)
+		}
+		return // mode a needs the skipped k1: the run names it
+	}
+	for _, s := range append([]*omap{full, minimal}, sweepSpecs(steps)...) {
+		if strings.Contains(specJSON(s), `"k1"`) {
+			t.Errorf("the spec %s sends the skipped value k1", specJSON(s))
+		}
+	}
+}
+
 // A plain list of enums can repeat an item to keep its minItems when the other items clash. A set
 // cannot, so the same rules cannot hold for a set.
 func TestPlainListRepeatsAnItemThatKeepsTheRules(t *testing.T) {

@@ -245,3 +245,53 @@ func TestDistinctRejectsAFixedOrSetAncestor(t *testing.T) {
 	_, _, err := specsOf(t, distinctSpec(), file)
 	wantShapeCode(t, err, codeE2EDistinctInvalid)
 }
+
+// distinctTokenSpec is distinctSpec with a token next to the priority. P2 needs the token "needed",
+// and the list may need two items.
+func distinctTokenSpec(least int64) *kindData {
+	d := distinctSpec()
+	override := d.Spec.Fields[0].object.Fields[1].object
+	priority := override.Fields[0]
+	priority.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "P2", Requires: []model.IaCRequires{{Field: "token", Equals: "needed", HasEquals: true}}},
+	}}
+	override.Fields = append(override.Fields, plainField("token"))
+	if least > 0 {
+		d.Spec.Fields[0].typ.MinItems = &least
+	}
+	return d
+}
+
+// A knob rule on a field that distinct keeps apart, or on an item that padding changes, never
+// yields a spec that breaks the rule or repeats a value: generation either keeps both or fails.
+func TestDistinctAndKnobRulesNeverWriteABadSpec(t *testing.T) {
+	t.Parallel()
+	for _, least := range []int64{0, 2} {
+		d := distinctTokenSpec(least)
+		v := &sampleValues{file: &e2eFile{Distinct: []string{"rules.override.priority"}}, used: map[string]bool{}}
+		full, minimal, steps, err := v.specs(d)
+		if err != nil {
+			if !strings.Contains(err.Error(), "distinct") && !strings.Contains(err.Error(), "knob") {
+				t.Errorf("minItems %d: generation failed for another reason: %v", least, err)
+			}
+			continue
+		}
+		for _, spec := range append([]*omap{full, minimal}, sweepSpecs(steps)...) {
+			seen := map[string]bool{}
+			for _, item := range spec.get("rules").([]any) {
+				override, _ := item.(*omap).get("override").(*omap)
+				if override == nil {
+					continue
+				}
+				priority, _ := override.get("priority").(string)
+				if seen[priority] {
+					t.Errorf("minItems %d: the spec %s repeats the priority %s", least, specJSON(spec), priority)
+				}
+				seen[priority] = true
+				if priority == "p2" && override.get("token") != "needed" {
+					t.Errorf("minItems %d: the spec %s has p2 without the token that it needs", least, specJSON(spec))
+				}
+			}
+		}
+	}
+}

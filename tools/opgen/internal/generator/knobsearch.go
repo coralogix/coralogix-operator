@@ -390,14 +390,14 @@ func (s *knobSearch) skipped(key coverageKey) bool {
 	return s.v.cov != nil && s.v.cov.skipped[key]
 }
 
-// sendsSkipped says that the value of an enum field holds a value that e2e.yaml skips.
+// sendsSkipped says that the value holds an enum value or an arm that e2e.yaml skips, at any depth:
+// an object or a list that a rule names can hold one.
 func (s *knobSearch) sendsSkipped(f *crField, value any) bool {
-	if f.enum == nil {
+	if s.v.cov == nil {
 		return false
 	}
-	return slices.ContainsFunc(literalStrings(value), func(name string) bool {
-		v := enumValueNamed(f.enum, name)
-		return v != nil && s.skipped(coverageKey{"enum", f.enum.schema, v.sent()})
+	return slices.ContainsFunc(s.v.cov.literalKeys(f, plainJSON(value)), func(key coverageKey) bool {
+		return (key.kind == "enum" || key.kind == "arm") && s.skipped(key)
 	})
 }
 

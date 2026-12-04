@@ -79,6 +79,10 @@ func randomKind(r *rand.Rand) *kindData {
 		switch shape {
 		case 1:
 			obj.typ = &model.Type{Kind: model.List, Elem: obj.typ}
+			if r.IntN(2) == 0 {
+				least := int64(2) // padding copies an item and changes its distinct values
+				obj.typ.MinItems = &least
+			}
 		case 2:
 			obj.typ = &model.Type{Kind: model.Map, Elem: obj.typ}
 		}
@@ -315,9 +319,21 @@ func randomFile(r *rand.Rand, t *crType) *e2eFile {
 		if f.enum != nil && !isArm(t, f) {
 			enums = append(enums, f)
 		}
+		if f.object == nil || f.typ.Kind == model.Map {
+			continue
+		}
+		for _, inner := range f.object.Fields {
+			if inner.enum == nil || isArm(f.object, inner) {
+				continue
+			}
+			enums = append(enums, inner) // a skip below an object or a list item
+			if f.typ.Kind == model.List && inner.typ.Kind == model.Enum && file.Distinct == nil && r.IntN(2) == 0 {
+				file.Distinct = []string{f.JSON + "." + inner.JSON}
+			}
+		}
 	}
 	if len(enums) != 0 && r.IntN(5) == 0 {
-		if f := enums[r.IntN(len(enums))]; f.typ.Kind == model.Enum {
+		if f := enums[r.IntN(len(enums))]; f.typ.Kind == model.Enum && slices.Contains(t.Fields, f) {
 			file.Values[f.JSON] = f.enum.Values[r.IntN(len(f.enum.Values))].Name
 		}
 	}
@@ -481,6 +497,19 @@ func skipProblems(t *crType, file *e2eFile, spec *omap) []string {
 		}
 		if isArm(t, f) && skipped(file, t, f, nil) {
 			problems = append(problems, "the skipped arm "+f.JSON+" is set")
+		}
+		seen := map[string]bool{}
+		for _, object := range objectsOf(f, value) {
+			problems = append(problems, skipProblems(f.object, file, object)...)
+			for _, path := range file.Distinct {
+				if name, ok := strings.CutPrefix(path, f.JSON+"."); ok {
+					if got := fmt.Sprint(object.get(name)); object.get(name) != nil && seen[got] {
+						problems = append(problems, f.JSON+" repeats "+got+", which distinct keeps apart")
+					} else {
+						seen[got] = true
+					}
+				}
+			}
 		}
 	}
 	return problems
@@ -692,7 +721,7 @@ func bruteForce(t *crType, file *e2eFile) ([]*omap, bool) {
 			if example, ok := knobExample(f); ok {
 				values = append(values, example)
 			}
-			objects, _ := bruteForce(f.object, &e2eFile{}) // an object for each value below it
+			objects, _ := bruteForce(f.object, &e2eFile{SkipValues: file.SkipValues, SkipChoices: file.SkipChoices}) // an object for each value below it
 			for _, object := range objects {
 				values = append(values, object)
 			}
