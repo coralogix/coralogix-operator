@@ -33,9 +33,10 @@ import (
 // CreationFollowUp is a reconciler whose Create has a step that must run after status.id is saved.
 //
 // HandleCreationWithFollowUp does the remote Create and sets status.id, as HandleCreation does. It
-// also returns the step. The shared reconciler saves the status, adds the finalizer, and then runs
-// the step. When the step fails, status.id stays, so the next run takes the Update path and does
-// not create a second remote resource.
+// also returns the step. The shared reconciler adds the finalizer before the Create. After the
+// Create it saves the status, and then runs the step. It does not run the step for a CR that was
+// deleted during the Create. When the step fails, status.id stays, so the next run takes the
+// Update path and does not create a second remote resource.
 type CreationFollowUp interface {
 	HandleCreationWithFollowUp(ctx context.Context, log logr.Logger, obj client.Object) (followUp func(context.Context) error, err error)
 }
