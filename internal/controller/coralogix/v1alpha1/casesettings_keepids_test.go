@@ -22,14 +22,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/go-logr/logr"
 	"github.com/stretchr/testify/require"
 	"k8s.io/utils/ptr"
 
 	"github.com/coralogix/coralogix-management-sdk/go/openapi/cxsdk"
 	casesettingsservice "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/case_settings_service"
 
-	coralogixv1alpha1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1alpha1"
 	coralogixreconciler "github.com/coralogix/coralogix-operator/v2/internal/controller/coralogix/coralogix-reconciler"
 )
 
@@ -42,13 +40,13 @@ const (
 	testCaseOverrideTeam = "payments"
 )
 
-// caseSettingsHookAPI answers the Get of the hook and counts the calls.
-type caseSettingsHookAPI struct {
+// caseSettingsStoredAPI answers the Get of keepItemIDs and counts the calls.
+type caseSettingsStoredAPI struct {
 	status int
 	calls  int
 }
 
-func (a *caseSettingsHookAPI) serve(t *testing.T) *CaseSettingsReconciler {
+func (a *caseSettingsStoredAPI) serve(t *testing.T) *CaseSettingsReconciler {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		a.calls++
@@ -87,10 +85,10 @@ func (a *caseSettingsHookAPI) serve(t *testing.T) *CaseSettingsReconciler {
 	}))
 	t.Cleanup(server.Close)
 	cs := cxsdk.NewClientSet(cxsdk.NewConfigBuilder().WithURL(server.URL + "/mgmt/openapi/5").Build())
-	return &CaseSettingsReconciler{Client: cs.CaseSettings(), ClientSet: cs}
+	return &CaseSettingsReconciler{Client: cs.CaseSettings()}
 }
 
-func caseSettingsHookBody() *casesettingsservice.UpdateCaseSettingsRequest {
+func caseSettingsStoredBody() *casesettingsservice.UpdateCaseSettingsRequest {
 	return &casesettingsservice.UpdateCaseSettingsRequest{
 		CaseLifecycle: &casesettingsservice.CaseLifecycle{
 			ResolutionCodes: &casesettingsservice.ResolutionCodeSettings{
@@ -108,14 +106,12 @@ func caseSettingsHookBody() *casesettingsservice.UpdateCaseSettingsRequest {
 	}
 }
 
-func TestCaseSettingsBeforeUpdateKeepsStoredIDsAndIsSafeToRepeat(t *testing.T) {
-	api := &caseSettingsHookAPI{}
+func TestCaseSettingsKeepItemIDsKeepsStoredIDsAndIsSafeToRepeat(t *testing.T) {
+	api := &caseSettingsStoredAPI{}
 	r := api.serve(t)
-	cr := &coralogixv1alpha1.CaseSettings{}
-	cr.Status.ID = ptr.To(testCaseSettingsID)
 
-	body := caseSettingsHookBody()
-	require.NoError(t, r.beforeUpdate(context.Background(), logr.Discard(), cr, body))
+	body := caseSettingsStoredBody()
+	require.NoError(t, r.keepItemIDs(context.Background(), testCaseSettingsID, body))
 	first, err := json.Marshal(body)
 	require.NoError(t, err)
 
@@ -128,47 +124,43 @@ func TestCaseSettingsBeforeUpdateKeepsStoredIDsAndIsSafeToRepeat(t *testing.T) {
 	require.Nil(t, overrides[1].Id)
 
 	// The second run on the same body changes nothing, and on a fresh body gives the same result.
-	require.NoError(t, r.beforeUpdate(context.Background(), logr.Discard(), cr, body))
+	require.NoError(t, r.keepItemIDs(context.Background(), testCaseSettingsID, body))
 	second, err := json.Marshal(body)
 	require.NoError(t, err)
 	require.JSONEq(t, string(first), string(second))
-	again := caseSettingsHookBody()
-	require.NoError(t, r.beforeUpdate(context.Background(), logr.Discard(), cr, again))
+	again := caseSettingsStoredBody()
+	require.NoError(t, r.keepItemIDs(context.Background(), testCaseSettingsID, again))
 	third, err := json.Marshal(again)
 	require.NoError(t, err)
 	require.JSONEq(t, string(first), string(third))
 }
 
-func TestCaseSettingsBeforeUpdateKeepsIDsThatTheBodyNames(t *testing.T) {
-	api := &caseSettingsHookAPI{}
+func TestCaseSettingsKeepItemIDsKeepsIDsThatTheBodyNames(t *testing.T) {
+	api := &caseSettingsStoredAPI{}
 	r := api.serve(t)
-	cr := &coralogixv1alpha1.CaseSettings{}
-	cr.Status.ID = ptr.To(testCaseSettingsID)
 
-	body := caseSettingsHookBody()
+	body := caseSettingsStoredBody()
 	codes := body.CaseLifecycle.ResolutionCodes.CustomCodes
 	codes[1].Id = ptr.To(testCaseCodeID1)
-	require.NoError(t, r.beforeUpdate(context.Background(), logr.Discard(), cr, body))
+	require.NoError(t, r.keepItemIDs(context.Background(), testCaseSettingsID, body))
+	// The method replaces the body, so read the list again.
+	codes = body.CaseLifecycle.ResolutionCodes.CustomCodes
 	require.Equal(t, testCaseCodeID1, ptr.Deref(codes[1].Id, ""))
 	require.Equal(t, testCaseCodeID2, ptr.Deref(codes[0].Id, ""), "an id that another item names is not given twice")
 }
 
-func TestCaseSettingsBeforeUpdateMakesNoCallWithoutItems(t *testing.T) {
-	api := &caseSettingsHookAPI{}
+func TestCaseSettingsKeepItemIDsMakesNoCallWithoutItems(t *testing.T) {
+	api := &caseSettingsStoredAPI{}
 	r := api.serve(t)
-	cr := &coralogixv1alpha1.CaseSettings{}
-	cr.Status.ID = ptr.To(testCaseSettingsID)
 
-	require.NoError(t, r.beforeUpdate(context.Background(), logr.Discard(), cr, &casesettingsservice.UpdateCaseSettingsRequest{}))
+	require.NoError(t, r.keepItemIDs(context.Background(), testCaseSettingsID, &casesettingsservice.UpdateCaseSettingsRequest{}))
 	require.Zero(t, api.calls)
 }
 
-func TestCaseSettingsBeforeUpdateReportsAGoneResource(t *testing.T) {
-	api := &caseSettingsHookAPI{status: http.StatusNotFound}
+func TestCaseSettingsKeepItemIDsReportsAGoneResource(t *testing.T) {
+	api := &caseSettingsStoredAPI{status: http.StatusNotFound}
 	r := api.serve(t)
-	cr := &coralogixv1alpha1.CaseSettings{}
-	cr.Status.ID = ptr.To(testCaseSettingsID)
 
-	err := r.beforeUpdate(context.Background(), logr.Discard(), cr, caseSettingsHookBody())
+	err := r.keepItemIDs(context.Background(), testCaseSettingsID, caseSettingsStoredBody())
 	require.ErrorIs(t, err, coralogixreconciler.ErrRemoteResourceGone)
 }

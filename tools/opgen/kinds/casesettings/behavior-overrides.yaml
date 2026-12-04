@@ -8,9 +8,14 @@ validators:
 emptyArms: map
 api:
   updateMaskInBody: true
-# beforeUpdate echoes the stored ids of custom resolution codes and label overrides, because the API
-# mints a new id for each item that an Update sends without one.
-hooks: [beforeUpdate]
+# The API mints a new id for each custom resolution code and label override that an Update sends
+# without one, and the CR holds no ids. Update reads the stored configuration and echoes the stored
+# ids, a code matched by its label and an override by its label key and value.
+keepItemIDs:
+  storedAt: caseSettings
+  lists:
+    - {list: caseLifecycle.resolutionCodes.customCodes, id: id, matchBy: [label]}
+    - {list: labelOverrides.items, id: id, matchBy: [label.key, label.value]}
 types:
   CaseSettings:
     fields:
