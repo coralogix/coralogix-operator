@@ -172,6 +172,32 @@ func TestKeepAndNeededReadTheResourceInsideTheRequestWrapper(t *testing.T) {
 	}
 }
 
+// renamed holds the list under another name than the stored resource does, as an Update body can.
+type renamed struct {
+	Replacements []item `json:"replacements,omitempty"`
+}
+
+func TestKeepReadsTheRequestListAtItsOwnPath(t *testing.T) {
+	rule := []Rule{{List: "group.items", Request: "replacements", ID: "id", MatchBy: []string{"name"}}}
+	current := stored{Thing: body{Group: &group{Items: []item{{ID: str("1"), Name: "a"}}}}}
+	in := &renamed{Replacements: []item{{Name: "a"}, {Name: "new"}}}
+	needed, err := Needed(in, "", rule)
+	if err != nil || !needed {
+		t.Fatalf("Needed = %v, %v; want true: the request has items at its own path", needed, err)
+	}
+	if err := Keep(in, "", current, "thing", rule); err != nil {
+		t.Fatal(err)
+	}
+	if in.Replacements[0].ID == nil || *in.Replacements[0].ID != "1" || in.Replacements[1].ID != nil {
+		t.Fatalf("got %+v", in.Replacements)
+	}
+	// A rule with the path of the resource alone finds no list in this request.
+	plain := []Rule{{List: "group.items", ID: "id", MatchBy: []string{"name"}}}
+	if needed, _ := Needed(&renamed{Replacements: []item{{Name: "a"}}}, "", plain); needed {
+		t.Fatal("the resource path must not match a list that the request names differently")
+	}
+}
+
 func TestNeededIsTrueOnlyForABodyWithAnItem(t *testing.T) {
 	for name, c := range map[string]struct {
 		in   *body

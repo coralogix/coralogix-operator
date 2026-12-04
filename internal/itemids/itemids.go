@@ -35,12 +35,24 @@ import (
 
 // Rule describes one list.
 type Rule struct {
-	// List is the dotted path of the list in the request, as API properties: caseLifecycle.codes.
+	// List is the dotted path of the list in the stored resource, as API properties:
+	// caseLifecycle.codes.
 	List string
+	// Request is the dotted path of the list in the request, when the Update body names it
+	// differently than the resource does. Empty means List.
+	Request string
 	// ID is the property of an item that holds its id.
 	ID string
 	// MatchBy are the dotted paths, inside an item, of the values that identify it: label.key.
 	MatchBy []string
+}
+
+// requestList is the path of the list of the rule in the request.
+func (r Rule) requestList() string {
+	if r.Request != "" {
+		return r.Request
+	}
+	return r.List
 }
 
 // requestResource returns the object of the request that holds the resource: the request itself, or
@@ -64,7 +76,7 @@ func Needed(body any, requestAt string, rules []Rule) (bool, error) {
 	}
 	resource := requestResource(request, requestAt)
 	for _, rule := range rules {
-		if items, ok := lookup(resource, rule.List).([]any); ok && len(items) > 0 {
+		if items, ok := lookup(resource, rule.requestList()).([]any); ok && len(items) > 0 {
 			return true, nil
 		}
 	}
@@ -118,7 +130,7 @@ func Keep[T any](body *T, requestAt string, stored any, storedAt string, rules [
 
 // keepList fills the ids of one list and reports whether it set one.
 func keepList(request, current map[string]any, rule Rule) bool {
-	items, ok := lookup(request, rule.List).([]any)
+	items, ok := lookup(request, rule.requestList()).([]any)
 	if !ok || len(items) == 0 {
 		return false
 	}

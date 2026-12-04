@@ -476,7 +476,7 @@ func (r *{{.Kind}}Reconciler) HandleUpdate(ctx context.Context, log logr.Logger,
 func (r *{{.Kind}}Reconciler) keepItemIDs(ctx context.Context, id string, body *{{.SDKAlias}}.{{.UpdateBody}}) error {
 	rules := []itemids.Rule{
 {{- range .KeepIDs.Lists}}
-		{List: "{{.List}}", ID: "{{.ID}}", MatchBy: []string{ {{- range $i, $m := .MatchBy}}{{if $i}}, {{end}}"{{$m}}"{{end -}} }},
+		{List: "{{.List}}", {{if .Request}}Request: "{{.Request}}", {{end}}ID: "{{.ID}}", MatchBy: []string{ {{- range $i, $m := .MatchBy}}{{if $i}}, {{end}}"{{$m}}"{{end -}} }},
 {{- end}}
 	}
 	// A body with no item has no id to keep, so the stored resource is not read.
