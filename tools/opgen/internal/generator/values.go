@@ -770,8 +770,9 @@ func (v *sampleValues) field(f *crField, path string, full bool) (any, error) {
 		// its parts become fixed values of their own, and only the forced subtree is rebuilt.
 		v.keepFixedParts(path, value)
 	}
-	// A knob example yields to e2e.yaml: a value or a when entry below the field is built in.
-	if value, ok := knobExample(f); ok && !armForced && !planned && !v.fileTouches(path) {
+	// A knob example yields to e2e.yaml: a value or a when entry below the field is built in. An
+	// example that holds a value or an arm that e2e.yaml skips is not used: the value is built.
+	if value, ok := knobExample(f); ok && !armForced && !planned && !v.fileTouches(path) && !v.sendsSkipped(f, value) {
 		if !v.sweepOpenBelow(f) {
 			if err := v.checkLiteral(f, path, value); err != nil {
 				return nil, err

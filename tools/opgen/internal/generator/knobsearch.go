@@ -390,17 +390,6 @@ func (s *knobSearch) skipped(key coverageKey) bool {
 	return s.v.cov != nil && s.v.cov.skipped[key]
 }
 
-// sendsSkipped says that the value holds an enum value or an arm that e2e.yaml skips, at any depth:
-// an object or a list that a rule names can hold one.
-func (s *knobSearch) sendsSkipped(f *crField, value any) bool {
-	if s.v.cov == nil {
-		return false
-	}
-	return slices.ContainsFunc(s.v.cov.literalKeys(f, plainJSON(value)), func(key coverageKey) bool {
-		return (key.kind == "enum" || key.kind == "arm") && s.skipped(key)
-	})
-}
-
 // zeroItems is the extra cost of a value of an enum field: 1 for each zero value that it holds.
 func (s *knobSearch) zeroItems(f *crField, value any) int {
 	n := 0
@@ -426,7 +415,7 @@ func (s *knobSearch) ruleValues(f *crField) []any {
 		}
 		for _, want := range allowedValues(r) {
 			value, ok := crValue(f, f.typ, want)
-			if !ok || seen[specJSON(value)] || s.v.checkLiteral(f, s.prefix+f.JSON, value) != nil || s.sendsSkipped(f, value) {
+			if !ok || seen[specJSON(value)] || s.v.checkLiteral(f, s.prefix+f.JSON, value) != nil || s.v.sendsSkipped(f, value) {
 				continue
 			}
 			seen[specJSON(value)] = true

@@ -69,6 +69,12 @@ func randomKind(r *rand.Rand) *kindData {
 	if r.IntN(3) == 0 {
 		inner := randomType(r, "o", 2+r.IntN(2))
 		if r.IntN(2) == 0 {
+			oe := randomEnum(r, "oe") // an example of the object holds a value of it, which e2e.yaml can skip
+			oe.Optional = r.IntN(2) == 0
+			oe.iac = &model.IaCHints{}
+			inner.Fields = append(inner.Fields, oe)
+		}
+		if r.IntN(2) == 0 {
 			for i := range 2 {
 				inner.Fields = append(inner.Fields, plainField(fmt.Sprintf("oarm%d", i)))
 			}

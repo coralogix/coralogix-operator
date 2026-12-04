@@ -1027,6 +1027,27 @@ func TestRuleObjectNeverSendsASkippedValue(t *testing.T) {
 	}
 }
 
+// A knob example that holds a value that e2e.yaml skips is not used: the generator builds the value.
+func TestExampleNeverSendsASkippedValue(t *testing.T) {
+	t.Parallel()
+	kind := enumField("kind", "Kind", "k1", "k2")
+	kind.Optional = false
+	config := objectField("config", model.Object, &crType{schema: "Config", Fields: []*crField{kind}})
+	config.Optional = false
+	config.iac = &model.IaCHints{Examples: []any{map[string]any{"kind": "K1"}}}
+	file := &e2eFile{SkipValues: map[string]e2eSkipValues{"Kind": {Values: []string{"K1"}, Reason: "the test account cannot send it"}}}
+	v := &sampleValues{file: file, used: map[string]bool{}}
+	full, minimal, steps, err := v.specs(&kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{config}}})
+	if err != nil {
+		t.Fatalf("k2 keeps every rule, but generation failed: %v", err)
+	}
+	for _, s := range append([]*omap{full, minimal}, sweepSpecs(steps)...) {
+		if strings.Contains(specJSON(s), `"k1"`) {
+			t.Errorf("the spec %s sends the skipped value k1", specJSON(s))
+		}
+	}
+}
+
 // A plain list of enums can repeat an item to keep its minItems when the other items clash. A set
 // cannot, so the same rules cannot hold for a set.
 func TestPlainListRepeatsAnItemThatKeepsTheRules(t *testing.T) {

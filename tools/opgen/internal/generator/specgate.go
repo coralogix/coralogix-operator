@@ -2,13 +2,14 @@ package generator
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
 // checkSpec is the last check of a spec that the generator writes. Every object keeps its knob rules
-// and its oneOf arm count, and the items of a list keep the values that distinct keeps apart. Steps
-// such as list padding change values after the knob search, so a spec can break a rule that the
-// search kept. The check reads the finished spec, not the steps, so a step that breaks a rule fails
+// and its oneOf arm count, the items of a list keep the values that distinct keeps apart, and no
+// value or arm that e2e.yaml skips is sent. Steps such as list padding change values after the knob
+// search, and a knob example can hold a skipped value, so a spec can break what the search kept. The check reads the finished spec, not the steps, so a step that breaks a rule fails
 // generation with E2E_INVALID instead of writing a fixture that the API refuses.
 func (v *sampleValues) checkSpec(t *crType, prefix string, spec *omap) error {
 	for _, f := range t.Fields {
@@ -17,6 +18,9 @@ func (v *sampleValues) checkSpec(t *crType, prefix string, spec *omap) error {
 			continue
 		}
 		if err := v.checkDistinctItems(prefix+f.JSON, value); err != nil {
+			return err
+		}
+		if err := v.checkSkipped(t, f, prefix+f.JSON, value); err != nil {
 			return err
 		}
 		for _, object := range entryObjects(f, value) {
@@ -70,4 +74,77 @@ func (v *sampleValues) checkDistinctItems(path string, value any) error {
 		}
 	}
 	return nil
+}
+
+// checkSkipped fails when the field sends an enum value or is an arm that e2e.yaml skips. A value that
+// e2e.yaml states itself (values, minimal, or a when entry) is sent on purpose, and so is a skipped
+// value of a field whose every value is skipped: the generator has no other to send.
+func (v *sampleValues) checkSkipped(t *crType, f *crField, path string, value any) error {
+	if v.cov == nil || v.fileStates(path) {
+		return nil
+	}
+	fail := func(what string) error {
+		return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":values." + path,
+			msg: fmt.Sprintf("the spec sends %s, which %s skips, from an x-coralogix-iac example or another value of the generator: set the value in %s", what, e2eFileName, e2eFileName)}
+	}
+	if f.enum != nil && slices.ContainsFunc(f.enum.Values, func(e enumValue) bool { return !v.cov.skipped[coverageKey{"enum", f.enum.schema, e.sent()}] }) {
+		for _, name := range literalStrings(value) {
+			if e := enumValueNamed(f.enum, name); e != nil && v.cov.skipped[coverageKey{"enum", f.enum.schema, e.sent()}] {
+				return fail("the value " + e.API)
+			}
+		}
+	}
+	for _, g := range t.groups {
+		if !slices.Contains(g.Arms, f.API) {
+			continue
+		}
+		skipped := func(arm string) bool { return v.cov.skipped[coverageKey{"arm", v.cov.owner[t], arm}] }
+		if skipped(f.API) && !slices.ContainsFunc(g.Arms, func(arm string) bool { return !skipped(arm) }) {
+			return nil // every arm is skipped, and the oneOf needs one
+		}
+		if skipped(f.API) {
+			return fail("the oneOf arm " + f.API)
+		}
+	}
+	return nil
+}
+
+// fileStates says that e2e.yaml states the value at path, or a value that holds it: in values, in
+// minimal, or in the set or match of a when entry.
+func (v *sampleValues) fileStates(path string) bool {
+	covers := func(p string) bool { return p == path || strings.HasPrefix(path, p+".") }
+	for p := range v.file.Values {
+		if covers(p) {
+			return true
+		}
+	}
+	for p := range v.file.Minimal {
+		if covers(p) {
+			return true
+		}
+	}
+	for _, w := range v.file.When {
+		for p := range w.Set {
+			if covers(p) {
+				return true
+			}
+		}
+		for p := range w.Match {
+			if covers(p) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// sendsSkipped says that the value holds an enum value or an arm that e2e.yaml skips, at any depth:
+// an object or a list that a knob states (an example, or a value that a rule names) can hold one.
+func (v *sampleValues) sendsSkipped(f *crField, value any) bool {
+	if v.cov == nil {
+		return false
+	}
+	return slices.ContainsFunc(v.cov.literalKeys(f, plainJSON(value)), func(key coverageKey) bool {
+		return (key.kind == "enum" || key.kind == "arm") && v.cov.skipped[key]
+	})
 }
