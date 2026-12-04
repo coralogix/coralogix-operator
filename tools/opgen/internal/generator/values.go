@@ -748,7 +748,8 @@ func (v *sampleValues) field(f *crField, path string, full bool) (any, error) {
 		// its parts become fixed values of their own, and only the forced subtree is rebuilt.
 		v.keepFixedParts(path, value)
 	}
-	if value, ok := knobExample(f); ok && !armForced && !planned && !v.armForcedBelow(path) {
+	// A knob example yields to e2e.yaml: a value or a when entry below the field is built in.
+	if value, ok := knobExample(f); ok && !armForced && !planned && !v.fileTouches(path) {
 		if v.record {
 			v.cov.literal(f, value)
 		}

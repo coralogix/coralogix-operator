@@ -1,6 +1,7 @@
 package generator
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/coralogix/coralogix-management-sdk/iac/model"
@@ -41,5 +42,57 @@ func TestCRValueSpellsAnAPIValueAsTheCR(t *testing.T) {
 				t.Errorf("crValue() = %s, %v, want %s", specJSON(got), ok, test.want)
 			}
 		})
+	}
+}
+
+// A knob example yields to a value of e2e.yaml below the field: the file wins over a knob.
+func TestKnobExampleYieldsToAFileValueBelow(t *testing.T) {
+	endpoint := &crField{API: "endpoint", JSON: "endpoint", GoName: "Endpoint", Optional: true, typ: &model.Type{Kind: model.String}}
+	config := objectField("config", model.Object, &crType{schema: "Config", Fields: []*crField{endpoint}})
+	config.iac = &model.IaCHints{Examples: []any{map[string]any{"endpoint": "https://example"}}}
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{config}}}
+
+	v := &sampleValues{file: &e2eFile{Values: map[string]any{"config.endpoint": "https://file"}}, used: map[string]bool{}}
+	full, _, _, err := v.specs(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := specJSON(full), `{"config":{"endpoint":"https://file"}}`; got != want {
+		t.Errorf("full spec = %s, want %s", got, want)
+	}
+	if !v.used["config.endpoint"] {
+		t.Error("the value of e2e.yaml is not used")
+	}
+}
+
+// A value_requires entry that replaces a sibling enum takes back the coverage of the value it
+// replaced: every enum value that a copy counts is in its spec, and the sweep still sends each value.
+func TestValueRequiresTakesBackTheReplacedValue(t *testing.T) {
+	mode := enumField("mode", "Mode", "a", "b")
+	level := enumField("level", "Level", "l1", "l2", "l3")
+	mode.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "A"},
+		{Value: "B", Requires: []model.IaCRequires{{Field: "level", Equals: "L1", HasEquals: true}}},
+	}}
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{mode, level}}}
+
+	steps, _, err := specsOf(t, d, &e2eFile{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sent := map[string]bool{}
+	for _, step := range steps {
+		for _, c := range step {
+			got, _ := c.spec.get("level").(string)
+			for _, key := range c.keys {
+				if key.component == "Level" && !strings.EqualFold(key.name, got) {
+					t.Errorf("a copy counts level %s, but its spec is %s", key.name, specJSON(c.spec))
+				}
+			}
+			sent[got] = true
+		}
+	}
+	if !sent["l2"] || !sent["l3"] {
+		t.Errorf("the sweep sent levels %v, want l2 and l3", sent)
 	}
 }

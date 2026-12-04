@@ -32,7 +32,7 @@ const (
 // coverageKey names one thing that a test must send: an accepted enum value, or a oneOf arm. The
 // component is the contract component that holds it, so a component at two CR paths counts once.
 type coverageKey struct {
-	kind      string // "enum" or "arm"
+	kind      string // "enum", "arm", or "conflict"
 	component string
 	name      string // the API value of an enum, or the API property of an arm
 }
@@ -52,6 +52,9 @@ type coverage struct {
 	live map[coverageKey]bool
 	// sent collects the keys that the spec in the making sends. It is nil when no spec is collected.
 	sent map[coverageKey]bool
+	// before holds the covered keys from before the spec in the making, so that unsend can tell a key
+	// that only this spec covers.
+	before map[coverageKey]bool
 	// extra counts the list items that the current step added beyond the first.
 	extra int
 	// crOnly holds the arms that are released CR groups. A request has no key of such an arm: the
@@ -220,7 +223,24 @@ func (c *coverage) mark(key coverageKey) {
 }
 
 // startSpec begins to collect the keys that one spec sends.
-func (c *coverage) startSpec() { c.sent = map[coverageKey]bool{} }
+func (c *coverage) startSpec() {
+	c.sent = map[coverageKey]bool{}
+	c.before = maps.Clone(c.covered)
+}
+
+// unsend takes back a key that the spec in the making no longer sends, because a later rule replaced
+// the value that sent it. A key that an earlier spec covered stays covered. When another field of
+// the spec still sends the key, the key opens again and the sweep sends it once more: that costs a
+// copy, but never counts a value that no spec sends.
+func (c *coverage) unsend(key coverageKey) {
+	if c.sent == nil {
+		return
+	}
+	delete(c.sent, key)
+	if !c.before[key] {
+		delete(c.covered, key)
+	}
+}
 
 // snapshotSent copies the keys that the spec in the making has sent, for a trial that can be dropped.
 func (c *coverage) snapshotSent() map[coverageKey]bool {
@@ -261,7 +281,7 @@ func (c *coverage) finishSpec() []coverageKey {
 			keys = append(keys, key)
 		}
 	}
-	c.sent = nil
+	c.sent, c.before = nil, nil
 	return keys
 }
 

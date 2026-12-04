@@ -271,10 +271,14 @@ func (v *sampleValues) setValueRequires(t *crType, prefix string, out *omap, ful
 			if err != nil {
 				return err
 			}
-			out.set(sibling.JSON, value)
 			if v.record {
+				// The sibling has sent its own value already: take that back before the new one counts.
+				for _, key := range v.cov.literalKeys(sibling, plainJSON(out.get(sibling.JSON))) {
+					v.cov.unsend(key)
+				}
 				v.cov.literal(sibling, value)
 			}
+			out.set(sibling.JSON, value)
 		}
 	}
 	return nil
@@ -409,6 +413,16 @@ func (v *sampleValues) fileTouches(path string) bool {
 		}
 	}
 	return false
+}
+
+// plainJSON turns a spec value, which can hold ordered objects, into plain maps and lists, the form
+// that literalKeys reads.
+func plainJSON(value any) any {
+	var out any
+	if err := json.Unmarshal([]byte(specJSON(value)), &out); err != nil {
+		return value
+	}
+	return out
 }
 
 // specJSON is the JSON text of a spec value, to compare two values.
