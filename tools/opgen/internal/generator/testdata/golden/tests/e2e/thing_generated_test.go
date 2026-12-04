@@ -48,9 +48,9 @@ const (
   "kind": "standard",
   "priority": "low",
   "quota": 1,
-  "ratio": 0.5,
+  "ratio": "0.5",
   "buckets": [
-    1.5,
+    "1.5",
     2
   ],
   "config": {
@@ -80,7 +80,7 @@ const (
   "name": "sample-name",
   "kind": "standard",
   "buckets": [
-    1.5,
+    "1.5",
     2
   ],
   "config": {
@@ -88,7 +88,7 @@ const (
       "endpoint": "sample-endpoint"
     }
   },
-  "ratio": 0.5
+  "ratio": "0.5"
 }`
 )
 
@@ -226,9 +226,9 @@ var thingCoverageSteps = [][]string{
   "kind": "standard",
   "priority": "pagerDutyIncidents",
   "quota": 1,
-  "ratio": 0.5,
+  "ratio": "0.5",
   "buckets": [
-    1.5,
+    "1.5",
     2
   ],
   "config": {

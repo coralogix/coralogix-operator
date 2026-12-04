@@ -51,9 +51,9 @@ var thingCoverageSpecs = []thingCoverageSpec{
   "kind": "standard",
   "priority": "low",
   "quota": 1,
-  "ratio": 0.5,
+  "ratio": "0.5",
   "buckets": [
-    1.5,
+    "1.5",
     2
   ],
   "config": {
@@ -92,7 +92,7 @@ var thingCoverageSpecs = []thingCoverageSpec{
   "name": "sample-name",
   "kind": "standard",
   "buckets": [
-    1.5,
+    "1.5",
     2
   ],
   "config": {
@@ -100,7 +100,7 @@ var thingCoverageSpecs = []thingCoverageSpec{
       "endpoint": "sample-endpoint"
     }
   },
-  "ratio": 0.5
+  "ratio": "0.5"
 }`,
 	},
 	{
@@ -112,9 +112,9 @@ var thingCoverageSpecs = []thingCoverageSpec{
   "kind": "standard",
   "priority": "pagerDutyIncidents",
   "quota": 1,
-  "ratio": 0.5,
+  "ratio": "0.5",
   "buckets": [
-    1.5,
+    "1.5",
     2
   ],
   "config": {

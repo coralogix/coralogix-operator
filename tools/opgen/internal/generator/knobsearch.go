@@ -33,12 +33,11 @@ import (
 // proposal itself, so an object that keeps its rules costs one step.
 const maxKnobSearch = 200_000
 
-
 // knobCandidate is one value that the search can give a field.
 type knobCandidate struct {
 	value any // nil: the field is left out
 	cost  int
-	text  string   // specJSON of the value, to compare it with the values that a rule allows
+	text  string   // specJSON of the value, to see that the search changed it
 	names []string // the enum value names that it holds
 	build func() (any, error)
 	built bool
@@ -93,13 +92,13 @@ func (s *knobSearch) constraints() []knobConstraint {
 		var allowed []string
 		for _, want := range allowedValues(r) {
 			if value, ok := crValue(sibling, sibling.typ, want); ok {
-				allowed = append(allowed, specJSON(value))
+				allowed = append(allowed, ruleText(sibling, value))
 			} else {
 				allowed = append(allowed, "\x00") // the CR cannot hold the value: no candidate meets it
 			}
 		}
 		return func(c *knobCandidate) bool {
-			return c.value != nil && (len(allowed) == 0 || slices.Contains(allowed, c.text))
+			return c.value != nil && (len(allowed) == 0 || slices.Contains(allowed, ruleText(sibling, c.value)))
 		}
 	}
 	for _, f := range s.t.Fields {

@@ -3,8 +3,10 @@ package generator
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/coralogix/coralogix-management-sdk/iac/model"
@@ -88,13 +90,54 @@ func crValue(f *crField, t *model.Type, api any) (any, bool) {
 			}
 			return f.intNames.Values[i].Name, true
 		}
-	case model.String, model.Bool, model.Number:
+		n, ok := parseNumber(api)
+		if !ok || n != math.Trunc(n) {
+			return nil, false // an integer field cannot hold a fraction
+		}
+		return int64(n), true
+	case model.Number:
+		// The CR holds a number as a resource.Quantity: the spelling that the CRD admits.
+		n, ok := parseNumber(api)
+		if !ok {
+			return nil, false
+		}
+		return quantityValue(n), true
+	case model.String, model.Bool:
 	}
 	switch api.(type) {
 	case string, bool, int, int64, uint64, float64:
 		return api, true
 	}
 	return nil, false
+}
+
+// parseNumber reads a number that the contract writes as a JSON number or as a decimal string.
+func parseNumber(value any) (float64, bool) {
+	switch x := value.(type) {
+	case float64:
+		return x, true
+	case int:
+		return float64(x), true
+	case int64:
+		return float64(x), true
+	case uint64:
+		return float64(x), true
+	case string:
+		n, err := strconv.ParseFloat(x, 64)
+		return n, err == nil
+	}
+	return 0, false
+}
+
+// ruleText is the text that a knob rule compares: a number in the Quantity spelling, so 0.5 and
+// "0.5" are the same value.
+func ruleText(f *crField, value any) string {
+	if f.typ != nil && f.typ.Kind == model.Number {
+		if n, ok := parseNumber(value); ok {
+			return specJSON(quantityValue(n))
+		}
+	}
+	return specJSON(value)
 }
 
 // crObject turns an API object into the CR object of the struct t.
@@ -311,8 +354,17 @@ func entryObjects(f *crField, value any) []*omap {
 func (v *sampleValues) checkExampleObject(t *crType, path string, object *omap) error {
 	arm := map[string]bool{}
 	for _, g := range t.groups {
+		set := 0
 		for _, a := range g.Arms {
 			arm[a] = true
+			if i := slices.IndexFunc(t.Fields, func(f *crField) bool { return f.API == a }); i >= 0 && object.get(t.Fields[i].JSON) != nil {
+				set++
+			}
+		}
+		// The CRD admits exactly one arm, or at most one when the group allows none (groupRules).
+		if set > 1 || (set == 0 && !g.AllowNone) {
+			return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":values." + path,
+				msg: fmt.Sprintf("the x-coralogix-iac example of the field sets %d arms of the oneOf %s: fix the example, or set the value in %s", set, strings.Join(g.Arms, ", "), e2eFileName)}
 		}
 	}
 	for _, child := range t.Fields {

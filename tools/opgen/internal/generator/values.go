@@ -1275,6 +1275,12 @@ func numberValue(t *model.Type) any {
 	if t.Maximum != nil && n > *t.Maximum {
 		n = *t.Maximum
 	}
+	return quantityValue(n)
+}
+
+// quantityValue writes a number as the CRD of a resource.Quantity admits it: a whole number as an
+// integer, and any other as a decimal string. Kubernetes refuses a fractional JSON number there.
+func quantityValue(n float64) any {
 	if n == math.Trunc(n) && math.Abs(n) < 1e15 {
 		return int64(n)
 	}

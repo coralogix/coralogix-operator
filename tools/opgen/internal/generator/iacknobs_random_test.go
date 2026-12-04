@@ -3,8 +3,10 @@ package generator
 import (
 	"errors"
 	"fmt"
+	"math"
 	"math/rand/v2"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -65,6 +67,12 @@ func randomKind(r *rand.Rand) *kindData {
 	spec := randomType(r, "", 3+r.IntN(4))
 	if r.IntN(3) == 0 {
 		inner := randomType(r, "o", 2+r.IntN(2))
+		if r.IntN(2) == 0 {
+			for i := range 2 {
+				inner.Fields = append(inner.Fields, plainField(fmt.Sprintf("oarm%d", i)))
+			}
+			inner.groups = []model.OneOfGroup{{Arms: []string{"oarm0", "oarm1"}, AllowNone: r.IntN(2) == 0}}
+		}
 		obj := objectField("obj", model.Object, inner)
 		shape := r.IntN(3) // an object, a list of objects, or a map of objects
 		switch shape {
@@ -79,6 +87,12 @@ func randomKind(r *rand.Rand) *kindData {
 				switch {
 				case f.enum != nil && f.typ.Kind == model.Enum:
 					example[f.JSON] = f.enum.Values[r.IntN(3)].API
+				case f.typ.Kind == model.Number:
+					example[f.JSON] = []float64{0.5, 2}[r.IntN(2)]
+				case isArm(inner, f):
+					if r.IntN(3) != 0 { // an example sets no arm, one, or both
+						example[f.JSON] = "x"
+					}
 				case f.typ.Kind == model.String:
 					example[f.JSON] = []string{"x", "y"}[r.IntN(2)]
 				}
@@ -147,6 +161,12 @@ func randomType(r *rand.Rand, prefix string, n int) *crType {
 		switch kind := r.IntN(4); {
 		case i < 2 || kind <= 1:
 			f = plainField(name)
+		case kind == 2 && r.IntN(3) == 0:
+			f = plainField(name)
+			f.typ = &model.Type{Kind: model.Number, Format: "double"}
+			if r.IntN(2) == 0 {
+				f.iac = &model.IaCHints{Examples: []any{[]float64{0.5, 2}[r.IntN(2)]}}
+			}
 		case kind == 2:
 			f = enumField(name, strings.ToUpper(name), name+"a", name+"b", name+"c")
 		default:
@@ -157,7 +177,10 @@ func randomType(r *rand.Rand, prefix string, n int) *crType {
 			}
 		}
 		f.Optional = r.IntN(5) != 0
-		f.iac = &model.IaCHints{RequiredByAPI: f.Optional && r.IntN(8) == 0}
+		if f.iac == nil {
+			f.iac = &model.IaCHints{}
+		}
+		f.iac.RequiredByAPI = f.Optional && r.IntN(8) == 0
 		t.Fields = append(t.Fields, f)
 	}
 	for _, f := range t.Fields {
@@ -197,7 +220,7 @@ func randomRequire(r *rand.Rand, self *crField, t *crType) model.IaCRequires {
 	for _, f := range t.Fields {
 		// An arm is never a target: the other arm of a oneOf cannot come with it.
 		armName := len(f.API) == 4 && strings.HasPrefix(f.API, "arm")
-		if f != self && !isArm(t, f) && !armName && (f.typ.Kind == model.String || f.typ.Kind == model.Enum) {
+		if f != self && !isArm(t, f) && !armName && (f.typ.Kind == model.String || f.typ.Kind == model.Enum || f.typ.Kind == model.Number) {
 			targets = append(targets, f)
 		}
 	}
@@ -209,6 +232,8 @@ func randomRequire(r *rand.Rand, self *crField, t *crType) model.IaCRequires {
 		req.EqualsAny = []any{target.enum.Values[r.IntN(3)].API, target.enum.Values[r.IntN(3)].API}
 	case target.enum != nil:
 		req.Equals, req.HasEquals = target.enum.Values[r.IntN(3)].API, true
+	case target.typ.Kind == model.Number:
+		req.Equals, req.HasEquals = []float64{0.5, 2}[r.IntN(2)], true
 	default:
 		req.Equals, req.HasEquals = []string{"x", "y"}[r.IntN(2)], true
 	}
@@ -258,7 +283,7 @@ func knobRuleProblems(t *crType, spec *omap, file *e2eFile, prefix string) []str
 				if value := enumValueNamed(sibling.enum, fmt.Sprint(got)); value != nil && value.API == want {
 					return true
 				}
-			} else if got == want {
+			} else if got == want || (sibling.typ.Kind == model.Number && sameNumber(got, want)) {
 				return true
 			}
 		}
@@ -274,6 +299,9 @@ func knobRuleProblems(t *crType, spec *omap, file *e2eFile, prefix string) []str
 				problems = append(problems, prefix+f.JSON+" is null")
 			}
 			continue
+		}
+		if f.typ.Kind == model.Number && !admissibleQuantity(value) {
+			problems = append(problems, fmt.Sprintf("%s%s is %#v, which a resource.Quantity does not admit", prefix, f.JSON, value))
 		}
 		if list, ok := value.([]any); ok && f.typ.MinItems != nil && int64(len(list)) < *f.typ.MinItems {
 			problems = append(problems, fmt.Sprintf("%s%s has %d items, below minItems %d", prefix, f.JSON, len(list), *f.typ.MinItems))
@@ -310,7 +338,7 @@ func knobRuleProblems(t *crType, spec *omap, file *e2eFile, prefix string) []str
 				set++
 			}
 		}
-		if set != 1 {
+		if set > 1 || (set == 0 && !g.AllowNone) {
 			problems = append(problems, fmt.Sprintf("%d arms of %v are set", set, g.Arms))
 		}
 	}
@@ -367,7 +395,7 @@ func describeType(t *crType, indent string) string {
 	return b.String()
 }
 
-// A kind of plain and enum scalars whose knobs can all hold in one spec never fails with the knob
+// A kind of plain, number and enum scalars whose knobs can all hold in one spec never fails with the knob
 // error: the search finds that spec. A brute force over the values decides if one exists.
 func TestKnobRulesThatCanHoldAreNeverRefused(t *testing.T) {
 	t.Parallel()
@@ -393,7 +421,7 @@ func TestKnobRulesThatCanHoldAreNeverRefused(t *testing.T) {
 }
 
 // keptSpec looks for a spec that keeps every rule: each field absent (when it can be) or one of the
-// values that the rules name. ok is false for a kind that has a field other than a plain or enum scalar,
+// values that the rules name. ok is false for a kind that has a field other than a plain, number or enum scalar,
 // or when no spec keeps the rules.
 func keptSpec(t *crType) (*omap, bool) {
 	var options [][]any
@@ -409,7 +437,9 @@ func keptSpec(t *crType) (*omap, bool) {
 			for _, value := range f.enum.Values {
 				values = append(values, value.Name)
 			}
-		case model.Bool, model.Number, model.Integer, model.Object, model.OneOf, model.List, model.Set, model.Map:
+		case model.Number:
+			values = append(values, int64(1), int64(2), "0.5")
+		case model.Bool, model.Integer, model.Object, model.OneOf, model.List, model.Set, model.Map:
 			return nil, false
 		}
 		options = append(options, values)
@@ -467,4 +497,30 @@ func objectsOf(f *crField, value any) []*omap {
 	case model.String, model.Bool, model.Number, model.Integer, model.Enum:
 	}
 	return objects
+}
+
+// admissibleQuantity says that the CRD admits the value of a resource.Quantity: an integer, or a
+// string that holds a number. A fractional JSON number is refused.
+func admissibleQuantity(value any) bool {
+	switch x := value.(type) {
+	case int, int64:
+		return true
+	case float64:
+		return x == math.Trunc(x)
+	case string:
+		_, err := strconv.ParseFloat(x, 64)
+		return err == nil
+	}
+	return false
+}
+
+// sameNumber compares two numbers that can be written as JSON numbers or as decimal strings.
+func sameNumber(a, b any) bool {
+	parse := func(v any) (float64, bool) {
+		n, err := strconv.ParseFloat(fmt.Sprint(v), 64)
+		return n, err == nil
+	}
+	x, ok := parse(a)
+	y, ok2 := parse(b)
+	return ok && ok2 && x == y
 }

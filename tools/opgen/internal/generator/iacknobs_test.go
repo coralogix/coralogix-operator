@@ -872,3 +872,61 @@ func TestExampleOfAMapOrAListOfObjects(t *testing.T) {
 		}
 	}
 }
+
+// A number that a knob states takes the spelling that the CRD of a resource.Quantity admits: a
+// fraction is a decimal string. This holds for an example, a number inside an object example, and the
+// value that a requires knob names.
+func TestNumberKnobValuesUseTheQuantitySpelling(t *testing.T) {
+	t.Parallel()
+	number := func(name string) *crField {
+		f := plainField(name)
+		f.typ = &model.Type{Kind: model.Number, Format: "double"}
+		return f
+	}
+	ratio := number("ratio")
+	ratio.iac = &model.IaCHints{Examples: []any{0.5}}
+	scale := number("scale")
+	mode := plainField("mode")
+	mode.iac = &model.IaCHints{Requires: []model.IaCRequires{{Field: "scale", Equals: 1.5, HasEquals: true}}}
+	limits := objectField("limits", model.Object, &crType{schema: "Limits", Fields: []*crField{number("max")}})
+	limits.iac = &model.IaCHints{Examples: []any{map[string]any{"max": 2.5}}}
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{ratio, scale, mode, limits}}}
+	v := &sampleValues{file: &e2eFile{}, used: map[string]bool{}}
+	full, _, _, err := v.specs(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := specJSON(full), `{"ratio":"0.5","scale":"1.5","mode":"sample-mode","limits":{"max":"2.5"}}`; got != want {
+		t.Errorf("the full spec is %s, want %s", got, want)
+	}
+}
+
+// A knob example of an object sets the arms of each oneOf as the CRD admits: exactly one, or at most
+// one when the group allows none.
+func TestExampleSetsTheArmsThatTheOneOfAdmits(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		example   map[string]any
+		allowNone bool
+		ok        bool
+	}{
+		"one arm":                  {map[string]any{"a": "x"}, false, true},
+		"two arms":                 {map[string]any{"a": "x", "b": "y"}, true, false},
+		"no arm of exactly one":    {map[string]any{"note": "x"}, false, false},
+		"no arm when none is fine": {map[string]any{"note": "x"}, true, true},
+	} {
+		config := &crType{schema: "Config", Fields: []*crField{plainField("a"), plainField("b"), plainField("note")},
+			groups: []model.OneOfGroup{{Arms: []string{"a", "b"}, AllowNone: tc.allowNone}}}
+		f := objectField("config", model.Object, config)
+		f.iac = &model.IaCHints{Examples: []any{tc.example}}
+		d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{f}}}
+		v := &sampleValues{file: &e2eFile{}, used: map[string]bool{}}
+		_, _, _, err := v.specs(d)
+		if tc.ok && err != nil {
+			t.Errorf("%s: the example fits the oneOf, but generation failed: %v", name, err)
+		}
+		if !tc.ok && (err == nil || !strings.Contains(err.Error(), "arms of the oneOf")) {
+			t.Errorf("%s: the example breaks the oneOf, but generation gave %v", name, err)
+		}
+	}
+}
