@@ -1113,6 +1113,53 @@ func TestIntegerKnobValueStaysExact(t *testing.T) {
 	}
 }
 
+// A scalar enum that is a oneOf arm takes any of its values, as another enum does: the search finds
+// the pair of arm values that keeps the rules.
+func TestScalarEnumArmTakesEveryValue(t *testing.T) {
+	t.Parallel()
+	region := enumField("region", "Region", "eu", "us")
+	region.Optional = false
+	mode := enumField("mode", "Mode", "a", "b")
+	mode.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "A", Requires: []model.IaCRequires{{Field: "region", Equals: "EU", HasEquals: true}}},
+		{Value: "B", Requires: []model.IaCRequires{{Field: "region", Equals: "US", HasEquals: true}}},
+	}}
+	policy := enumField("policy", "Policy", "x", "y")
+	policy.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "X", Requires: []model.IaCRequires{{Field: "region", Equals: "US", HasEquals: true}}},
+		{Value: "Y", Requires: []model.IaCRequires{{Field: "region", Equals: "EU", HasEquals: true}}},
+	}}
+	spec := &crType{Name: "ThingSpec", schema: "ThingSpec", Fields: []*crField{region, mode, policy},
+		groups: []model.OneOfGroup{{Arms: []string{"mode"}}, {Arms: []string{"policy"}}}}
+	v := &sampleValues{file: &e2eFile{}, used: map[string]bool{}}
+	if _, _, _, err := v.specs(&kindData{Kind: "Thing", Spec: spec}); err != nil {
+		t.Fatalf("a+y and b+x keep every rule, but generation failed: %v", err)
+	}
+}
+
+// A whole number above 2^53 in an object example keeps every digit in every spec, also in a sweep
+// copy that keeps only the plain parts of the example.
+func TestObjectExampleKeepsAnExactInteger(t *testing.T) {
+	t.Parallel()
+	const big = int64(9007199254740993)
+	number := plainField("number")
+	number.typ = &model.Type{Kind: model.Integer, Format: "int64"}
+	mode := enumField("mode", "Mode", "a", "b")
+	config := objectField("config", model.Object, &crType{schema: "Config", Fields: []*crField{number, mode}})
+	config.Optional = false
+	config.iac = &model.IaCHints{Examples: []any{map[string]any{"number": big, "mode": "A"}}}
+	v := &sampleValues{file: &e2eFile{}, used: map[string]bool{}}
+	full, minimal, steps, err := v.specs(&kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{config}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range append([]*omap{full, minimal}, sweepSpecs(steps)...) {
+		if got := s.get("config").(*omap).get("number"); got != big {
+			t.Errorf("the spec %s has number %v, want the example %d", specJSON(s), got, big)
+		}
+	}
+}
+
 // A plain list of enums can repeat an item to keep its minItems when the other items clash. A set
 // cannot, so the same rules cannot hold for a set.
 func TestPlainListRepeatsAnItemThatKeepsTheRules(t *testing.T) {

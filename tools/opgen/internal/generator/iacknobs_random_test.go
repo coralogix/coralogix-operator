@@ -113,9 +113,13 @@ func randomKind(r *rand.Rand) *kindData {
 		for i := range 2 {
 			name := fmt.Sprintf("arm%d", i)
 			var f *crField
-			switch r.IntN(3) {
+			switch r.IntN(4) {
 			case 0:
 				f = plainField(name)
+			case 3:
+				f = randomEnum(r, name) // a scalar enum arm
+				f.iac = &model.IaCHints{}
+				addValueRequires(r, f, spec)
 			case 1:
 				f = enumListField(name, strings.ToUpper(name), name+"a", name+"b")
 				addValueRequires(r, f, spec)

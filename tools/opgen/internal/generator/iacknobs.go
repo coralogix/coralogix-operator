@@ -598,11 +598,35 @@ func (v *sampleValues) fileTouches(path string) bool {
 // plainJSON turns a spec value, which can hold ordered objects, into plain maps and lists, the form
 // that literalKeys reads.
 func plainJSON(value any) any {
+	decoder := json.NewDecoder(strings.NewReader(specJSON(value)))
+	decoder.UseNumber() // a float64 would change a whole number above 2^53
 	var out any
-	if err := json.Unmarshal([]byte(specJSON(value)), &out); err != nil {
+	if err := decoder.Decode(&out); err != nil {
 		return value
 	}
-	return out
+	return exactNumbers(out)
+}
+
+// exactNumbers turns each json.Number of a decoded value into an int64 when it is a whole number that
+// fits, and into a float64 otherwise.
+func exactNumbers(value any) any {
+	switch x := value.(type) {
+	case json.Number:
+		if n, err := x.Int64(); err == nil {
+			return n
+		}
+		n, _ := x.Float64()
+		return n
+	case []any:
+		for i := range x {
+			x[i] = exactNumbers(x[i])
+		}
+	case map[string]any:
+		for k, v := range x {
+			x[k] = exactNumbers(v)
+		}
+	}
+	return value
 }
 
 // specJSON is the JSON text of a spec value, in the field order of the spec.

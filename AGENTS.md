@@ -100,7 +100,7 @@ cd tools/opgen && go run ./cmd/opgen check \
 
     | Knob | What the e2e spec does |
     |---|---|
-    | `examples` | The field takes `examples[0]`. Not for an enum: the sweep sets its values. A number, here and in a `requires` value, takes the spelling that a `resource.Quantity` admits: `0.5` becomes `"0.5"`. A whole number stays an exact int64: it never goes through a float64, which would change one above 2^53. |
+    | `examples` | The field takes `examples[0]`. Not for an enum: the sweep sets its values. A number, here and in a `requires` value, takes the spelling that a `resource.Quantity` admits: `0.5` becomes `"0.5"`. A whole number stays an exact int64: it never goes through a float64, which would change one above 2^53. Decode JSON with `UseNumber`, as `plainJSON` does. |
     | `requiredByApi` | The minimal spec sets the field. |
     | `conflictsWith` | The spec sends one side. A sweep copy sends the other. |
     | `requires` | When the field is in the spec, the sibling is too, with the value that the knob names. A selected oneOf arm follows its entries too. A sibling can be a oneOf arm: the spec then selects that arm, or leaves the field out. |
@@ -119,7 +119,7 @@ cd tools/opgen && go run ./cmd/opgen check \
     | an accepted enum zero value | +1 for each one |
     | in the sweep, a value that sends nothing unsent, when another value of the field does | +1000: more than every other change |
 
-    The search tries, for each field: every enum value of the `sameGroup` group that the list took, the accepted zero value last; every enum list of the least size (a plain list can repeat an item, a set cannot) and the proposed list with items taken out; every value that a rule names, also an object, a list or an arm; and leaving the field out. It never tries a value or an arm that `e2e.yaml` skips, also inside an object or a list that a rule names: a rule that needs one leaves its value unsent, and the run names it.
+    The search tries, for each field: every enum value of the `sameGroup` group that the list took, the accepted zero value last; every enum list of the least size (a plain list can repeat an item, a set cannot) and the proposed list with items taken out; every value that a rule names, also an object, a list or an arm (a scalar enum arm takes every value, as another enum does); and leaving the field out. It never tries a value or an arm that `e2e.yaml` skips, also inside an object or a list that a rule names: a rule that needs one leaves its value unsent, and the run names it.
 
     A value that `e2e.yaml`, a `when` entry or a sweep layer sets is fixed: the search never changes it. It can add it when the proposed spec left it out. A rule about a fixed value is still checked, because the API refuses the spec whatever sets the value: the other fields change around it. When no spec keeps the rules, generation fails with `E2E_INVALID` and names the field: set the values in `e2e.yaml`.
   - A value that a knob states (an example, or a value that a `requires` names) must pass `checkLiteral`: the limits of its contract type (length, pattern, bounds, item count, a repeated set item or list-map key, a date-time) and, in an object, its rules, its oneOfs and its required fields. For a list or a map of objects, each item is checked: a map key is not a field. An example that fails stops generation with `E2E_INVALID`. A `requires` value that fails is not tried.

@@ -283,9 +283,15 @@ func (s *knobSearch) candidates(f *crField) []*knobCandidate {
 			if proposed == nil {
 				cost = 5 // the arm with the value
 			}
-			for _, value := range s.ruleValues(f) {
-				if valueText(value) != valueText(proposed) {
-					list = append(list, s.candidate(value, cost))
+			values := s.ruleValues(f)
+			if f.enum != nil && f.typ.Kind == model.Enum {
+				values = append(s.enumValues(f), values...) // a scalar enum arm takes every value, as another enum does
+			}
+			seen := map[string]bool{valueText(proposed): true}
+			for _, value := range values {
+				if text := valueText(value); !seen[text] {
+					seen[text] = true
+					list = append(list, s.candidate(value, cost+s.zeroItems(f, value)))
 				}
 			}
 		}
@@ -402,6 +408,9 @@ func (s *knobSearch) skipped(key coverageKey) bool {
 
 // zeroItems is the extra cost of a value of an enum field: 1 for each zero value that it holds.
 func (s *knobSearch) zeroItems(f *crField, value any) int {
+	if f.enum == nil {
+		return 0
+	}
 	n := 0
 	for _, name := range literalStrings(value) {
 		if v := enumValueNamed(f.enum, name); v != nil && v.API == enumZero(f) {
