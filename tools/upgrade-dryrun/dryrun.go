@@ -47,6 +47,9 @@ type dryRun struct {
 	// skipped are the objects that the old CRD rejects, with --skip-rejected. The fresh stage
 	// leaves them out too, so both versions create the same objects.
 	skipped []kube.LoadError
+	// removedKinds are the kinds whose CRDs the new version removes. No later load has their
+	// objects: the API server has no CRD to create them with. The CRD REMOVED finding names them.
+	removedKinds map[string]bool
 }
 
 // stage is one private API server and one fake API with the snapshot loaded.
@@ -149,7 +152,8 @@ func (d *dryRun) newStage(ctx context.Context, name string, crds *build.Version)
 	}, closeStage, nil
 }
 
-// loadable are the objects of the snapshot without the ones that --skip-rejected left out.
+// loadable are the objects of the snapshot without the ones that --skip-rejected left out, and
+// without the objects of a removed kind.
 func (d *dryRun) loadable() []*unstructured.Unstructured {
 	skip := map[string]bool{}
 	for _, x := range d.skipped {
@@ -157,7 +161,7 @@ func (d *dryRun) loadable() []*unstructured.Unstructured {
 	}
 	var out []*unstructured.Unstructured
 	for _, obj := range d.snap.Objects {
-		if !skip[obj.GetKind()+"/"+obj.GetNamespace()+"/"+obj.GetName()] {
+		if !skip[obj.GetKind()+"/"+obj.GetNamespace()+"/"+obj.GetName()] && !d.removedKinds[obj.GetKind()] {
 			out = append(out, obj)
 		}
 	}
@@ -631,13 +635,17 @@ func (d *dryRun) compareAlerts(old, updated []kube.ObjectState, records []fake.R
 }
 
 // removeKinds stops checking the kinds whose CRDs the new version removes: no version handles
-// their objects any more. It returns the findings: a removed CRD with objects in the snapshot. A
+// their objects any more, and no later load, such as the fresh stage, has them. It returns the findings: a removed CRD with objects in the snapshot. A
 // removed CRD without objects in the snapshot is a note, such as a kind that a rollback removes.
 func (d *dryRun) removeKinds(st *stage, removed []kube.RemovedCRD) []string {
 	gone := map[string]bool{}
 	var findings []string
 	for _, crd := range removed {
 		gone[crd.Kind] = true
+		if d.removedKinds == nil {
+			d.removedKinds = map[string]bool{}
+		}
+		d.removedKinds[crd.Kind] = true
 		if crd.Objects > 0 {
 			findings = append(findings, fmt.Sprintf("%s (%d objects of the snapshot)", crd.Name, crd.Objects))
 			continue
@@ -656,7 +664,8 @@ func (d *dryRun) removeKinds(st *stage, removed []kube.RemovedCRD) []string {
 	return findings
 }
 
-// skippedObjects are the objects of the snapshot that --skip-rejected left out.
+// skippedObjects are the objects of the snapshot that --skip-rejected left out, without the
+// objects of a removed kind.
 func (d *dryRun) skippedObjects() []*unstructured.Unstructured {
 	skip := map[string]bool{}
 	for _, x := range d.skipped {
@@ -664,7 +673,7 @@ func (d *dryRun) skippedObjects() []*unstructured.Unstructured {
 	}
 	var out []*unstructured.Unstructured
 	for _, obj := range d.snap.Objects {
-		if skip[obj.GetKind()+"/"+obj.GetNamespace()+"/"+obj.GetName()] {
+		if skip[obj.GetKind()+"/"+obj.GetNamespace()+"/"+obj.GetName()] && !d.removedKinds[obj.GetKind()] {
 			out = append(out, obj)
 		}
 	}

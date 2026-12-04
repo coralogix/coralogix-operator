@@ -63,7 +63,7 @@ Every finding:
 | `NO WRITE` | The Alert is synced, but no Update reached the API. |
 | `NOT STABLE` | The operator sent different Updates for one Alert in one phase. |
 | `SPEC REWRITTEN` | The operator, or the new CRDs (phase `crds`), changed a stored spec of any kind. See below. |
-| `CRD REMOVED` | The new version has no CRD for a kind of the old version. Helm deletes the CRD and every object of the kind, and the operator deletes their remote objects. The number of objects is shown. |
+| `CRD REMOVED` | The new version has no CRD for a kind of the old version. Helm deletes the CRD and every object of the kind, and the operator deletes their remote objects. The number of objects is shown. Later loads, such as the fresh stage, leave those objects out. |
 | `ORPHAN` | A remote Alert of the fresh stage that no Alert names in its status: a duplicate Create. (In the upgrade stage, the delete phase finds one: nothing deletes it.) |
 | `CRD UPGRADE REFUSED` | The API server refuses the CRDs of the new version, such as a CRD that drops a stored version. Helm fails; no later step runs. |
 | `API HOST CHANGED` | In `bridge`, `after`, or `delete`, the operator calls a host that the old version did not call in `create`, `before`, or `repeat`, such as `api.<domain>` instead of `<domain>`. An egress allowlist or a proxy rule for the old host stops the operator. When the old version made no request at all, the host is not compared, and a note says so. |
