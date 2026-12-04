@@ -44,6 +44,7 @@ components:
 `
 
 func TestArmValuesOfCountsOnlyOneOfArms(t *testing.T) {
+	t.Parallel()
 	doc, err := model.Load([]byte(armValuesContract))
 	if err != nil {
 		t.Fatal(err)

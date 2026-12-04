@@ -201,6 +201,7 @@ func checkValue(t *crType, value any, path string, report func(string)) {
 // For any tree, every spec that the sweep makes meets the limits of the contract, and every key
 // that a spec records is in the spec. These are the properties that the offline and live tests rely on.
 func TestSweepSpecsHoldTheInvariantsOnRandomTrees(t *testing.T) {
+	t.Parallel()
 	for seed := int64(1); seed <= 400; seed++ {
 		b := &treeBuilder{r: rand.New(rand.NewSource(seed))}
 		spec := &crType{Name: "ThingSpec"}

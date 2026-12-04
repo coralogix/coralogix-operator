@@ -8,6 +8,7 @@ import (
 )
 
 func TestNumberIsAQuantity(t *testing.T) {
+	t.Parallel()
 	for _, format := range []string{"float", "double"} {
 		goType, err := scalarType(&model.Type{Kind: model.Number, Format: format}, "spec.ratio")
 		if err != nil || goType != "resource.Quantity" {
@@ -22,6 +23,7 @@ func TestNumberIsAQuantity(t *testing.T) {
 
 // A Quantity is int-or-string in the CRD. Minimum and Maximum do not apply to that schema.
 func TestNumberHasNoBoundMarkers(t *testing.T) {
+	t.Parallel()
 	low, high := 0.0, 1.0
 	typ := &model.Type{Kind: model.Number, Format: "double", Minimum: &low, Maximum: &high}
 	if got := limitMarkers(typ); len(got) != 0 {
@@ -30,6 +32,7 @@ func TestNumberHasNoBoundMarkers(t *testing.T) {
 }
 
 func TestNumberConvertsWithAsApproximateFloat64(t *testing.T) {
+	t.Parallel()
 	typ := &model.Type{Kind: model.Number, Format: "float"}
 	b := &builder{}
 	for _, tc := range []struct{ want, src, expr string }{
@@ -50,6 +53,7 @@ func TestNumberConvertsWithAsApproximateFloat64(t *testing.T) {
 // Kubernetes rejects a number literal as the default of an int-or-string field. The default is a
 // string in plain decimal form.
 func TestNumberDefaultIsAString(t *testing.T) {
+	t.Parallel()
 	for value, want := range map[string]string{
 		"0.5":   "`0.5`",
 		"1e-07": "`0.0000001`",
@@ -77,6 +81,7 @@ func TestNumberDefaultIsAString(t *testing.T) {
 // The CRD schema of a Quantity is int-or-string. A fraction as a YAML number fails admission, so
 // the sample holds a whole number as a number and a fraction as a decimal string.
 func TestNumberSampleValueIsAdmissible(t *testing.T) {
+	t.Parallel()
 	bound := func(v float64) *float64 { return &v }
 	for name, tc := range map[string]struct {
 		min, max *float64

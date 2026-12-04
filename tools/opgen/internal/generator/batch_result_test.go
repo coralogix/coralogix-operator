@@ -11,6 +11,7 @@ import (
 // fails when its response does not list the resource. Both are lifecycle steps of the generated
 // controller, so a regression here syncs a CR whose remote resource is not in the state it states.
 func TestBatchAdoptAndUpdateResult(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -34,6 +35,7 @@ func TestBatchAdoptAndUpdateResult(t *testing.T) {
 }
 
 func TestBatchAdoptAndUpdateResultAreChecked(t *testing.T) {
+	t.Parallel()
 	overrides := "tools/opgen/kinds/memberthing/behavior-overrides.yaml"
 	for name, change := range map[string][3]string{
 		"a created status cannot be adopted":         {"adoptStatuses: [CREATE_MEMBER_THING_STATUS_ALREADY_EXISTS]", "adoptStatuses: [CREATE_MEMBER_THING_STATUS_CREATED]", "RENDERER_SHAPE_UNSUPPORTED"},

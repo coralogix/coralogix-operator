@@ -12,6 +12,7 @@ import (
 // A field that a hook sets is not rendered, so the shared checks of its contract limits do not
 // apply to it. A required string that the API accepts empty is no rule of the generated CR.
 func TestRequiredEmptyStringBelowAHookFieldIsNotChecked(t *testing.T) {
+	t.Parallel()
 	spec := wrappedContract(t, true, true)
 	_, err := renderWrapped(t, spec, setByHookFile(wrappedRenames))
 	wantCode(t, err, "REQUIRED_VALUE_CAN_BE_EMPTY")
@@ -32,6 +33,7 @@ func wrappedModeContract(t *testing.T) string {
 // An enum below a field that a hook sets is read with any value prefix: no enums line can name the
 // spellings of values that the generator never renders, and the line would change no generated code.
 func TestEnumBelowAHookFieldNeedsNoEnumsLine(t *testing.T) {
+	t.Parallel()
 	spec := wrappedModeContract(t)
 	_, err := renderWrapped(t, spec, setByHookFile(wrappedRenames))
 	wantCode(t, err, "ENUM_ZERO_INVALID")
@@ -44,6 +46,7 @@ func TestEnumBelowAHookFieldNeedsNoEnumsLine(t *testing.T) {
 // A hook field exempts only the enum components below it. An enum component of another field keeps
 // the strict prefix rule.
 func TestEnumOfAnotherFieldKeepsThePrefixRule(t *testing.T) {
+	t.Parallel()
 	spec := strings.ReplaceAll(wrappedModeContract(t), "title: {type: string, x-coralogix-presence: true}", "title: {$ref: '#/components/schemas/WrappedOther'}")
 	spec = strings.ReplaceAll(spec, "heading: {type: string, x-coralogix-presence: true}", "heading: {$ref: '#/components/schemas/WrappedOther'}")
 	spec += "    WrappedOther:\n      type: string\n      enum: [WRAPPED_OTHER_UNSPECIFIED, ONE, TWO]\n"
@@ -55,6 +58,7 @@ func TestEnumOfAnotherFieldKeepsThePrefixRule(t *testing.T) {
 // sendNullAsEmpty on a top-level field states what the server stores for an omitted value, so the
 // contract need not declare a default for a field that Get requires and Create leaves optional.
 func TestSendNullAsEmptyStatesTheOmittedValue(t *testing.T) {
+	t.Parallel()
 	spec := replaceOnce(t, wrappedIDBeside(t), "    WrappedThing:\n      type: object\n      required: [name]\n", "    WrappedThing:\n      type: object\n      required: [name, title]\n")
 	rest := "      note: {requestAs: extra.note}\n      tag: {requestAs: extra.tag}\n"
 	_, err := renderWrapped(t, spec, wrappedFile("      title: {requestAs: heading}\n"+rest))
@@ -72,6 +76,7 @@ func TestSendNullAsEmptyStatesTheOmittedValue(t *testing.T) {
 // A spec field of a list type keeps a released field that is a plain slice. The list is the value
 // itself, with omitempty.
 func TestSpecFieldOfAListType(t *testing.T) {
+	t.Parallel()
 	file := func(fieldType string, value bool) string {
 		v := ""
 		if value {
@@ -109,6 +114,7 @@ func TestSpecFieldOfAListType(t *testing.T) {
 // A spec field can state its description, which is its doc in the type and so its description in
 // the CRD. Without it the field has none.
 func TestSpecFieldDescription(t *testing.T) {
+	t.Parallel()
 	file := wrappedFile(wrappedRenames) + "spec:\n  names: {type: '[]string', value: true, description: The names that the hook reads.}\n  more: {type: '[]string', value: true}\nhooks: [beforeCreate, beforeUpdate]\n"
 	files, err := renderWrapped(t, wrappedIDBeside(t), file)
 	if err != nil {
@@ -125,6 +131,7 @@ func TestSpecFieldDescription(t *testing.T) {
 
 // An enum that is the value of a map below a hook field is exempt too.
 func TestEnumInAMapBelowAHookFieldNeedsNoEnumsLine(t *testing.T) {
+	t.Parallel()
 	spec := wrappedModeContract(t)
 	spec = strings.ReplaceAll(spec, "note: {$ref: '#/components/schemas/WrappedMode'}", "note: {type: object, additionalProperties: {$ref: '#/components/schemas/WrappedMode'}}")
 	_, err := renderWrapped(t, spec, setByHookFile(wrappedRenames))
@@ -141,6 +148,7 @@ func TestEnumInAMapBelowAHookFieldNeedsNoEnumsLine(t *testing.T) {
 // The enums below that path are exempt from the prefix rule too. The shared model still wants the
 // Create and Get enums to be one component, so the test looks only for the prefix error.
 func TestEnumOfARequestPathBelowAHookFieldNeedsNoEnumsLine(t *testing.T) {
+	t.Parallel()
 	spec := wrappedModeContract(t)
 	spec = replaceOnce(t, spec, "        note: {$ref: '#/components/schemas/WrappedMode'}\n        tag: {type: array, items: {type: string}}\n    WrappedThingCreate:",
 		"        note: {$ref: '#/components/schemas/WrappedRequestMode'}\n        tag: {type: array, items: {type: string}}\n    WrappedThingCreate:")
@@ -160,6 +168,7 @@ func TestEnumOfARequestPathBelowAHookFieldNeedsNoEnumsLine(t *testing.T) {
 // The key drops the issue of the shared module for that field, and an entry that matches no issue is
 // reported, so a stale line cannot stay.
 func TestRequiredMayBeEmpty(t *testing.T) {
+	t.Parallel()
 	head := "resource: Thing\nmode: existing\nvalidators: {inferred: true}\n"
 	valid, err := overrides.Parse([]byte(head + "requiredMayBeEmpty:\n  - {path: parseParameters.destinationField, reason: the released CRD accepts an empty string}\n"))
 	if err != nil {
@@ -195,6 +204,7 @@ func TestRequiredMayBeEmpty(t *testing.T) {
 
 // An ignored bool can have a Kubernetes default, which the CRD keeps as the released CR had it.
 func TestIgnoredFieldDefault(t *testing.T) {
+	t.Parallel()
 	head := "resource: Thing\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  ThingItem:\n    ignored:\n"
 	if _, err := overrides.Parse([]byte(head + "      flag: {type: bool, default: 'true', doc: Ignored.}\n")); err != nil {
 		t.Fatalf("a bool default: %v", err)

@@ -28,6 +28,7 @@ func enumSchema(values ...any) map[string]any {
 }
 
 func TestReleasedSchemaAcceptsAnEnumSuperset(t *testing.T) {
+	t.Parallel()
 	old := enumSchema("a", "b")
 	for name, current := range map[string]map[string]any{
 		"a value is added":      enumSchema("a", "b", "c"),
@@ -46,6 +47,7 @@ func TestReleasedSchemaAcceptsAnEnumSuperset(t *testing.T) {
 }
 
 func TestReleasedSchemaReportsEnumValuesThatAreRemovedOrTightened(t *testing.T) {
+	t.Parallel()
 	old := enumSchema("a", "b")
 	removed := enumSchema("a")
 	var changes []schemaChange
@@ -83,6 +85,7 @@ func TestReleasedSchemaReportsEnumValuesThatAreRemovedOrTightened(t *testing.T) 
 }
 
 func TestReleasedSchemaReportsOtherRuleChangesBesideAnEnumSuperset(t *testing.T) {
+	t.Parallel()
 	old := enumSchema("a", "b")
 	current := enumSchema("a", "b", "c")
 	current["properties"].(map[string]any)["kind"].(map[string]any)["minLength"] = 1
@@ -96,6 +99,7 @@ func TestReleasedSchemaReportsOtherRuleChangesBesideAnEnumSuperset(t *testing.T)
 }
 
 func TestReleasedSchemaChecksOldFieldsAndAllowsNewOptionalFields(t *testing.T) {
+	t.Parallel()
 	old := map[string]any{
 		"type": "object",
 		"properties": map[string]any{

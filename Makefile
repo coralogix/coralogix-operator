@@ -70,7 +70,9 @@ codegen: ## Generate the kinds of tools/opgen/kinds.yaml, then the code, manifes
 
 .PHONY: opgen-test
 opgen-test: controller-gen ## Build, vet, and test the operator generator.
-	cd tools/opgen && go build ./... && go vet ./... && CONTROLLER_GEN=$(CONTROLLER_GEN) go test ./...
+	# The tests run in parallel and spend much of their time in garbage collection; GOGC=400 trades
+	# some memory for fewer collections.
+	cd tools/opgen && go build ./... && go vet ./... && CONTROLLER_GEN=$(CONTROLLER_GEN) GOGC=400 go test ./...
 
 .PHONY: crd-size-check
 crd-size-check: ## Fail when a CRD is too large for a client-side apply.

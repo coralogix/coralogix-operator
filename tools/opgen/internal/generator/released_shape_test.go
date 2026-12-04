@@ -27,6 +27,7 @@ func checkG14(t *testing.T, resource, override string) error {
 }
 
 func TestReleasedShapeGroupsAndRequireOne(t *testing.T) {
+	t.Parallel()
 	groups := "resource: Thing\nmode: existing\nvalidators: {inferred: true}\ngroups:\n  routing: {fields: [config]}\n"
 	if err := checkG14(t, "Thing", groups); err != nil {
 		t.Fatalf("full-replace group: %v", err)
@@ -47,6 +48,7 @@ func TestReleasedShapeGroupsAndRequireOne(t *testing.T) {
 }
 
 func TestReleasedShapeGroupMovesTheCRFieldAndConversion(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	path := filepath.Join(root, kindsDir, "thing", "behavior-overrides.yaml")
 	override := "resource: Thing\nmode: existing\nvalidators: {inferred: true}\ngroups:\n  routing: {fields: [config]}\n"
@@ -71,6 +73,7 @@ func TestReleasedShapeGroupMovesTheCRFieldAndConversion(t *testing.T) {
 }
 
 func TestReleasedShapeGroupSuppliesE2EUpdate(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name, update, extra, assignment, assertion string
 	}{
@@ -112,6 +115,7 @@ func TestReleasedShapeGroupSuppliesE2EUpdate(t *testing.T) {
 
 // An update line cannot name an ignored field: no API property holds it.
 func TestE2EUpdateRejectsAnIgnoredField(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	kindDir := filepath.Join(root, kindsDir, "thing")
 	override := "resource: Thing\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  Thing:\n    ignored:\n      legacy: {type: string, doc: Has no effect.}\n"
@@ -125,6 +129,7 @@ func TestE2EUpdateRejectsAnIgnoredField(t *testing.T) {
 }
 
 func TestReleasedShapeGroupRequireOneMovesTheCELRule(t *testing.T) {
+	t.Parallel()
 	file := &overrides.File{Resource: "Thing", Groups: map[string]overrides.Group{"choice": {Fields: []string{"left", "right", "timeout"}, RequireOne: true}}}
 	b := &builder{file: file, types: map[string]*crType{}, usedGroups: map[string]bool{}}
 	owner := &crType{Name: "ThingSpec", Fields: []*crField{{API: "left", JSON: "left", GoName: "Left", Optional: true}, {API: "right", JSON: "right", GoName: "Right", Optional: true}, {API: "timeout", JSON: "timeout", GoName: "Timeout", Optional: true}}}
@@ -142,6 +147,7 @@ func TestReleasedShapeGroupRequireOneMovesTheCELRule(t *testing.T) {
 }
 
 func TestReleasedShapeRequestValueBy(t *testing.T) {
+	t.Parallel()
 	cr := &crType{Name: "Choice", Fields: []*crField{{API: "left", GoName: "Left", Optional: true, typ: &model.Type{Kind: model.Object}}, {API: "right", GoName: "Right", Optional: true, typ: &model.Type{Kind: model.Object}}}, groups: []model.OneOfGroup{{Arms: []string{"left", "right"}, AllowNone: true}}}
 	ix := &refIndex{fields: map[string]sdkcheck.Ref{"Choice.Type": {Name: "Type", Want: "*ChoiceType"}}, bySchema: map[string]sdkcheck.Ref{"ChoiceType": {Name: "ChoiceType"}}, consts: map[string]bool{"CHOICETYPE_LEFT": true, "CHOICETYPE_RIGHT": true}}
 	b := &builder{file: &overrides.File{Resource: "Choice"}, ix: ix, alias: "sdk"}
@@ -169,6 +175,7 @@ func TestReleasedShapeRequestValueBy(t *testing.T) {
 }
 
 func TestReleasedShapeUnwrapRestoresTheRequestWrapper(t *testing.T) {
+	t.Parallel()
 	value := &model.Type{Kind: model.String, Wrappers: []model.Wrapper{{Schema: "ValueWrapper", Field: "value"}}}
 	ix := &refIndex{fields: map[string]sdkcheck.Ref{"ValueWrapper.Value": {Name: "Value", Want: "*string"}}, bySchema: map[string]sdkcheck.Ref{"ValueWrapper": {Name: "ValueWrapper"}}}
 	b := &builder{ix: ix, alias: "sdk"}
@@ -183,6 +190,7 @@ func TestReleasedShapeUnwrapRestoresTheRequestWrapper(t *testing.T) {
 }
 
 func TestReleasedShapeUnwrapSyntheticKind(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	api := string(input.OpenAPI)
 	api = replaceOnce(t, api, "description: {type: string, description: An optional description.}", "description: {$ref: '#/components/schemas/ThingDescription'}")
@@ -243,6 +251,7 @@ func TestReleasedShapeUnwrapSyntheticKind(t *testing.T) {
 }
 
 func TestReleasedShapeRequestValueBySyntheticKind(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	api := string(input.OpenAPI)
 	api = replaceOnce(t, api, "    ThingConfig:\n      type: object\n      properties:\n", "    ThingConfig:\n      type: object\n      required: [type]\n      properties:\n        type: {$ref: '#/components/schemas/ThingConfigType'}\n")

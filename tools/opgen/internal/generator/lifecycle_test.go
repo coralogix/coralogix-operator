@@ -14,6 +14,7 @@ import (
 const wrappedRequestValues = "  requestValues:\n    create:\n      label: {source: spec.name}\n      requestId: {source: uuid, value: 'cx-operator-create-'}\n    update:\n      label: {source: spec.name}\n      requestId: {source: uuid, value: 'cx-operator-replace-'}\n"
 
 func TestWrappedRequestsAndResponses(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "behavior-overrides.yaml")
 	file := "resource: WrappedThing\nmode: existing\nvalidators:\n  inferred: true\napi:\n  requestWrapper: item\n  serverSetID: true\n  idProperty: id\n  updateIDInBody: true\n" + wrappedRequestValues + "types:\n  WrappedThing:\n    fields:\n      id:\n        readOnly: true\n"
 	if err := os.WriteFile(path, []byte(file), 0o644); err != nil {
@@ -58,6 +59,7 @@ func TestWrappedRequestsAndResponses(t *testing.T) {
 }
 
 func TestSupportedAPIKeysParse(t *testing.T) {
+	t.Parallel()
 	for _, key := range []string{
 		"operations: {create: C, get: G, update: U, delete: D}",
 		"customMethods: true", "serverSetID: true", "idProperty: uniqueIdentifier",
@@ -74,6 +76,7 @@ func TestSupportedAPIKeysParse(t *testing.T) {
 }
 
 func TestRequestValueSourcesAreChecked(t *testing.T) {
+	t.Parallel()
 	base := "resource: Thing\nmode: existing\nvalidators:\n  inferred: true\napi:\n  requestWrapper: thing\n"
 	for _, test := range []struct {
 		name, value string
@@ -96,6 +99,7 @@ func TestRequestValueSourcesAreChecked(t *testing.T) {
 }
 
 func TestClientSetIDUsesSpecID(t *testing.T) {
+	t.Parallel()
 	contract, err := os.ReadFile(filepath.Join("testdata", "wrapped.yaml"))
 	if err != nil {
 		t.Fatal(err)
@@ -110,6 +114,7 @@ func TestClientSetIDUsesSpecID(t *testing.T) {
 }
 
 func TestUnmappedRequestSiblingIsRejected(t *testing.T) {
+	t.Parallel()
 	contract, err := os.ReadFile(filepath.Join("testdata", "wrapped.yaml"))
 	if err != nil {
 		t.Fatal(err)
@@ -127,6 +132,7 @@ func TestUnmappedRequestSiblingIsRejected(t *testing.T) {
 }
 
 func TestRequestValueNeedsSiblingField(t *testing.T) {
+	t.Parallel()
 	contract, err := os.ReadFile(filepath.Join("testdata", "wrapped.yaml"))
 	if err != nil {
 		t.Fatal(err)
@@ -145,6 +151,7 @@ func TestRequestValueNeedsSiblingField(t *testing.T) {
 }
 
 func TestCustomMethodsUseDifferentGetAndDeletePath(t *testing.T) {
+	t.Parallel()
 	contract, err := os.ReadFile(filepath.Join("testdata", "openapi.yaml"))
 	if err != nil {
 		t.Fatal(err)
@@ -155,6 +162,7 @@ func TestCustomMethodsUseDifferentGetAndDeletePath(t *testing.T) {
 }
 
 func TestOperationsOverrideSelectsNonstandardMethods(t *testing.T) {
+	t.Parallel()
 	contract, err := os.ReadFile(filepath.Join("testdata", "openapi.yaml"))
 	if err != nil {
 		t.Fatal(err)
@@ -177,6 +185,7 @@ func TestOperationsOverrideSelectsNonstandardMethods(t *testing.T) {
 }
 
 func TestDeleteOperationSelectsPost(t *testing.T) {
+	t.Parallel()
 	contract, err := os.ReadFile(filepath.Join("testdata", "openapi.yaml"))
 	if err != nil {
 		t.Fatal(err)
@@ -194,6 +203,7 @@ func TestDeleteOperationSelectsPost(t *testing.T) {
 }
 
 func TestUpdateMaskInBody(t *testing.T) {
+	t.Parallel()
 	contract, err := os.ReadFile(filepath.Join("testdata", "openapi.yaml"))
 	if err != nil {
 		t.Fatal(err)

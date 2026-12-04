@@ -12,6 +12,7 @@ import (
 const hookFileHead = "resource: Thing\nmode: existing\nvalidators: {inferred: true}\n"
 
 func TestHooksKeyParse(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name, file, wantErr string
 	}{
@@ -54,6 +55,7 @@ func TestHooksKeyParse(t *testing.T) {
 
 // A bad hooks line reaches the user as OVERRIDE_INVALID.
 func TestBadHooksFileIsOverrideInvalid(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	path := filepath.Join(root, kindsDir, "hookthing", overrides.FileName)
 	data, err := os.ReadFile(path)
@@ -86,6 +88,7 @@ func readKindFile(t *testing.T, root, kind, suffix string) string {
 }
 
 func TestHookCallsAreGeneratedInTheLifecycleOrder(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -129,6 +132,7 @@ func TestHookCallsAreGeneratedInTheLifecycleOrder(t *testing.T) {
 
 // With delete, the hook replaces the generated DELETE: the controller never calls the SDK DELETE.
 func TestDeleteHookReplacesTheGeneratedDelete(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -152,6 +156,7 @@ func TestDeleteHookReplacesTheGeneratedDelete(t *testing.T) {
 
 // A kind without hooks or status renders no hook code.
 func TestKindWithoutHooksHasNoHookCode(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -174,6 +179,7 @@ func TestKindWithoutHooksHasNoHookCode(t *testing.T) {
 // method the cleanup would remove the older fixed fields (externalId, revision), and so remove the
 // field that the kind meant to keep.
 func TestOnlyKeepOnCleanupFieldsStillGenerateTheCleanupList(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	path := filepath.Join(root, kindsDir, "thing", overrides.FileName)
 	file := hookFileHead + "status:\n  externalId: {type: string, keepOnCleanup: true}\n"
@@ -190,6 +196,7 @@ func TestOnlyKeepOnCleanupFieldsStillGenerateTheCleanupList(t *testing.T) {
 }
 
 func TestStatusWithoutHooks(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	path := filepath.Join(root, kindsDir, "thing", overrides.FileName)
 	file := hookFileHead + "status:\n  externalId: {type: string}\n  imported: {type: bool, keepOnCleanup: true}\n"
@@ -219,6 +226,7 @@ func TestStatusWithoutHooks(t *testing.T) {
 // <kind>_hooks.go has no generator header, so the generator never removes it. Removing the kind
 // removes the generated files and keeps the hooks file.
 func TestRemovingAKindKeepsItsHooksFile(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)

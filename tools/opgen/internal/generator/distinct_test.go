@@ -51,6 +51,7 @@ func priorities(t *testing.T, steps [][]sweepCopy) [][]string {
 }
 
 func TestDistinctGivesEachItemAnotherValue(t *testing.T) {
+	t.Parallel()
 	steps, v, err := specsOf(t, distinctSpec(), &e2eFile{Distinct: []string{"rules.override.priority"}})
 	if err != nil {
 		t.Fatal(err)
@@ -79,6 +80,7 @@ func TestDistinctGivesEachItemAnotherValue(t *testing.T) {
 }
 
 func TestWithoutDistinctItemsMayShareAValue(t *testing.T) {
+	t.Parallel()
 	steps, _, err := specsOf(t, distinctSpec(), &e2eFile{})
 	if err != nil {
 		t.Fatal(err)
@@ -97,6 +99,7 @@ func TestWithoutDistinctItemsMayShareAValue(t *testing.T) {
 }
 
 func TestDistinctSkippedValueIsNotTaken(t *testing.T) {
+	t.Parallel()
 	file := &e2eFile{
 		Distinct:   []string{"rules.override.priority"},
 		SkipValues: map[string]e2eSkipValues{"Priority": {Values: []string{"P2"}, Reason: "the API rejects it"}},
@@ -125,6 +128,7 @@ func slicesContains(list []string, want string) bool {
 }
 
 func TestDistinctListWithMoreMinimumItemsThanValuesIsRejected(t *testing.T) {
+	t.Parallel()
 	d := distinctSpec()
 	minItems := int64(4)
 	d.Spec.Fields[0].typ.MinItems = &minItems
@@ -136,6 +140,7 @@ func TestDistinctListWithMoreMinimumItemsThanValuesIsRejected(t *testing.T) {
 }
 
 func TestDistinctPadsAListToItsMinimumWithOtherValues(t *testing.T) {
+	t.Parallel()
 	d := distinctSpec()
 	minItems := int64(3)
 	d.Spec.Fields[0].typ.MinItems = &minItems
@@ -175,6 +180,7 @@ func TestDistinctPadsAListToItsMinimumWithOtherValues(t *testing.T) {
 }
 
 func TestDistinctPathThatNamesNothingIsUnused(t *testing.T) {
+	t.Parallel()
 	for _, path := range []string{"rules.override.nope", "nope", "rules.window.priority"} {
 		_, _, err := specsOf(t, distinctSpec(), &e2eFile{Distinct: []string{path}})
 		wantShapeCode(t, err, codeE2EDistinctUnused)
@@ -182,22 +188,26 @@ func TestDistinctPathThatNamesNothingIsUnused(t *testing.T) {
 }
 
 func TestDistinctPathAboveNoListIsUnused(t *testing.T) {
+	t.Parallel()
 	d := coverageSpec()
 	_, _, err := specsOf(t, d, &e2eFile{Distinct: []string{"mode"}})
 	wantShapeCode(t, err, codeE2EDistinctUnused)
 }
 
 func TestDistinctPathThatIsNotAnEnumIsInvalid(t *testing.T) {
+	t.Parallel()
 	_, _, err := specsOf(t, distinctSpec(), &e2eFile{Distinct: []string{"rules.override"}})
 	wantShapeCode(t, err, codeE2EDistinctInvalid)
 }
 
 func TestDistinctPathOfTheListItselfIsUnused(t *testing.T) {
+	t.Parallel()
 	_, _, err := specsOf(t, distinctSpec(), &e2eFile{Distinct: []string{"rules"}})
 	wantShapeCode(t, err, codeE2EDistinctUnused)
 }
 
 func TestDistinctConflictsWithAFixedValueAndWithWhen(t *testing.T) {
+	t.Parallel()
 	path := "rules.override.priority"
 	_, _, err := specsOf(t, distinctSpec(), &e2eFile{Distinct: []string{path}, Values: map[string]any{path: "p1"}})
 	wantShapeCode(t, err, codeE2EDistinctInvalid)
@@ -210,12 +220,14 @@ func TestDistinctConflictsWithAFixedValueAndWithWhen(t *testing.T) {
 }
 
 func TestDistinctPathListedTwiceIsInvalid(t *testing.T) {
+	t.Parallel()
 	path := "rules.override.priority"
 	_, _, err := specsOf(t, distinctSpec(), &e2eFile{Distinct: []string{path, path}})
 	wantShapeCode(t, err, codeE2EDistinctInvalid)
 }
 
 func TestDistinctRejectsAFixedOrSetAncestor(t *testing.T) {
+	t.Parallel()
 	path := "rules.override.priority"
 	for _, fixed := range []string{"rules.override", "rules"} {
 		file := &e2eFile{Distinct: []string{path}, Values: map[string]any{fixed: map[string]any{}}}

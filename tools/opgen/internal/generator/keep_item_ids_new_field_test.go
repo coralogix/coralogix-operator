@@ -15,6 +15,7 @@ import (
 // and the generated Update still keeps the stored ids. A guard that stops the run for this shape would fail the regeneration of a
 // kind that uses the key.
 func TestKeepItemIDsKindTakesNewFieldsWithoutOverrides(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 
 	// The stand-in SDK gets the same changes as the contract.

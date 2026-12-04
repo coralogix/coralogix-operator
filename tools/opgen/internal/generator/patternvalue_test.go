@@ -6,6 +6,7 @@ import (
 )
 
 func TestPatternString(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		pattern string
 		minLen  int
@@ -33,6 +34,7 @@ func TestPatternString(t *testing.T) {
 }
 
 func TestPatternStringVariantsDiffer(t *testing.T) {
+	t.Parallel()
 	first, ok := patternString(`^-?[0-9]+$`, 0, -1, 0)
 	second, ok2 := patternString(`^-?[0-9]+$`, 0, -1, 1)
 	if !ok || !ok2 || first >= second {

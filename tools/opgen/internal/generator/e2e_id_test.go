@@ -8,6 +8,7 @@ import (
 // The status id is a string. A numeric API id must reach the SDK Get call as its own Go type.
 // A failed test must not leave a remote object. The cleanup deletes through the API when the operator does not.
 func TestE2ECleanupDeletesThroughTheAPIAsABackstop(t *testing.T) {
+	t.Parallel()
 	d := &kindData{
 		Kind: "Thing", Lower: "thing", GetMethod: "ThingsServiceGetThing", DeleteMethod: "ThingsServiceDeleteThing",
 		SDKAlias: "thingsservice", SDKPath: "example.com/sdk/things", CxsdkPath: "example.com/sdk/cxsdk",
@@ -32,6 +33,7 @@ func TestE2ECleanupDeletesThroughTheAPIAsABackstop(t *testing.T) {
 }
 
 func TestE2EParsesNumericStatusID(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		bits   int
 		goType string

@@ -32,6 +32,7 @@ func betaRoot(t *testing.T) (string, source.Input) {
 // the sample to the samples of the version. No file of the kind goes to v1alpha1, and the other
 // kinds keep their places.
 func TestKindVersionPlacesTheFilesInTheVersionDirectories(t *testing.T) {
+	t.Parallel()
 	root, input := betaRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -93,6 +94,7 @@ func TestKindVersionPlacesTheFilesInTheVersionDirectories(t *testing.T) {
 
 // The generated e2e test of a v1beta1 kind imports the API package of its version.
 func TestKindVersionImportsTheAPIPackageOfTheVersion(t *testing.T) {
+	t.Parallel()
 	root, input := betaRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -110,6 +112,7 @@ func TestKindVersionImportsTheAPIPackageOfTheVersion(t *testing.T) {
 // Removing a kind of another version removes its generated files and keeps the handwritten files
 // of the same directories.
 func TestRemovingAKindOfAnotherVersionRemovesItsFiles(t *testing.T) {
+	t.Parallel()
 	root, input := betaRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -150,6 +153,7 @@ func TestRemovingAKindOfAnotherVersionRemovesItsFiles(t *testing.T) {
 }
 
 func TestKindVersionMustBeAKubernetesAPIVersion(t *testing.T) {
+	t.Parallel()
 	root, _ := betaRoot(t)
 	kinds := filepath.Join(root, kindsFile)
 	data, err := os.ReadFile(kinds)
@@ -170,6 +174,7 @@ func TestKindVersionMustBeAKubernetesAPIVersion(t *testing.T) {
 // A kind with a single enum value that is also its zero value, such as a condition type with one
 // operator, accepts that value in the CR.
 func TestEnumWithOnlyTheZeroValueIsAccepted(t *testing.T) {
+	t.Parallel()
 	contract := strings.Replace(syntheticContract(t), "enum: [THING_PRIORITY_UNSPECIFIED, THING_PRIORITY_LOW, THING_PRIORITY_PAGER_DUTY_INCIDENTS]", "enum: [THING_PRIORITY_UNSPECIFIED]", 1)
 	if contract == syntheticContract(t) {
 		t.Fatal("the contract has no ThingPriority enum to shrink")
@@ -183,6 +188,7 @@ func TestEnumWithOnlyTheZeroValueIsAccepted(t *testing.T) {
 
 // rejectZero still rejects it: an enum with no accepted value has no value to send.
 func TestEnumWithOnlyAZeroValueThatIsRejectedStillFails(t *testing.T) {
+	t.Parallel()
 	contract := strings.Replace(syntheticContract(t), "enum: [THING_PRIORITY_UNSPECIFIED, THING_PRIORITY_LOW, THING_PRIORITY_PAGER_DUTY_INCIDENTS]", "enum: [THING_PRIORITY_UNSPECIFIED]", 1)
 	dir := t.TempDir()
 	openAPIPath, overridePath := filepath.Join(dir, "openapi.yaml"), filepath.Join(dir, "behavior-overrides.yaml")

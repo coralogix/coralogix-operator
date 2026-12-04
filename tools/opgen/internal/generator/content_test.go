@@ -12,6 +12,7 @@ import (
 const contentFileHead = "resource: Thing\nmode: existing\nvalidators: {inferred: true}\n"
 
 func TestContentSpecAndAdoptKeysParse(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name, file, wantErr string
 	}{
@@ -61,6 +62,7 @@ func editContentThing(t *testing.T, root string, edit func(string) string) {
 // The CR of a content kind holds the resource as JSON text. A new field of the resource is in
 // the SDK type, so the decoded content carries it: the generated files do not change.
 func TestContentKindTakesANewResourceFieldWithoutChange(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -80,6 +82,7 @@ func TestContentKindTakesANewResourceFieldWithoutChange(t *testing.T) {
 // A new field beside the request wrapper is a CR field or is left out: the run stops until a
 // requestValues line says which.
 func TestContentKindStopsOnANewRequestField(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	input.OpenAPI = []byte(strings.Replace(string(input.OpenAPI),
 		"                locked: {type: boolean, x-coralogix-presence: true}\n",
@@ -88,6 +91,7 @@ func TestContentKindStopsOnANewRequestField(t *testing.T) {
 }
 
 func TestContentKindChecksTheRequestValueLines(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name string
 		edit func(string) string
@@ -137,6 +141,7 @@ func TestContentKindChecksTheRequestValueLines(t *testing.T) {
 // Create keeps a keepOnCleanup status field when it sets status.id, and the content kind reads
 // its id from the Create response property.
 func TestContentKindCreateReadsTheIDAndKeepsImported(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)

@@ -20,6 +20,25 @@ EOF
 }
 fake_opgen "$work/opgen-a" a
 fake_opgen "$work/opgen-b" b
+
+# fake_opgen_list writes a fake generator whose check has --resource-list: one run writes the
+# report of each component, the same text that a check of one component prints.
+fake_opgen_list() {
+  local path=$1 text=$2
+  cat >"$path" <<EOF
+#!/usr/bin/env bash
+case "\$1" in
+  generate) printf '%s %s\n' "$text" "\$(cat tools/opgen/kinds.yaml)" >api/generated.go ;;
+  check)
+    if [[ "\$2" == -h ]]; then echo '  -resource-list string'; exit 0; fi
+    while read -r name; do printf 'check %s %s\n' "$text" "\$name" >"\$7/\$name.txt"; done <"\$3"
+    ;;
+esac
+EOF
+  chmod +x "$path"
+}
+fake_opgen_list "$work/opgen-list-a" a
+fake_opgen_list "$work/opgen-list-b" b
 printf 'openapi: 3.1.0\ncomponents:\n  schemas:\n    Thing:\n      type: object\n    Other:\n      type: object\n' >"$work/spec.yaml"
 export SPEC=$work/spec.yaml
 
@@ -82,6 +101,17 @@ fails "changed output" "$repo" "$base" "$work/opgen-a" "$work/opgen-b" "produce 
 write_version "$repo" v0.1.0-beta.2
 commit_all "$repo" new-version
 passes "changed output with a new version" "$repo" "$base" "$work/opgen-a" "$work/opgen-b"
+
+# A binary with --resource-list checks every component in one run, and its reports match those of an
+# older binary that checks one component per run.
+repo="$work/resource-list"
+new_repo "$repo"
+base=$(git -C "$repo" rev-parse HEAD)
+printf 'package generator\n\n// one run checks every component\n' >"$repo/tools/opgen/internal/generator/generator.go"
+commit_all "$repo" resource-list
+passes "same output, old binary without --resource-list" "$repo" "$base" "$work/opgen-a" "$work/opgen-list-a"
+passes "same output, both with --resource-list" "$repo" "$base" "$work/opgen-list-a" "$work/opgen-list-a"
+fails "changed output with --resource-list" "$repo" "$base" "$work/opgen-list-a" "$work/opgen-list-b" "produce different output"
 
 # A comment next to the version is not a new version.
 repo="$work/comment-only"
