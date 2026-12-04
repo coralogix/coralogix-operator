@@ -70,13 +70,15 @@ func Start(assetsDir, workDir string) (*Cluster, error) {
 
 // OperatorKubeconfig returns a kubeconfig for an operator that has only the ClusterRoles of the
 // role file, as a Helm install gives it. The name tells the users apart, such as "old" and "new".
-// With no role file, the operator is a cluster admin. A namespaced Role of the file is not
-// applied: the tool runs the operator without leader election, which is what it is for.
+// The operator is never a cluster admin, so a missing rule shows as a denied call. A namespaced
+// Role of the file is not applied: the tool runs the operator without leader election, which is
+// what it is for.
 func (c *Cluster) OperatorKubeconfig(ctx context.Context, name, roleFile string) (string, error) {
 	user := envtest.User{Name: "operator-" + name}
 	if roleFile == "" {
-		user.Groups = []string{"system:masters"}
-	} else if err := c.bindRoles(ctx, user.Name, roleFile); err != nil {
+		return "", fmt.Errorf("the operator %s has no RBAC role", name)
+	}
+	if err := c.bindRoles(ctx, user.Name, roleFile); err != nil {
 		return "", err
 	}
 	added, err := c.env.AddUser(user, nil)

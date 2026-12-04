@@ -351,12 +351,6 @@ func (d *dryRun) execute(ctx context.Context) (*report.Report, []fake.Record, er
 	if err != nil {
 		return nil, nil, err
 	}
-	for _, v := range []*build.Version{d.oldVersion, d.newVersion} {
-		if v.Role == "" {
-			d.notes = append(d.notes, fmt.Sprintf(
-				"RBAC is not checked for %s: its ClusterRole is not known, so it ran as a cluster admin", v.Ref))
-		}
-	}
 
 	created, err := d.runPhase(ctx, st, phaseCreate, d.oldVersion, oldKubeconfig)
 	if err != nil {

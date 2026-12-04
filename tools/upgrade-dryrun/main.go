@@ -79,9 +79,11 @@ type options struct {
 	from          string
 	fromBinary    string
 	fromCRDs      string
+	fromRole      string
 	to            string
 	toBinary      string
 	toCRDs        string
+	toRole        string
 	output        string
 	snapshotPath  string
 	envtestAssets string
@@ -115,9 +117,13 @@ func parseFlags() options {
 	flag.StringVar(&opts.from, "from", "", "git ref of the old operator version, such as v2.0.3")
 	flag.StringVar(&opts.fromBinary, "from-binary", "", "an operator binary to run instead of building --from")
 	flag.StringVar(&opts.fromCRDs, "from-crds", "", "the CRD directory of --from-binary")
+	flag.StringVar(&opts.fromRole, "from-role", "",
+		"the ClusterRole file of --from-binary; default the role of the checkout of --from-crds")
 	flag.StringVar(&opts.to, "to", "", "git ref of the new operator version; default --from (the same version twice)")
 	flag.StringVar(&opts.toBinary, "to-binary", "", "an operator binary to run instead of building --to")
 	flag.StringVar(&opts.toCRDs, "to-crds", "", "the CRD directory of --to-binary")
+	flag.StringVar(&opts.toRole, "to-role", "",
+		"the ClusterRole file of --to-binary; default the role of the checkout of --to-crds")
 	flag.StringVar(&opts.output, "output", outputText, "the report format: text or json")
 	flag.StringVar(&opts.snapshotPath, "snapshot", "", "YAML file of the custom resources to load")
 	flag.StringVar(&opts.envtestAssets, "envtest-assets", os.Getenv("KUBEBUILDER_ASSETS"),
@@ -165,13 +171,13 @@ func run(ctx context.Context, opts options, out io.Writer) (int, error) {
 		return exitToolError, err
 	}
 	if opts.to == "" && opts.toBinary == "" {
-		opts.to, opts.toBinary, opts.toCRDs = opts.from, opts.fromBinary, opts.fromCRDs
+		opts.to, opts.toBinary, opts.toCRDs, opts.toRole = opts.from, opts.fromBinary, opts.fromCRDs, opts.fromRole
 	}
-	oldVersion, err := resolveVersion(ctx, opts.from, opts.fromBinary, opts.fromCRDs, "--from")
+	oldVersion, err := resolveVersion(ctx, opts.from, opts.fromBinary, opts.fromCRDs, opts.fromRole, "--from")
 	if err != nil {
 		return exitToolError, err
 	}
-	newVersion, err := resolveVersion(ctx, opts.to, opts.toBinary, opts.toCRDs, "--to")
+	newVersion, err := resolveVersion(ctx, opts.to, opts.toBinary, opts.toCRDs, opts.toRole, "--to")
 	if err != nil {
 		return exitToolError, err
 	}
@@ -246,9 +252,12 @@ func run(ctx context.Context, opts options, out io.Writer) (int, error) {
 	return exitFindings, nil
 }
 
-func resolveVersion(ctx context.Context, ref, binary, crds, flagName string) (*build.Version, error) {
+func resolveVersion(ctx context.Context, ref, binary, crds, role, flagName string) (*build.Version, error) {
 	if binary != "" {
-		return build.FromFiles(binary, crds)
+		return build.FromFiles(binary, crds, role)
+	}
+	if role != "" {
+		return nil, fmt.Errorf("%s-role needs %s-binary: a ref takes the role of its commit", flagName, flagName)
 	}
 	if ref == "" {
 		return nil, fmt.Errorf("%s or %s-binary is required", flagName, flagName)

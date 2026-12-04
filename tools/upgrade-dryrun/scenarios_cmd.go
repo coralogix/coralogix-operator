@@ -186,7 +186,7 @@ func writeAlertScenarios(ctx context.Context, opts options, path string, out io.
 	if err != nil {
 		return fmt.Errorf("run the tool inside the operator repository: %w", err)
 	}
-	version, err := resolveVersion(ctx, ref, "", "", "--from")
+	version, err := resolveVersion(ctx, ref, "", "", "", "--from")
 	if err != nil {
 		return err
 	}

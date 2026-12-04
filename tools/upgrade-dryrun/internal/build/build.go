@@ -17,8 +17,8 @@ type Version struct {
 	Ref     string // the ref that the user gave, such as v2.1.0
 	Binary  string // the operator binary
 	CRDsDir string // the directory of the CRD YAML files
-	// Role is the file of the ClusterRole that the operator gets (config/rbac/role.yaml), or ""
-	// when it is not known. The operator then runs as a cluster admin, and RBAC is not checked.
+	// Role is the file of the ClusterRole that the operator gets: the chart ClusterRole, or
+	// config/rbac/role.yaml. Every version has one: the operator never runs as a cluster admin.
 	Role string
 }
 
@@ -113,13 +113,13 @@ func saveRole(ctx context.Context, repo, commit, path string) error {
 	return os.Rename(path+".tmp", path)
 }
 
-// FromFiles uses an operator binary and a CRD directory that the user built. When the CRD
-// directory is config/crd/bases of a checkout, the role is the chart ClusterRole of it, or
-// config/rbac/role.yaml.
+// FromFiles uses an operator binary, a CRD directory, and a role file that the user built. With no
+// role file, the role is the chart ClusterRole of the checkout whose config/crd/bases is the CRD
+// directory, or its config/rbac/role.yaml. A version without a role is an error.
 //
 // The paths become absolute: the operator runs in a directory of its phase, where a relative path
 // would name another file.
-func FromFiles(binary, crdsDir string) (*Version, error) {
+func FromFiles(binary, crdsDir, role string) (*Version, error) {
 	if !exists(binary) {
 		return nil, fmt.Errorf("operator binary %s not found", binary)
 	}
@@ -135,15 +135,24 @@ func FromFiles(binary, crdsDir string) (*Version, error) {
 		return nil, fmt.Errorf("CRD directory %s: %w", crdsDir, err)
 	}
 	v := &Version{Ref: binary, Binary: absBinary, CRDsDir: absCRDs}
-	crdsDir = absCRDs
-	checkout := filepath.Join(crdsDir, "..", "..", "..")
-	for _, role := range []string{chartRolePath, rolePath} {
-		if path := filepath.Join(checkout, role); exists(path) {
+	if role != "" {
+		if !exists(role) {
+			return nil, fmt.Errorf("RBAC role %s not found", role)
+		}
+		if v.Role, err = filepath.Abs(role); err != nil {
+			return nil, fmt.Errorf("RBAC role %s: %w", role, err)
+		}
+		return v, nil
+	}
+	checkout := filepath.Join(absCRDs, "..", "..", "..")
+	for _, candidate := range []string{chartRolePath, rolePath} {
+		if path := filepath.Join(checkout, candidate); exists(path) {
 			v.Role = path
-			break
+			return v, nil
 		}
 	}
-	return v, nil
+	return nil, fmt.Errorf("no ClusterRole for %s: the CRD directory %s is not config/crd/bases of a checkout; "+
+		"pass the role file (%s or %s of the same version)", binary, crdsDir, chartRolePath, rolePath)
 }
 
 // RepoRoot returns the root of the git repository that holds dir.

@@ -100,7 +100,6 @@ Notes are no finding:
 
 - The API base path changed, such as `/mgmt/openapi/3 -> /mgmt/openapi/5`. Each path reaches the same API. (A new host is a finding: `API HOST CHANGED`.)
 - A field of a remote object that the old version changes on each write, such as the random UUID of a generic webhook without one. The remote comparison leaves it out.
-- RBAC is not checked for a version whose ClusterRole is not known (`--to-binary` outside a checkout).
 
 Exit codes: 0 = no change and no finding; 1 = a change or a finding; 2 = the tool failed. A later version of the tool marks expected changes, so that only an unexpected change fails.
 
@@ -115,7 +114,7 @@ KUBEBUILDER_ASSETS="$(make -s upgrade-dryrun-assets)" \
 ```
 
 - `--from` and `--to` are any git refs of this repository. `HEAD` is the last commit: the tool warns when the working tree has changes that are not committed. The tool builds the operator at that ref in a temporary git worktree, so your working tree does not change. It caches the binary, the CRDs, and the ClusterRole by commit and Go version.
-- `--from-binary` and `--from-crds` (or `--to-binary` and `--to-crds`) run an operator that you built instead. When the CRD directory is `config/crd/bases` of a checkout, the role is `config/rbac/role.yaml` of it.
+- `--from-binary` and `--from-crds` (or `--to-binary` and `--to-crds`) run an operator that you built instead. When the CRD directory is `config/crd/bases` of a checkout, the role is the chart ClusterRole of it, or its `config/rbac/role.yaml`. Otherwise pass the role file of the same version with `--from-role` (or `--to-role`): the operator never runs as a cluster admin, so the tool stops when it has no role.
 - `--output json` writes the report as JSON, for CI.
 - `--snapshot` is the YAML of `kubectl get <kinds> -A -o yaml`, or YAML documents separated by `---`. The tool removes `status` and the metadata that the API server owns.
 - `--skip-rejected` loads the objects that the CRD of `--from` rejects, and the objects that refer to them, only after the CRD upgrade, in the `bridge` phase (with `--no-bridge`, it leaves them out). Their Updates in `after` are compared with their Updates in `bridge`. The fresh stage leaves them out.

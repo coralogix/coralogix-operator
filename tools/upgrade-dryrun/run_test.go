@@ -83,7 +83,7 @@ func alertScenarioSnapshot(t *testing.T) string {
 	t.Helper()
 	ctx := context.Background()
 	repo := strings.TrimSpace(command(t, ".", "git", "rev-parse", "--show-toplevel"))
-	head, err := resolveVersion(ctx, "HEAD", "", "", "--from")
+	head, err := resolveVersion(ctx, "HEAD", "", "", "", "--from")
 	if err != nil {
 		t.Fatal(err)
 	}

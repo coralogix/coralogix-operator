@@ -93,7 +93,7 @@ func TestFromFilesMakesPathsAbsolute(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	v, err := FromFiles("bin/manager", crds)
+	v, err := FromFiles("bin/manager", crds, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,5 +104,35 @@ func TestFromFilesMakesPathsAbsolute(t *testing.T) {
 		if !filepath.IsAbs(path) {
 			t.Errorf("%s = %q, want an absolute path", name, path)
 		}
+	}
+}
+
+// A binary whose ClusterRole the tool cannot find is an error: the operator never runs as a
+// cluster admin. A role file that the user names is used.
+func TestFromFilesNeedsARole(t *testing.T) {
+	t.Chdir(t.TempDir())
+	for _, dir := range []string{"bin", "crds"} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join("bin", "manager"), nil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := FromFiles("bin/manager", "crds", ""); err == nil {
+		t.Fatal("a binary without a role must be an error")
+	}
+	if _, err := FromFiles("bin/manager", "crds", "missing.yaml"); err == nil {
+		t.Fatal("a role file that does not exist must be an error")
+	}
+	if err := os.WriteFile("role.yaml", nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	v, err := FromFiles("bin/manager", "crds", "role.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !filepath.IsAbs(v.Role) || filepath.Base(v.Role) != "role.yaml" {
+		t.Errorf("Role = %q, want the absolute path of role.yaml", v.Role)
 	}
 }
