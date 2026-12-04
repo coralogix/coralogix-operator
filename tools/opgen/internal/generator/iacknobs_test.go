@@ -401,6 +401,70 @@ func TestFileValueWinsAValueRequiresClash(t *testing.T) {
 	}
 }
 
+// An enum value whose need has needs of its own that clash with what another rule needs is not
+// picked: mode m1 needs transport b, and b needs another region than policy p1. No spec breaks a
+// rule, and the sweep still sends every value.
+func TestValueRequiresFollowsTheNeedsOfANeededValue(t *testing.T) {
+	t.Parallel()
+	policy, mode, transport := enumField("policy", "Policy", "p1", "p2"), enumField("mode", "Mode", "m1", "m2"), enumField("transport", "Transport", "a", "b")
+	policy.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "P1", Requires: []model.IaCRequires{{Field: "region", Equals: "eu", HasEquals: true}}},
+		{Value: "P2"},
+	}}
+	mode.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "M1", Requires: []model.IaCRequires{{Field: "transport", Equals: "B", HasEquals: true}}},
+		{Value: "M2"},
+	}}
+	transport.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "A"},
+		{Value: "B", Requires: []model.IaCRequires{{Field: "region", Equals: "us", HasEquals: true}}},
+	}}
+	region := &crField{API: "region", JSON: "region", GoName: "Region", Optional: true, typ: &model.Type{Kind: model.String}}
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{policy, mode, transport, region}}}
+
+	sent := map[any]bool{}
+	for _, spec := range allSpecs(t, d) {
+		if spec.get("policy") == "p1" && spec.get("region") != "eu" ||
+			spec.get("mode") == "m1" && spec.get("transport") != "b" ||
+			spec.get("transport") == "b" && spec.get("region") != "us" {
+			t.Errorf("spec %s breaks a value_requires entry", specJSON(spec))
+		}
+		sent[spec.get("policy")], sent[spec.get("mode")], sent[spec.get("transport")] = true, true, true
+	}
+	for _, value := range []string{"p1", "p2", "m1", "m2", "a", "b"} {
+		if !sent[value] {
+			t.Errorf("no spec sends %s", value)
+		}
+	}
+}
+
+// The oneOf arm that an object selects follows its requires entries: the full and the minimal
+// spec set the sibling that the arm needs, and the arm stays.
+func TestSelectedArmFollowsItsRequires(t *testing.T) {
+	t.Parallel()
+	str := func(name string) *crField {
+		return &crField{API: name, JSON: name, GoName: goName(name), Optional: true, typ: &model.Type{Kind: model.String}}
+	}
+	http, queue, endpoint := str("http"), str("queue"), str("endpoint")
+	http.iac = &model.IaCHints{Requires: []model.IaCRequires{{Field: "endpoint", Equals: "https://api.example", HasEquals: true}}}
+	spec := &crType{Name: "ThingSpec", Fields: []*crField{http, queue, endpoint}, groups: []model.OneOfGroup{{Arms: []string{"http", "queue"}}}}
+
+	for _, full := range []bool{true, false} {
+		v := &sampleValues{file: &e2eFile{}, used: map[string]bool{}}
+		out := &omap{}
+		out.set("http", "sample-http")
+		if full {
+			out.set("endpoint", "sample-endpoint")
+		}
+		if err := v.applyKnobRules(spec, "", out, full); err != nil {
+			t.Fatal(err)
+		}
+		if got, want := specJSON(out), `{"http":"sample-http","endpoint":"https://api.example"}`; got != want {
+			t.Errorf("full %v: spec = %s, want %s", full, got, want)
+		}
+	}
+}
+
 // An object example that holds a side of a conflict counts it, and the sweep sends the other side.
 func TestObjectExampleWithAConflictSide(t *testing.T) {
 	t.Parallel()
