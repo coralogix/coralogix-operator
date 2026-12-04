@@ -146,8 +146,10 @@ type hookTest struct {
 	t      *testing.T
 	client client.Client
 	req    ctrl.Request
-	// statusUpdates counts the status writes of the shared reconciler.
+	// statusUpdates counts the status writes (updates and patches) of the shared reconciler.
 	statusUpdates int
+	// patchErr, when set, is the error of every patch of the object, such as a finalizer patch.
+	patchErr error
 }
 
 func newHookTest(t *testing.T, dashboard *coralogixv1alpha1.Dashboard) *hookTest {
@@ -156,10 +158,22 @@ func newHookTest(t *testing.T, dashboard *coralogixv1alpha1.Dashboard) *hookTest
 	require.NoError(t, coralogixv1alpha1.AddToScheme(scheme))
 	test := &hookTest{t: t, req: ctrl.Request{NamespacedName: types.NamespacedName{Name: dashboard.Name, Namespace: dashboard.Namespace}}}
 	test.client = fake.NewClientBuilder().WithScheme(scheme).WithObjects(dashboard).WithStatusSubresource(dashboard).
-		WithInterceptorFuncs(interceptor.Funcs{SubResourceUpdate: func(ctx context.Context, c client.Client, subResource string, obj client.Object, opts ...client.SubResourceUpdateOption) error {
-			test.statusUpdates++
-			return c.SubResource(subResource).Update(ctx, obj, opts...)
-		}}).Build()
+		WithInterceptorFuncs(interceptor.Funcs{
+			SubResourceUpdate: func(ctx context.Context, c client.Client, subResource string, obj client.Object, opts ...client.SubResourceUpdateOption) error {
+				test.statusUpdates++
+				return c.SubResource(subResource).Update(ctx, obj, opts...)
+			},
+			SubResourcePatch: func(ctx context.Context, c client.Client, subResource string, obj client.Object, patch client.Patch, opts ...client.SubResourcePatchOption) error {
+				test.statusUpdates++
+				return c.SubResource(subResource).Patch(ctx, obj, patch, opts...)
+			},
+			Patch: func(ctx context.Context, c client.WithWatch, obj client.Object, patch client.Patch, opts ...client.PatchOption) error {
+				if test.patchErr != nil {
+					return test.patchErr
+				}
+				return c.Patch(ctx, obj, patch, opts...)
+			},
+		}).Build()
 
 	originalClient, originalScheme := config.GetClient(), config.GetScheme()
 	t.Cleanup(func() {
@@ -348,8 +362,9 @@ func TestHookErrorThatWrapsNotFoundKeepsStatusID(t *testing.T) {
 	}
 }
 
-// A validate error stops the Create before a remote resource exists: no id, no finalizer.
-func TestValidationErrorOnCreateLeavesNoIDAndNoFinalizer(t *testing.T) {
+// A validate error stops the Create before a remote resource exists: no id. The finalizer, which
+// comes before the Create, stays, and a delete removes it with no remote call.
+func TestValidationErrorOnCreateLeavesNoID(t *testing.T) {
 	test := newHookTest(t, newDashboard(false))
 	r := &hookReconciler{saves: true}
 	r.create = func(*coralogixv1alpha1.Dashboard) (func(context.Context) error, error) {
@@ -358,8 +373,13 @@ func TestValidationErrorOnCreateLeavesNoIDAndNoFinalizer(t *testing.T) {
 	require.EqualError(t, test.reconcile(r), "ValidationFailed (operation=create, category=validation)")
 	got := test.get()
 	require.Nil(t, got.Status.ID)
-	require.Empty(t, got.Finalizers)
+	require.Contains(t, got.Finalizers, r.FinalizerName())
 	require.Equal(t, utils.ReasonValidationFailed, syncedReason(got))
+
+	test.deleteCR()
+	require.NoError(t, test.reconcile(r))
+	require.Zero(t, r.deletions, "there is no id to delete")
+	require.True(t, test.gone())
 }
 
 // A failed beforeDelete keeps the finalizer, so the next run runs the hook again.

@@ -19,6 +19,7 @@ import (
 	"encoding/json"
 	stderrors "errors"
 	"fmt"
+	"maps"
 	"strconv"
 	"strings"
 	"time"
@@ -29,6 +30,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/types"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
@@ -117,42 +119,20 @@ func ReconcileResource(ctx context.Context, req ctrl.Request, obj coralogix.Obje
 		return ctrl.Result{}, nil
 	}
 
-	if !obj.HasIDInStatus() {
-		log.Info("Resource ID is missing; handling creation for resource")
-		followUp, err := handleCreation(ctx, log, obj, r)
-		if err != nil {
-			if reason, ok := hookReason(err); ok {
-				return ManageErrorWithRequeue(ctx, obj, "create", reason, err)
-			}
-			if oapisdk.IsDeserializationError(err) {
-				return ManageErrorWithRequeue(ctx, obj, "create", utils.ReasonDeserializationError, err)
-			}
-			return ManageErrorWithRequeue(ctx, obj, "create", utils.ReasonRemoteCreationFailed, err)
-		}
-
-		if err := config.GetClient().Status().Update(ctx, obj); err != nil {
-			return ManageErrorWithRequeue(ctx, obj, "update-status", utils.ReasonInternalK8sError, err)
-		}
-
-		if err := AddFinalizer(ctx, log, obj, r); err != nil {
-			return ManageErrorWithRequeue(ctx, obj, "add-finalizer", utils.ReasonInternalK8sError, err)
-		}
-
-		if followUp != nil {
-			// status.id and the finalizer are saved. A failure here keeps status.id, so the next run
-			// takes the Update path and does not create a second remote resource.
-			if reason, err := runFollowUp(ctx, obj, r, followUp); err != nil {
-				return ManageErrorWithRequeue(ctx, obj, "create-follow-up", reason, err)
-			}
-		}
-
-		return ManageSuccessWithRequeue(ctx, obj, r.RequeueInterval())
-	}
-
 	if !config.GetConfig().Selector.Matches(obj.GetLabels(), obj.GetNamespace()) {
+		// A CR without an id and without the finalizer was never written to the API. The operator
+		// does not manage it, so it gets no finalizer and no Create.
+		if !obj.HasIDInStatus() && !controllerutil.ContainsFinalizer(obj, r.FinalizerName()) {
+			log.Info("Resource doesn't match selector and is not managed; skipping")
+			return ctrl.Result{}, nil
+		}
+
 		log.Info("Resource doesn't match selector; handling deletion")
-		if err := r.HandleDeletion(ctx, log, obj); err != nil {
-			return ManageErrorWithRequeue(ctx, obj, "delete", reasonOrDefault(err, utils.ReasonRemoteDeletionFailed), err)
+		// Without an id, only a kind whose remote resource does not depend on the id can have one.
+		if obj.HasIDInStatus() || deletesWithoutStatusID(r) {
+			if err := r.HandleDeletion(ctx, log, obj); err != nil {
+				return ManageErrorWithRequeue(ctx, obj, "delete", reasonOrDefault(err, utils.ReasonRemoteDeletionFailed), err)
+			}
 		}
 
 		if err := RemoveFinalizer(ctx, log, obj, r); err != nil {
@@ -169,6 +149,18 @@ func ReconcileResource(ctx context.Context, req ctrl.Request, obj coralogix.Obje
 			obj.GetNamespace(),
 		)
 		return ctrl.Result{}, nil
+	}
+
+	// The finalizer comes before any remote write. A CR that is deleted during the write then stays
+	// until the deletion branch has deleted the remote resource. A kind whose CR always has an id
+	// (a singleton, or a list that one write replaces) writes in HandleUpdate, so this also covers
+	// its first write. When the finalizer write fails, nothing remote exists yet.
+	if err := AddFinalizer(ctx, log, obj, r); err != nil {
+		return ManageErrorWithRequeue(ctx, obj, "add-finalizer", utils.ReasonInternalK8sError, err)
+	}
+
+	if !obj.HasIDInStatus() {
+		return reconcileCreation(ctx, log, obj, r)
 	}
 
 	log.Info("Handling update")
@@ -201,6 +193,82 @@ func ReconcileResource(ctx context.Context, req ctrl.Request, obj coralogix.Obje
 	}
 
 	return ManageSuccessWithRequeue(ctx, obj, r.RequeueInterval())
+}
+
+// reconcileCreation creates the remote resource of obj and saves its id. The finalizer is already
+// saved.
+func reconcileCreation(ctx context.Context, log logr.Logger, obj coralogix.Object, r CoralogixReconciler) (ctrl.Result, error) {
+	log.Info("Resource ID is missing; handling creation for resource")
+	// The Create sends the spec of this generation.
+	generation := obj.GetGeneration()
+	before, err := statusOf(obj)
+	if err != nil {
+		return ManageErrorWithRequeue(ctx, obj, "create", utils.ReasonInternalK8sError, err)
+	}
+	followUp, err := handleCreation(ctx, log, obj, r)
+	if err != nil {
+		if reason, ok := hookReason(err); ok {
+			return ManageErrorWithRequeue(ctx, obj, "create", reason, err)
+		}
+		if oapisdk.IsDeserializationError(err) {
+			return ManageErrorWithRequeue(ctx, obj, "create", utils.ReasonDeserializationError, err)
+		}
+		return ManageErrorWithRequeue(ctx, obj, "create", utils.ReasonRemoteCreationFailed, err)
+	}
+
+	if err := saveCreatedStatus(ctx, obj, before); err != nil {
+		return ManageErrorWithRequeue(ctx, obj, "update-status", utils.ReasonInternalK8sError, err)
+	}
+
+	// The CR was deleted during the Create. The deletion branch of the next run deletes the remote
+	// resource with the saved id. The follow-up step does not run for a CR that is going away.
+	if !obj.GetDeletionTimestamp().IsZero() {
+		log.Info("Resource was deleted during creation; handling deletion next")
+		return ctrl.Result{Requeue: true}, nil
+	}
+
+	// The spec changed during the Create. The status write returned the newer generation, but the
+	// Create sent the older spec, so RemoteSynced must not acknowledge the newer generation. The next
+	// run takes the Update path and sends the new spec. Its afterUpdate step does what the skipped
+	// follow-up step would have done.
+	if obj.GetGeneration() != generation {
+		log.Info("Resource spec changed during creation; handling update next")
+		return ctrl.Result{Requeue: true}, nil
+	}
+
+	if followUp != nil {
+		// status.id and the finalizer are saved. A failure here keeps status.id, so the next run
+		// takes the Update path and does not create a second remote resource.
+		if reason, err := runFollowUp(ctx, obj, r, followUp); err != nil {
+			return ManageErrorWithRequeue(ctx, obj, "create-follow-up", reason, err)
+		}
+	}
+
+	return ManageSuccessWithRequeue(ctx, obj, r.RequeueInterval())
+}
+
+// saveCreatedStatus saves the status that the Create set on obj. before is the status that obj had
+// before the Create.
+//
+// The write is a merge patch of the status changes alone, with null for a field that the Create
+// removed, so the result is the same as a write of the whole status. The patch holds no
+// resourceVersion, so it does not fail on a conflict: a delete during the Create changes the
+// resourceVersion, and the id of the new remote resource must still be saved.
+func saveCreatedStatus(ctx context.Context, obj client.Object, before map[string]any) error {
+	after, err := runtime.DefaultUnstructuredConverter.ToUnstructured(obj)
+	if err != nil {
+		return fmt.Errorf("failed to convert object to unstructured: %w", err)
+	}
+	base := maps.Clone(after)
+	delete(base, "status")
+	if before != nil {
+		base["status"] = before
+	}
+	patch, err := client.MergeFrom(&unstructured.Unstructured{Object: base}).Data(&unstructured.Unstructured{Object: after})
+	if err != nil {
+		return fmt.Errorf("failed to build the status patch: %w", err)
+	}
+	return config.GetClient().Status().Patch(ctx, obj, client.RawPatch(types.MergePatchType, patch))
 }
 
 // runFollowUp runs the step that comes after a Create that saved status.id, and saves the status
