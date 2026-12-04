@@ -102,13 +102,25 @@ cd tools/opgen && go run ./cmd/opgen check \
     |---|---|
     | `examples` | The field takes `examples[0]`. Not for an enum: the sweep sets its values. |
     | `requiredByApi` | The minimal spec sets the field. |
-    | `conflictsWith` | The full spec keeps the first field in field order, but always the selected oneOf arm and a field that another rule needs. A sweep copy sends the other. |
-    | `requires` | The spec sets the sibling to the value that the knob names. A field that the object keeps (the API requires it, `e2e.yaml` sets it, or it is the selected arm) pins its needs before an enum picks a value. A field whose enum sibling has another value leaves the spec. Two fields that need different values of one sibling are a conflict, like `conflictsWith`, unless they are arms of one oneOf. A selected oneOf arm follows its entries too, and never leaves. |
-    | `valueRequires` | An enum value sets the siblings that it needs, and follows the needs of an enum value or field that it sets or keeps. A value whose needs clash with what another rule needs is not picked. An `untestable` value is skipped. An enum that `e2e.yaml` sets keeps its value: a knob value that clashes with it changes or leaves, else generation fails with `E2E_INVALID`. A list of enums that drops a clashing item takes another value to keep its `minItems`. |
+    | `conflictsWith` | The spec sends one side. A sweep copy sends the other. |
+    | `requires` | When the field is in the spec, the sibling is too, with the value that the knob names. A selected oneOf arm follows its entries too. |
+    | `valueRequires` | When the enum has the value, the siblings that it needs are in the spec. An `untestable` value is skipped. |
 
   - A line of `e2e.yaml` wins over a knob: a value or a `when` entry for the field, or for a path below it. Remove a line that only repeats a knob.
-  - Every rule that takes a field out asks `removable` (not the selected arm, no rule needs it, it can leave). After the rules, `checkKnobRules` fails generation with `E2E_INVALID` when the object still breaks a rule, so a missed path never writes an invalid spec. A knob example of an object must keep the rules of the object (`checkExample`).
-  - `TestKnobRulesOfRandomKinds` builds thousands of random kinds and checks every spec against a checker written apart from the generator: every rule, every selected arm, every list size, and every counted value. When you add a knob, a knob rule, or a new place where the rules change a spec, add it to the random kinds first, and fix every class that the test finds.
+  - `knobsearch.go` finds the spec. The rules are constraints on the fields that they name. A search tries values for those fields, cheapest change first, and stops at the cheapest spec that keeps every rule. So it finds a spec whenever one exists in the values that it can choose.
+
+    | Change to the proposed spec | Cost |
+    |---|---|
+    | keep the value | 0 |
+    | set or change a plain value | 1 |
+    | leave out a plain field | 2 |
+    | an enum, a list item, an object | 3 |
+    | switch the oneOf arm | 5 |
+    | in the sweep, lose a value that no spec has sent | +5 |
+
+    A value that `e2e.yaml`, a `when` entry or a sweep layer sets is fixed: the search never changes it. It can add it when the proposed spec left it out. When no spec keeps the rules, generation fails with `E2E_INVALID` and names the field: set the values in `e2e.yaml`. A knob example of an object must keep the rules of the object (`checkExample`). For a list or a map of objects, each item must keep them: a map key is not a field.
+  - Do not add a special case for one rule. Add the rule as a constraint, and the search handles every mix of rules.
+  - `TestKnobRulesOfRandomKinds` builds thousands of random kinds and checks every spec against a checker written apart from the generator: every rule, every selected arm, every list size, and every counted value. `TestKnobRulesThatCanHoldAreNeverRefused` checks the other side: when a brute force finds a valid spec, generation does not fail. When you add a knob, a knob rule, or a new place where the rules change a spec, add it to the random kinds first, and fix every class that the tests find.
 - Every accepted enum value, enum list item, and oneOf arm of a generated kind must reach the real API in some test.
   - The generator counts them from the CR type tree. A sweep builds extra specs until each one is sent. Step 0 is the full spec. Each later step has one or more copies of the spec. A field with no open value gets the first business value; it gets an accepted zero value only when it has no other.
   - A fixed value of `values:` counts only for what it sends. It never hides the other values of its field. An `omit` path hides nothing either.

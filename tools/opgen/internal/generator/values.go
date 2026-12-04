@@ -703,10 +703,11 @@ func (v *sampleValues) object(t *crType, prefix string, full bool) (*omap, error
 // as has(self.action), so an arm of {} fails admission on the oldest cluster of the live tests.
 // An arm with no field stays empty: the contract states it that way.
 func (v *sampleValues) nonEmptyArm(f *crField, path string, value any) (any, error) {
-	arm, ok := value.(*omap)
-	if !ok || len(arm.keys) != 0 || f.object == nil {
-		return value, nil
+	objects := entryObjects(f, value)
+	if (f.typ.Kind != model.Object && f.typ.Kind != model.OneOf) || len(objects) != 1 || len(objects[0].keys) != 0 {
+		return value, nil // a list or a map arm is not empty as an object is
 	}
+	arm := objects[0]
 	for _, child := range f.object.Fields {
 		if child.synthetic || child.group || !child.Optional || child.ref != "" || child.joinedBy != "" {
 			continue
@@ -771,7 +772,9 @@ func (v *sampleValues) field(f *crField, path string, full bool) (any, error) {
 		}
 		// The sweep has enum values or arms below the example to send yet: the plain parts of the
 		// example stay, and the rest is built.
-		v.keepExampleParts(f.object, path, plainJSON(value))
+		if f.typ.Kind == model.Object || f.typ.Kind == model.OneOf {
+			v.keepExampleParts(f.object, path, plainJSON(value)) // a list or a map example is left to the sweep
+		}
 	}
 	if f.joinedBy != "" {
 		item, err := stringValue(f.API, f.typ, path)

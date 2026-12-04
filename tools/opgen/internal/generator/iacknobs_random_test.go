@@ -66,6 +66,13 @@ func randomKind(r *rand.Rand) *kindData {
 	if r.IntN(3) == 0 {
 		inner := randomType(r, "o", 2+r.IntN(2))
 		obj := objectField("obj", model.Object, inner)
+		shape := r.IntN(3) // an object, a list of objects, or a map of objects
+		switch shape {
+		case 1:
+			obj.typ = &model.Type{Kind: model.List, Elem: obj.typ}
+		case 2:
+			obj.typ = &model.Type{Kind: model.Map, Elem: obj.typ}
+		}
 		if r.IntN(2) == 0 {
 			example := map[string]any{}
 			for _, f := range inner.Fields {
@@ -76,7 +83,14 @@ func randomKind(r *rand.Rand) *kindData {
 					example[f.JSON] = []string{"x", "y"}[r.IntN(2)]
 				}
 			}
-			obj.iac = &model.IaCHints{Examples: []any{example}}
+			var value any = example
+			switch shape {
+			case 1:
+				value = []any{example}
+			case 2:
+				value = map[string]any{"primary": example}
+			}
+			obj.iac = &model.IaCHints{Examples: []any{value}}
 		}
 		spec.Fields = append(spec.Fields, obj)
 	}
@@ -264,7 +278,7 @@ func knobRuleProblems(t *crType, spec *omap, file *e2eFile, prefix string) []str
 		if list, ok := value.([]any); ok && f.typ.MinItems != nil && int64(len(list)) < *f.typ.MinItems {
 			problems = append(problems, fmt.Sprintf("%s%s has %d items, below minItems %d", prefix, f.JSON, len(list), *f.typ.MinItems))
 		}
-		if object, ok := value.(*omap); ok && f.object != nil {
+		for _, object := range objectsOf(f, value) {
 			problems = append(problems, knobRuleProblems(f.object, object, file, prefix+f.JSON+".")...)
 		}
 		for _, r := range f.iac.Requires {
@@ -321,8 +335,10 @@ func specSends(t *crType, spec *omap, key coverageKey) bool {
 				}
 			}
 		}
-		if object, ok := value.(*omap); ok && f.object != nil && specSends(f.object, object, key) {
-			return true
+		for _, object := range objectsOf(f, value) {
+			if specSends(f.object, object, key) {
+				return true
+			}
 		}
 	}
 	return false
@@ -349,4 +365,106 @@ func describeType(t *crType, indent string) string {
 		}
 	}
 	return b.String()
+}
+
+// A kind of plain and enum scalars whose knobs can all hold in one spec never fails with the knob
+// error: the search finds that spec. A brute force over the values decides if one exists.
+func TestKnobRulesThatCanHoldAreNeverRefused(t *testing.T) {
+	t.Parallel()
+	const kinds = 4000
+	checked := 0
+	for seed := range uint64(kinds) {
+		r := rand.New(rand.NewPCG(seed, 7))
+		d := randomKind(r)
+		file := randomFile(r, d.Spec)
+		spec, ok := keptSpec(d.Spec)
+		if !ok || len(file.Values) > 0 {
+			continue
+		}
+		checked++
+		v := &sampleValues{file: file, used: map[string]bool{}}
+		if _, _, _, err := v.specs(d); err != nil && strings.Contains(err.Error(), "knobs of the object cannot all hold") {
+			t.Errorf("seed %d: %v, but %s keeps every rule\n%s", seed, err, specJSON(spec), describeType(d.Spec, ""))
+		}
+	}
+	if checked < kinds/10 {
+		t.Errorf("only %d of %d random kinds are scalar: the test checks too little", checked, kinds)
+	}
+}
+
+// keptSpec looks for a spec that keeps every rule: each field absent (when it can be) or one of the
+// values that the rules name. ok is false for a kind that has a field other than a plain or enum scalar,
+// or when no spec keeps the rules.
+func keptSpec(t *crType) (*omap, bool) {
+	var options [][]any
+	for _, f := range t.Fields {
+		var values []any
+		if f.Optional && !knobRequiredByAPI(f) || isArm(t, f) {
+			values = append(values, nil)
+		}
+		switch f.typ.Kind {
+		case model.String:
+			values = append(values, "x", "y", "z")
+		case model.Enum:
+			for _, value := range f.enum.Values {
+				values = append(values, value.Name)
+			}
+		case model.Bool, model.Number, model.Integer, model.Object, model.OneOf, model.List, model.Set, model.Map:
+			return nil, false
+		}
+		options = append(options, values)
+	}
+	index := make([]int, len(options))
+	for {
+		spec := &omap{}
+		for i, f := range t.Fields {
+			if value := options[i][index[i]]; value != nil {
+				spec.set(f.JSON, value)
+			}
+		}
+		if len(knobRuleProblems(t, spec, &e2eFile{}, "")) == 0 {
+			return spec, true
+		}
+		i := 0
+		for ; i < len(index); i++ {
+			if index[i]++; index[i] < len(options[i]) {
+				break
+			}
+			index[i] = 0
+		}
+		if i == len(index) {
+			return nil, false
+		}
+	}
+}
+
+// objectsOf lists the objects of an object field: the value itself, each list item, or each map entry.
+func objectsOf(f *crField, value any) []*omap {
+	if f.object == nil {
+		return nil
+	}
+	var objects []*omap
+	switch f.typ.Kind {
+	case model.Object, model.OneOf:
+		if object, ok := value.(*omap); ok {
+			objects = append(objects, object)
+		}
+	case model.List, model.Set:
+		items, _ := value.([]any)
+		for _, item := range items {
+			if object, ok := item.(*omap); ok {
+				objects = append(objects, object)
+			}
+		}
+	case model.Map:
+		if entries, ok := value.(*omap); ok {
+			for _, key := range entries.keys {
+				if object, ok := entries.get(key).(*omap); ok {
+					objects = append(objects, object)
+				}
+			}
+		}
+	case model.String, model.Bool, model.Number, model.Integer, model.Enum:
+	}
+	return objects
 }

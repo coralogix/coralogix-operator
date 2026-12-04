@@ -845,3 +845,30 @@ func TestObjectExampleWithAConflictSide(t *testing.T) {
 		t.Error("no spec sends b")
 	}
 }
+
+// A knob example of a map or a list of objects is checked entry by entry: the keys of a map are not
+// fields of the object.
+func TestExampleOfAMapOrAListOfObjects(t *testing.T) {
+	t.Parallel()
+	for _, kind := range []model.Kind{model.Map, model.List} {
+		endpoint := plainField("endpoint")
+		endpoint.Optional = false
+		targets := objectField("targets", model.Object, &crType{schema: "Target", Fields: []*crField{endpoint}})
+		targets.typ = &model.Type{Kind: kind, Elem: targets.typ}
+		entry := map[string]any{"endpoint": "https://example.com"}
+		var example any = []any{entry}
+		if kind == model.Map {
+			example = map[string]any{"primary": entry}
+		}
+		targets.iac = &model.IaCHints{Examples: []any{example}}
+		d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{targets}}}
+		v := &sampleValues{file: &e2eFile{}, used: map[string]bool{}}
+		full, _, _, err := v.specs(d)
+		if err != nil {
+			t.Fatalf("%s: the example keeps every rule, but generation failed: %v", kind, err)
+		}
+		if got := specJSON(full.get("targets")); !strings.Contains(got, "https://example.com") {
+			t.Errorf("%s: the full spec sends targets %s, want the example", kind, got)
+		}
+	}
+}
