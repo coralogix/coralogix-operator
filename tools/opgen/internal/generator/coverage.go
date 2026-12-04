@@ -343,6 +343,9 @@ func (c *coverage) literalObjectKeys(t *crType, value any) []coverageKey {
 	}
 	for _, f := range t.Fields {
 		if child, ok := object[f.JSON]; ok {
+			if key := conflictKey(component, f); c.label[key] != "" {
+				keys = append(keys, key) // the value sends this side of a conflict
+			}
 			keys = append(keys, c.literalKeys(f, child)...)
 		}
 	}

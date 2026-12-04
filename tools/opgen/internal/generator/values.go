@@ -1097,12 +1097,13 @@ func (v *sampleValues) keepFixedParts(path string, value any) {
 
 // sweepOpenBelow says that the sweep has enum values or oneOf arms below the object field to send yet.
 func (v *sampleValues) sweepOpenBelow(f *crField) bool {
-	return v.sweeping && v.record && f.object != nil && v.cov.openBelow(f, map[*crType]bool{}) != 0
+	return v.sweeping && v.record && f.object != nil &&
+		(v.cov.openBelow(f, map[*crType]bool{}) != 0 || v.cov.openConflicts(f.object, map[*crType]bool{}))
 }
 
 // keepExampleParts makes each plain part of an object example a fixed value of its own path. An
-// enum, a oneOf arm, and a list or map of objects are left to the sweep. A nested object is kept
-// part by part, the same way.
+// enum, a oneOf arm, a side of a conflict, and a list or map of objects are left to the sweep. A
+// nested object is kept part by part, the same way.
 func (v *sampleValues) keepExampleParts(t *crType, path string, value any) {
 	object, ok := value.(map[string]any)
 	if !ok || t == nil {
@@ -1116,8 +1117,8 @@ func (v *sampleValues) keepExampleParts(t *crType, path string, value any) {
 	}
 	for _, child := range t.Fields {
 		part, ok := object[child.JSON]
-		if !ok || child.enum != nil || arms[child.API] {
-			continue
+		if !ok || child.enum != nil || arms[child.API] || inConflict(t, child) {
+			continue // the sweep chooses it: an enum value, an arm, or a side of a conflict
 		}
 		childPath := path + "." + child.JSON
 		switch {

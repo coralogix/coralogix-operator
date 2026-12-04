@@ -318,3 +318,61 @@ func TestARequiredByAPIFieldWinsItsConflict(t *testing.T) {
 		}
 	}
 }
+
+// Two enums whose values need different values of one sibling are not sent with both values: the
+// later enum takes another value, and the sweep sends each value in a copy that fits.
+func TestCompetingValueRequiresOfTwoEnums(t *testing.T) {
+	t.Parallel()
+	a, b := enumField("a", "A", "a1", "a2"), enumField("b", "B", "b1", "b2")
+	a.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "A1", Requires: []model.IaCRequires{{Field: "region", Equals: "eu", HasEquals: true}}},
+		{Value: "A2"},
+	}}
+	b.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "B1", Requires: []model.IaCRequires{{Field: "region", Equals: "us", HasEquals: true}}},
+		{Value: "B2"},
+	}}
+	region := &crField{API: "region", JSON: "region", GoName: "Region", Optional: true, typ: &model.Type{Kind: model.String}}
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{a, b, region}}}
+
+	sent := map[any]bool{}
+	for _, spec := range allSpecs(t, d) {
+		if spec.get("a") == "a1" && spec.get("region") != "eu" || spec.get("b") == "b1" && spec.get("region") != "us" {
+			t.Errorf("spec %s breaks a value_requires entry", specJSON(spec))
+		}
+		sent[spec.get("a")], sent[spec.get("b")] = true, true
+	}
+	for _, value := range []string{"a1", "a2", "b1", "b2"} {
+		if !sent[value] {
+			t.Errorf("no spec sends %s", value)
+		}
+	}
+}
+
+// An object example that holds a side of a conflict counts it, and the sweep sends the other side.
+func TestObjectExampleWithAConflictSide(t *testing.T) {
+	t.Parallel()
+	str := func(name string) *crField {
+		return &crField{API: name, JSON: name, GoName: goName(name), Optional: true, typ: &model.Type{Kind: model.String}}
+	}
+	a, b := str("a"), str("b")
+	a.iac = &model.IaCHints{ConflictsWith: []string{"b"}}
+	config := objectField("config", model.Object, &crType{schema: "Config", Fields: []*crField{a, b}})
+	config.iac = &model.IaCHints{Examples: []any{map[string]any{"a": "x"}}}
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{config}}}
+
+	sentB := false
+	for _, spec := range allSpecs(t, d) {
+		object, _ := spec.get("config").(*omap)
+		if object == nil {
+			continue
+		}
+		if object.get("a") != nil && object.get("b") != nil {
+			t.Errorf("spec %s sends a with b", specJSON(spec))
+		}
+		sentB = sentB || object.get("b") != nil
+	}
+	if !sentB {
+		t.Error("no spec sends b")
+	}
+}
