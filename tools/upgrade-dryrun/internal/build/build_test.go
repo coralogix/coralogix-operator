@@ -2,6 +2,7 @@ package build
 
 import (
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -67,5 +68,41 @@ func TestChartRoleRejectsATemplatedRule(t *testing.T) {
 	_, err := PlainRole("metadata:\n  name: {{ x }}\nrules:\n{{- if .Values.x }}\n  - verbs: [get]\n{{- end }}\n")
 	if err == nil {
 		t.Fatal("a templated rule must be an error")
+	}
+}
+
+// The operator runs in a directory of its phase, so a relative binary path must become absolute.
+func TestFromFilesMakesPathsAbsolute(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	if err := os.MkdirAll(filepath.Join("bin"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join("bin", "manager"), nil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	crds := filepath.Join("config", "crd", "bases")
+	if err := os.MkdirAll(crds, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	role := filepath.Join("config", "rbac", "role.yaml")
+	if err := os.MkdirAll(filepath.Dir(role), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(role, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	v, err := FromFiles("bin/manager", crds)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v.Ref != "bin/manager" {
+		t.Errorf("Ref = %q, want the path as given", v.Ref)
+	}
+	for name, path := range map[string]string{"Binary": v.Binary, "CRDsDir": v.CRDsDir, "Role": v.Role} {
+		if !filepath.IsAbs(path) {
+			t.Errorf("%s = %q, want an absolute path", name, path)
+		}
 	}
 }

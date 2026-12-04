@@ -116,6 +116,9 @@ func saveRole(ctx context.Context, repo, commit, path string) error {
 // FromFiles uses an operator binary and a CRD directory that the user built. When the CRD
 // directory is config/crd/bases of a checkout, the role is the chart ClusterRole of it, or
 // config/rbac/role.yaml.
+//
+// The paths become absolute: the operator runs in a directory of its phase, where a relative path
+// would name another file.
 func FromFiles(binary, crdsDir string) (*Version, error) {
 	if !exists(binary) {
 		return nil, fmt.Errorf("operator binary %s not found", binary)
@@ -123,7 +126,16 @@ func FromFiles(binary, crdsDir string) (*Version, error) {
 	if !exists(crdsDir) {
 		return nil, fmt.Errorf("CRD directory %s not found", crdsDir)
 	}
-	v := &Version{Ref: binary, Binary: binary, CRDsDir: crdsDir}
+	absBinary, err := filepath.Abs(binary)
+	if err != nil {
+		return nil, fmt.Errorf("operator binary %s: %w", binary, err)
+	}
+	absCRDs, err := filepath.Abs(crdsDir)
+	if err != nil {
+		return nil, fmt.Errorf("CRD directory %s: %w", crdsDir, err)
+	}
+	v := &Version{Ref: binary, Binary: absBinary, CRDsDir: absCRDs}
+	crdsDir = absCRDs
 	checkout := filepath.Join(crdsDir, "..", "..", "..")
 	for _, role := range []string{chartRolePath, rolePath} {
 		if path := filepath.Join(checkout, role); exists(path) {
