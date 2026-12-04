@@ -70,9 +70,11 @@ codegen: ## Generate the kinds of tools/opgen/kinds.yaml, then the code, manifes
 
 .PHONY: opgen-test
 opgen-test: controller-gen ## Build, vet, and test the operator generator.
-	# The tests run in parallel and spend much of their time in garbage collection; GOGC=400 trades
-	# some memory for fewer collections.
-	cd tools/opgen && go build ./... && go vet ./... && CONTROLLER_GEN=$(CONTROLLER_GEN) GOGC=400 go test ./...
+	cd tools/opgen && go build ./... && go vet ./... && CONTROLLER_GEN=$(CONTROLLER_GEN) go test ./...
+
+.PHONY: opgen-test-shard
+opgen-test-shard: controller-gen ## Test one shard of the operator generator: make opgen-test-shard SHARD=0 SHARDS=4.
+	CONTROLLER_GEN=$(CONTROLLER_GEN) bash tools/opgen/scripts/test-shard.sh $(SHARD) $(SHARDS) $(OPGEN_TEST_FLAGS)
 
 .PHONY: crd-size-check
 crd-size-check: ## Fail when a CRD is too large for a client-side apply.
