@@ -724,7 +724,14 @@ func (v *sampleValues) nonEmptyArm(f *crField, path string, value any) (any, err
 			return nil, err
 		}
 		arm.set(child.JSON, item)
-		break
+		// The child can need siblings of its own: the rules of the arm object add them. A child that
+		// the rules take out leaves the arm empty, and the next child is tried.
+		if err := v.applyKnobRules(f.object, path+".", arm, false); err != nil {
+			return nil, err
+		}
+		if len(arm.keys) != 0 {
+			break
+		}
 	}
 	return arm, nil
 }
@@ -754,6 +761,9 @@ func (v *sampleValues) field(f *crField, path string, full bool) (any, error) {
 	// A knob example yields to e2e.yaml: a value or a when entry below the field is built in.
 	if value, ok := knobExample(f); ok && !armForced && !planned && !v.fileTouches(path) {
 		if !v.sweepOpenBelow(f) {
+			if err := v.checkExample(f, path, value); err != nil {
+				return nil, err
+			}
 			if v.record {
 				v.cov.literal(f, value)
 			}

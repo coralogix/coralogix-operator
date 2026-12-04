@@ -298,14 +298,26 @@ func (v *sampleValues) applyKnobRules(t *crType, prefix string, out *omap, full 
 
 // pinKeptFields pins what the requires entries of a field need, and what those needs need in turn,
 // when the object keeps the field: the API requires it, e2e.yaml sets it, or it is the arm that the
-// object selects. An enum value then never takes a value of a sibling that such a field needs.
+// object selects. An enum value then never takes a value of a sibling that such a field needs. The
+// selected arm pins what its enum values need too, so the arm keeps them.
 func (v *sampleValues) pinKeptFields(t *crType, prefix string, out *omap, byAPI map[string]*crField, arm map[string]bool, pinned pins) error {
 	for _, f := range v.fileFieldsFirst(t, prefix) {
-		if f.iac == nil || len(f.iac.Requires) == 0 || out.get(f.JSON) == nil || (!arm[f.API] && v.canLeave(f, prefix)) {
+		if f.iac == nil || out.get(f.JSON) == nil || (!arm[f.API] && v.canLeave(f, prefix)) {
+			continue
+		}
+		needs := slices.Clone(f.iac.Requires)
+		if arm[f.API] && f.enum != nil {
+			for _, name := range literalStrings(out.get(f.JSON)) {
+				if entry := valueRequiresNamed(f, name); entry != nil {
+					needs = append(needs, entry.Requires...)
+				}
+			}
+		}
+		if len(needs) == 0 {
 			continue
 		}
 		trial := maps.Clone(pinned)
-		if !v.valueFits(t, f.iac.Requires, prefix, out, byAPI, arm, trial, map[string]bool{}) {
+		if !v.valueFits(t, needs, prefix, out, byAPI, arm, trial, map[string]bool{}) {
 			return clashError(prefix, f)
 		}
 		maps.Copy(pinned, trial)
@@ -336,7 +348,7 @@ func (v *sampleValues) checkKnobRules(t *crType, prefix string, out *omap, byAPI
 			}
 		}
 		for _, other := range t.Fields[i+1:] {
-			if out.get(other.JSON) != nil && fieldsConflict(t, f, other) && !v.fileTouches(prefix+f.JSON) && !v.fileTouches(prefix+other.JSON) {
+			if out.get(other.JSON) != nil && fieldsConflict(t, f, other) {
 				bad = true
 			}
 		}
@@ -344,6 +356,38 @@ func (v *sampleValues) checkKnobRules(t *crType, prefix string, out *omap, byAPI
 			return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":values." + prefix + f.JSON,
 				msg: "the x-coralogix-iac knobs of the object cannot all hold in one spec: set the values in " + e2eFileName}
 		}
+	}
+	return nil
+}
+
+// checkExample fails when a knob example of an object breaks a knob rule of the object, or leaves out
+// a field that the object needs. The full spec sends the example as it is, so no rule fixes it.
+func (v *sampleValues) checkExample(f *crField, path string, value any) error {
+	object, ok := value.(*omap)
+	if !ok || f.object == nil {
+		return nil
+	}
+	byAPI, arm := map[string]*crField{}, map[string]bool{}
+	for _, child := range f.object.Fields {
+		byAPI[child.API] = child
+	}
+	for _, g := range f.object.groups {
+		for _, a := range g.Arms {
+			arm[a] = true
+		}
+	}
+	for _, child := range f.object.Fields {
+		if object.get(child.JSON) == nil && !arm[child.API] && (!child.Optional || knobRequiredByAPI(child)) {
+			return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":values." + path,
+				msg: "the x-coralogix-iac example of the field leaves out " + child.JSON + ", which the object needs: fix the example, or set the value in " + e2eFileName}
+		}
+		if err := v.checkExample(child, path+"."+child.JSON, object.get(child.JSON)); err != nil {
+			return err
+		}
+	}
+	if err := v.checkKnobRules(f.object, path+".", object, byAPI, arm); err != nil {
+		return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":values." + path,
+			msg: "the x-coralogix-iac example of the field breaks a knob rule of the object: fix the example, or set the value in " + e2eFileName}
 	}
 	return nil
 }
@@ -406,8 +450,8 @@ func (v *sampleValues) listValueRequires(t *crType, f *crField, list []any, pref
 		if kept, err = v.refillList(t, f, kept, prefix, out, full, byAPI, arm, pinned); err != nil {
 			return err
 		}
-		if len(kept) == 0 && v.canLeave(f, prefix) {
-			out.delete(f.JSON) // an optional list without items leaves the object
+		if len(kept) == 0 && v.removable(f, prefix, arm, pinned) {
+			v.leave(f, out) // an optional list without items leaves the object
 			return nil
 		}
 		out.set(f.JSON, kept)
@@ -418,11 +462,15 @@ func (v *sampleValues) listValueRequires(t *crType, f *crField, list []any, pref
 // refillList adds enum values that fit to a list that lost items below its contract minimum, so the
 // list keeps the size that the CRD requires. When no value fits, e2e.yaml has to set the list.
 func (v *sampleValues) refillList(t *crType, f *crField, kept []any, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool, pinned pins) ([]any, error) {
-	if f.typ == nil || f.typ.MinItems == nil {
-		return kept, nil
+	least := int64(0)
+	if f.typ != nil && f.typ.MinItems != nil {
+		least = *f.typ.MinItems
+	}
+	if arm[f.API] {
+		least = max(least, 1) // the selected arm stays in the object, with an item
 	}
 	for _, value := range f.enum.Values {
-		if int64(len(kept)) >= *f.typ.MinItems {
+		if int64(len(kept)) >= least {
 			break
 		}
 		if slices.Contains(kept, any(value.Name)) || value.API == enumZero(f) || (v.cov != nil && v.cov.skipped[coverageKey{"enum", f.enum.schema, value.sent()}]) {
@@ -442,7 +490,7 @@ func (v *sampleValues) refillList(t *crType, f *crField, kept []any, prefix stri
 			}
 		}
 	}
-	if int64(len(kept)) < *f.typ.MinItems {
+	if int64(len(kept)) < least {
 		return nil, clashError(prefix, f)
 	}
 	return kept, nil
@@ -469,7 +517,7 @@ func (v *sampleValues) clashingValue(t *crType, f *crField, name, prefix string,
 			return nil
 		}
 	}
-	if v.canLeave(f, prefix) && !pinned.needs(f.API) {
+	if v.removable(f, prefix, arm, pinned) {
 		v.leave(f, out)
 		return nil
 	}
@@ -720,13 +768,13 @@ func (v *sampleValues) dropConflicts(t *crType, prefix string, out *omap, arm ma
 			}
 			// The object keeps the arm that it selects, and a field that a rule needs: the other side
 			// leaves. value_requires never picks two values that need both sides, so only e2e.yaml can.
-			leaves := func(f *crField) bool { return !arm[f.API] && !pinned.needs(f.API) && v.canLeave(f, prefix) }
 			switch {
-			case leaves(second):
+			case v.removable(second, prefix, arm, pinned):
 				v.leave(second, out)
-			case leaves(first):
+			case v.removable(first, prefix, arm, pinned):
 				v.leave(first, out)
-			case pinned.needs(first.API) && pinned.needs(second.API):
+			default:
+				// Neither side can leave: the API requires both, e2e.yaml sets both, or rules need both.
 				return clashError(prefix, second)
 			}
 			if v.fileTouches(prefix+first.JSON) || v.fileTouches(prefix+second.JSON) {
@@ -755,7 +803,7 @@ func (v *sampleValues) meetRequires(t *crType, prefix string, out *omap, full bo
 				if settable && pinned.clashes(r) {
 					// A rule before needs another value of the sibling: this field leaves, unless the
 					// object selects it as an arm or a rule needs it.
-					if arm[f.API] || pinned.needs(f.API) || !v.canLeave(f, prefix) {
+					if !v.removable(f, prefix, arm, pinned) {
 						return clashError(prefix, f)
 					}
 					v.leave(f, out)
@@ -796,14 +844,15 @@ func (v *sampleValues) meetRequires(t *crType, prefix string, out *omap, full bo
 func (v *sampleValues) meetRequire(t *crType, f *crField, r model.IaCRequires, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool, pinned pins) (requireResult, error) {
 	sibling := byAPI[r.Field]
 	plain := sibling != nil && sibling.enum == nil && sibling.object == nil
-	// The object keeps the arm that it selects, and a field that a rule needs.
-	keep := func(f *crField) bool { return arm[f.API] || pinned.needs(f.API) }
-	canLeave := !keep(f) && v.droppable(f, prefix)
+	// droppable: a plain field that can leave. It leaves rather than change an enum or an object,
+	// and leaving costs no coverage.
+	droppable := func(f *crField) bool { return v.removable(f, prefix, arm, pinned) && f.enum == nil && f.object == nil }
+	canLeave := droppable(f)
 	if v.canSet(sibling, prefix, arm) && (plain || !canLeave) {
 		rivals := conflictsIn(t, sibling, out)
-		if len(rivals) == 0 || (!canLeave && v.allDroppable(rivals, prefix) && !slices.ContainsFunc(rivals, keep)) {
+		if len(rivals) == 0 || (!canLeave && !slices.ContainsFunc(rivals, func(r *crField) bool { return !droppable(r) })) {
 			for _, rival := range rivals {
-				out.delete(rival.JSON)
+				v.leave(rival, out)
 			}
 			value, err := v.requiredValue(sibling, prefix+sibling.JSON, pinned.narrow(r), full)
 			if err != nil {
@@ -814,7 +863,7 @@ func (v *sampleValues) meetRequire(t *crType, f *crField, r model.IaCRequires, p
 		}
 	}
 	if canLeave {
-		out.delete(f.JSON)
+		v.leave(f, out)
 		return fieldLeft, nil
 	}
 	return requireLeft, nil
@@ -842,15 +891,6 @@ func conflictsIn(t *crType, f *crField, out *omap) []*crField {
 		}
 	}
 	return rivals
-}
-
-func (v *sampleValues) allDroppable(fields []*crField, prefix string) bool {
-	for _, f := range fields {
-		if !v.droppable(f, prefix) {
-			return false
-		}
-	}
-	return true
 }
 
 // requireMet says that the object sets the sibling, with a value that the entry allows.
@@ -893,16 +933,17 @@ func (c *coverage) openConflicts(t *crType, seen map[*crType]bool) bool {
 	return false
 }
 
+// removable says that a knob rule may take the field out of the object. Every rule that takes a
+// field out asks this one question: the field can leave (canLeave), it is not the arm that the
+// object selects, and no rule of the object needs it.
+func (v *sampleValues) removable(f *crField, prefix string, arm map[string]bool, pinned pins) bool {
+	return !arm[f.API] && !pinned.needs(f.API) && v.canLeave(f, prefix)
+}
+
 // canLeave says that the field can leave the object: it is optional, the API does not require it,
 // and e2e.yaml does not set it.
 func (v *sampleValues) canLeave(f *crField, prefix string) bool {
 	return f.Optional && !knobRequiredByAPI(f) && !v.fileTouches(prefix+f.JSON)
-}
-
-// droppable says that the field can leave the object and sends no enum value or arm, so leaving
-// costs no coverage. requires drops only such a field; a conflict can drop any field that can leave.
-func (v *sampleValues) droppable(f *crField, prefix string) bool {
-	return v.canLeave(f, prefix) && f.enum == nil && f.object == nil
 }
 
 // leave takes the field out of the object, and takes back the coverage of its value: the sweep

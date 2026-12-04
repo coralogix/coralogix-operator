@@ -736,6 +736,58 @@ func TestEnumListThatLosesEveryItem(t *testing.T) {
 	}
 }
 
+// The selected arm, an enum list, pins what its items need before another enum picks a value: the
+// arm stays with its item, and policy takes p2.
+func TestEnumListArmPinsItsItemsFirst(t *testing.T) {
+	t.Parallel()
+	policy := enumField("policy", "Policy", "p1", "p2")
+	policy.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "P1", Requires: []model.IaCRequires{{Field: "region", Equals: "us", HasEquals: true}}},
+		{Value: "P2"},
+	}}
+	levels := enumListField("levels", "Level", "l1")
+	levels.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "L1", Requires: []model.IaCRequires{{Field: "region", Equals: "eu", HasEquals: true}}},
+	}}
+	other := &crField{API: "other", JSON: "other", GoName: "Other", Optional: true, typ: &model.Type{Kind: model.String}}
+	region := &crField{API: "region", JSON: "region", GoName: "Region", Optional: true, typ: &model.Type{Kind: model.String}}
+	spec := &crType{Name: "ThingSpec", Fields: []*crField{policy, levels, other, region}, groups: []model.OneOfGroup{{Arms: []string{"levels", "other"}}}}
+
+	v := &sampleValues{file: &e2eFile{}, used: map[string]bool{}}
+	out := &omap{}
+	out.set("policy", "p1")
+	out.set("levels", []any{"l1"})
+	if err := v.applyKnobRules(spec, "", out, true); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := specJSON(out), `{"policy":"p2","levels":["l1"],"region":"eu"}`; got != want {
+		t.Errorf("spec = %s, want %s", got, want)
+	}
+}
+
+// The minimal spec gives an empty object arm a child, and the rules of the arm add what the child
+// needs.
+func TestNonEmptyArmFollowsTheRulesOfItsChild(t *testing.T) {
+	t.Parallel()
+	str := func(name string) *crField {
+		return &crField{API: name, JSON: name, GoName: goName(name), Optional: true, typ: &model.Type{Kind: model.String}, iac: &model.IaCHints{}}
+	}
+	endpoint, region := str("endpoint"), str("region")
+	endpoint.iac.Requires = []model.IaCRequires{{Field: "region", Equals: "eu", HasEquals: true}}
+	http := objectField("http", model.Object, &crType{schema: "Http", Fields: []*crField{endpoint, region}})
+	queue := str("queue")
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{http, queue}, groups: []model.OneOfGroup{{Arms: []string{"http", "queue"}}}}}
+
+	v := &sampleValues{file: &e2eFile{}, used: map[string]bool{}}
+	_, minimal, _, err := v.specs(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := specJSON(minimal), `{"http":{"endpoint":"sample-endpoint","region":"eu"}}`; got != want {
+		t.Errorf("minimal spec = %s, want %s", got, want)
+	}
+}
+
 // A field that the API requires pins what its needs need before an enum picks a value: mode needs
 // endpoint, endpoint needs region eu, and policy p1 needs region us. Policy takes p2.
 func TestRequiredFieldPinsItsNeedsFirst(t *testing.T) {
