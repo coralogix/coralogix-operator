@@ -384,7 +384,7 @@ func (v *sampleValues) setValueRequires(t *crType, prefix string, out *omap, ful
 // listValueRequires meets the value_requires entry of each item of a list of enums. An item whose
 // needs clash with what an earlier value needs leaves the list, and gives back its coverage.
 func (v *sampleValues) listValueRequires(t *crType, f *crField, list []any, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool, pinned pins) error {
-	var kept []any
+	kept := []any{} // never nil: a required list that loses every item is sent as [], not null
 	for _, name := range literalStrings(list) {
 		met, err := v.meetValueRequires(t, valueRequiresNamed(f, name), prefix, out, full, byAPI, arm, pinned)
 		if err != nil {
@@ -405,6 +405,10 @@ func (v *sampleValues) listValueRequires(t *crType, f *crField, list []any, pref
 		var err error
 		if kept, err = v.refillList(t, f, kept, prefix, out, full, byAPI, arm, pinned); err != nil {
 			return err
+		}
+		if len(kept) == 0 && v.canLeave(f, prefix) {
+			out.delete(f.JSON) // an optional list without items leaves the object
+			return nil
 		}
 		out.set(f.JSON, kept)
 	}

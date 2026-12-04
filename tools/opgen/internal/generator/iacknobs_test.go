@@ -701,6 +701,41 @@ func TestEnumListKeepsItsMinItems(t *testing.T) {
 	}
 }
 
+// A list of enums that loses every item is sent as an empty list when the CR requires it, and
+// leaves the object when it is optional. It is never null.
+func TestEnumListThatLosesEveryItem(t *testing.T) {
+	t.Parallel()
+	for _, optional := range []bool{false, true} {
+		policy := enumField("policy", "Policy", "p1", "p2")
+		policy.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+			{Value: "P1", Requires: []model.IaCRequires{{Field: "region", Equals: "us", HasEquals: true}}},
+			{Value: "P2"},
+		}}
+		levels := enumListField("levels", "Level", "l1")
+		levels.Optional = optional
+		levels.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+			{Value: "L1", Requires: []model.IaCRequires{{Field: "region", Equals: "eu", HasEquals: true}}},
+		}}
+		region := &crField{API: "region", JSON: "region", GoName: "Region", Optional: true, typ: &model.Type{Kind: model.String}}
+		spec := &crType{Name: "ThingSpec", Fields: []*crField{policy, levels, region}}
+
+		v := &sampleValues{file: &e2eFile{}, used: map[string]bool{}}
+		out := &omap{}
+		out.set("policy", "p1")
+		out.set("levels", []any{"l1"})
+		if err := v.applyKnobRules(spec, "", out, true); err != nil {
+			t.Fatal(err)
+		}
+		want := `{"policy":"p1","levels":[],"region":"us"}`
+		if optional {
+			want = `{"policy":"p1","region":"us"}`
+		}
+		if got := specJSON(out); got != want {
+			t.Errorf("optional %v: spec = %s, want %s", optional, got, want)
+		}
+	}
+}
+
 // A field that the API requires pins what its needs need before an enum picks a value: mode needs
 // endpoint, endpoint needs region eu, and policy p1 needs region us. Policy takes p2.
 func TestRequiredFieldPinsItsNeedsFirst(t *testing.T) {
