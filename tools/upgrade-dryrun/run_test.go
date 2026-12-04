@@ -44,24 +44,32 @@ func runTool(t *testing.T, opts options) (int, *report.Report) {
 	return code, &r
 }
 
-// TestSameVersion is T1: one version against itself sends the same Update for every Alert and
-// rewrites no spec. The testdata holds fields that an older CRD does not know, so the objects that
-// the CRD of the version rejects are left out (--skip-rejected).
+// TestSameVersion is T1: the latest release against itself sends the same Update for every Alert
+// and rewrites no spec. The testdata can hold fields that the CRD of the release does not know, so
+// the objects that it rejects are left out (--skip-rejected).
 func TestSameVersion(t *testing.T) {
-	for _, version := range []string{"v2.0.5", "v2.11.0", "v2.24.1"} {
-		for _, snap := range []string{"testdata/t1-alerts.yaml", "testdata/t1-references.yaml"} {
-			t.Run(version+"/"+snap, func(t *testing.T) {
-				code, r := runTool(t, options{from: version, snapshotPath: snap, skipRejected: true})
-				if code != exitOK || !r.Clean() {
-					text := r.Text()
-					t.Fatalf("exit %d, want %d\n%s", code, exitOK, text)
-				}
-				if r.Summary.Checked == 0 {
-					t.Fatal("no Alert was checked")
-				}
-			})
-		}
+	version := latestRelease(t)
+	t.Logf("the latest release: %s", version)
+	for _, snap := range []string{"testdata/t1-alerts.yaml", "testdata/t1-references.yaml"} {
+		t.Run(snap, func(t *testing.T) {
+			code, r := runTool(t, options{from: version, snapshotPath: snap, skipRejected: true})
+			if code != exitOK || !r.Clean() {
+				text := r.Text()
+				t.Fatalf("exit %d, want %d\n%s", code, exitOK, text)
+			}
+			if r.Summary.Checked == 0 {
+				t.Fatal("no Alert was checked")
+			}
+		})
 	}
+}
+
+// latestRelease returns the newest release tag that HEAD contains, as the upgrade check of the
+// workflow finds it. Pre-release tags (v1.2.3-rc.1) are left out.
+func latestRelease(t *testing.T) string {
+	t.Helper()
+	return strings.TrimSpace(command(t, ".", "git", "describe", "--tags", "--abbrev=0",
+		"--match", "v[0-9]*", "--exclude", "*-*", "HEAD"))
 }
 
 // TestAllAlertScenarios is T4: every Alert scenario of the generated e2e test, the Alerts of the

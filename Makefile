@@ -88,12 +88,13 @@ upgrade-dryrun-test: ## Build, vet, and test the upgrade dry-run tool. Runs no o
 
 .PHONY: upgrade-dryrun-run-tests
 # The environment variable UPGRADE_DRYRUN_RUN selects tests by go test -run, such as
-# TestSameVersion/v2.24.1. CI runs each test in its own job, because the operator versions share a
-# fixed port and so run one at a time on a host.
+# TestAllAlertScenarios, and UPGRADE_DRYRUN_TIMEOUT sets the go test timeout (default 80m). The
+# tests run one after another, because the operator versions share a fixed port and so run one at
+# a time on a host. CI runs only the Alert tests (T4 and the API server test).
 upgrade-dryrun-run-tests: envtest ## Run T1-T9 and the API server tests: build operator versions and run them against the fake API (minutes).
 	cd tools/upgrade-dryrun && \
 	KUBEBUILDER_ASSETS="$(shell $(ENVTEST) use $(UPGRADE_DRYRUN_K8S_VERSION) --bin-dir $(LOCALBIN) -p path)" \
-	go test -tags dryrun -timeout 80m -v -run "$${UPGRADE_DRYRUN_RUN:-.}" . ./internal/kube/
+	go test -tags dryrun -timeout "$${UPGRADE_DRYRUN_TIMEOUT:-80m}" -v -run "$${UPGRADE_DRYRUN_RUN:-.}" . ./internal/kube/
 
 .PHONY: upgrade-dryrun-assets
 upgrade-dryrun-assets: envtest ## Print the envtest binary directory that the upgrade dry-run tool uses.

@@ -415,6 +415,7 @@ Deep-copy status values that contain slices or maps before change detection. A s
 - A reviewer approves an intended change of behavior in an approvals file (`--approvals`) of the repository that runs the dry run. The file names one upgrade's changes, never a field that a new SDK adds, and an approval never hides a problem such as a failed Alert.
 - A kind whose requests the tool does not compare is "not checked" in the report, never "same".
 - A problem of the old version alone is not an upgrade finding: an Alert that the old version fails on and the new version syncs is "fixed", and a spec that the old version rewrote before the upgrade is listed apart. Clusters that run the old version have it already, and the upgrade does not change it. A problem in the bridge phase or later, or of the new version, stays a finding.
+- CI (`.github/workflows/upgrade-dryrun.yaml`) runs each job only for its own files. The upgrade check from the latest release runs when a pull request changes a file of the Alert path (`OPERATOR_PATHS`). When the Alert path gains a file, such as a kind that an Alert refers to or a helper that the Alert controller imports, add it there. CI runs only the Alert tests of the tool (T4 and the API server test), to keep the job under 7 minutes. Run `make upgrade-dryrun-run-tests` locally for a change of the tool that the other tests cover.
 
 ## Review Checklist
 

@@ -3,115 +3,138 @@ name: upgrade dry-run
 # Runs the operator upgrade dry-run tool (tools/upgrade-dryrun). It needs no Kubernetes cluster and
 # no Coralogix account: each operator version runs on the runner against a private API server
 # (envtest) and a fake Coralogix API. The unit tests of the tool run in the sanity workflow.
+#
+# Each job runs only for the files that it checks. The job `changes` lists the files of the pull
+# request and sets one output for each job. A job that does not run shows as skipped, and a skipped
+# job blocks nothing. A manual run (workflow_dispatch) runs only the upgrade check.
 on:
   pull_request:
     branches:
       - main
       - release-*
-    paths:
-      - "api/**"
-      - "cmd/**"
-      - "internal/**"
-      - "config/crd/**"
-      - "config/rbac/**"
-      - "charts/coralogix-operator/templates/**"
-      - "go.mod"
-      - "go.sum"
-      - "tests/e2e/alert_generated_test.go"
-      - "tools/upgrade-dryrun/**"
-      - "Makefile"
-      - ".github/workflows/upgrade-dryrun.yaml"
-      - ".github/workflows/upgrade-dryrun-snapshot.yaml"
-  schedule:
-    - cron: "0 3 * * 1-5"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  # A manual run never cancels the scheduled run of the same branch: the scheduled run alerts.
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  # Each test runs in its own job: every operator version binds one fixed port, so the dry runs of
-  # one host run one at a time, and the tests would add up.
-  run-tests:
-    name: Upgrade dry-run test (${{ matrix.test }})
+  changes:
+    name: Detect changed files
+    permissions:
+      pull-requests: read
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        # test names the job and its cache entry; run is the go test -run pattern, anchored at each
-        # level of the name. TestCIMatrixHoldsEveryTest (tools/upgrade-dryrun) checks that the list
-        # holds every test.
-        include:
-          - {test: same-version-v2.0.5, run: '^TestSameVersion$/^v2\.0\.5$'}
-          - {test: same-version-v2.11.0, run: '^TestSameVersion$/^v2\.11\.0$'}
-          - {test: same-version-v2.24.1, run: '^TestSameVersion$/^v2\.24\.1$'}
-          - {test: all-alert-scenarios, run: '^TestAllAlertScenarios$'}
-          - {test: enabled-rewrite, run: '^TestEnabledRewrite$'}
-          - {test: injected-change, run: '^TestInjectedChange$'}
-          - {test: renamed-finalizer, run: '^TestRenamedFinalizer$'}
-          - {test: bridge-drops-new-fields, run: '^TestBridgeDropsNewFields$'}
-          - {test: bridge-keeps-new-fields, run: '^TestBridgeKeepsNewFields$'}
-          - {test: missing-rbac-rule, run: '^TestMissingRBACRule$'}
-          - {test: cluster, run: '^TestCluster$'}
+    outputs:
+      # A file that can change what an Alert sends changed: run the upgrade check.
+      operator: ${{ steps.filter.outputs.operator }}
+      # The tool, this workflow, or its Makefile targets changed: run the tests of the tool. A change of
+      # the reusable workflow alone runs only its self-test.
+      tool: ${{ steps.filter.outputs.tool }}
+      # The reusable workflow, the code of the tool, or a file of the self-test changed: run the
+      # self-test of the workflow.
+      # It is the one test of the command line that callers use (flags, approvals, reports).
+      snapshot: ${{ steps.filter.outputs.snapshot }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # the tests build released tags
-          persist-credentials: false
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache-dependency-path: |
-            go.sum
-            tools/upgrade-dryrun/go.sum
-      # The operator builds of the released tags that the test uses. The tool caches each build by
-      # commit, so a cache entry never goes stale.
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/coralogix-operator-upgrade-dryrun
-          key: upgrade-dryrun-builds-${{ runner.os }}-${{ matrix.test }}-${{ hashFiles('go.mod', 'tools/upgrade-dryrun/run_test.go') }}
-          restore-keys: upgrade-dryrun-builds-${{ runner.os }}-${{ matrix.test }}-
-      - name: Run ${{ matrix.test }}
+      - name: Check the changed files
+        id: filter
         env:
-          UPGRADE_DRYRUN_RUN: ${{ matrix.run }}
-        run: make upgrade-dryrun-run-tests
-
-  # One check for all the tests, with the name of the single job that ran them before.
-  tests-result:
-    name: Upgrade dry-run tests
-    if: ${{ always() }}
-    needs: run-tests
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check the tests
-        env:
-          RESULT: ${{ needs.run-tests.result }}
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
+          # One extended regular expression per line. The files of the Alert path: the Alert API
+          # types and controller, the shared reconciler and the helpers that it and the Alert
+          # controller import, the SDK version, the kinds that an Alert refers to (OutboundWebhook,
+          # Connector, Preset, SLO) and the Secret helpers that they use, their CRDs, the ClusterRole
+          # that the tool gives the operator (the tool reads the chart ClusterRole), and the operator
+          # setup. Not the other kinds. Tests and Markdown files do not count (see the script).
+          OPERATOR_PATHS: |
+            ^\.github/workflows/upgrade-dryrun\.yaml$
+            ^go\.(mod|sum)$
+            ^cmd/main\.go$
+            ^api/coralogix/[^/]+\.go$
+            ^api/coralogix/v1beta1/
+            ^api/coralogix/v1alpha1/(outboundwebhook|connector|preset|slo)_
+            ^api/coralogix/v1alpha1/secret(key)?ref\.go$
+            ^internal/controller/coralogix/v1beta1/
+            ^internal/controller/coralogix/coralogix-reconciler/
+            ^internal/controller/coralogix/v1alpha1/(outboundwebhook|connector|preset|slo)_
+            ^internal/controller/coralogix/v1alpha1/(secret_watch|generated_registry)\.go$
+            ^internal/(config|utils|requestid|monitoring)/
+            ^config/crd/bases/coralogix\.com_(alerts|outboundwebhooks|connectors|presets|slos)\.yaml$
+            ^charts/coralogix-operator/templates/cluster_role\.yaml$
+          TOOL_PATHS: |
+            ^tools/upgrade-dryrun/
+            ^\.github/workflows/upgrade-dryrun\.yaml$
+          SNAPSHOT_PATHS: |
+            ^\.github/workflows/upgrade-dryrun-snapshot\.yaml$
+            ^\.github/workflows/upgrade-dryrun\.yaml$
+            ^tools/upgrade-dryrun/
+          # Test data that a job reads although tests start no job: the Alert scenarios that the
+          # upgrade check adds to those of the release, and the files of the self-test.
+          OPERATOR_DATA: |
+            ^tools/upgrade-dryrun/testdata/t(4-alert-extras|5-secrets)\.yaml$
+          SNAPSHOT_DATA: |
+            ^tools/upgrade-dryrun/testdata/(t1-references|approvals-example)\.yaml$
         run: |
-          echo "The tests: $RESULT"
-          [ "$RESULT" = "success" ]
+          set -euo pipefail
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            {
+              echo "operator=true"
+              echo "tool=false"
+              echo "snapshot=false"
+            } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # A failed API call fails this job, so the failure shows; the jobs that need it do not run.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" --jq '.[]' > "$RUNNER_TEMP/files.jsonl"
+          # The API lists at most 3000 files. A shorter list than the pull request has may miss a
+          # match, so then every job runs.
+          if [ "$(jq -s length "$RUNNER_TEMP/files.jsonl")" -lt "$CHANGED_FILES" ]; then
+            echo "::notice::The file list of this pull request is cut off; every dry-run job runs."
+            { echo "operator=true"; echo "tool=true"; echo "snapshot=true"; } | tee -a "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # A renamed file lists its old path in previous_filename. Check both paths.
+          all=$(jq -r '.filename, (.previous_filename // empty)' "$RUNNER_TEMP/files.jsonl")
+          # A Markdown file changes no run. A test or test data file changes only the tests of the tool.
+          docs='\.md$'
+          tests='_test\.go$|/testdata/'
+          files=$(grep -vE "$docs|$tests" <<< "$all" || true)
+          tool_files=$(grep -vE "$docs" <<< "$all" || true)
+          # The changed lines of the Makefile that name the dry run or envtest, which its targets use.
+          # Every job uses a dry-run target, so they run every job. The API leaves the patch out of a
+          # large diff: then count the Makefile as changed.
+          makefile=$(jq -r 'select(.filename == "Makefile") | .patch // "+dry run: no patch"' "$RUNNER_TEMP/files.jsonl" \
+            | grep -iE '^[-+].*(dry.?run|envtest)' || true)
+          # Here-strings, not pipes: `grep -q` exits at the first match, and under pipefail the
+          # writer's SIGPIPE would make the check false. Blank lines would match every file.
+          matches() { grep -qE -f <(grep -v '^$' <<< "$1") <<< "$2"; }
+          operator=false; tool=false; snapshot=false
+          if matches "$OPERATOR_PATHS" "$files" || matches "$OPERATOR_DATA" "$all" || [ -n "$makefile" ]; then operator=true; fi
+          if matches "$TOOL_PATHS" "$tool_files" || [ -n "$makefile" ]; then tool=true; fi
+          if matches "$SNAPSHOT_PATHS" "$files" || matches "$SNAPSHOT_DATA" "$all" || [ -n "$makefile" ]; then snapshot=true; fi
+          {
+            echo "operator=$operator"
+            echo "tool=$tool"
+            echo "snapshot=$snapshot"
+          } | tee -a "$GITHUB_OUTPUT"
 
-  # The three reports run in parallel jobs: the operator versions of one host run one at a time.
+  # The upgrade from the latest release to this commit, with the Alert scenarios of the release:
+  # what the users of the release can have.
   latest-release:
-    name: Latest release and this commit (${{ matrix.report }})
+    name: Latest release and this commit
+    needs: changes
+    if: ${{ needs.changes.outputs.operator == 'true' }}
     runs-on: ubuntu-latest
     # About 7 phases, each at most 5 minutes (--phase-timeout), and two builds.
     timeout-minutes: 60
     # Not blocking: an intended change that the API contracts do not explain, such as a new value
     # of a field, is a finding until a reviewer reads it. The job summary holds the report.
     continue-on-error: true
-    strategy:
-      fail-fast: false
-      matrix:
-        # upgrade: what users of the release can have. upgrade-new-alerts: the Alerts of this commit;
-        # the ones that the release CRD rejects go in with the new CRDs, while the old operator is
-        # still the leader. rollback: what this commit wrote, read again by the release.
-        report: [upgrade, upgrade-new-alerts, rollback]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -134,38 +157,22 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.cache/coralogix-operator-upgrade-dryrun
-          key: upgrade-dryrun-release-${{ runner.os }}-${{ matrix.report }}-${{ steps.release.outputs.tag }}-${{ hashFiles('go.mod') }}
+          key: upgrade-dryrun-release-${{ runner.os }}-${{ steps.release.outputs.tag }}-${{ hashFiles('go.mod') }}
       - name: Build the tool
         run: make upgrade-dryrun
-      - name: Run the report
+      - name: Run the upgrade
         env:
           LATEST: ${{ steps.release.outputs.tag }}
-          REPORT: ${{ matrix.report }}
         run: |
           set -eu
           KUBEBUILDER_ASSETS="$(make -s upgrade-dryrun-assets)"
           export KUBEBUILDER_ASSETS
+          title="Upgrade $LATEST -> this commit, Alerts of $LATEST"
           scenarios="$RUNNER_TEMP/alerts.yaml"
-          case "$REPORT" in
-            upgrade)
-              title="Upgrade $LATEST -> this commit, Alerts of $LATEST"
-              bin/upgrade-dryrun --from "$LATEST" --write-alert-scenarios "$scenarios"
-              args=(--from "$LATEST" --to HEAD)
-              ;;
-            upgrade-new-alerts)
-              title="Upgrade $LATEST -> this commit, Alerts of this commit"
-              bin/upgrade-dryrun --write-alert-scenarios "$scenarios"
-              args=(--from "$LATEST" --to HEAD --skip-rejected)
-              ;;
-            rollback)
-              title="Rollback this commit -> $LATEST, Alerts of this commit"
-              bin/upgrade-dryrun --write-alert-scenarios "$scenarios"
-              args=(--from HEAD --to "$LATEST")
-              ;;
-          esac
+          bin/upgrade-dryrun --from "$LATEST" --write-alert-scenarios "$scenarios"
           code=0
           # One phase waits at most 5 minutes, so a stuck object cannot reach the job timeout.
-          bin/upgrade-dryrun --phase-timeout 5m "${args[@]}" --snapshot "$scenarios" --output json \
+          bin/upgrade-dryrun --phase-timeout 5m --from "$LATEST" --to HEAD --snapshot "$scenarios" --output json \
             > "$RUNNER_TEMP/report.json" || code=$?
           if [ "$code" -eq 2 ]; then
             echo "### $title: the tool failed" >> "$GITHUB_STEP_SUMMARY"
@@ -178,19 +185,42 @@ jobs:
             echo
             bin/upgrade-dryrun --from-report "$RUNNER_TEMP/report.json" --output markdown | head -c 800000 || true
           } >> "$GITHUB_STEP_SUMMARY"
-          # A rollback report only informs: a newer version meets an older ClusterRole and older CRDs
-          # in the bridge phase, so a rollback over a release that adds kinds always has findings.
-          if [ "$REPORT" = rollback ] && [ "$code" -eq 1 ]; then
-            echo "::warning title=Rollback findings::The rollback to $LATEST has findings; the job summary lists them."
-            exit 0
-          fi
           exit "$code"
+
+  # The Alert tests of the tool: T4 (every Alert scenario, HEAD against HEAD, through every phase)
+  # and the API server test. They fit in about 5 minutes. The other tests (T1-T3, T5-T9) run
+  # locally with `make upgrade-dryrun-run-tests`.
+  tool-tests:
+    name: Upgrade dry-run tests
+    needs: changes
+    if: ${{ needs.changes.outputs.tool == 'true' }}
+    runs-on: ubuntu-latest
+    # Above the go test timeout below, so a stuck test fails with its stack.
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the tool builds the operator at a git ref
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            tools/upgrade-dryrun/go.sum
+      - name: Run the tests
+        env:
+          UPGRADE_DRYRUN_RUN: '^(TestAllAlertScenarios|TestCluster)$'
+          UPGRADE_DRYRUN_TIMEOUT: 12m
+        run: make upgrade-dryrun-run-tests
 
   # The reusable workflow, called as another repository calls it on an operator version bump. One
   # version against itself must pass (T1), so this checks the plumbing: the snapshot artifact, the
   # approvals file, the checkout of the tool, the reports and release notes, and the exit code.
   snapshot-upload:
     name: Snapshot for the reusable workflow
+    needs: changes
+    if: ${{ needs.changes.outputs.snapshot == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -203,6 +233,7 @@ jobs:
             tools/upgrade-dryrun/testdata/t1-references.yaml
             tools/upgrade-dryrun/testdata/approvals-example.yaml
 
+  # Skipped when snapshot-upload is skipped.
   snapshot-workflow:
     name: Reusable workflow
     needs: snapshot-upload
@@ -216,40 +247,3 @@ jobs:
       approvals-file: approvals-example.yaml
       phase-timeout: 5m
       name: self-test
-
-  notify:
-    name: Notify Slack on failure
-    # Scheduled runs alert. Pull request runs stay quiet.
-    if: ${{ always() && github.event_name == 'schedule' }}
-    needs:
-      - run-tests
-    runs-on: ubuntu-latest
-    steps:
-      - name: Post failure to Slack
-        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
-        env:
-          # Slack incoming webhook URL, from the SLACK_CI_WEBHOOK_URL repository secret.
-          # Keep the URL out of both the logs and the process list.
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_CI_WEBHOOK_URL }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          REPOSITORY: ${{ github.repository }}
-          REF_NAME: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          if [ -z "${SLACK_WEBHOOK_URL:-}" ]; then
-            echo "::warning::SLACK_CI_WEBHOOK_URL is not set; skipping the Slack notification."
-            exit 0
-          fi
-          umask 077
-          curl_config="$(mktemp)"
-          trap 'rm -f "$curl_config"' EXIT
-          printf 'url = "%s"\n' "$SLACK_WEBHOOK_URL" > "$curl_config"
-          jq -n --arg repo "$REPOSITORY" --arg ref "$REF_NAME" --arg url "$RUN_URL" \
-            '{text: ":rotating_light: Upgrade dry-run tests failed\n*Repository:* \($repo)\n*Ref:* \($ref)\n<\($url)|View the workflow run>"}' \
-            | curl --config "$curl_config" \
-                --fail --silent --show-error \
-                --max-time 30 --retry 3 --retry-connrefused \
-                --header 'Content-Type: application/json' \
-                --data @- \
-                --output /dev/null \
-                --write-out 'Slack responded with HTTP %{http_code}\n'

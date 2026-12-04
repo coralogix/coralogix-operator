@@ -278,12 +278,12 @@ jobs:
 ```bash
 make upgrade-dryrun-test       # unit tests; runs no operator
 make upgrade-dryrun-run-tests  # T1-T9 and the API server tests: builds operator versions and runs them (minutes)
-UPGRADE_DRYRUN_RUN='^TestSameVersion$/^v2\.24\.1$' make upgrade-dryrun-run-tests  # one test (go test -run)
+UPGRADE_DRYRUN_RUN='^TestSameVersion$' make upgrade-dryrun-run-tests  # one test (go test -run)
 ```
 
 | Test | Run | Pass when |
 |---|---|---|
-| T1 | v2.0.5, v2.11.0, v2.24.1, each against itself | No change, no finding |
+| T1 | The latest release that HEAD contains, against itself | No change, no finding |
 | T2 | v2.0.3 -> v2.0.4 | `spec.enabled false -> true` rewritten in phase create by v2.0.3 |
 | T3 | v2.24.1 -> v2.24.1 with one injected line | Only `alertDefProperties.description` changes, for every Alert |
 | T4 | HEAD against itself, on every Alert scenario | No change, no finding, every Alert syncs |
@@ -292,15 +292,20 @@ UPGRADE_DRYRUN_RUN='^TestSameVersion$/^v2\.24\.1$' make upgrade-dryrun-run-tests
 | T8 | v2.0.5 -> v2.24.1, `--skip-rejected` | v2.0.5 drops `evaluationDelayMs` of the Alerts that only v2.24.1 accepts, in the bridge phase |
 | T9 | HEAD -> HEAD with a new CRD field, `--skip-rejected` | HEAD keeps a field that it does not know in the bridge phase: it writes only its finalizer and status |
 
-CI: `.github/workflows/upgrade-dryrun.yaml` runs these tests on pull requests that change the operator, and each weekday; a weekday failure goes to Slack. Each test runs in its own job, in parallel: every operator version binds one fixed port, so the dry runs of one host run one at a time. `TestCIMatrixHoldsEveryTest` fails when the matrix of the workflow misses a test. The check `Upgrade dry-run tests` sums up the jobs.
+CI: `.github/workflows/upgrade-dryrun.yaml` runs on pull requests. Its first job lists the changed files, and each other job runs only for its own files:
 
-Three more parallel jobs take the latest release that the commit contains, and each writes one report into its job summary:
+| Job | Runs when the pull request changes | Can fail the workflow |
+|---|---|---|
+| `Latest release and this commit` | A file that can change what an Alert sends (`OPERATOR_PATHS` of the workflow; not a test or a Markdown file), the Alert scenarios that it adds (`testdata/t4-alert-extras.yaml`, `testdata/t5-secrets.yaml`), or a Makefile line that names the dry run or envtest. A manual run (`workflow_dispatch`) runs it too. | No |
+| `Upgrade dry-run tests` | `tools/upgrade-dryrun/` (not a Markdown file), `.github/workflows/upgrade-dryrun.yaml`, or a Makefile line that names the dry run or envtest | Yes |
+| `Reusable workflow` | `.github/workflows/upgrade-dryrun-snapshot.yaml`, `.github/workflows/upgrade-dryrun.yaml`, the code of `tools/upgrade-dryrun/` (not a test or a Markdown file), its files (`testdata/t1-references.yaml`, `testdata/approvals-example.yaml`), or a Makefile line that names the dry run or envtest | Yes |
 
-- the upgrade with the Alert scenarios of the release (what its users can have);
-- the upgrade with the Alert scenarios of this commit (`--skip-rejected`: the new ones go in with the new CRDs);
-- the rollback to the release with the Alert scenarios of this commit.
-
-These jobs do not block: an intended change that the API contracts do not explain is a finding until a reviewer reads it. The rollback job passes with a warning on findings: a newer version meets an older ClusterRole and older CRDs in the bridge phase, so a rollback over a release that adds kinds always has findings. A last job calls the reusable workflow (see "Run in CI on a snapshot") with one version against itself, to check its plumbing. The unit tests run in the sanity workflow.
+- `Latest release and this commit` runs the upgrade from the latest release that the commit contains to the commit, with the Alert scenarios of the release (what its users can have). The job summary holds the release notes and the report. The job does not block: an intended change that the API contracts do not explain is a finding until a reviewer reads it.
+- `Upgrade dry-run tests` runs only the Alert tests: T4 (every Alert scenario, HEAD against HEAD, through every phase) and the API server test (`TestCluster`), in about 5 minutes. The other tests of the table above take up to 9 minutes each, so they run only locally: run `make upgrade-dryrun-run-tests` before you merge a change of the tool that they cover. A new test that CI must run goes in `UPGRADE_DRYRUN_RUN` of the job.
+- `Reusable workflow` calls the reusable workflow (see "Run in CI on a snapshot") with one version against itself, to check its plumbing. It is the one test of the command line that callers use: the tests call the tool in Go and never read its flags.
+- A Markdown file changes no job. A `_test.go` file or test data outside the tool changes no job either. A Makefile line that names the dry run or envtest runs every job, because each job calls a dry-run target. When the pull request has more files than the API lists (3000), every job runs.
+- The unit tests run in the sanity workflow.
+- When the Alert path gains a file, such as a new kind that an Alert refers to or a new helper that the Alert controller imports, add it to `OPERATOR_PATHS`.
 
 ### Every Alert scenario
 
