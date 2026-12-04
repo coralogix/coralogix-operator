@@ -33,8 +33,9 @@ import (
 // proposal itself, so an object that keeps its rules costs one step.
 const maxKnobSearch = 200_000
 
-// sweepKeep is the cost of losing a value that no spec has sent yet, in a sweep copy. It is more than
-// any other change of an object costs, so the sweep pays for every other change before it loses one.
+// sweepKeep is what a candidate costs in a sweep copy when it sends nothing that no spec has sent yet,
+// and another candidate of the field does. It is more than any other change of an object costs, so the
+// sweep pays for every other change before it loses or skips an unsent value.
 const sweepKeep = 1_000
 
 // knobCandidate is one value that the search can give a field.
@@ -45,6 +46,21 @@ type knobCandidate struct {
 	names []string // the enum value names that it holds
 	build func() (any, error)
 	built bool
+	err   error // the build failed
+}
+
+// ensure builds a made candidate once.
+func (c *knobCandidate) ensure() {
+	if c.built {
+		return
+	}
+	c.built = true
+	value, err := c.build()
+	if err != nil {
+		c.err = err
+		return
+	}
+	c.value, c.text, c.names = value, specJSON(value), literalStrings(value)
 }
 
 // knobConstraint is one rule of the object: ok reads the candidates of its fields.
@@ -243,32 +259,28 @@ func (s *knobSearch) candidates(f *crField) []*knobCandidate {
 		}
 		return list
 	}
-	extra := 0
-	if proposed != nil && s.v.sweeping && s.v.record && s.v.sendsNew(s.t, f, s.out) {
-		extra = sweepKeep // the sweep keeps what no spec has sent yet
-	}
 	leave := proposed != nil && f.Optional && !knobRequiredByAPI(f) && !s.arm[f.API]
 	// A value that a rule names is a candidate of a list or an object too. The scalar branches below
 	// offer it for a scalar.
 	if f.object != nil || f.typ.Kind == model.List || f.typ.Kind == model.Set || f.typ.Kind == model.Map {
 		for _, value := range s.ruleValues(f) {
 			if specJSON(value) != specJSON(proposed) {
-				list = append(list, s.candidate(value, 3+extra))
+				list = append(list, s.candidate(value, 3))
 			}
 		}
 	}
 	switch {
 	case s.arm[f.API]:
 		if proposed != nil {
-			list = append(list, s.candidate(nil, 5+extra))
+			list = append(list, s.candidate(nil, 5))
 		} else {
 			list = append(list, s.made(f, 5))
 		}
 		if f.enum != nil && f.typ.Kind != model.Enum {
-			list = append(list, s.listCandidates(f, proposed, extra)...) // the arm with other items
+			list = append(list, s.listCandidates(f, proposed)...) // the arm with other items
 		}
 	case f.enum != nil && f.typ.Kind == model.Enum:
-		cost := 3 + extra
+		cost := 3
 		if proposed == nil {
 			cost = 1 // enumValues puts the values that no spec has sent first
 		}
@@ -278,15 +290,15 @@ func (s *knobSearch) candidates(f *crField) []*knobCandidate {
 			}
 		}
 		if leave {
-			list = append(list, s.candidate(nil, 3+extra))
+			list = append(list, s.candidate(nil, 3))
 		}
 	case f.enum != nil:
 		if proposed == nil {
 			list = append(list, s.made(f, 3))
 		}
-		list = append(list, s.listCandidates(f, proposed, extra)...)
+		list = append(list, s.listCandidates(f, proposed)...)
 		if leave {
-			list = append(list, s.candidate(nil, 3*max(1, len(literalStrings(proposed)))+extra))
+			list = append(list, s.candidate(nil, 3*max(1, len(literalStrings(proposed)))))
 		}
 	case f.object == nil && f.typ.Kind != model.List && f.typ.Kind != model.Set && f.typ.Kind != model.Map && plainForm(f):
 		if proposed == nil {
@@ -298,17 +310,43 @@ func (s *knobSearch) candidates(f *crField) []*knobCandidate {
 			}
 		}
 		if leave {
-			list = append(list, s.candidate(nil, 2+extra))
+			list = append(list, s.candidate(nil, 2))
 		}
 	default:
 		if proposed == nil {
 			list = append(list, s.made(f, 3))
 		} else if leave {
-			list = append(list, s.candidate(nil, 3+extra))
+			list = append(list, s.candidate(nil, 3))
 		}
 	}
+	s.preferUnsent(f, list)
 	slices.SortStableFunc(list, func(a, b *knobCandidate) int { return cmp.Compare(a.cost, b.cost) })
 	return list
+}
+
+// preferUnsent makes the sweep send what no spec has sent yet. When a candidate of the field sends
+// such a value, every candidate that sends none costs sweepKeep more: the sweep keeps an unsent value
+// that the proposal holds, and takes one that the proposal lacks. A made candidate is built first, so
+// it pays as its value does.
+func (s *knobSearch) preferUnsent(f *crField, list []*knobCandidate) {
+	if !s.v.sweeping || !s.v.record {
+		return
+	}
+	sends := make([]bool, len(list))
+	found := false
+	for i, c := range list {
+		c.ensure()
+		sends[i] = c.value != nil && s.v.sendsNew(s.t, f, c.value)
+		found = found || sends[i]
+	}
+	if !found {
+		return
+	}
+	for i, c := range list {
+		if !sends[i] {
+			c.cost += sweepKeep
+		}
+	}
 }
 
 // enumValues lists the values that the field can send: not the zero value, and not a skipped one.
@@ -368,7 +406,7 @@ func (s *knobSearch) ruleValues(f *crField) []any {
 // listCandidates lists other item lists of a list of enums: the proposed items without some, padded
 // with other values up to the size that the list needs. Each item that changes costs 3. A list that
 // the proposal leaves out gets every list of the least size: more items only add rules.
-func (s *knobSearch) listCandidates(f *crField, proposed any, extra int) []*knobCandidate {
+func (s *knobSearch) listCandidates(f *crField, proposed any) []*knobCandidate {
 	items := literalStrings(proposed)
 	least := 0
 	if f.typ.MinItems != nil {
@@ -397,7 +435,7 @@ func (s *knobSearch) listCandidates(f *crField, proposed any, extra int) []*knob
 			continue // an optional list without items leaves instead
 		}
 		for _, pad := range combinations(others, max(0, least-len(kept)), most, !unique) {
-			list = append(list, s.candidate(toAny(append(slices.Clone(kept), pad...)), 3*(removed+len(pad))+extra))
+			list = append(list, s.candidate(toAny(append(slices.Clone(kept), pad...)), 3*(removed+len(pad))))
 			if len(list) >= most {
 				return list
 			}
@@ -414,7 +452,7 @@ func (s *knobSearch) listCandidates(f *crField, proposed any, extra int) []*knob
 		seen[c.text] = true
 	}
 	for _, items := range combinations(all, max(least, 1), most, !unique) {
-		c := s.candidate(toAny(items), 3*(len(literalStrings(proposed))+len(items))+extra)
+		c := s.candidate(toAny(items), 3*(len(literalStrings(proposed))+len(items)))
 		if !seen[c.text] {
 			seen[c.text] = true
 			list = append(list, c)
@@ -520,17 +558,13 @@ func (s *knobSearch) solve(fields []*crField, rules []knobConstraint) (map[*crFi
 				return // the candidates are in cost order
 			}
 			steps++
-			if !c.built {
-				c.built = true
-				value, err := c.build()
-				if err != nil {
-					buildErr = err
-					continue
-				}
-				c.value, c.text, c.names = value, specJSON(value), literalStrings(value)
+			c.ensure()
+			if c.err != nil {
+				buildErr = c.err
+				continue
 			}
 			if c.build != nil && c.value == nil {
-				continue // the build failed
+				continue // the build made nothing
 			}
 			cur[fields[i]] = c
 			if !slices.ContainsFunc(at[i], func(r knobConstraint) bool { return !r.ok(cur) }) {

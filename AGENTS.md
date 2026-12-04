@@ -116,7 +116,7 @@ cd tools/opgen && go run ./cmd/opgen check \
     | leave out a plain field | 2 |
     | an enum, a list item, an object | 3 |
     | switch the oneOf arm | 5 |
-    | in the sweep, lose a value that no spec has sent | +1000: more than every other change |
+    | in the sweep, a value that sends nothing unsent, when another value of the field does | +1000: more than every other change |
 
     The search tries, for each field: every enum value; every enum list of the least size (a plain list can repeat an item, a set cannot) and the proposed list with items taken out; every value that a rule names, also an object or a list; and leaving the field out.
 

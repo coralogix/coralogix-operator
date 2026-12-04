@@ -523,13 +523,16 @@ func (c *coverage) openConflicts(t *crType, seen map[*crType]bool) bool {
 	return false
 }
 
-// sendsNew says that the field, as the object holds it, sends a key that no spec before this one
-// has sent: its conflict key, or an enum value or arm of its value.
-func (v *sampleValues) sendsNew(t *crType, f *crField, out *omap) bool {
+// sendsNew says that the field with the value sends a key that no spec before this one
+// has sent: its conflict key, its arm key, or an enum value or arm of its value.
+func (v *sampleValues) sendsNew(t *crType, f *crField, value any) bool {
 	if key := conflictKey(v.cov.owner[t], f); v.cov.label[key] != "" && v.cov.open(key) {
 		return true // only a side of a conflict has a conflict key
 	}
-	for _, key := range v.cov.literalKeys(f, plainJSON(out.get(f.JSON))) {
+	if key := (coverageKey{"arm", v.cov.owner[t], f.API}); sameOneOf(t, f, f) && v.cov.label[key] != "" && v.cov.open(key) {
+		return true // the arm itself: its key belongs to the object
+	}
+	for _, key := range v.cov.literalKeys(f, plainJSON(value)) {
 		if !v.cov.before[key] && !v.cov.skipped[key] {
 			return true
 		}
