@@ -27,6 +27,7 @@ const (
 	DisableThingKind    = "DisableThing"
 	HookDeleteThingKind = "HookDeleteThing"
 	HookThingKind       = "HookThing"
+	ItemThingKind       = "ItemThing"
 	KeyThingKind        = "KeyThing"
 	ListThingKind       = "ListThing"
 	MaskThingKind       = "MaskThing"

@@ -193,6 +193,9 @@ type kindData struct {
 	// Content is set for a kind with the content key: the CR holds the resource as JSON text.
 	Content *contentData
 
+	// KeepIDs is set by the keepItemIDs key: Update keeps the stored ids of list items.
+	KeepIDs *keepIDsData
+
 	// Hooks and Status come from the hooks and status keys of the overrides file.
 	Hooks  hookData
 	Status []statusField
@@ -581,6 +584,9 @@ func buildKind(r *model.Resource, refs []sdkcheck.Ref, entry kindEntry, module s
 	d.Types, d.Scalars, d.Enums, d.Convs = b.order, b.scalars, b.enumSeq, b.code
 	d.HasNameLookup = b.hasNameLookup
 	d.SecretRefs = b.secretRefs
+	if err := b.keepItemIDs(r, d); err != nil {
+		return nil, err
+	}
 	if err := b.hooks(d); err != nil {
 		return nil, err
 	}

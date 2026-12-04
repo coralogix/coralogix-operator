@@ -21,6 +21,8 @@ kinds:
     resource: ContentThing
   - kind: MaskThing
     resource: MaskThing
+  - kind: ItemThing
+    resource: ItemThing
   - kind: SettingThing
     resource: SettingThing
   - kind: BatchThing

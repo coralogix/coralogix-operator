@@ -1,0 +1,9 @@
+# ItemThing: a list whose items the server gives an id. An Update that sends an item without its id
+# gets a new one, so Update reads the stored resource and writes the stored id into each item.
+resource: ItemThing
+mode: existing
+validators:
+  inferred: true
+keepItemIDs:
+  lists:
+    - {list: items, id: id, matchBy: [label.key, label.value]}

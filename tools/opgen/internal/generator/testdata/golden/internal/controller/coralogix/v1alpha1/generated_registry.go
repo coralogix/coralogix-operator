@@ -85,6 +85,12 @@ func SetupGeneratedControllers(mgr ctrl.Manager, clientSet *cxsdk.ClientSet, int
 	}).SetupWithManager(mgr); err != nil {
 		return fmt.Errorf("unable to create the controller of %s: %w", utils.HookThingKind, err)
 	}
+	if err := (&ItemThingReconciler{
+		Client:   clientSet.ItemThings(),
+		Interval: intervals[utils.ItemThingKind],
+	}).SetupWithManager(mgr); err != nil {
+		return fmt.Errorf("unable to create the controller of %s: %w", utils.ItemThingKind, err)
+	}
 	if err := (&KeyThingReconciler{
 		Client:   clientSet.KeyThings(),
 		Interval: intervals[utils.KeyThingKind],
