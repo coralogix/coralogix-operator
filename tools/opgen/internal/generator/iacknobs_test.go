@@ -100,6 +100,43 @@ func TestValueRequiresTakesBackTheReplacedValue(t *testing.T) {
 	}
 }
 
+// A value_requires entry that needs an absent enum, with any value, does not count a value that its
+// probe looks at: every enum value that a copy counts is in its spec, and the sweep sends each one.
+func TestValueFitProbeCountsNoValue(t *testing.T) {
+	t.Parallel()
+	mode := enumField("mode", "Mode", "a", "b")
+	level := enumField("level", "Level", "l1", "l2")
+	mode.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "A", Requires: []model.IaCRequires{{Field: "level"}}},
+		{Value: "B", Requires: []model.IaCRequires{{Field: "level"}}},
+	}}
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{mode, level}}}
+
+	v := &sampleValues{file: &e2eFile{Omit: []string{"level"}}, used: map[string]bool{}}
+	full, _, steps, err := v.specs(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sent := map[string]bool{}
+	if got, ok := full.get("level").(string); ok {
+		sent[got] = true
+	}
+	for _, step := range steps {
+		for _, c := range step {
+			got, _ := c.spec.get("level").(string)
+			for _, key := range c.keys {
+				if key.component == "Level" && !strings.EqualFold(key.name, got) {
+					t.Errorf("a copy counts level %s, but its spec is %s", key.name, specJSON(c.spec))
+				}
+			}
+			sent[got] = true
+		}
+	}
+	if !sent["l1"] || !sent["l2"] {
+		t.Errorf("the specs sent levels %v, want l1 and l2", sent)
+	}
+}
+
 // An object example with an enum below counts the enum value as sent.
 func TestObjectExampleCountsItsEnumValues(t *testing.T) {
 	t.Parallel()

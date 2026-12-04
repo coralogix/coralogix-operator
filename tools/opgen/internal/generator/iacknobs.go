@@ -469,7 +469,7 @@ func (v *sampleValues) meetValueRequires(entry *model.IaCValueRequires, prefix s
 		return true, nil
 	}
 	trial := maps.Clone(pinned)
-	if !v.valueFits(entry.Requires, prefix, out, full, byAPI, arm, trial, map[string]bool{}) {
+	if !v.valueFits(entry.Requires, prefix, out, byAPI, arm, trial, map[string]bool{}) {
 		return false, nil // the value, or a value or field that it needs, needs another value of a pinned sibling
 	}
 	var needed []model.IaCRequires
@@ -497,7 +497,7 @@ func (v *sampleValues) meetValueRequires(entry *model.IaCValueRequires, prefix s
 // sets has needs of its own: the value_requires entry of its enum value, and its requires entries.
 // It follows them too, so a rule never picks a value whose needs clash with what another rule needs.
 // seen stops a loop of entries.
-func (v *sampleValues) valueFits(entries []model.IaCRequires, prefix string, out *omap, full bool, byAPI map[string]*crField, arm map[string]bool, pinned pins, seen map[string]bool) bool {
+func (v *sampleValues) valueFits(entries []model.IaCRequires, prefix string, out *omap, byAPI map[string]*crField, arm map[string]bool, pinned pins, seen map[string]bool) bool {
 	for _, r := range entries {
 		sibling := byAPI[r.Field]
 		if !v.canSet(sibling, prefix, arm) {
@@ -511,7 +511,7 @@ func (v *sampleValues) valueFits(entries []model.IaCRequires, prefix string, out
 			continue
 		}
 		seen[sibling.API] = true
-		if sibling.iac != nil && !v.valueFits(sibling.iac.Requires, prefix, out, full, byAPI, arm, pinned, seen) {
+		if sibling.iac != nil && !v.valueFits(sibling.iac.Requires, prefix, out, byAPI, arm, pinned, seen) {
 			return false
 		}
 		if sibling.enum == nil {
@@ -519,13 +519,14 @@ func (v *sampleValues) valueFits(entries []model.IaCRequires, prefix string, out
 		}
 		name, ok := out.get(sibling.JSON).(string)
 		if !v.requireMet(sibling, out, r) {
-			value, err := v.requiredValue(sibling, prefix+sibling.JSON, r, full)
-			if err != nil {
-				continue // the rule that sets the sibling reports the error
+			if !statesValue(r) {
+				continue // the rule that sets the sibling picks the value, and the enum's own rule replaces one that clashes
 			}
+			// The probe reads the value from the entry, never from field(): field() records coverage.
+			value, _ := crValue(sibling, sibling.typ, allowedValues(r)[0])
 			name, ok = value.(string)
 		}
-		if entry := valueRequiresNamed(sibling, name); ok && entry != nil && !v.valueFits(entry.Requires, prefix, out, full, byAPI, arm, pinned, seen) {
+		if entry := valueRequiresNamed(sibling, name); ok && entry != nil && !v.valueFits(entry.Requires, prefix, out, byAPI, arm, pinned, seen) {
 			return false
 		}
 	}
