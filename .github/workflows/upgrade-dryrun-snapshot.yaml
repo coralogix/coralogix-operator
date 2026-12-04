@@ -91,18 +91,12 @@ jobs:
           ref: ${{ inputs.tool-ref }}
           fetch-depth: 0 # the tool builds the operator at the tags --from and --to
           persist-credentials: false
+      # No cache: the job builds and runs the code of an input ref, and a cache that it writes could
+      # reach a later run of the caller (cache poisoning). Each run builds the two versions again.
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-          cache-dependency-path: |
-            go.sum
-            tools/upgrade-dryrun/go.sum
-      # The tool caches each operator build by commit, so a cache entry never goes stale.
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/coralogix-operator-upgrade-dryrun
-          key: upgrade-dryrun-snapshot-${{ runner.os }}-${{ inputs.from }}-${{ inputs.to }}
-          restore-keys: upgrade-dryrun-snapshot-${{ runner.os }}-
+          cache: false
       - uses: actions/download-artifact@v4
         with:
           name: ${{ inputs.snapshot-artifact }}
