@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/coralogix/coralogix-management-sdk/iac/manifest"
-	"github.com/coralogix/coralogix-management-sdk/iac/model"
 	"github.com/coralogix/coralogix-management-sdk/iac/source"
 	"go.yaml.in/yaml/v4"
 )
@@ -39,7 +38,7 @@ func TestReleasedKindTakesANewFieldWithoutOverrides(t *testing.T) {
 	}
 	render := func(spec []byte) map[string][]byte {
 		t.Helper()
-		doc, err := model.Load(spec)
+		doc, err := loadDocument(spec)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -115,7 +114,7 @@ func TestGlobalRouterNewFieldKeepsReleasedUpgradeSpec(t *testing.T) {
 	}
 	render := func(spec []byte) map[string][]byte {
 		t.Helper()
-		doc, err := model.Load(spec)
+		doc, err := loadDocument(spec)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -255,7 +254,7 @@ func TestViewNewFieldWithoutOverrides(t *testing.T) {
 	}
 	render := func(spec []byte) map[string][]byte {
 		t.Helper()
-		doc, err := model.Load(spec)
+		doc, err := loadDocument(spec)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -360,7 +359,7 @@ func TestEvents2MetricNewFieldWithoutOverrides(t *testing.T) {
 	}
 	render := func(spec []byte) map[string][]byte {
 		t.Helper()
-		doc, err := model.Load(spec)
+		doc, err := loadDocument(spec)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -468,7 +467,7 @@ func TestTCOPoliciesNewFieldWithoutOverrides(t *testing.T) {
 			}
 			render := func(spec []byte) map[string][]byte {
 				t.Helper()
-				doc, err := model.Load(spec)
+				doc, err := loadDocument(spec)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -1004,7 +1003,7 @@ func TestIntegrationNewFieldWithoutOverrides(t *testing.T) {
 	}
 	render := func(spec []byte) map[string][]byte {
 		t.Helper()
-		doc, err := model.Load(spec)
+		doc, err := loadDocument(spec)
 		if err != nil {
 			t.Fatal(err)
 		}

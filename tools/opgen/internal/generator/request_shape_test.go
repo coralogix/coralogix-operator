@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/coralogix/coralogix-management-sdk/iac/model"
 	"github.com/coralogix/coralogix-management-sdk/iac/source"
 	"github.com/coralogix/coralogix-operator/v2/tools/opgen/internal/overrides"
 )
@@ -285,7 +284,7 @@ func wrappedFile(lines string) string {
 // renderWrapped validates and renders the WrappedThing kind.
 func renderWrapped(t *testing.T, spec, file string) (map[string][]byte, error) {
 	t.Helper()
-	doc, err := model.Load([]byte(spec))
+	doc, err := loadDocument([]byte(spec))
 	if err != nil {
 		t.Fatal(err)
 	}

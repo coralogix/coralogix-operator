@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"slices"
+	"sync"
 
 	"go.yaml.in/yaml/v4"
 
@@ -73,10 +74,17 @@ func opaqueDocument(raw []byte, resource string, file *overrides.File) (docType,
 // every document that it parsed, and never releases them; a process that parses many documents,
 // such as one run of opgen or of its tests, grows by each document. The caches only remember
 // hashes and pooled nodes, so clearing them before a parse changes no result.
+//
+// The clear replaces global pools with no lock, so parallel tests that parse at the same time
+// race on them. loadMu lets one clear and parse run at a time.
 func loadDocument(data []byte) (docType, error) {
+	loadMu.Lock()
+	defer loadMu.Unlock()
 	libopenapi.ClearAllCaches()
 	return model.Load(data)
 }
+
+var loadMu sync.Mutex
 
 // mappingPath returns the mapping value at the keys, or nil.
 func mappingPath(n *yaml.Node, keys ...string) *yaml.Node {

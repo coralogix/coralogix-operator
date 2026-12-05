@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/coralogix/coralogix-management-sdk/iac/model"
 	"github.com/coralogix/coralogix-management-sdk/iac/source"
 	"github.com/coralogix/coralogix-operator/v2/tools/opgen/internal/overrides"
 )
@@ -47,7 +46,7 @@ func TestFlatCreateAndWrappedUpdate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	doc, err := model.Load(contract)
+	doc, err := loadDocument(contract)
 	if err != nil {
 		t.Fatal(err)
 	}

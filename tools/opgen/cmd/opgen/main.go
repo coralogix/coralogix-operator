@@ -95,7 +95,15 @@ func runCheck(args []string) int {
 		return 2
 	}
 	if *resourceList != "" {
+		if *resource != "" || *kind != "" || *e2e != "" || *overridesFile != "" {
+			fmt.Fprintln(os.Stderr, "opgen: --resource-list checks each component with no kind files: it cannot go with --resource, --kind, --e2e, or --overrides")
+			return 2
+		}
 		return runCheckEach(*resourceList, *openAPI, *out)
+	}
+	if *out != "" {
+		fmt.Fprintln(os.Stderr, "opgen: --out needs --resource-list")
+		return 2
 	}
 	if err := generator.Check(generator.CheckOptions{Kind: *kind, Resource: *resource, OpenAPIPath: *openAPI, E2EPath: *e2e, OverridesPath: *overridesFile}); err != nil {
 		fmt.Fprintf(os.Stderr, "opgen: %s\n", err)
