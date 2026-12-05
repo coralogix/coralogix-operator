@@ -3,8 +3,6 @@ package generator
 import (
 	"reflect"
 	"testing"
-
-	"github.com/coralogix/coralogix-management-sdk/iac/model"
 )
 
 // armValuesContract has a oneOf arm with a requires knob, and a plain string field with one. Only the
@@ -44,7 +42,8 @@ components:
 `
 
 func TestArmValuesOfCountsOnlyOneOfArms(t *testing.T) {
-	doc, err := model.Load([]byte(armValuesContract))
+	t.Parallel()
+	doc, err := loadDocument([]byte(armValuesContract))
 	if err != nil {
 		t.Fatal(err)
 	}

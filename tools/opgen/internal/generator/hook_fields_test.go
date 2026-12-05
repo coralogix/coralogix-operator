@@ -19,6 +19,7 @@ func wrappedIDBeside(t *testing.T) string {
 // opgen reads from the contract that Update sends the id beside the request wrapper, and tells the
 // shared model, which would otherwise look for the id in the wrapper.
 func TestUpdateIDBesideTheWrapperComesFromTheContract(t *testing.T) {
+	t.Parallel()
 	files, err := renderWrapped(t, wrappedIDBeside(t), wrappedFile(wrappedRenames))
 	if err != nil {
 		t.Fatal(err)
@@ -41,6 +42,7 @@ func wrappedGetOnly(t *testing.T) string {
 // A skip of a field that only Get has changes no request. It is used when the contract checks fail
 // under the field without it.
 func TestSkipOfAFieldThatOnlyGetHas(t *testing.T) {
+	t.Parallel()
 	_, err := renderWrapped(t, wrappedGetOnly(t), wrappedFile(wrappedRenames))
 	if err == nil || !strings.Contains(err.Error(), "ENUM_ZERO_INVALID") {
 		t.Fatalf("want the enum error of the shared checks, got %v", err)
@@ -68,6 +70,7 @@ func setByHookFile(lines string) string {
 // A field that a hook sets is not in the CR, and the conversions leave it out. Its requestAs
 // object stays in the requests for the other fields of the object.
 func TestSetByHookLeavesTheFieldToTheHooks(t *testing.T) {
+	t.Parallel()
 	files, err := renderWrapped(t, wrappedIDBeside(t), setByHookFile(
 		"      title: {requestAs: heading}\n      note: {requestAs: extra.note, setByHook: true}\n      tag: {requestAs: extra.tag}\n"))
 	if err != nil {
@@ -96,6 +99,7 @@ func TestSetByHookLeavesTheFieldToTheHooks(t *testing.T) {
 }
 
 func TestSetByHookOverrideRules(t *testing.T) {
+	t.Parallel()
 	head := "resource: Thing\nmode: existing\nvalidators: {inferred: true}\nhooks: [beforeCreate, beforeUpdate]\ntypes:\n"
 	if _, err := overrides.Parse([]byte(head + "  Thing:\n    fields:\n      note: {requestAs: extra.note, setByHook: true}\n")); err != nil {
 		t.Fatalf("requestAs and setByHook go together: %v", err)
@@ -121,6 +125,7 @@ func TestSetByHookOverrideRules(t *testing.T) {
 // An e2e.yaml can leave out the update step, with the reason, when the API accepts no other value
 // of a field that the step can change. An upgrade field with a dot patches a path below a spec field.
 func TestE2EUpdateSkipAndNestedUpgradeField(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	writeThingE2E(t, root, "values:\n  destinations: [https://example.com]\nupdate:\n  skip: the API accepts no other value\n"+
 		"upgrade:\n  from: '1.0'\n  spec: {name: '@{run}', labels: {team: a}}\n  field: labels.team\n  value: b\n")
@@ -151,6 +156,7 @@ func TestE2EUpdateSkipAndNestedUpgradeField(t *testing.T) {
 // Create and Update always build the requestAs object of the field that a hook sets, so the hook
 // sets the field in a present object, also when the CR sets no other field of the object.
 func TestSetByHookBuildsTheObjectsOfItsPath(t *testing.T) {
+	t.Parallel()
 	files, err := renderWrapped(t, wrappedIDBeside(t), setByHookFile(
 		"      title: {requestAs: heading}\n      note: {requestAs: extra.note, setByHook: true}\n      tag: {requestAs: extra.tag}\n"))
 	if err != nil {
@@ -171,6 +177,7 @@ func TestSetByHookBuildsTheObjectsOfItsPath(t *testing.T) {
 // An upgrade field with slashes is a path into a list. The check patches it with a JSON patch,
 // because a merge patch cannot name a list item.
 func TestE2EUpgradeFieldIntoAList(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	writeThingE2E(t, root, "values:\n  destinations: [https://example.com]\n"+
 		"upgrade:\n  from: '1.0'\n  spec: {name: '@{run}', items: [{name: first}]}\n  field: items/0/name\n  value: second\n")

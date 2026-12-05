@@ -15,6 +15,7 @@ const optionalGroupOverride = "resource: Thing\nmode: existing\nvalidators: {inf
 // missing group. exactlyOneOf makes the group and another field a choice: one CEL rule, and a sample
 // and an e2e sweep that send each side.
 func TestOptionalGroupAndExactlyOneOf(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	kindDir := filepath.Join(root, kindsDir, "thing")
 	if err := os.WriteFile(filepath.Join(kindDir, "behavior-overrides.yaml"), []byte(optionalGroupOverride), 0o644); err != nil {
@@ -56,6 +57,7 @@ func TestOptionalGroupAndExactlyOneOf(t *testing.T) {
 }
 
 func TestExactlyOneOfChecks(t *testing.T) {
+	t.Parallel()
 	const head = "resource: Thing\nmode: existing\nvalidators: {inferred: true}\n"
 	for _, tt := range []struct {
 		name, override, code string
@@ -84,6 +86,7 @@ func TestExactlyOneOfChecks(t *testing.T) {
 // A field of a required group is read straight from the spec. A field of an optional group is read
 // only when the group is set, so sourceField names the group to test.
 func TestSourceFieldGuardsAnOptionalGroup(t *testing.T) {
+	t.Parallel()
 	leaf := &crField{API: "quota", JSON: "quota", GoName: "Quota"}
 	for _, optional := range []bool{false, true} {
 		group := &crField{API: "extras", JSON: "extras", GoName: "Extras", group: true, Optional: optional, object: &crType{Fields: []*crField{leaf}}}

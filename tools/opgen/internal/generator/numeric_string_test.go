@@ -35,6 +35,7 @@ func numericStringOverrides(line string) string {
 // The CR shows the text as an int64, and Create and Update send its decimal text. The limits of the
 // text stay out of the integer.
 func TestNumericStringShowsATextNumberAsAnInteger(t *testing.T) {
+	t.Parallel()
 	root, generate := numericStringRoot(t, "^[0-9]+$")
 	writeOverrides(t, root, numericStringOverrides("{numericString: true}"))
 	if err := generate(); err != nil {
@@ -59,6 +60,7 @@ func TestNumericStringShowsATextNumberAsAnInteger(t *testing.T) {
 }
 
 func TestNumericStringRejectsOtherShapes(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct{ overrides, pattern string }{
 		"a text with another pattern": {numericStringOverrides("{numericString: true}"), "^[a-z]+$"},
 		"an integer field": {
@@ -75,6 +77,7 @@ func TestNumericStringRejectsOtherShapes(t *testing.T) {
 }
 
 func TestNumericStringParsing(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, mode, line string
 		valid            bool

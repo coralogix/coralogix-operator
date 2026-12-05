@@ -13,6 +13,7 @@ import (
 // The golden ThingPolicies is an overwrite resource: its status has no id, every reconcile takes
 // the Update path, and Delete writes the list empty.
 func TestOverwriteKindHasNoStatusID(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -77,6 +78,7 @@ func TestOverwriteKindHasNoStatusID(t *testing.T) {
 // An inline line shows the fields of an object beside the fields of its component, a request
 // wrapper of a nested component moves the fields back into it, and joinedBy joins a list.
 func TestInlineWrapperAndJoinedFields(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -106,6 +108,7 @@ func TestInlineWrapperAndJoinedFields(t *testing.T) {
 }
 
 func TestNewKeysAreChecked(t *testing.T) {
+	t.Parallel()
 	const head = "resource: Thing\nmode: existing\nvalidators: {inferred: true}\n"
 	for name, tc := range map[string]string{
 		"inline in a new kind":           "resource: Thing\nmode: new\ntypes:\n  Item:\n    fields:\n      rules: {inline: true}\n",
@@ -130,6 +133,7 @@ func TestNewKeysAreChecked(t *testing.T) {
 
 // Two CR paths of one component share a Go type when their validators lines are the same.
 func TestEqualNestedValidationSharesAType(t *testing.T) {
+	t.Parallel()
 	file, err := overrides.Parse([]byte("resource: Thing\nmode: existing\nvalidators:\n  inferred: true\n  fields:\n" +
 		"    spec.a.names: {add: ['+kubebuilder:validation:MinItems=1']}\n" +
 		"    spec.b.names: {add: ['+kubebuilder:validation:MinItems=1']}\n" +
@@ -148,6 +152,7 @@ func TestEqualNestedValidationSharesAType(t *testing.T) {
 
 // An inlined arm drops the rule of its group, also when every arm is settable.
 func TestInlinedArmDropsItsGroup(t *testing.T) {
+	t.Parallel()
 	typ := &model.Type{Kind: model.Object, Groups: []model.OneOfGroup{{Arms: []string{"a", "b"}}}, Fields: []*model.Field{
 		{Name: "a", Behavior: model.Normal, Create: &model.Attrs{}},
 		{Name: "b", Behavior: model.Normal, Create: &model.Attrs{}},
@@ -162,6 +167,7 @@ func TestInlinedArmDropsItsGroup(t *testing.T) {
 
 // A joinedBy field cannot take the API default of the joined string.
 func TestJoinedFieldRejectsADefault(t *testing.T) {
+	t.Parallel()
 	file, err := overrides.Parse([]byte("resource: Thing\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  Item:\n    fields:\n      tags: {joinedBy: \",\"}\n"))
 	if err != nil {
 		t.Fatal(err)

@@ -81,6 +81,7 @@ var (
 )
 
 func TestSameGroupKeepsOneGroupInACopy(t *testing.T) {
+	t.Parallel()
 	file := &e2eFile{SameGroup: map[string][][]string{groupPath: specificGroups, kindPath: kindGroups}}
 	steps, v, err := specsOf(t, groupSpec(), file)
 	if err != nil {
@@ -111,6 +112,7 @@ func TestSameGroupKeepsOneGroupInACopy(t *testing.T) {
 }
 
 func TestSameGroupSendsAnArmOnlyWithItsGroup(t *testing.T) {
+	t.Parallel()
 	file := &e2eFile{SameGroup: map[string][][]string{groupPath: specificGroups, kindPath: kindGroups}}
 	steps, _, err := specsOf(t, groupSpec(), file)
 	if err != nil {
@@ -142,6 +144,7 @@ func TestSameGroupSendsAnArmOnlyWithItsGroup(t *testing.T) {
 }
 
 func TestSameGroupWorksWithDistinctOnTheSameList(t *testing.T) {
+	t.Parallel()
 	file := &e2eFile{
 		Distinct:  []string{priorityPath},
 		SameGroup: map[string][][]string{groupPath: specificGroups, kindPath: kindGroups},
@@ -175,6 +178,7 @@ func TestSameGroupWorksWithDistinctOnTheSameList(t *testing.T) {
 }
 
 func TestSameGroupKeepsTheDefaultOfASingleItem(t *testing.T) {
+	t.Parallel()
 	// The full spec has one item. It keeps the value it had without the key.
 	plain := &sampleValues{file: &e2eFile{}, used: map[string]bool{}}
 	want, _, _, err := plain.specs(groupSpec())
@@ -198,6 +202,7 @@ func sameGroupErr(t *testing.T, groups map[string][][]string, code string) *shap
 }
 
 func TestSameGroupRejectsWhatItCannotHandle(t *testing.T) {
+	t.Parallel()
 	full := [][]string{{"s1", "s2", "s3"}, {"s4", "s5", "s6"}}
 	_ = sameGroupErr(t, map[string][][]string{"rules.condition.nope": full}, codeE2ESameGroupUnused)
 	_ = sameGroupErr(t, map[string][][]string{"rules": full}, codeE2ESameGroupUnused)
@@ -213,6 +218,7 @@ func TestSameGroupRejectsWhatItCannotHandle(t *testing.T) {
 }
 
 func TestSameGroupRejectsAnAcceptedValueInNoGroup(t *testing.T) {
+	t.Parallel()
 	shape := sameGroupErr(t, map[string][][]string{groupPath: {{"s1", "s2"}, {"s3", "s4"}}}, codeE2ESameGroupMissing)
 	if !strings.Contains(shape.msg, "s5, s6") {
 		t.Errorf("the message must name the values: %s", shape.msg)
@@ -220,6 +226,7 @@ func TestSameGroupRejectsAnAcceptedValueInNoGroup(t *testing.T) {
 }
 
 func TestSameGroupSkippedValueNeedsNoGroup(t *testing.T) {
+	t.Parallel()
 	file := &e2eFile{
 		SameGroup:  map[string][][]string{groupPath: {{"s1", "s2"}, {"s3", "s4"}, {"s5"}}},
 		SkipValues: map[string]e2eSkipValues{"Specific": {Values: []string{"S6"}, Reason: "the API rejects it"}},
@@ -230,6 +237,7 @@ func TestSameGroupSkippedValueNeedsNoGroup(t *testing.T) {
 }
 
 func TestSameGroupArmMustBeAnotherArmNextToTheField(t *testing.T) {
+	t.Parallel()
 	rest := [][]string{{"s1", "s2", "s3"}, {"s4", "s5", "s6"}}
 	with := func(member string) map[string][][]string {
 		groups := [][]string{append(slices.Clone(rest[0]), member), rest[1]}
@@ -244,6 +252,7 @@ func TestSameGroupArmMustBeAnotherArmNextToTheField(t *testing.T) {
 }
 
 func TestSameGroupRejectsAFixedOrSetPath(t *testing.T) {
+	t.Parallel()
 	groups := map[string][][]string{groupPath: {{"s1", "s2", "s3", "s4", "s5", "s6"}}}
 	for _, fixed := range []string{groupPath, "rules.condition", "rules"} {
 		file := &e2eFile{SameGroup: groups, Values: map[string]any{fixed: map[string]any{}}}
@@ -253,6 +262,7 @@ func TestSameGroupRejectsAFixedOrSetPath(t *testing.T) {
 }
 
 func TestWithoutSameGroupACopyMixesGroups(t *testing.T) {
+	t.Parallel()
 	steps, _, err := specsOf(t, groupSpec(), &e2eFile{})
 	if err != nil {
 		t.Fatal(err)

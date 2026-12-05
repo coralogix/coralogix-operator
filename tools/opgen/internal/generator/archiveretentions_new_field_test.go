@@ -13,6 +13,7 @@ import (
 // A new optional field of a retention reaches the CRD type and the conversion without a new
 // override: the serverOwned line names only the id.
 func TestArchiveRetentionsNewFieldWithoutOverrides(t *testing.T) {
+	t.Parallel()
 	input, err := source.Resolve(".")
 	if err != nil {
 		if os.Getenv("CI") != "" {

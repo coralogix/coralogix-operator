@@ -22,6 +22,7 @@ import (
 // The test needs controller-gen (make controller-gen, or CONTROLLER_GEN) and the modules of the
 // operator in the module cache. It is skipped in short mode.
 func TestGeneratedKindsBuildInTheOperator(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("builds the operator")
 	}

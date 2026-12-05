@@ -53,6 +53,7 @@ func checkDisableThing(t *testing.T, file string) error {
 // Without the key, the shared module does not accept a POST as Delete. With it, opgen gives the
 // module a contract where Delete is a DELETE on the path of Get.
 func TestDeleteAtGetPathAddsADeleteOnThePathOfGet(t *testing.T) {
+	t.Parallel()
 	// The fixed id needs the key, so the file without it fails in the parser; the contract check
 	// below states the shape with singletonID.none to reach the shared module.
 	withoutKey := strings.Replace(disableThingOverrides, "singletonID: {fixed: disableThing}", "singletonID: {none: true}", 1)
@@ -96,6 +97,7 @@ func TestDeleteAtGetPathAddsADeleteOnThePathOfGet(t *testing.T) {
 // The new DELETE must have a shape that the shared module reads, so opgen refuses a call that it
 // cannot copy to the path of Get.
 func TestDeleteAtGetPathRejectsAShapeThatItCannotCopy(t *testing.T) {
+	t.Parallel()
 	file, err := overrides.Parse([]byte(withDeleteAtGetPath(disableThingOverrides)))
 	if err != nil {
 		t.Fatal(err)
@@ -128,6 +130,7 @@ func TestDeleteAtGetPathRejectsAShapeThatItCannotCopy(t *testing.T) {
 
 // A path of Get that already has a DELETE needs no key.
 func TestDeleteAtGetPathRejectsAGetPathWithADelete(t *testing.T) {
+	t.Parallel()
 	file, err := overrides.Parse([]byte(withDeleteAtGetPath(disableThingOverrides)))
 	if err != nil {
 		t.Fatal(err)
@@ -143,6 +146,7 @@ func TestDeleteAtGetPathRejectsAGetPathWithADelete(t *testing.T) {
 }
 
 func TestDeleteAtGetPathAndFixedSingletonAreRejectedWhereTheyDoNotApply(t *testing.T) {
+	t.Parallel()
 	const head = "resource: T\nmode: existing\nvalidators:\n  inferred: true\n"
 	for name, test := range map[string]struct{ file, want string }{
 		"no operations":         {head + "api:\n  deleteAtGetPath: true\n", "needs api.operations"},
@@ -169,6 +173,7 @@ func TestDeleteAtGetPathAndFixedSingletonAreRejectedWhereTheyDoNotApply(t *testi
 // unsupportedArms of the resource also remove the arm from a Create or Update body that the
 // contract writes inline, so the three oneOf groups agree.
 func TestUnsupportedArmsAlsoReachInlineRequestBodies(t *testing.T) {
+	t.Parallel()
 	arms := strings.Replace(disableThingOverrides, "      days: {skip: true}\n", "      days: {skip: true}\n    unsupportedArms:\n      - {arm: endpoint, reason: the released CR never had one}\n", 1)
 	file, err := overrides.Parse([]byte(withDeleteAtGetPath(arms)))
 	if err != nil {
@@ -204,6 +209,7 @@ func TestUnsupportedArmsAlsoReachInlineRequestBodies(t *testing.T) {
 // The generated DisableThing calls the real SDK operation for Delete, never the one that reshape
 // added, and it never names the path of that operation.
 func TestDeleteAtGetPathGeneratesCallsByName(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -253,6 +259,7 @@ func TestDeleteAtGetPathGeneratesCallsByName(t *testing.T) {
 // A fixed singleton whose Delete is a DELETE on the path of Get needs no key: the shared module
 // accepts it as it is. The generated Delete calls the operation the same way.
 func TestFixedSingletonWithADeleteOnThePathOfGet(t *testing.T) {
+	t.Parallel()
 	root, input := editedRoot(t, func(api string) string {
 		const off = "  /disable-things/v1/off:\n    post:\n"
 		if !strings.Contains(api, off) {

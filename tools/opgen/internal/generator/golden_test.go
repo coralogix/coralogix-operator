@@ -46,6 +46,7 @@ func syntheticRoot(t *testing.T) (string, source.Input) {
 // The golden output of the synthetic kinds: every generated file and every marked block. A second
 // run writes the same files.
 func TestGoldenOutput(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)

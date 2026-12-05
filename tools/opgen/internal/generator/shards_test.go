@@ -16,6 +16,7 @@ func shardKind(lower string, serial bool, steps int) *kindData {
 
 // Every step runs in exactly one shard, and the last shard takes what no label names.
 func TestShardsRunEveryStepOnce(t *testing.T) {
+	t.Parallel()
 	kinds := []*kindData{shardKind("alpha", false, 6), shardKind("beta", true, 3), shardKind("gamma", true, 2), shardKind("delta", false, 0)}
 	shards := packShards(kinds)
 	if shards[len(shards)-1].Name != restShard {
@@ -47,6 +48,7 @@ func TestShardsRunEveryStepOnce(t *testing.T) {
 
 // The steps of a Serial kind stay together, because Ginkgo Serial holds only inside one run.
 func TestShardsKeepASerialKindInOneShard(t *testing.T) {
+	t.Parallel()
 	shards := packShards([]*kindData{shardKind("alpha", false, 5), shardKind("beta", true, 3)})
 	var holding []string
 	for _, s := range shards[:len(shards)-1] {
@@ -65,6 +67,7 @@ func TestShardsKeepASerialKindInOneShard(t *testing.T) {
 }
 
 func TestShardsGiveALargeSerialKindItsOwnShard(t *testing.T) {
+	t.Parallel()
 	shards := packShards([]*kindData{shardKind("big", true, shardMinutes+2), shardKind("small", false, 1)})
 	if len(shards) != 3 {
 		t.Fatalf("want a shard for the big kind, one for the small one, and the rest: %+v", shards)
@@ -72,6 +75,7 @@ func TestShardsGiveALargeSerialKindItsOwnShard(t *testing.T) {
 }
 
 func TestShardsWithNoStepsHaveOnlyTheRestShard(t *testing.T) {
+	t.Parallel()
 	shards := packShards([]*kindData{shardKind("none", false, 0)})
 	if len(shards) != 1 || shards[0].Filter != "coverage && !org-key" {
 		t.Fatalf("got %+v", shards)
@@ -81,6 +85,7 @@ func TestShardsWithNoStepsHaveOnlyTheRestShard(t *testing.T) {
 // The steps of a kind that only an organization key may use run in the org-key job. No shard lists
 // them, and the rest shard leaves the label out, so a team key never reaches them.
 func TestShardsLeaveOutTheStepsOfAnOrgKeyKind(t *testing.T) {
+	t.Parallel()
 	org := shardKind("team", false, 2)
 	org.SkipOnForbidden = "needs an organization key"
 	shards := packShards([]*kindData{shardKind("alpha", false, 2), org})
@@ -98,6 +103,7 @@ func TestShardsLeaveOutTheStepsOfAnOrgKeyKind(t *testing.T) {
 }
 
 func TestShardFileHasTheGeneratorHeader(t *testing.T) {
+	t.Parallel()
 	data, err := renderShards([]*kindData{shardKind("alpha", false, 1)})
 	if err != nil {
 		t.Fatal(err)

@@ -35,6 +35,7 @@ func generateCollection(t *testing.T, change func(string) string) error {
 }
 
 func TestCollectionRendersTheTypesTheControllerAndTheSample(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -114,6 +115,7 @@ func TestCollectionRendersTheTypesTheControllerAndTheSample(t *testing.T) {
 // Without delete.single the API has no delete of one object: the engine keeps the key of an id
 // that the bulk Delete left out and says so, and the e2e backstop gives up.
 func TestCollectionWithoutASingleDelete(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	data, err := os.ReadFile(collectionPath(root))
 	if err != nil {
@@ -140,6 +142,7 @@ func TestCollectionWithoutASingleDelete(t *testing.T) {
 
 // An item spec of another API version is imported, and one of the same version is not.
 func TestCollectionImportsTheItemSpecOfAnotherVersion(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	data, err := os.ReadFile(collectionPath(root))
 	if err != nil {
@@ -159,6 +162,7 @@ func TestCollectionImportsTheItemSpecOfAnotherVersion(t *testing.T) {
 }
 
 func TestCollectionFileErrors(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		change func(string) string
 		code   string
@@ -221,6 +225,7 @@ func TestCollectionFileErrors(t *testing.T) {
 }
 
 func TestCollectionNeedsItsFile(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := os.Remove(collectionPath(root)); err != nil {
 		t.Fatal(err)
@@ -229,6 +234,7 @@ func TestCollectionNeedsItsFile(t *testing.T) {
 }
 
 func TestCollectionEntryHasNoResource(t *testing.T) {
+	t.Parallel()
 	root, _ := syntheticRoot(t)
 	for list, want := range map[string]string{
 		"kinds:\n  - {kind: BulkThing, collection: true, resource: Thing}\n": "has no resource of the contract",
@@ -245,6 +251,7 @@ func TestCollectionEntryHasNoResource(t *testing.T) {
 
 // A generated file of a collection that is no longer listed is removed. A handwritten hook file stays.
 func TestCollectionFilesLeaveWithTheKind(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)

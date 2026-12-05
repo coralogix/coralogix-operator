@@ -54,6 +54,7 @@ func wantCode(t *testing.T, err error, code string) {
 }
 
 func TestCheckAcceptsTheSyntheticContracts(t *testing.T) {
+	t.Parallel()
 	for resource, e2eKind := range map[string]string{"Thing": "thing", "PatchThing": ""} {
 		if err := checkWith(t, resource, e2eKind, func(s string) string { return s }); err != nil {
 			t.Fatalf("%s: %v", resource, err)
@@ -64,6 +65,7 @@ func TestCheckAcceptsTheSyntheticContracts(t *testing.T) {
 // check reports a contract gap with the code of iac, and a shape that the operator renderer cannot
 // write with the code of the operator checks.
 func TestCheckReportsGaps(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		edit func(t *testing.T, s string) string
@@ -144,6 +146,7 @@ func TestCheckReportsGaps(t *testing.T) {
 }
 
 func TestEnumName(t *testing.T) {
+	t.Parallel()
 	for value, want := range map[string]string{
 		"ENTITY_TYPE_PAGER_DUTY_INCIDENTS": "pagerDutyIncidents",
 		"ENTITY_TYPE_ALERTS":               "alerts",
@@ -156,6 +159,7 @@ func TestEnumName(t *testing.T) {
 }
 
 func TestKindNames(t *testing.T) {
+	t.Parallel()
 	for kind, want := range map[string][2]string{
 		"ViewFolder":   {"view-folder", "viewfolders"},
 		"AIEvaluation": {"ai-evaluation", "aievaluations"},
@@ -173,6 +177,7 @@ func TestKindNames(t *testing.T) {
 
 // Publish never replaces a file without the generator header, and one problem writes nothing.
 func TestPublishKeepsHandwrittenFiles(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	handwritten := filepath.Join(root, "api", "coralogix", "v1alpha1", "thing_types.go")
 	if err := os.MkdirAll(filepath.Dir(handwritten), 0o755); err != nil {
@@ -199,6 +204,7 @@ func TestPublishKeepsHandwrittenFiles(t *testing.T) {
 
 // A block needs both marker lines.
 func TestPublishNeedsMarkers(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	path := filepath.Join(root, "config", "crd", "kustomization.yaml")
 	if err := os.WriteFile(path, []byte("resources: []\n"), 0o644); err != nil {
@@ -211,6 +217,7 @@ func TestPublishNeedsMarkers(t *testing.T) {
 
 // A generated file of a kind that is no longer listed is removed. A handwritten file stays.
 func TestPublishRemovesFilesOfRemovedKinds(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -241,6 +248,7 @@ func TestPublishRemovesFilesOfRemovedKinds(t *testing.T) {
 }
 
 func TestPublishRemovesStaleUpgradeScripts(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	dir := filepath.Join(root, "scripts")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -269,6 +277,7 @@ func TestPublishRemovesStaleUpgradeScripts(t *testing.T) {
 // generated files of a version other than alpha and beta go away with their kind, and the handwritten
 // files next to them stay.
 func TestPublishRemovesStaleFilesOfAnyAPIVersion(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	generated := map[string]string{
 		"api/coralogix/v1beta2/thing_types.go":                      version.GoHeaderLine + "\n",
@@ -307,6 +316,7 @@ func TestPublishRemovesStaleFilesOfAnyAPIVersion(t *testing.T) {
 }
 
 func TestReadKindsRejectsUnknownKeysAndDirectories(t *testing.T) {
+	t.Parallel()
 	root, _ := syntheticRoot(t)
 	if err := os.WriteFile(filepath.Join(root, kindsFile), []byte("kinds:\n  - {kind: Thing, resource: Thing, extra: 1}\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -324,6 +334,7 @@ func TestReadKindsRejectsUnknownKeysAndDirectories(t *testing.T) {
 
 // A generated name that a handwritten file of the same package declares stops the run.
 func TestHandwrittenNameCollision(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	path := filepath.Join(root, "api", "coralogix", "v1alpha1", "handwritten_types.go")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -341,6 +352,7 @@ func TestHandwrittenNameCollision(t *testing.T) {
 // Two kinds of one run that declare the same Go name stop the run before it writes. The kind
 // ThingConfig makes the root type ThingConfig, and the kind Thing makes it for its component.
 func TestGeneratedNameCollision(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	path := filepath.Join(root, "tools", "opgen", "kinds.yaml")
 	kinds, err := os.ReadFile(path)
@@ -362,6 +374,7 @@ func TestGeneratedNameCollision(t *testing.T) {
 
 // A keyed list or map still needs its own renderer support.
 func TestKeyedElementIsUnsupported(t *testing.T) {
+	t.Parallel()
 	item := &model.Type{Kind: model.String, Keyed: &model.Keyed{}}
 	for _, kind := range []model.Kind{model.List, model.Map} {
 		b := &builder{kind: "Thing", types: map[string]*crType{}, enums: map[string]*enumMap{}}

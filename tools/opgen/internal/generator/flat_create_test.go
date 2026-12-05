@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/coralogix/coralogix-management-sdk/iac/model"
 	"github.com/coralogix/coralogix-management-sdk/iac/source"
 	"github.com/coralogix/coralogix-operator/v2/tools/opgen/internal/overrides"
 )
@@ -35,6 +34,7 @@ types:
 // field that only Replace has is in the CR with the default of the contract, Create is the
 // conversion of the spec, and Replace puts the converted resource and the status id in the wrapper.
 func TestFlatCreateAndWrappedUpdate(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "behavior-overrides.yaml")
 	if err := os.WriteFile(path, []byte(flatCreateOverrides), 0o644); err != nil {
 		t.Fatal(err)
@@ -46,7 +46,7 @@ func TestFlatCreateAndWrappedUpdate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	doc, err := model.Load(contract)
+	doc, err := loadDocument(contract)
 	if err != nil {
 		t.Fatal(err)
 	}

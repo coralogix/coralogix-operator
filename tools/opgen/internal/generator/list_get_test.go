@@ -11,6 +11,7 @@ import (
 // ListThing by its id. Only the e2e test calls Get: it selects the item with the status id, and a
 // missing item is a 404.
 func TestGetFromListSelectsTheItem(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -46,6 +47,7 @@ func TestGetFromListSelectsTheItem(t *testing.T) {
 // The e2e test follows the pages of the List and sends its fixed query values. A paged List needs
 // a token of the next page that the response holds.
 func TestGetFromListPagesAndQuery(t *testing.T) {
+	t.Parallel()
 	head := "resource: ListThing\nmode: existing\nvalidators:\n  inferred: true\napi:\n  operations:\n    create: ListThingsService_CreateListThing\n    get: ListThingsService_GetListThings\n    update: ListThingsService_UpdateListThing\n    delete: ListThingsService_DeleteListThing\n  idProperty: id\n  serverSetID: true\n  updateMaskInBody: true\n"
 	inline := "types:\n  ListThing:\n    fields:\n      settings: {inline: true, required: true}\n"
 	pagedNoToken := func(s string) string {
@@ -80,6 +82,7 @@ func TestGetFromListPagesAndQuery(t *testing.T) {
 // with required: true that the API always returns it. The object can be a $ref with a description
 // of its own, a one-item allOf.
 func TestInlineOfAnOptionalObject(t *testing.T) {
+	t.Parallel()
 	contract, err := os.ReadFile(filepath.Join("testdata", "openapi.yaml"))
 	if err != nil {
 		t.Fatal(err)
@@ -107,6 +110,7 @@ func TestInlineOfAnOptionalObject(t *testing.T) {
 // wait for a delete; a filter hint that an update made stale is dropped before an item counts as
 // missing; the paging ends at an empty or repeated token; and a plain List can state removedWhen.
 func TestGetFromListReadRules(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)

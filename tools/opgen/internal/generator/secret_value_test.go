@@ -22,6 +22,7 @@ func writeSecretThingOverrides(t *testing.T, root, typesBlock string) {
 // A valueFrom line adds a Secret sibling. Create and Update send the literal, or the value that
 // they read from the Secret, in the one API property, and never send the reference.
 func TestValueFromReadsTheSecretInBothRequests(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -46,6 +47,7 @@ func TestValueFromReadsTheSecretInBothRequests(t *testing.T) {
 // The CR sets the string or the Secret. The rule needs exactly one when the contract requires the
 // string, or the line says requireOne, and only one otherwise.
 func TestValueFromRule(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		line, rule, message string
 	}{
@@ -68,6 +70,7 @@ func TestValueFromRule(t *testing.T) {
 // A field that the contract requires is optional in the CR, so the minimal spec keeps it: without
 // it or its Secret, the exactly-one rule rejects the spec.
 func TestValueFromMinimalSpecKeepsTheRequiredString(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -80,6 +83,7 @@ func TestValueFromMinimalSpecKeepsTheRequiredString(t *testing.T) {
 }
 
 func TestValueFromRejectsOtherShapes(t *testing.T) {
+	t.Parallel()
 	for _, tc := range map[string]struct {
 		types, code string
 	}{
@@ -95,6 +99,7 @@ func TestValueFromRejectsOtherShapes(t *testing.T) {
 }
 
 func TestValueFromParsing(t *testing.T) {
+	t.Parallel()
 	const existing = "resource: Thing\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  Item:\n    fields:\n"
 	for _, tc := range []struct {
 		name, data string
@@ -126,6 +131,7 @@ func TestValueFromParsing(t *testing.T) {
 // updateDefault writes a CRD default on the string, so has(self.<field>) always holds and the
 // only-one rule would reject every CR that sets the Secret. itemName needs a list of objects.
 func TestValueFromRejectsUpdateDefaultAndItemName(t *testing.T) {
+	t.Parallel()
 	const resource = "resource: Thing\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  Thing:\n    fields:\n"
 	for name, line := range map[string]string{
 		"updateDefault": "      value: {valueFrom: {secret: ref}, updateDefault: x}\n",
