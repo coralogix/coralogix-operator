@@ -98,7 +98,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -114,7 +114,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -245,7 +245,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -259,7 +259,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -451,7 +451,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -467,7 +467,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -630,7 +630,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -646,7 +646,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -846,7 +846,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -862,7 +862,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -1031,7 +1031,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -1047,7 +1047,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -1168,7 +1168,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -1184,7 +1184,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -1350,7 +1350,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -1366,7 +1366,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -1471,7 +1471,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -1578,7 +1578,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -1594,7 +1594,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -1719,7 +1719,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -1735,7 +1735,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -1855,7 +1855,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -1963,7 +1963,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -1979,7 +1979,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -2091,7 +2091,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -2107,7 +2107,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -2217,7 +2217,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -2324,7 +2324,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -2431,7 +2431,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -2538,7 +2538,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -2554,7 +2554,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -2690,7 +2690,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -2706,7 +2706,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -2869,7 +2869,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -2885,7 +2885,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -3006,7 +3006,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -3022,7 +3022,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -3170,7 +3170,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -3186,7 +3186,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -3307,7 +3307,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -3323,7 +3323,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -3509,7 +3509,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -3525,7 +3525,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -3673,7 +3673,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -3689,7 +3689,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -3810,7 +3810,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -3826,7 +3826,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -3974,7 +3974,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -3990,7 +3990,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -4111,7 +4111,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -4127,7 +4127,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -4291,7 +4291,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -4307,7 +4307,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -4455,7 +4455,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -4471,7 +4471,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -4592,7 +4592,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -4608,7 +4608,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -4756,7 +4756,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -4772,7 +4772,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -4892,7 +4892,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -4908,7 +4908,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -5029,7 +5029,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -5045,7 +5045,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -5193,7 +5193,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -5209,7 +5209,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -5329,7 +5329,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -5345,7 +5345,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -5466,7 +5466,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -5482,7 +5482,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -5630,7 +5630,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -5646,7 +5646,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -5794,7 +5794,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -5810,7 +5810,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -5930,7 +5930,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -5946,7 +5946,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -6067,7 +6067,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -6083,7 +6083,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -6247,7 +6247,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -6263,7 +6263,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -6449,7 +6449,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -6465,7 +6465,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -6613,7 +6613,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -6629,7 +6629,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -6749,7 +6749,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -6765,7 +6765,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -6886,7 +6886,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -6902,7 +6902,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -7050,7 +7050,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -7066,7 +7066,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -7186,7 +7186,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -7202,7 +7202,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -7323,7 +7323,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -7339,7 +7339,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -7441,7 +7441,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -7457,7 +7457,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -7587,7 +7587,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -7603,7 +7603,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -7721,7 +7721,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -7737,7 +7737,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -7885,7 +7885,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -7901,7 +7901,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -8021,7 +8021,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -8037,7 +8037,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]
@@ -8158,7 +8158,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
-      "minutes": 1
+      "minutes": 10
     }
   },
   "name": "alert-sample",
@@ -8174,7 +8174,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         "notifyOn": "triggeredAndResolved",
         "retriggeringPeriod": {
-          "minutes": 1
+          "minutes": 10
         }
       }
     ]

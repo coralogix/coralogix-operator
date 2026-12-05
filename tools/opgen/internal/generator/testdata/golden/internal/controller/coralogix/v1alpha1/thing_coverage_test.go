@@ -53,7 +53,8 @@ var thingCoverageSpecs = []thingCoverageSpec{
   "quota": 1,
   "ratio": 1,
   "buckets": [
-    1
+    "1.5",
+    2
   ],
   "config": {
     "http": {
@@ -92,6 +93,10 @@ var thingCoverageSpecs = []thingCoverageSpec{
 		spec: `{
   "name": "sample-name",
   "kind": "standard",
+  "buckets": [
+    "1.5",
+    2
+  ],
   "config": {
     "http": {
       "endpoint": "sample-endpoint"
@@ -110,7 +115,8 @@ var thingCoverageSpecs = []thingCoverageSpec{
   "quota": 1,
   "ratio": 1,
   "buckets": [
-    1
+    "1.5",
+    2
   ],
   "config": {
     "queue": {

@@ -655,7 +655,7 @@ func (v *sampleValues) object(t *crType, prefix string, full bool) (*omap, error
 			}
 		}
 		_, inGroup := skip[f.API]
-		if skip[f.API] || (full && slices.Contains(v.file.Omit, prefix+f.JSON)) || (!full && f.Optional && !inGroup && (f.secret == nil || !f.secret.required) && !f.secretExactlyOne) {
+		if skip[f.API] || (full && slices.Contains(v.file.Omit, prefix+f.JSON)) || (!full && f.Optional && !inGroup && (f.secret == nil || !f.secret.required) && !f.secretExactlyOne && !requiredByAPI(f)) {
 			continue
 		}
 		value, err := v.field(f, prefix+f.JSON, full)
@@ -667,7 +667,8 @@ func (v *sampleValues) object(t *crType, prefix string, full bool) (*omap, error
 				return nil, err
 			}
 		}
-		if text, ok := value.(string); ok && f.typ != nil && f.typ.Pattern != "" && !v.hasValue(prefix+f.JSON) {
+		fromKnob := takesExample(f) && !v.hasValue(prefix+f.JSON) // the value is the example of the knob, and stays as it is
+		if text, ok := value.(string); ok && f.typ != nil && f.typ.Pattern != "" && !v.hasValue(prefix+f.JSON) && !fromKnob {
 			// Two fields of one object with the same made-up text, such as the two ends of a range
 			// whose pattern the plain sample does not match, take other characters of the pattern.
 			if n := patterned[text]; n > 0 {
@@ -677,7 +678,7 @@ func (v *sampleValues) object(t *crType, prefix string, full bool) (*omap, error
 			}
 			patterned[text]++
 		}
-		if text, ok := value.(string); ok && text == sampleDateTime && f.typ != nil && f.typ.Format == "date-time" {
+		if text, ok := value.(string); ok && text == sampleDateTime && f.typ != nil && f.typ.Format == "date-time" && !fromKnob {
 			// Fields of one object that make a range, such as from and to, must not be equal: the
 			// API rejects a range that is empty or reversed. Each date-time field is one hour later.
 			value = sampleDateTimeAt(dateTimes)
@@ -745,6 +746,9 @@ func (v *sampleValues) field(f *crField, path string, full bool) (any, error) {
 		// its parts become fixed values of their own, and only the forced subtree is rebuilt.
 		v.keepFixedParts(path, value)
 	}
+	if takesExample(f) && !armForced && !planned {
+		return exampleValue(f, path)
+	}
 	if f.joinedBy != "" {
 		item, err := stringValue(f.API, f.typ, path)
 		return []any{item}, err
@@ -798,7 +802,7 @@ func (v *sampleValues) item(f *crField, t *model.Type, path string, full bool) (
 // skipped is the default. A sweep takes the arm that adds the most coverage.
 func (v *sampleValues) arm(t *crType, g model.OneOfGroup, full bool, path string) string {
 	if !full && g.AllowNone {
-		return ""
+		return requiredArm(t, g) // the minimal spec sets no arm, unless the API needs one
 	}
 	chosen := ""
 	if forced, ok := v.layerArm(path); ok && slices.Contains(g.Arms, forced) {
@@ -1202,6 +1206,12 @@ func numberValue(t *model.Type) any {
 	if t.Maximum != nil && n > *t.Maximum {
 		n = *t.Maximum
 	}
+	return quantityValue(n)
+}
+
+// quantityValue spells a number as the CRD of a quantity admits it: a whole number as a YAML
+// number, and a fraction as a decimal string.
+func quantityValue(n float64) any {
 	if n == math.Trunc(n) && math.Abs(n) < 1e15 {
 		return int64(n)
 	}

@@ -50,7 +50,8 @@ const (
   "quota": 1,
   "ratio": 1,
   "buckets": [
-    1
+    "1.5",
+    2
   ],
   "config": {
     "http": {
@@ -81,6 +82,10 @@ const (
 	thingMinimalSpec = `{
   "name": "sample-name",
   "kind": "standard",
+  "buckets": [
+    "1.5",
+    2
+  ],
   "config": {
     "http": {
       "endpoint": "sample-endpoint"
@@ -225,7 +230,8 @@ var thingCoverageSteps = [][]string{
   "quota": 1,
   "ratio": 1,
   "buckets": [
-    1
+    "1.5",
+    2
   ],
   "config": {
     "queue": {
