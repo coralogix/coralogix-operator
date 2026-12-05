@@ -1590,6 +1590,9 @@ components:
           maxItems: 8
           items: {type: number, format: float}
           description: Upper bounds of the buckets.
+          # The e2e specs take the example, a fraction as a quantity admits it ("1.5"), and the minimal
+          # spec sets the field.
+          x-coralogix-iac: {examples: [[1.5, 2]], requiredByApi: true}
         config: {$ref: '#/components/schemas/ThingConfig'}
         settings: {$ref: '#/components/schemas/ThingSettings'}
         items:
@@ -1601,6 +1604,8 @@ components:
           maxItems: 10
           items: {type: string, pattern: '^https://[a-z.]+$'}
           description: Ordered destination URLs.
+          # e2e.yaml sets destinations, and the file wins over the example.
+          x-coralogix-iac: {examples: [[https://knob.example]]}
         tags:
           type: array
           uniqueItems: true
