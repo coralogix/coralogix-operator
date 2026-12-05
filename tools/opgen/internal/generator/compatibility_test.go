@@ -19,7 +19,7 @@ func TestSplitReferenceKeepsTwoReleasedFields(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	contract, err := model.Load([]byte(syntheticContract(t)))
+	contract, err := loadDocument([]byte(syntheticContract(t)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func TestNamedReferencePassesSecondClientAndLookup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	contract, err := model.Load([]byte(syntheticContract(t)))
+	contract, err := loadDocument([]byte(syntheticContract(t)))
 	if err != nil {
 		t.Fatal(err)
 	}
