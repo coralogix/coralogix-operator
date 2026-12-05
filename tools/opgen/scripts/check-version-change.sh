@@ -110,7 +110,10 @@ components >"$work/components.txt"
 # a pull request that adds the flag) checks one component per run.
 check_components() {
   local side=$1 binary=$2
-  if "$binary" check -h 2>&1 | grep -q -- '-resource-list'; then
+  # `check -h` exits 2, as every Go flag set does for -h, so read its text and not its status.
+  local help
+  help=$("$binary" check -h 2>&1 || true)
+  if [[ $help == *-resource-list* ]]; then
     "$binary" check --resource-list "$work/components.txt" --openapi "$spec" --out "$work/$side-out/components"
     return
   fi

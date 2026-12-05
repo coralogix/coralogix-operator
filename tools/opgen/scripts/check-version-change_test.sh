@@ -22,7 +22,9 @@ fake_opgen "$work/opgen-a" a
 fake_opgen "$work/opgen-b" b
 
 # fake_opgen_list writes a fake generator whose check has --resource-list: one run writes the
-# report of each component, the same text that a check of one component prints.
+# report of each component, the same text that a check of one component prints. Its help exits 2,
+# as the help of a Go flag set does. A check of one component prints other text, so a checker that
+# misses the flag and checks one component per run reports different output.
 fake_opgen_list() {
   local path=$1 text=$2
   cat >"$path" <<EOF
@@ -30,7 +32,8 @@ fake_opgen_list() {
 case "\$1" in
   generate) printf '%s %s\n' "$text" "\$(cat tools/opgen/kinds.yaml)" >api/generated.go ;;
   check)
-    if [[ "\$2" == -h ]]; then echo '  -resource-list string'; exit 0; fi
+    if [[ "\$2" == -h ]]; then echo '  -resource-list string'; exit 2; fi
+    if [[ "\$2" == --resource ]]; then echo 'one component per run'; exit 0; fi
     while read -r name; do printf 'check %s %s\n' "$text" "\$name" >"\$7/\$name.txt"; done <"\$3"
     ;;
 esac
