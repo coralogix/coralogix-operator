@@ -125,7 +125,7 @@ var viewCoverageSpecs = []viewCoverageSpec{
   },
   "timeSelection": {
     "quickSelection": {
-      "seconds": 0
+      "seconds": 3600
     }
   },
   "viewType": "templates"

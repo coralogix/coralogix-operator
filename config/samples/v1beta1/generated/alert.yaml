@@ -38,7 +38,7 @@ spec:
   incidentsSettings:
     notifyOn: triggeredAndResolved
     retriggeringPeriod:
-      minutes: 1
+      minutes: 10
   name: alert-sample
   notificationGroup:
     webhooks:
@@ -48,7 +48,7 @@ spec:
               name: webhook-sample
         notifyOn: triggeredAndResolved
         retriggeringPeriod:
-          minutes: 1
+          minutes: 10
   phantomMode: false
   priority: p1
   alertType:
