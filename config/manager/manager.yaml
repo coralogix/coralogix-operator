@@ -73,7 +73,6 @@ spec:
         - --health-probe-bind-address=:8081
         - --metrics-bind-address=:8080
         - --zap-log-level=debug
-        - --api-error-details=true
         - --api-key=${CORALOGIX_API_KEY}
         - --region=${CORALOGIX_REGION}
         - --domain=${CORALOGIX_DOMAIN}
