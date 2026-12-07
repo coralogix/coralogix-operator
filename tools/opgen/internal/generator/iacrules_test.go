@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/coralogix/coralogix-management-sdk/iac/model"
+	"github.com/coralogix/coralogix-management-sdk/iac/sdkcheck"
 )
 
 // textField is an optional string field.
@@ -504,6 +505,57 @@ func TestRuleKnobOnAListKeyIsRefused(t *testing.T) {
 				if !strings.Contains(shape.msg, want) {
 					t.Errorf("message %q does not hold %q", shape.msg, want)
 				}
+			}
+		})
+	}
+}
+
+// The update step changes one field of the full spec. The final check refuses a change that breaks
+// the requires knob of a sibling, and lets a value that the knob allows through.
+func TestFinalCheckRefusesAnUpdateThatBreaksARule(t *testing.T) {
+	t.Parallel()
+	build := func(update *e2eUpdate) (*e2eData, error) {
+		mode := textField("mode")
+		note := withKnobs(textField("note"), model.IaCHints{Requires: []model.IaCRequires{needsValue("mode", "fast")}})
+		d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{mode, note}}}
+		ix := &refIndex{
+			types:  map[string]sdkcheck.Ref{"fields": {Name: "Thing"}},
+			fields: map[string]sdkcheck.Ref{"Thing.Mode": {Name: "Mode", Want: "*string"}},
+		}
+		_, _, e2e, err := buildValues(d, ix, &e2eFile{Update: update})
+		return e2e, err
+	}
+	tests := []struct {
+		name   string
+		update *e2eUpdate
+		want   string
+	}{
+		{"the first field", nil, `the update step changes mode, and the requires knob of note allows only "fast"`},
+		{"a value of the update line", &e2eUpdate{Field: "mode", Value: "slow"}, `the update step changes mode, and the requires knob of note allows only "fast"`},
+		{"a value of the run", &e2eUpdate{Field: "mode", Value: "fast-@{run}"}, `the update step changes mode, and the requires knob of note allows only "fast"`},
+		{"an allowed value", &e2eUpdate{Field: "mode", Value: "fast"}, ""},
+		{"another field", &e2eUpdate{Field: "note", Value: "other"}, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			e2e, err := build(tt.update)
+			if tt.want == "" {
+				// The fake SDK index has no field for note: the check passed when the error names it.
+				if err != nil && !strings.Contains(err.Error(), "no SDK field Thing.Note") {
+					t.Fatalf("unexpected error: %v", err)
+				}
+				return
+			}
+			if e2e != nil {
+				t.Fatalf("want a refusal, got an update step %+v", e2e.Update)
+			}
+			shape := shapeOf(t, err, codeE2EInvalid)
+			if want := e2eFileName + ":update"; shape.path != want {
+				t.Errorf("path = %q, want %q", shape.path, want)
+			}
+			if !strings.Contains(shape.msg, tt.want) {
+				t.Errorf("message %q does not hold %q", shape.msg, tt.want)
 			}
 		})
 	}

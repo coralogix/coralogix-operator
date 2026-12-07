@@ -375,3 +375,59 @@ func (g *specGate) armError(prefix string, group model.OneOfGroup, set []string)
 		msg: fmt.Sprintf("%s sets %d arms of the oneOf in %s (%s), and the oneOf takes %s; set the arm in %s",
 			g.name, len(set), at, strings.Join(set, ", "), need, e2eFileName)}
 }
+
+// checkUpdate checks the spec of the update step: the full spec with one field f changed to next. The
+// step keeps every field of the spec, so only a rule that names f as its sibling can break: a
+// requires knob, or a valueRequires knob of a value that the spec sets. A value that is known only at
+// run time (known is false) matches no value of a rule. The object obj of type t holds f at the CR
+// path prefix.
+func checkUpdate(t *crType, obj any, prefix string, f *crField, next any, known bool) error {
+	fields, ok := specFields(obj)
+	if !ok {
+		return nil
+	}
+	check := func(knob string, r model.IaCRequires) error {
+		allowed := allowedValues(r)
+		if knobSibling(t, r.Field) != f || allowed == nil || (known && valueAllowed(f, next, allowed)) {
+			return nil
+		}
+		texts := make([]string, len(allowed))
+		for i, a := range allowed {
+			texts[i] = knobText(a)
+		}
+		return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":update",
+			msg: fmt.Sprintf("the update step changes %s%s, and %s allows only %s; set update in %s to change another field or to an allowed value, or skip the step",
+				prefix, f.JSON, knob, strings.Join(texts, ", "), e2eFileName)}
+	}
+	for _, s := range t.Fields {
+		x, ok := fields[s.JSON]
+		if !ok || s.iac == nil || s == f {
+			continue
+		}
+		for _, r := range s.iac.Requires {
+			if err := check("the requires knob of "+prefix+s.JSON, r); err != nil {
+				return err
+			}
+		}
+		if s.enum == nil {
+			continue
+		}
+		for _, name := range literalStrings(x) {
+			api, ok := enumAPI(s, name)
+			if !ok {
+				continue
+			}
+			for _, entry := range s.iac.ValueRequires {
+				if entry.Value != api {
+					continue
+				}
+				for _, r := range entry.Requires {
+					if err := check(fmt.Sprintf("the valueRequires knob of %s for the value %s", prefix+s.JSON, api), r); err != nil {
+						return err
+					}
+				}
+			}
+		}
+	}
+	return nil
+}

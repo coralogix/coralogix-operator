@@ -334,6 +334,8 @@ type updateCandidate struct {
 	jsonPath, goPath string
 	value            any
 	inOneOf          bool
+	owner            *crType // the type of the object that holds the field
+	object           any     // the value of that object in the full spec
 }
 
 // sampleValues makes up the full and the minimal spec of the sample and the e2e test.
@@ -1330,7 +1332,7 @@ func updateCandidates(spec *crType, full *omap) []updateCandidate {
 			}
 			candidates = append(candidates, updateCandidate{
 				field: field, jsonPath: jsonPrefix + field.JSON, goPath: goPrefix + field.GoName,
-				value: objectValue(value, field.JSON), inOneOf: inOneOf[field.API],
+				value: objectValue(value, field.JSON), inOneOf: inOneOf[field.API], owner: owner, object: value,
 			})
 		}
 	}
@@ -1392,6 +1394,10 @@ func updateStep(d *kindData, ix *refIndex, candidates []updateCandidate, file *e
 		}
 		value, err := updateValue(f, candidate.value, file, nameField == candidate.goPath)
 		if err != nil {
+			return nil, err
+		}
+		next, known := updateLiteral(f, candidate.value, file, nameField == candidate.goPath)
+		if err := checkUpdate(candidate.owner, candidate.object, strings.TrimSuffix(candidate.jsonPath, f.JSON), f, next, known); err != nil {
 			return nil, err
 		}
 		base := d.GetItem() + "."
@@ -1501,6 +1507,10 @@ func listUpdateStep(d *kindData, ix *refIndex, file *e2eFile, resourceName strin
 		}
 		value, err := updateValue(target, objectValue(item, target.JSON), file, false)
 		if err != nil {
+			return nil, err
+		}
+		next, known := updateLiteral(target, objectValue(item, target.JSON), file, false)
+		if err := checkUpdate(list.object, item, list.JSON+".", target, next, known); err != nil {
 			return nil, err
 		}
 		listRef, err := ix.field(resourceName, list.API)
@@ -1650,6 +1660,10 @@ func overwriteStep(d *kindData, ix *refIndex, file *e2eFile, full *omap) (*overw
 		if err != nil {
 			return nil, err
 		}
+		next, known := updateLiteral(f, objectValue(item, f.JSON), file, false)
+		if err := checkUpdate(list.object, item, list.JSON+".", f, next, known); err != nil {
+			return nil, err
+		}
 		got, err := ix.field(itemGet, f.API)
 		if err != nil {
 			return nil, err
@@ -1701,34 +1715,59 @@ func updateValue(f *crField, current any, file *e2eFile, nameField bool) (string
 			if strings.Contains(value, "@{run}") {
 				return fmt.Sprintf("strings.ReplaceAll(%s, \"@{run}\", fullName)", strconv.Quote(value)), nil
 			}
-			return strconv.Quote(value), nil
-		case bool:
-			return strconv.FormatBool(value), nil
-		case int:
-			return fmt.Sprintf("%s(%d)", goType, value), nil
+		case bool, int:
+		default:
+			return "", &shapeError{code: codeE2EInvalid, path: e2eFileName + ":update.value", msg: "the value must be a string, a bool, or an integer"}
 		}
-		return "", &shapeError{code: codeE2EInvalid, path: e2eFileName + ":update.value", msg: "the value must be a string, a bool, or an integer"}
+	} else if nameField {
+		return "fullName + \"-updated\"", nil
+	}
+	next, _ := updateLiteral(f, current, file, nameField)
+	switch value := next.(type) {
+	case string:
+		return strconv.Quote(value), nil
+	case bool:
+		return strconv.FormatBool(value), nil
+	case int:
+		return fmt.Sprintf("%s(%d)", goType, value), nil
+	case int64:
+		return fmt.Sprintf("%s(%d)", goType, value), nil
+	}
+	return "", fmt.Errorf("spec.%s: no value to update", f.API)
+}
+
+// updateLiteral is the new value of the update step, when the generator knows it. A value that
+// holds the name of the CR is known only at run time (known is false).
+func updateLiteral(f *crField, current any, file *e2eFile, nameField bool) (next any, known bool) {
+	if file.Update != nil {
+		switch value := file.Update.Value.(type) {
+		case string:
+			return value, !strings.Contains(value, "@{run}")
+		case bool, int:
+			return value, true
+		}
+		return nil, false
 	}
 	if nameField {
-		return "fullName + \"-updated\"", nil
+		return nil, false
 	}
 	switch value := current.(type) {
 	case bool:
-		return strconv.FormatBool(!value), nil
+		return !value, true
 	case int64:
 		next := value + 1
 		if f.typ.Maximum != nil && float64(next) > *f.typ.Maximum {
 			next = value - 1
 		}
-		return fmt.Sprintf("%s(%d)", goType, next), nil
+		return next, true
 	case string:
 		next := value + "-updated"
 		if f.typ.MaxLength != nil && int64(len(next)) > *f.typ.MaxLength {
 			next = strings.Repeat("u", len(value))
 		}
-		return strconv.Quote(next), nil
+		return next, true
 	}
-	return "", fmt.Errorf("spec.%s: no value to update", f.API)
+	return nil, false
 }
 
 func zeroLiteral(t *model.Type) string {
