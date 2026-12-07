@@ -516,7 +516,7 @@ func (v *sampleValues) forcedValue(f *crField, path string, r model.IaCRequires,
 			if v.record {
 				v.cov.literal(f, value)
 			}
-			return value, nil
+			return generatedObjects(value), nil
 		}
 		problems = append(problems, fmt.Sprintf("%v %s", x, problem))
 	}
@@ -526,6 +526,27 @@ func (v *sampleValues) forcedValue(f *crField, path string, r model.IaCRequires,
 	return nil, &shapeError{code: codeE2EInvalid, path: e2eFileName + ":values." + path,
 		msg: fmt.Sprintf("the requires knob of %s needs %s, and no value of the knob can be sent: %s; set %s in %s values, or fix the knob in the API contract",
 			source, path, strings.Join(problems, "; "), path, e2eFileName)}
+}
+
+// generatedObjects turns the objects of a knob value into made-up objects, with sorted keys. The
+// final check reads a plain map as an object of e2e.yaml, whose values win over the knobs, and a
+// value of a knob is no such object.
+func generatedObjects(value any) any {
+	switch x := value.(type) {
+	case map[string]any:
+		out := &omap{}
+		for _, key := range sortedKeys(x) {
+			out.set(key, generatedObjects(x[key]))
+		}
+		return out
+	case []any:
+		out := make([]any, len(x))
+		for i, item := range x {
+			out[i] = generatedObjects(item)
+		}
+		return out
+	}
+	return value
 }
 
 // knobLiteral turns a value of a knob, as the API writes it, into the CR value of f. It returns the

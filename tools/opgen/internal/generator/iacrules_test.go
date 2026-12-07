@@ -432,6 +432,26 @@ func TestFinalCheckScopesWhenEntriesToTheirCopy(t *testing.T) {
 	}
 }
 
+// An object that a knob gives is no object of e2e.yaml: the final check reads the rules inside it.
+func TestFinalCheckReadsTheRulesInAKnobObject(t *testing.T) {
+	t.Parallel()
+	note := withKnobs(textField("note"), model.IaCHints{Requires: []model.IaCRequires{needsValue("endpoint", "needed")}})
+	mode := withKnobs(textField("mode"), model.IaCHints{Requires: []model.IaCRequires{
+		needsValue("config", map[string]any{"note": "x", "endpoint": "wrong"}),
+	}})
+	full, _, _, err := ruleSpecs(t, &e2eFile{}, mode, configField(note, false))
+	if full != nil {
+		t.Fatalf("want a refusal, got the full spec %s", specJSON(full))
+	}
+	shape := shapeOf(t, err, codeE2EInvalid)
+	if want := e2eFileName + ":values.config.endpoint"; shape.path != want {
+		t.Errorf("path = %q, want %q", shape.path, want)
+	}
+	if want := `the full spec breaks the requires knob of config.note: config.endpoint must be "needed"`; !strings.Contains(shape.msg, want) {
+		t.Errorf("message %q does not hold %q", shape.msg, want)
+	}
+}
+
 // The final check refuses a spec that sends a skipped arm, also when the pass did not add it.
 func TestFinalCheckRefusesASkippedArm(t *testing.T) {
 	t.Parallel()
