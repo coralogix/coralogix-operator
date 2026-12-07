@@ -74,12 +74,12 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
     }
   },
   "window": {
-    "timeFrame": "7d"
+    "timeFrame": "1d"
   }
 }`,
 		expect: []string{
 			"\"requestBasedMetricSli\":",
-			"\"SLO_TIME_FRAME_7_DAYS\"",
+			"\"SLO_TIME_FRAME_1_DAY\"",
 		},
 	},
 	{
@@ -138,7 +138,7 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
   },
   "targetThresholdPercentage": 99,
   "window": {
-    "timeFrame": "14d"
+    "timeFrame": "7d"
   }
 }`,
 		expect: []string{
@@ -148,7 +148,7 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
 			"\"COMPARISON_OPERATOR_GREATER_THAN\"",
 			"\"MISSING_DATA_STRATEGY_UNCOUNTED\"",
 			"\"WINDOW_SLO_WINDOW_1_MINUTE\"",
-			"\"SLO_TIME_FRAME_14_DAYS\"",
+			"\"SLO_TIME_FRAME_7_DAYS\"",
 		},
 	},
 	{
@@ -186,14 +186,14 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
   },
   "targetThresholdPercentage": 99,
   "window": {
-    "timeFrame": "21d"
+    "timeFrame": "14d"
   }
 }`,
 		expect: []string{
 			"\"sliDefinition\":",
 			"\"requestBased\":",
 			"\"custom\":",
-			"\"SLO_TIME_FRAME_21_DAYS\"",
+			"\"SLO_TIME_FRAME_14_DAYS\"",
 		},
 	},
 	{
@@ -230,7 +230,7 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
     }
   },
   "window": {
-    "timeFrame": "28d"
+    "timeFrame": "21d"
   }
 }`,
 		expect: []string{
@@ -238,7 +238,7 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
 			"\"MISSING_DATA_STRATEGY_GOOD\"",
 			"\"WINDOW_SLO_WINDOW_5_MINUTES\"",
 			"\"windowBasedMetricSli\":",
-			"\"SLO_TIME_FRAME_28_DAYS\"",
+			"\"SLO_TIME_FRAME_21_DAYS\"",
 		},
 	},
 	{
@@ -275,7 +275,7 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
     }
   },
   "window": {
-    "timeFrame": "7d"
+    "timeFrame": "28d"
   }
 }`,
 		expect: []string{
@@ -283,7 +283,7 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
 			"\"MISSING_DATA_STRATEGY_BAD\"",
 			"\"WINDOW_SLO_WINDOW_1_MINUTE\"",
 			"\"windowBasedMetricSli\":",
-			"\"SLO_TIME_FRAME_7_DAYS\"",
+			"\"SLO_TIME_FRAME_28_DAYS\"",
 		},
 	},
 	{
@@ -320,7 +320,7 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
     }
   },
   "window": {
-    "timeFrame": "7d"
+    "timeFrame": "30d"
   }
 }`,
 		expect: []string{
@@ -328,7 +328,7 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
 			"\"MISSING_DATA_STRATEGY_UNCOUNTED\"",
 			"\"WINDOW_SLO_WINDOW_1_MINUTE\"",
 			"\"windowBasedMetricSli\":",
-			"\"SLO_TIME_FRAME_7_DAYS\"",
+			"\"SLO_TIME_FRAME_30_DAYS\"",
 		},
 	},
 }

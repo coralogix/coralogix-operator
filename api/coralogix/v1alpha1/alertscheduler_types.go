@@ -47,7 +47,7 @@ type AlertSchedulerSpec struct {
 }
 
 // AlertSchedulerRuleProtobufV1Filter is the alert_scheduler_rule_protobuf.v1.Filter object of the API.
-// +kubebuilder:validation:XValidation:rule="has(self.metaLabels) != has(self.alerts)",message="Exactly one of metaLabels or alerts must be set"
+// +kubebuilder:validation:XValidation:rule="!(has(self.metaLabels) && has(self.alerts))",message="At most one of metaLabels or alerts can be set"
 type AlertSchedulerRuleProtobufV1Filter struct {
 	// Meta labels.
 	// +optional
@@ -105,7 +105,7 @@ type AlertSchedulerTimeframe struct {
 	StartTime string `json:"startTime"`
 
 	// Timezone.
-	// +kubebuilder:validation:Pattern=`^UTC[+-]\d{1,2}$`
+	// +kubebuilder:validation:MinLength=1
 	Timezone string `json:"timezone"`
 }
 

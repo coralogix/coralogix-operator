@@ -752,10 +752,12 @@ spec:
                     description: Rolling evaluation window (fixed-duration lookback).
                     enum:
                     - unspecified
+                    - 1d
                     - 7d
                     - 14d
                     - 21d
                     - 28d
+                    - 30d
                     - 90d
                     type: string
                 type: object

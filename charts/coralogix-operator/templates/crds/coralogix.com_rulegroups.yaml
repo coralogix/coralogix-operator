@@ -238,6 +238,12 @@ spec:
                                 - METHODNAME
                                 - THREADID
                                 - SEVERITY
+                                - TEXT
+                                type: string
+                              destinationFieldText:
+                                description: 'The destination path in the log text.
+                                  Required when `destinationFieldType` is `DESTINATION_FIELD_TEXT`:
+                                  it must be `text` or start with `text.`.'
                                 type: string
                               jsonKey:
                                 description: The JSON key whose value is copied. Must

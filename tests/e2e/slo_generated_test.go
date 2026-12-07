@@ -72,7 +72,7 @@ const (
     }
   },
   "window": {
-    "timeFrame": "7d"
+    "timeFrame": "1d"
   }
 }`
 	sLOMinimalSpec = `{
@@ -256,7 +256,7 @@ var sLOCoverageSteps = [][]string{
   },
   "targetThresholdPercentage": 99,
   "window": {
-    "timeFrame": "14d"
+    "timeFrame": "7d"
   }
 }`,
 		`{
@@ -292,7 +292,7 @@ var sLOCoverageSteps = [][]string{
   },
   "targetThresholdPercentage": 99,
   "window": {
-    "timeFrame": "21d"
+    "timeFrame": "14d"
   }
 }`,
 		`{
@@ -327,7 +327,7 @@ var sLOCoverageSteps = [][]string{
     }
   },
   "window": {
-    "timeFrame": "28d"
+    "timeFrame": "21d"
   }
 }`,
 		`{
@@ -362,7 +362,7 @@ var sLOCoverageSteps = [][]string{
     }
   },
   "window": {
-    "timeFrame": "7d"
+    "timeFrame": "28d"
   }
 }`,
 		`{
@@ -397,7 +397,7 @@ var sLOCoverageSteps = [][]string{
     }
   },
   "window": {
-    "timeFrame": "7d"
+    "timeFrame": "30d"
   }
 }`,
 	},

@@ -242,6 +242,15 @@ var outboundWebhookCoverageSteps = [][]string{
 		`{
   "name": "outbound-webhook-sample",
   "outboundWebhookType": {
+    "sendLog": {
+      "payload": "sample-payload",
+      "uuid": "sample-uuid"
+    }
+  }
+}`,
+		`{
+  "name": "outbound-webhook-sample",
+  "outboundWebhookType": {
     "emailGroup": {
       "emailAddresses": [
         "user@example.com"
@@ -312,6 +321,8 @@ var outboundWebhookCoverageSteps = [][]string{
     }
   }
 }`,
+	},
+	{
 		`{
   "name": "outbound-webhook-sample",
   "outboundWebhookType": {

@@ -26,8 +26,8 @@ skipValues:
     reason: the API rejects the attachment EMPTY with 400 Unknown attachment type
 skipChoices:
   OutboundWebhook:
-    choices: [microsoftTeams, sendLog, ibmEventNotifications]
-    reason: Microsoft Teams is deprecated and every write is a 400; Send Log rejects the URL that the released CR requires; IBM Event Notifications needs an instance in an IBM Cloud account
+    choices: [microsoftTeams, ibmEventNotifications]
+    reason: Microsoft Teams is deprecated and every write is a 400; IBM Event Notifications needs an instance in an IBM Cloud account
 upgrade:
   from: '0.5'
   spec:

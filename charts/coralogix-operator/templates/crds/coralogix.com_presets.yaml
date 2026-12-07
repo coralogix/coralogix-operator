@@ -121,6 +121,7 @@ spec:
                 - slack
                 - genericHttps
                 - pagerDuty
+                - serviceNow
                 - email
                 - pagerDutyIncidents
                 - microsoftTeams

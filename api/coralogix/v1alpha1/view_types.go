@@ -24,7 +24,8 @@ import (
 // ViewSpec defines the desired state of a View.
 type ViewSpec struct {
 	// Selected filters.
-	Filters ViewSelectedFilters `json:"filters"`
+	// +optional
+	Filters *ViewSelectedFilters `json:"filters,omitempty"`
 
 	// Unique identifier for folders
 	// It refers to a ViewFolder custom resource through resourceRef.

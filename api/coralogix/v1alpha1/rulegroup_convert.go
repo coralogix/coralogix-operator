@@ -68,6 +68,7 @@ func (in *RuleGroupExtractTimestampParameters) toExtractTimestampParameters(ctx 
 // toJsonExtractParameters converts the RuleGroupJsonExtractParameters to the API type JsonExtractParameters.
 func (in *RuleGroupJsonExtractParameters) toJsonExtractParameters(ctx context.Context, namespace string) (*rulegroupsservice.JsonExtractParameters, error) {
 	out := &rulegroupsservice.JsonExtractParameters{}
+	out.DestinationFieldText = in.DestinationFieldText
 	v13, err := ruleGroupDestinationFieldToAPI(in.DestinationField)
 	if err != nil {
 		return nil, fmt.Errorf("spec.subgroups[].rules[].jsonExtract.destinationField: %w", err)
@@ -305,6 +306,7 @@ var ruleGroupDestinationFieldValues = map[string]rulegroupsservice.DestinationFi
 	"METHODNAME": rulegroupsservice.DESTINATIONFIELD_DESTINATION_FIELD_METHODNAME,
 	"THREADID":   rulegroupsservice.DESTINATIONFIELD_DESTINATION_FIELD_THREADID,
 	"SEVERITY":   rulegroupsservice.DESTINATIONFIELD_DESTINATION_FIELD_SEVERITY,
+	"TEXT":       rulegroupsservice.DESTINATIONFIELD_DESTINATION_FIELD_TEXT,
 }
 
 // ruleGroupDestinationFieldToAPI returns the API value of a spec value.

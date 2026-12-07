@@ -3,8 +3,6 @@ mode: existing
 validators:
   inferred: true
   fields:
-    spec.parentRoleName:
-      remove: ['+kubebuilder:validation:XValidation:rule="self == oldSelf",message="spec.parentRoleName is immutable"']
     spec.permissions:
       inferred: false
       add: ['+kubebuilder:validation:MinItems=1']

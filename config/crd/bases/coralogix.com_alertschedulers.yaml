@@ -105,8 +105,8 @@ spec:
                 - whatExpression
                 type: object
                 x-kubernetes-validations:
-                - message: Exactly one of metaLabels or alerts must be set
-                  rule: has(self.metaLabels) != has(self.alerts)
+                - message: At most one of metaLabels or alerts can be set
+                  rule: '!(has(self.metaLabels) && has(self.alerts))'
               metaLabels:
                 description: Metadata labels.
                 items:
@@ -160,7 +160,7 @@ spec:
                         type: string
                       timezone:
                         description: Timezone.
-                        pattern: ^UTC[+-]\d{1,2}$
+                        minLength: 1
                         type: string
                     required:
                     - startTime
@@ -267,7 +267,7 @@ spec:
                                 type: string
                               timezone:
                                 description: Timezone.
-                                pattern: ^UTC[+-]\d{1,2}$
+                                minLength: 1
                                 type: string
                             required:
                             - startTime

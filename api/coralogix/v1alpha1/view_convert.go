@@ -110,11 +110,13 @@ func (in *ViewTimeSelection) toTimeSelection(ctx context.Context, namespace stri
 // toViewFolder converts the ViewSpec to the API type ViewFolder.
 func (in *ViewSpec) toViewFolder(ctx context.Context, namespace string) (*viewsservice.ViewFolder, error) {
 	out := &viewsservice.ViewFolder{}
-	v7, err := in.Filters.toSelectedFilters(ctx, namespace)
-	if err != nil {
-		return nil, err
+	if in.Filters != nil {
+		v7, err := in.Filters.toSelectedFilters(ctx, namespace)
+		if err != nil {
+			return nil, err
+		}
+		out.Filters = v7
 	}
-	out.Filters = v7
 	if in.Folder != nil {
 		v8, err := ResolveResourceID(ctx, namespace, ResourceIDRef{ResourceRef: (*in.Folder).ResourceRef}, "ViewFolder")
 		if err != nil {
@@ -148,11 +150,13 @@ func (in *ViewSpec) toViewFolder(ctx context.Context, namespace string) (*viewss
 // toView1 converts the ViewSpec to the API type View1.
 func (in *ViewSpec) toView1(ctx context.Context, namespace string) (*viewsservice.View1, error) {
 	out := &viewsservice.View1{}
-	v15, err := in.Filters.toSelectedFilters(ctx, namespace)
-	if err != nil {
-		return nil, err
+	if in.Filters != nil {
+		v15, err := in.Filters.toSelectedFilters(ctx, namespace)
+		if err != nil {
+			return nil, err
+		}
+		out.Filters = v15
 	}
-	out.Filters = v15
 	if in.Folder != nil {
 		v16, err := ResolveResourceID(ctx, namespace, ResourceIDRef{ResourceRef: (*in.Folder).ResourceRef}, "ViewFolder")
 		if err != nil {

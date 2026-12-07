@@ -53,12 +53,12 @@ enums:
     rejectZero: true
     rejected:
       - {value: IBM_EVENT_NOTIFICATIONS, reason: the released CRD never accepted this value}
-      - {value: SERVICE_NOW, reason: the released CRD never accepted this value}
     names:
       GENERIC_HTTPS: genericHttps
       PAGERDUTY: pagerDuty
       PAGERDUTY_INCIDENTS: pagerDutyIncidents
       MICROSOFT_TEAMS: microsoftTeams
+      SERVICE_NOW: serviceNow
       EVENTBRIDGE: eventBridge
       INCIDENT_IO: incidentIo
   notification_center.EntityType:

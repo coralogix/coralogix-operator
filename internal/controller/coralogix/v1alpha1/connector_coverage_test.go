@@ -191,6 +191,15 @@ var connectorCoverageSpecs = []connectorCoverageSpec{
 		spec: `{
   "configOverrides": [
     {
+      "entityType": "testNotifications",
+      "fields": [
+        {
+          "fieldName": "channel",
+          "template": "cases-channel"
+        }
+      ]
+    },
+    {
       "entityType": "cases",
       "fields": [
         {
@@ -217,6 +226,7 @@ var connectorCoverageSpecs = []connectorCoverageSpec{
   "type": "slack"
 }`,
 		expect: []string{
+			"\"TEST_NOTIFICATIONS\"",
 			"\"CASES\"",
 			"\"SLACK\"",
 		},

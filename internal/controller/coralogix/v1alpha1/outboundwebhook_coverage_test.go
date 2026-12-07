@@ -142,6 +142,21 @@ var outboundWebhookCoverageSpecs = []outboundWebhookCoverageSpec{
 		spec: `{
   "name": "outbound-webhook-sample",
   "outboundWebhookType": {
+    "sendLog": {
+      "payload": "sample-payload",
+      "uuid": "sample-uuid"
+    }
+  }
+}`,
+		expect: []string{
+			"\"sendLog\":",
+		},
+	},
+	{
+		name: "step 1 copy 4",
+		spec: `{
+  "name": "outbound-webhook-sample",
+  "outboundWebhookType": {
     "emailGroup": {
       "emailAddresses": [
         "user@example.com"
@@ -154,7 +169,7 @@ var outboundWebhookCoverageSpecs = []outboundWebhookCoverageSpec{
 		},
 	},
 	{
-		name: "step 1 copy 4",
+		name: "step 1 copy 5",
 		spec: `{
   "name": "outbound-webhook-sample",
   "outboundWebhookType": {
@@ -171,7 +186,7 @@ var outboundWebhookCoverageSpecs = []outboundWebhookCoverageSpec{
 		},
 	},
 	{
-		name: "step 1 copy 5",
+		name: "step 1 copy 6",
 		spec: `{
   "name": "outbound-webhook-sample",
   "outboundWebhookType": {
@@ -185,7 +200,7 @@ var outboundWebhookCoverageSpecs = []outboundWebhookCoverageSpec{
 		},
 	},
 	{
-		name: "step 1 copy 6",
+		name: "step 1 copy 7",
 		spec: `{
   "name": "outbound-webhook-sample",
   "outboundWebhookType": {
@@ -201,7 +216,7 @@ var outboundWebhookCoverageSpecs = []outboundWebhookCoverageSpec{
 		},
 	},
 	{
-		name: "step 1 copy 7",
+		name: "step 1 copy 8",
 		spec: `{
   "name": "outbound-webhook-sample",
   "outboundWebhookType": {
@@ -219,7 +234,7 @@ var outboundWebhookCoverageSpecs = []outboundWebhookCoverageSpec{
 		},
 	},
 	{
-		name: "step 1 copy 8",
+		name: "step 1 copy 9",
 		spec: `{
   "name": "outbound-webhook-sample",
   "outboundWebhookType": {
@@ -233,7 +248,7 @@ var outboundWebhookCoverageSpecs = []outboundWebhookCoverageSpec{
 		},
 	},
 	{
-		name: "step 1 copy 9",
+		name: "step 1 copy 10",
 		spec: `{
   "name": "outbound-webhook-sample",
   "outboundWebhookType": {
@@ -254,7 +269,7 @@ var outboundWebhookCoverageSpecs = []outboundWebhookCoverageSpec{
 		},
 	},
 	{
-		name: "step 1 copy 10",
+		name: "step 2 copy 1",
 		spec: `{
   "name": "outbound-webhook-sample",
   "outboundWebhookType": {

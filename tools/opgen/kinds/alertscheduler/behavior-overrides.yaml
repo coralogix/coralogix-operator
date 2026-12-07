@@ -15,7 +15,8 @@ validators:
     # The released rules keep their messages.
     spec.filter#type:
       remove: ['+kubebuilder:validation:XValidation:rule="(has(self.metaLabels) ? 1 : 0) + (has(self.alerts) ? 1 : 0) == 1",message="Exactly one of metaLabels, alerts must be set"']
-      add: ['+kubebuilder:validation:XValidation:rule="has(self.metaLabels) != has(self.alerts)",message="Exactly one of metaLabels or alerts must be set"']
+      # A filter with neither list applies to every alert: the hooks send an empty alertUniqueIds.
+      add: ['+kubebuilder:validation:XValidation:rule="!(has(self.metaLabels) && has(self.alerts))",message="At most one of metaLabels or alerts can be set"']
     spec.schedule#type:
       remove: ['+kubebuilder:validation:XValidation:rule="(has(self.oneTime) ? 1 : 0) + (has(self.recurring) ? 1 : 0) == 1",message="Exactly one of oneTime, recurring must be set"']
       add: ['+kubebuilder:validation:XValidation:rule="has(self.oneTime) != has(self.recurring)",message="Exactly one of oneTime or recurring must be set"']
@@ -36,9 +37,6 @@ validators:
       add: ['+kubebuilder:validation:Pattern=`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}$`']
     spec.schedule.oneTime.endTime:
       add: ['+kubebuilder:validation:Pattern=`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}$`']
-    spec.schedule.oneTime.timezone:
-      inferred: false
-      add: ['+kubebuilder:validation:Pattern=`^UTC[+-]\d{1,2}$`']
     spec.schedule.recurring.dynamic.timeFrame#type:
       remove: ['+kubebuilder:validation:XValidation:rule="(has(self.endTime) ? 1 : 0) + (has(self.duration) ? 1 : 0) == 1",message="Exactly one of endTime, duration must be set"']
       add: ['+kubebuilder:validation:XValidation:rule="has(self.endTime) != has(self.duration)",message="Exactly one of endTime or duration must be set"']
@@ -46,9 +44,6 @@ validators:
       add: ['+kubebuilder:validation:Pattern=`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}$`']
     spec.schedule.recurring.dynamic.timeFrame.endTime:
       add: ['+kubebuilder:validation:Pattern=`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}$`']
-    spec.schedule.recurring.dynamic.timeFrame.timezone:
-      inferred: false
-      add: ['+kubebuilder:validation:Pattern=`^UTC[+-]\d{1,2}$`']
     spec.schedule.recurring.dynamic.terminationDate:
       add: ['+kubebuilder:validation:Pattern=`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}$`']
 api:

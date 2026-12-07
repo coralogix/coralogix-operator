@@ -45,7 +45,7 @@ type ConnectorSpec struct {
 // ConnectorEntityTypeConfigOverrides is the EntityTypeConfigOverrides object of the API.
 type ConnectorEntityTypeConfigOverrides struct {
 	// EntityType is the entity type for the config override. Can be one of alerts or cases.
-	// +kubebuilder:validation:Enum=alerts;cases
+	// +kubebuilder:validation:Enum=alerts;testNotifications;cases
 	EntityType string `json:"entityType"`
 
 	// Fields are the templated fields for the config override.

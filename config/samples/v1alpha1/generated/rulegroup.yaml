@@ -75,6 +75,11 @@ spec:
             destinationField: SEVERITY
             jsonKey: k
           name: severity
+        - jsonExtract:
+            destinationField: TEXT
+            destinationFieldText: text.k
+            jsonKey: k
+          name: text
     - rules:
         - extractTimestamp:
             fieldFormatStandard: Strftime

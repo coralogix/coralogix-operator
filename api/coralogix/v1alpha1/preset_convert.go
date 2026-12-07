@@ -288,6 +288,7 @@ var presetNotificationCenterConnectorTypeValues = map[string]presetsservice.Noti
 	"slack":              presetsservice.NOTIFICATIONCENTERCONNECTORTYPE_SLACK,
 	"genericHttps":       presetsservice.NOTIFICATIONCENTERCONNECTORTYPE_GENERIC_HTTPS,
 	"pagerDuty":          presetsservice.NOTIFICATIONCENTERCONNECTORTYPE_PAGERDUTY,
+	"serviceNow":         presetsservice.NOTIFICATIONCENTERCONNECTORTYPE_SERVICE_NOW,
 	"email":              presetsservice.NOTIFICATIONCENTERCONNECTORTYPE_EMAIL,
 	"pagerDutyIncidents": presetsservice.NOTIFICATIONCENTERCONNECTORTYPE_PAGERDUTY_INCIDENTS,
 	"microsoftTeams":     presetsservice.NOTIFICATIONCENTERCONNECTORTYPE_MICROSOFT_TEAMS,

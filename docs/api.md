@@ -1426,7 +1426,7 @@ AlertSchedulerSpec defines the desired state of a AlertScheduler.
         <td>
           Alert scheduler rule protobuf.v1.filter.<br/>
           <br/>
-            <i>Validations</i>:<li>has(self.metaLabels) != has(self.alerts): Exactly one of metaLabels or alerts must be set</li>
+            <i>Validations</i>:<li>!(has(self.metaLabels) && has(self.alerts)): At most one of metaLabels or alerts can be set</li>
         </td>
         <td>true</td>
       </tr><tr>
@@ -12465,7 +12465,7 @@ ConnectorEntityTypeConfigOverrides is the EntityTypeConfigOverrides object of th
         <td>
           EntityType is the entity type for the config override. Can be one of alerts or cases.<br/>
           <br/>
-            <i>Enum</i>: alerts, cases<br/>
+            <i>Enum</i>: alerts, testNotifications, cases<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -13044,6 +13044,8 @@ CustomRoleSpec defines the desired state of a CustomRole.
         <td>string</td>
         <td>
           The parent role name.<br/>
+          <br/>
+            <i>Validations</i>:<li>self == oldSelf: spec.parentRoleName is immutable</li>
         </td>
         <td>true</td>
       </tr><tr>
@@ -15370,7 +15372,7 @@ GlobalRouterFallbackTarget is the FallbackTarget object of the API.
         <td>
           Entity type.<br/>
           <br/>
-            <i>Enum</i>: alerts, cases<br/>
+            <i>Enum</i>: alerts, testNotifications, cases<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -15714,7 +15716,7 @@ GlobalRouterRoutingRule is the RoutingRule object of the API.
         <td>
           <br/>
           <br/>
-            <i>Enum</i>: alerts, cases<br/>
+            <i>Enum</i>: alerts, testNotifications, cases<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -17263,8 +17265,6 @@ OutboundWebhookSpecOutboundWebhookType holds the outboundWebhookType fields of t
         <td>object</td>
         <td>
           Send log config.<br/>
-          <br/>
-            <i>Validations</i>:<li>has(self.url) != has(self.urlSecretKeyRef): Exactly one of url or urlSecretKeyRef must be set</li>
         </td>
         <td>false</td>
       </tr><tr>
@@ -18192,72 +18192,10 @@ Send log config.
         </td>
         <td>true</td>
       </tr><tr>
-        <td><b>url</b></td>
-        <td>string</td>
-        <td>
-          URL.
-Use urlSecretKeyRef when the value is a credential.<br/>
-        </td>
-        <td>false</td>
-      </tr><tr>
-        <td><b><a href="#outboundwebhookspecoutboundwebhooktypesendlogurlsecretkeyref">urlSecretKeyRef</a></b></td>
-        <td>object</td>
-        <td>
-          UrlSecretKeyRef reads url from a key of a Secret in the namespace of the custom resource.<br/>
-        </td>
-        <td>false</td>
-      </tr><tr>
         <td><b>uuid</b></td>
         <td>string</td>
         <td>
           UUID. Required on Create and Update.<br/>
-        </td>
-        <td>false</td>
-      </tr></tbody>
-</table>
-
-
-### OutboundWebhook.spec.outboundWebhookType.sendLog.urlSecretKeyRef
-<sup><sup>[↩ Parent](#outboundwebhookspecoutboundwebhooktypesendlog)</sup></sup>
-
-
-
-UrlSecretKeyRef reads url from a key of a Secret in the namespace of the custom resource.
-
-<table>
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Type</th>
-            <th>Description</th>
-            <th>Required</th>
-        </tr>
-    </thead>
-    <tbody><tr>
-        <td><b>key</b></td>
-        <td>string</td>
-        <td>
-          The key of the secret to select from.  Must be a valid secret key.<br/>
-        </td>
-        <td>true</td>
-      </tr><tr>
-        <td><b>name</b></td>
-        <td>string</td>
-        <td>
-          Name of the referent.
-This field is effectively required, but due to backwards compatibility is
-allowed to be empty. Instances of this type with an empty value here are
-almost certainly wrong.
-More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names<br/>
-          <br/>
-            <i>Default</i>: <br/>
-        </td>
-        <td>false</td>
-      </tr><tr>
-        <td><b>optional</b></td>
-        <td>boolean</td>
-        <td>
-          Specify whether the Secret or its key must be defined<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -18628,7 +18566,7 @@ PresetSpec defines the desired state of a Preset.
         <td>
           Connector type.<br/>
           <br/>
-            <i>Enum</i>: slack, genericHttps, pagerDuty, email, pagerDutyIncidents, microsoftTeams, eventBridge, incidentIo, zendesk<br/>
+            <i>Enum</i>: slack, genericHttps, pagerDuty, serviceNow, email, pagerDutyIncidents, microsoftTeams, eventBridge, incidentIo, zendesk<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -20174,7 +20112,7 @@ Json extract parameters. Copies the value of a JSON key into a log field.
         <td>
           Destination field. The zero value `DESTINATION_FIELD_CATEGORY_OR_UNSPECIFIED` means the category field.<br/>
           <br/>
-            <i>Enum</i>: Category, CLASSNAME, METHODNAME, THREADID, SEVERITY<br/>
+            <i>Enum</i>: Category, CLASSNAME, METHODNAME, THREADID, SEVERITY, TEXT<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -20184,6 +20122,13 @@ Json extract parameters. Copies the value of a JSON key into a log field.
           The JSON key whose value is copied. Must not be empty.<br/>
         </td>
         <td>true</td>
+      </tr><tr>
+        <td><b>destinationFieldText</b></td>
+        <td>string</td>
+        <td>
+          The destination path in the log text. Required when `destinationFieldType` is `DESTINATION_FIELD_TEXT`: it must be `text` or start with `text.`.<br/>
+        </td>
+        <td>false</td>
       </tr></tbody>
 </table>
 
@@ -23577,7 +23522,7 @@ SLOSpecWindow holds the window fields of the released CR.
         <td>
           Rolling evaluation window (fixed-duration lookback).<br/>
           <br/>
-            <i>Enum</i>: unspecified, 7d, 14d, 21d, 28d, 90d<br/>
+            <i>Enum</i>: unspecified, 1d, 7d, 14d, 21d, 28d, 30d, 90d<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -27610,13 +27555,6 @@ ViewSpec defines the desired state of a View.
         </tr>
     </thead>
     <tbody><tr>
-        <td><b><a href="#viewspecfilters">filters</a></b></td>
-        <td>object</td>
-        <td>
-          Selected filters.<br/>
-        </td>
-        <td>true</td>
-      </tr><tr>
         <td><b>name</b></td>
         <td>string</td>
         <td>
@@ -27632,6 +27570,13 @@ ViewSpec defines the desired state of a View.
             <i>Validations</i>:<li>(has(self.customSelection) ? 1 : 0) + (has(self.quickSelection) ? 1 : 0) == 1: Exactly one of customSelection, quickSelection must be set</li>
         </td>
         <td>true</td>
+      </tr><tr>
+        <td><b><a href="#viewspecfilters">filters</a></b></td>
+        <td>object</td>
+        <td>
+          Selected filters.<br/>
+        </td>
+        <td>false</td>
       </tr><tr>
         <td><b><a href="#viewspecfolder">folder</a></b></td>
         <td>object</td>
@@ -27657,67 +27602,6 @@ It refers to a ViewFolder custom resource through resourceRef.<br/>
             <i>Default</i>: logs<br/>
         </td>
         <td>false</td>
-      </tr></tbody>
-</table>
-
-
-### View.spec.filters
-<sup><sup>[↩ Parent](#viewspec)</sup></sup>
-
-
-
-Selected filters.
-
-<table>
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Type</th>
-            <th>Description</th>
-            <th>Required</th>
-        </tr>
-    </thead>
-    <tbody><tr>
-        <td><b><a href="#viewspecfiltersfiltersindex">filters</a></b></td>
-        <td>[]object</td>
-        <td>
-          List of filters.<br/>
-        </td>
-        <td>true</td>
-      </tr></tbody>
-</table>
-
-
-### View.spec.filters.filters[index]
-<sup><sup>[↩ Parent](#viewspecfilters)</sup></sup>
-
-
-
-ViewsV1Filter is the views.v1.Filter object of the API.
-
-<table>
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Type</th>
-            <th>Description</th>
-            <th>Required</th>
-        </tr>
-    </thead>
-    <tbody><tr>
-        <td><b>name</b></td>
-        <td>string</td>
-        <td>
-          Filter name<br/>
-        </td>
-        <td>true</td>
-      </tr><tr>
-        <td><b>selectedValues</b></td>
-        <td>map[string]boolean</td>
-        <td>
-          Filter values to select, each set to true. The service keeps only the values set to true and drops a value set to false.<br/>
-        </td>
-        <td>true</td>
       </tr></tbody>
 </table>
 
@@ -27817,6 +27701,67 @@ Quick time selection.
           Length of the quick time range, in seconds. The service stores the nearest of 60, 120, 300, 900, 1800, 3600, 7200, 21600, 43200, 86400, 172800, 259200, 432000, and 604800.<br/>
           <br/>
             <i>Format</i>: int32<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### View.spec.filters
+<sup><sup>[↩ Parent](#viewspec)</sup></sup>
+
+
+
+Selected filters.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#viewspecfiltersfiltersindex">filters</a></b></td>
+        <td>[]object</td>
+        <td>
+          List of filters.<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### View.spec.filters.filters[index]
+<sup><sup>[↩ Parent](#viewspecfilters)</sup></sup>
+
+
+
+ViewsV1Filter is the views.v1.Filter object of the API.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>name</b></td>
+        <td>string</td>
+        <td>
+          Filter name<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>selectedValues</b></td>
+        <td>map[string]boolean</td>
+        <td>
+          Filter values to select, each set to true. The service keeps only the values set to true and drops a value set to false.<br/>
         </td>
         <td>true</td>
       </tr></tbody>

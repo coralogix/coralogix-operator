@@ -425,7 +425,7 @@ type SLOSpecSliType struct {
 type SLOSpecWindow struct {
 	// Rolling evaluation window (fixed-duration lookback).
 	// +optional
-	// +kubebuilder:validation:Enum={"unspecified","7d","14d","21d","28d","90d"}
+	// +kubebuilder:validation:Enum={"unspecified","1d","7d","14d","21d","28d","30d","90d"}
 	TimeFrame *string `json:"timeFrame,omitempty"`
 }
 

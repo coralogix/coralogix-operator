@@ -81,16 +81,6 @@ var viewCoverageSpecs = []viewCoverageSpec{
 	{
 		name: "minimal spec",
 		spec: `{
-  "filters": {
-    "filters": [
-      {
-        "name": "severity",
-        "selectedValues": {
-          "ERROR": true
-        }
-      }
-    ]
-  },
   "name": "sample-name",
   "timeSelection": {
     "customSelection": {

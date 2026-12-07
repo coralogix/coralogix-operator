@@ -112,8 +112,6 @@ types:
     fields:
       destinationFieldType: {name: destinationField, required: true}
       rule: {name: jsonKey}
-      # The released CRD never had it, and the CR rejects the value that needs it.
-      destinationFieldText: {skip: true}
   ExtractTimestampParameters:
     fields:
       standard: {name: fieldFormatStandard, required: true}
@@ -145,6 +143,4 @@ enums:
     names: {FORMAT_STANDARD_JAVASDF: JavaSDF, FORMAT_STANDARD_GOLANG: Golang, FORMAT_STANDARD_SECONDSTS: SecondTS, FORMAT_STANDARD_MILLITS: MilliTS, FORMAT_STANDARD_MICROTS: MicroTS, FORMAT_STANDARD_NANOTS: NanoTS}
   DestinationField:
     zero: Category
-    names: {DESTINATION_FIELD_CLASSNAME: CLASSNAME, DESTINATION_FIELD_METHODNAME: METHODNAME, DESTINATION_FIELD_THREADID: THREADID, DESTINATION_FIELD_SEVERITY: SEVERITY}
-    rejected:
-      - {value: DESTINATION_FIELD_TEXT, reason: the released CRD never accepted this value}
+    names: {DESTINATION_FIELD_CLASSNAME: CLASSNAME, DESTINATION_FIELD_METHODNAME: METHODNAME, DESTINATION_FIELD_THREADID: THREADID, DESTINATION_FIELD_SEVERITY: SEVERITY, DESTINATION_FIELD_TEXT: TEXT}

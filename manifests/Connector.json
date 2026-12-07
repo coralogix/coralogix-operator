@@ -4,7 +4,7 @@
   "target": {"type":"object","apiVersion":"coralogix.com/v1alpha1","kind":"Connector"},
   "fields": [
     {"path":"configOverrides","target":"configOverrides","collection":"list"},
-    {"path":"configOverrides[].entityType","target":"configOverrides[].entityType","enum":{"ALERTS":"alerts","CASES":"cases","ENTITY_TYPE_UNSPECIFIED":null},"enumRefused":{"OLLY_SCHEDULED_TASKS":"the released CRD never accepted this value","TEST_NOTIFICATIONS":"the released CRD never accepted this value"}},
+    {"path":"configOverrides[].entityType","target":"configOverrides[].entityType","enum":{"ALERTS":"alerts","CASES":"cases","ENTITY_TYPE_UNSPECIFIED":null,"TEST_NOTIFICATIONS":"testNotifications"},"enumRefused":{"OLLY_SCHEDULED_TASKS":"the released CRD never accepted this value"}},
     {"path":"configOverrides[].fields","target":"configOverrides[].fields","collection":"list"},
     {"path":"configOverrides[].fields[].fieldName","target":"configOverrides[].fields[].fieldName"},
     {"path":"configOverrides[].fields[].template","target":"configOverrides[].fields[].template","secret":{"standIn":"secretRef","target":"configOverrides[].fields[].templateSecretKeyRef"}},

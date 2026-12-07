@@ -49,10 +49,11 @@ types:
   OutgoingWebhook:
     fields:
       # The released CR holds the URL in each type that has one, as a literal or from a Secret.
+      # Send Log has none: the API rejects every Send Log URL and sets its own.
       url:
         required: true
         secretRef: true
-        inArms: [genericWebhook, slack, sendLog, microsoftTeams, jira, opsgenie, demisto, msTeamsWorkflow]
+        inArms: [genericWebhook, slack, microsoftTeams, jira, opsgenie, demisto, msTeamsWorkflow]
   GenericWebhookConfig:
     fields:
       headers: {secretRef: true}
