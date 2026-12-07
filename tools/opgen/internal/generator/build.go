@@ -102,6 +102,10 @@ type kindData struct {
 	// the resource (e2e.yaml deleteClears), in a Get response named got. Get then reads a resource
 	// with all of them empty as missing. GetResponseType is the SDK type of the Get response.
 	GetClearExprs []string
+	// ClearActiveOperation is the SDK method that reads the active resource of the team without an id
+	// (e2e.yaml clearActive), and ClearActiveID the Go path of the id in its response. The live tests
+	// delete the active resource before they start.
+	ClearActiveOperation, ClearActiveID string
 	// GoneStatus and GoneMessage are the status and the lower-case message text of the answer of
 	// a Get of a deleted resource that is not a 404 (e2e.yaml gone). GoneStatus is 0 otherwise.
 	GoneStatus  int

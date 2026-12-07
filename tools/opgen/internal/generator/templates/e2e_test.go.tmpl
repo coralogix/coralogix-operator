@@ -65,7 +65,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 		createdIDs []{{if .IDBits}}{{.IDGoType}}{{else}}string{{end}}
 	)
 
-	BeforeAll(func{{if or .E2E.Fixtures .Requires .GetClearExprs .SkipOnForbidden}}(ctx context.Context){{else}}(){{end}} {
+	BeforeAll(func{{if or .E2E.Fixtures .Requires .GetClearExprs .ClearActiveOperation .SkipOnForbidden}}(ctx context.Context){{else}}(){{end}} {
 {{- if .Requires}}
 		ensure{{.Requires}}EnabledGenerated(ctx)
 {{- end}}
@@ -82,7 +82,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 {{- if .CreateRequestID}}
 		adoptName = uniqueName("e2e-{{.Lower}}-adopt")
 {{- end}}
-{{- if .GetClearExprs}}
+{{- if or .GetClearExprs .ClearActiveOperation}}
 		// The API keeps the {{.Kind}} of the team, so a {{.Kind}} that an earlier run left would make a create fail.
 		clear{{.Kind}}Generated(ctx, apiClient)
 {{- end}}
@@ -278,6 +278,24 @@ func {{lowerFirst .Kind}}Gone(httpResp *http.Response, err error) bool {
 		return true
 	}
 	return cxsdk.Code(apiErr) == {{.GoneStatus}} && strings.Contains(strings.ToLower(string(cxsdk.Body(apiErr))), {{printf "%q" .GoneMessage}})
+}
+{{- end}}
+{{- if .ClearActiveOperation}}
+
+// clear{{.Kind}}Generated deletes the active {{.Kind}} of the team before a run. The API keeps one per
+// team, so a {{.Kind}} that an earlier run left would make every create fail. A team that has none
+// answers 404, which is a success.
+func clear{{.Kind}}Generated(ctx context.Context, apiClient *{{.SDKAlias}}.{{.Client}}) {
+	active, httpResp, err := apiClient.{{.ClearActiveOperation}}(ctx).Execute()
+	apiErr := cxsdk.NewAPIError(httpResp, err)
+	if cxsdk.IsNotFound(apiErr) {
+		return
+	}
+	Expect(apiErr).To(Succeed())
+	_, httpResp, err = apiClient.{{.DeleteMethod}}(ctx, active.{{.ClearActiveID}}).Execute()
+	if apiErr = cxsdk.NewAPIError(httpResp, err); !cxsdk.IsNotFound(apiErr) {
+		Expect(apiErr).To(Succeed())
+	}
 }
 {{- end}}
 {{- if .GetClearExprs}}
@@ -544,7 +562,7 @@ var _ = Describe("{{.Kind}} (coverage)", Ordered{{if .E2E.Serial}}, Serial{{end}
 		base      string
 	)
 
-	BeforeAll(func{{if or .Requires .GetClearExprs .SkipOnForbidden}}(ctx context.Context){{else}}(){{end}} {
+	BeforeAll(func{{if or .Requires .GetClearExprs .ClearActiveOperation .SkipOnForbidden}}(ctx context.Context){{else}}(){{end}} {
 {{- if .Requires}}
 		ensure{{.Requires}}EnabledGenerated(ctx)
 {{- end}}
@@ -557,7 +575,7 @@ var _ = Describe("{{.Kind}} (coverage)", Ordered{{if .E2E.Serial}}, Serial{{end}
 		skip{{.Kind}}WhenForbidden(ctx, apiClient)
 {{- end}}
 		base = uniqueName("e2e-{{.Lower}}-cov")
-{{- if .GetClearExprs}}
+{{- if or .GetClearExprs .ClearActiveOperation}}
 		// Settings that an earlier run left would make a create fail.
 		clear{{.Kind}}Generated(ctx, apiClient)
 {{- end}}

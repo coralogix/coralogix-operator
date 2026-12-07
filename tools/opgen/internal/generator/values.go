@@ -71,6 +71,13 @@ type e2eFile struct {
 	// empty. The live tests read such an answer as a missing resource, and clear the fields before
 	// they start. It needs api.idInQuery, where Delete takes no id.
 	DeleteClears []string `yaml:"deleteClears"`
+	// ClearActive states that the API keeps one resource per team, with an operation that reads the
+	// active one without an id, such as the Get of the active case settings. The live tests then
+	// start from a team with none: they read the active resource and delete it by its id (404 is
+	// success), because a resource that an earlier run left makes every create fail. Operation is the
+	// SDK method of the client that takes only the context, and ID is the Go path of the id in its
+	// response, such as CaseSettings.Id. The id must be a string in the path of Delete.
+	ClearActive *clearActive `yaml:"clearActive"`
 	// RemovedWhen states that a remove keeps the resource in the List, with a field set to a value
 	// that marks it as removed, such as the status of a user that was deactivated. The live tests
 	// read such an item as a missing resource. It needs api.getFromList. The field is a field of the
@@ -551,6 +558,9 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 	if err := deleteClears(d, ix, file); err != nil {
 		return nil, nil, nil, err
 	}
+	if err := clearActiveStart(d, file); err != nil {
+		return nil, nil, nil, err
+	}
 	if err := removedMark(d, ix, file); err != nil {
 		return nil, nil, nil, err
 	}
@@ -563,8 +573,8 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 		}
 		d.SkipOnForbidden = strings.TrimSpace(raw)
 	}
-	if len(d.GetClearExprs) != 0 {
-		e2e.Serial = true // a Delete clears the settings that the team holds once
+	if len(d.GetClearExprs) != 0 || d.ClearActiveOperation != "" {
+		e2e.Serial = true // the team holds the resource once
 	}
 	candidates := updateCandidates(d.Spec, full)
 	for _, candidate := range candidates {
@@ -2088,6 +2098,42 @@ func deleteClears(d *kindData, ix *refIndex, file *e2eFile) error {
 		d.GetClearExprs = append(d.GetClearExprs, d.GetItem()+"."+got.Name)
 	}
 	d.GetResponseType = response.Name
+	return nil
+}
+
+// clearActive is the clearActive key of e2e.yaml.
+type clearActive struct {
+	Operation string `yaml:"operation"`
+	ID        string `yaml:"id"`
+}
+
+var goIdentifier = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
+// clearActiveStart reads the operation that the live tests use to find a resource that an earlier
+// run left (e2e.yaml clearActive). The SDK check does not know the operation, so the e2e test fails
+// to build when a name is wrong.
+func clearActiveStart(d *kindData, file *e2eFile) error {
+	if file.ClearActive == nil {
+		return nil
+	}
+	invalid := func(format string, args ...any) error {
+		return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":clearActive", msg: fmt.Sprintf(format, args...)}
+	}
+	c := file.ClearActive
+	switch {
+	case !goIdentifier.MatchString(c.Operation):
+		return invalid("operation %q is not the name of an SDK method", c.Operation)
+	case c.ID == "":
+		return invalid("id names no field of the response")
+	case d.IDQuerySetter != "" || d.GetFromList || d.IDBits != 0 || d.DeleteIDs != nil:
+		return invalid("clearActive needs a string id in the path of Delete")
+	}
+	for _, name := range strings.Split(c.ID, ".") {
+		if !goIdentifier.MatchString(name) {
+			return invalid("id %q is not a Go field path", c.ID)
+		}
+	}
+	d.ClearActiveOperation, d.ClearActiveID = c.Operation, c.ID
 	return nil
 }
 
