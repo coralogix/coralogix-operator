@@ -234,11 +234,13 @@ var _ = Describe("CaseSettings (generated)", Ordered, Serial, func() {
 		createdIDs []string
 	)
 
-	BeforeAll(func() {
+	BeforeAll(func(ctx context.Context) {
 		crClient = ClientsInstance.GetControllerRuntimeClient()
 		apiClient = newOpenAPIClientSet().CaseSettings()
 		fullName = uniqueName("e2e-casesettings")
 		minimalName = uniqueName("e2e-casesettings-min")
+		// The API keeps the CaseSettings of the team, so a CaseSettings that an earlier run left would make a create fail.
+		clearCaseSettingsGenerated(ctx, apiClient)
 		DeferCleanup(func(ctx context.Context) {
 			for _, name := range []string{fullName, minimalName} {
 				_ = crClient.Delete(ctx, &coralogixv1alpha1.CaseSettings{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}})
@@ -315,6 +317,22 @@ func removeCaseSettingsGenerated(ctx context.Context, apiClient *casesettingsser
 	}
 	_, httpResp, err := apiClient.CaseSettingsServiceDeleteCaseSettings(ctx, id).Execute()
 	if apiErr := cxsdk.NewAPIError(httpResp, err); !cxsdk.IsNotFound(apiErr) {
+		Expect(apiErr).To(Succeed())
+	}
+}
+
+// clearCaseSettingsGenerated deletes the active CaseSettings of the team before a run. The API keeps one per
+// team, so a CaseSettings that an earlier run left would make every create fail. A team that has none
+// answers 404, which is a success.
+func clearCaseSettingsGenerated(ctx context.Context, apiClient *casesettingsservice.CaseSettingsServiceAPIService) {
+	active, httpResp, err := apiClient.CaseSettingsServiceGetActiveCaseSettings(ctx).Execute()
+	apiErr := cxsdk.NewAPIError(httpResp, err)
+	if cxsdk.IsNotFound(apiErr) {
+		return
+	}
+	Expect(apiErr).To(Succeed())
+	_, httpResp, err = apiClient.CaseSettingsServiceDeleteCaseSettings(ctx, active.CaseSettings.Id).Execute()
+	if apiErr = cxsdk.NewAPIError(httpResp, err); !cxsdk.IsNotFound(apiErr) {
 		Expect(apiErr).To(Succeed())
 	}
 }
@@ -586,10 +604,12 @@ var _ = Describe("CaseSettings (coverage)", Ordered, Serial, Label("coverage"), 
 		base      string
 	)
 
-	BeforeAll(func() {
+	BeforeAll(func(ctx context.Context) {
 		crClient = ClientsInstance.GetControllerRuntimeClient()
 		apiClient = newOpenAPIClientSet().CaseSettings()
 		base = uniqueName("e2e-casesettings-cov")
+		// Settings that an earlier run left would make a create fail.
+		clearCaseSettingsGenerated(ctx, apiClient)
 	})
 
 	for i, step := range caseSettingsCoverageSteps {
