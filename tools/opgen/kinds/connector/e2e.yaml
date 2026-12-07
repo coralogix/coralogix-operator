@@ -45,7 +45,3 @@ upgrade:
         - {fieldName: method, value: POST}
   field: description
   value: Connector updated after the operator upgrade
-skipValues:
-  notification_center.ConnectorType:
-    values: [PAGERDUTY_INCIDENTS, MICROSOFT_TEAMS, EVENTBRIDGE, SERVICE_NOW, ZENDESK]
-    reason: for PAGERDUTY_INCIDENTS, MICROSOFT_TEAMS, EVENTBRIDGE, and ZENDESK the API answers "Integration 'some-integration-id' not found or not authorized for this team" and the e2e team has no such integration; for SERVICE_NOW it answers "Failed to resolve ServiceNow instance url"
