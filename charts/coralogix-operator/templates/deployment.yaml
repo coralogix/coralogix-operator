@@ -29,9 +29,17 @@ spec:
       serviceAccountName: {{ include "coralogixOperator.serviceAccountName" . }}
       securityContext:
         {{- toYaml .Values.securityContext | nindent 8 }}
-      {{- with .Values.volumes }}
+      {{- $validationWebhook := dig "validationWebhook" "enabled" false .Values.coralogixOperator }}
+      {{- if or .Values.volumes $validationWebhook }}
       volumes:
+        {{- with .Values.volumes }}
         {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- if $validationWebhook }}
+        - name: validation-webhook-cert
+          secret:
+            secretName: {{ include "coralogixOperator.validationWebhookName" . }}-cert
+        {{- end }}
       {{- end }}
       {{- with .Values.affinity }}
       affinity:
@@ -67,6 +75,11 @@ spec:
 {{- end }}
         - -label-selector={{ .Values.coralogixOperator.labelSelector | toJson }}
         - -namespace-selector={{ .Values.coralogixOperator.namespaceSelector | toJson }}
+{{- /* Only when enabled: an operator image older than the flags stops on an unknown flag. */}}
+{{- if $validationWebhook }}
+        - -validation-webhook=true
+        - -validation-webhook-name={{ include "coralogixOperator.validationWebhookName" . }}
+{{- end }}
 {{- range $key, $value := .Values.coralogixOperator.reconcileIntervalSeconds }}
 {{- if $value }}
         - -{{ lower $key }}-reconcile-interval-seconds={{ $value }}
@@ -82,6 +95,18 @@ spec:
               secretKeyRef:
                 name: {{ include "coralogixOperator.secretName" . }}
                 key: {{ include "coralogixOperator.secretKey" . }}
+          {{- if $validationWebhook }}
+          - name: POD_NAMESPACE
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.namespace
+          {{- end }}
+        {{- if $validationWebhook }}
+        ports:
+          - name: webhook
+            containerPort: 9443
+            protocol: TCP
+        {{- end }}
         image: {{ include "coralogixOperator.image" . }}
         imagePullPolicy: {{ .Values.coralogixOperator.image.pullPolicy }}
         livenessProbe:
@@ -100,7 +125,14 @@ spec:
           {{- toYaml .Values.coralogixOperator.resources | nindent 12 }}
         securityContext:
           {{- toYaml .Values.coralogixOperator.securityContext | nindent 12 }}
-        {{- with .Values.volumeMounts }}
+        {{- if or .Values.volumeMounts $validationWebhook }}
         volumeMounts:
+          {{- with .Values.volumeMounts }}
           {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- if $validationWebhook }}
+            - name: validation-webhook-cert
+              mountPath: /tmp/k8s-webhook-server/serving-certs
+              readOnly: true
+          {{- end }}
         {{- end }}

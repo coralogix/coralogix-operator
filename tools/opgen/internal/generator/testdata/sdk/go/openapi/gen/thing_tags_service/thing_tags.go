@@ -82,8 +82,9 @@ func (r ApiThingTagsServiceGetThingTagsRequest) Execute() (*GetThingTagsResponse
 }
 
 type ApiThingTagsServiceUpdateThingTagsRequest struct {
-	ctx  context.Context
-	body *UpdateThingTagsRequest
+	ctx          context.Context
+	body         *UpdateThingTagsRequest
+	validateOnly *bool
 }
 
 func (a *ThingTagsServiceAPIService) ThingTagsServiceUpdateThingTags(ctx context.Context) ApiThingTagsServiceUpdateThingTagsRequest {
@@ -92,6 +93,11 @@ func (a *ThingTagsServiceAPIService) ThingTagsServiceUpdateThingTags(ctx context
 
 func (r ApiThingTagsServiceUpdateThingTagsRequest) UpdateThingTagsRequest(updateThingTagsRequest UpdateThingTagsRequest) ApiThingTagsServiceUpdateThingTagsRequest {
 	r.body = &updateThingTagsRequest
+	return r
+}
+
+func (r ApiThingTagsServiceUpdateThingTagsRequest) ValidateOnly(validateOnly bool) ApiThingTagsServiceUpdateThingTagsRequest {
+	r.validateOnly = &validateOnly
 	return r
 }
 

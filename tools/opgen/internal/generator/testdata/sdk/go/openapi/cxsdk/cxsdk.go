@@ -28,6 +28,7 @@ import (
 	thingpolicies "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/thing_policies_service"
 	thingtags "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/thing_tags_service"
 	things "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/things_service"
+	validatethings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/validate_things_service"
 	wrappedthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/wrapped_things_service"
 )
 
@@ -37,6 +38,11 @@ type ClientSet struct{}
 // Things returns the client of the things API.
 func (c *ClientSet) Things() *things.ThingsServiceAPIService {
 	return things.NewThingsServiceAPIService()
+}
+
+// ValidateThings returns the client of the validate things API.
+func (c *ClientSet) ValidateThings() *validatethings.ValidateThingsServiceAPIService {
+	return validatethings.NewValidateThingsServiceAPIService()
 }
 
 // PatchThings returns the client of the patch things API.

@@ -33,6 +33,7 @@ import (
 	coralogixv1alpha1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1alpha1"
 	"github.com/coralogix/coralogix-operator/v2/internal/config"
 	coralogixreconciler "github.com/coralogix/coralogix-operator/v2/internal/controller/coralogix/coralogix-reconciler"
+	"github.com/coralogix/coralogix-operator/v2/internal/validateonly"
 )
 
 // SettingThingReconciler reconciles a SettingThing object.
@@ -113,4 +114,42 @@ func (r *SettingThingReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		For(&coralogixv1alpha1.SettingThing{}).
 		WithEventFilter(config.GetConfig().Selector.Predicate()).
 		Complete(r)
+}
+
+// CheckWrite sends the write that the next reconcile of the SettingThing would send, with
+// validate_only=true (AIP-163): the API runs every check of the real call and stores nothing. The
+// validation webhook calls it before Kubernetes stores the SettingThing (internal/validateonly). The
+// hooks run on the checked body, with a context for which validateonly.PlanCheck is true. It
+// returns the validateonly.Answer of the API, nil when it sends nothing, and another error when it
+// cannot build the write: the reconcile reports that one.
+func (r *SettingThingReconciler) CheckWrite(ctx context.Context, log logr.Logger, obj client.Object) error {
+	ctx = validateonly.WithPlanCheck(ctx)
+	cr := obj.(*coralogixv1alpha1.SettingThing)
+	if !cr.HasIDInStatus() {
+		return r.checkCreate(ctx, log, cr)
+	}
+	return r.checkUpdate(ctx, log, cr)
+}
+
+// checkCreate builds the Create body as HandleCreation does, and sends it with validate_only=true.
+func (r *SettingThingReconciler) checkCreate(ctx context.Context, log logr.Logger, cr *coralogixv1alpha1.SettingThing) error {
+	body, err := cr.CreateRequest(ctx)
+	if err != nil {
+		return fmt.Errorf("error on building the create request of SettingThing: %w", err)
+	}
+	log.V(1).Info("Checking the Create of remote SettingThing with validate_only")
+	_, httpResp, err := r.Client.SettingThingsServiceSetSettingThing(ctx).SetSettingThingRequest(*body).ValidateOnly(true).Execute()
+	return validateonly.Answer(httpResp, err)
+}
+
+// checkUpdate builds the Update body as HandleUpdate does, and sends it with validate_only=true.
+func (r *SettingThingReconciler) checkUpdate(ctx context.Context, log logr.Logger, cr *coralogixv1alpha1.SettingThing) error {
+	id := ptr.Deref(cr.Status.ID, "")
+	body, err := cr.UpdateRequest(ctx)
+	if err != nil {
+		return fmt.Errorf("error on building the update request of SettingThing: %w", err)
+	}
+	log.V(1).Info("Checking the Update of remote SettingThing with validate_only", "id", id)
+	_, httpResp, err := r.Client.SettingThingsServiceSetSettingThing(ctx).SetSettingThingRequest(*body).ValidateOnly(true).Execute()
+	return validateonly.Answer(httpResp, err)
 }

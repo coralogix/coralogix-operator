@@ -21,7 +21,7 @@ import (
 //go:embed templates/*.tmpl
 var templateFS embed.FS
 
-var templates = template.Must(template.New("").Funcs(template.FuncMap{"lowerFirst": lowerFirst, "maskPaths": maskPaths, "goName": goName}).ParseFS(templateFS, "templates/*.tmpl"))
+var templates = template.Must(template.New("").Funcs(template.FuncMap{"lowerFirst": lowerFirst, "maskPaths": maskPaths, "goName": goName, "step": step}).ParseFS(templateFS, "templates/*.tmpl"))
 
 // Paths of the generated files, relative to the operator root. The directories that hold a kind
 // depend on its API version.
@@ -43,6 +43,9 @@ const (
 	projectFile      = "PROJECT"
 	crdKustomization = "config/crd/kustomization.yaml"
 	helmClusterRole  = "charts/coralogix-operator/templates/cluster_role.yaml"
+	// helmValidationWebhook holds the rules of the ValidatingWebhookConfiguration: the kinds that
+	// the validation webhook checks.
+	helmValidationWebhook = "charts/coralogix-operator/templates/validation_webhook.yaml"
 )
 
 // renderKind returns the files of one kind by path.
@@ -103,6 +106,11 @@ type sharedData struct {
 	// Version is the API version of the kinds that the file lists.
 	Version string
 	Kinds   []*kindData
+}
+
+// ChecksWrites is true when the validation webhook checks a write of a listed kind.
+func (s *sharedData) ChecksWrites() bool {
+	return slices.ContainsFunc(s.Kinds, (*kindData).ChecksWrites)
 }
 
 // renderShared returns the files and the blocks that list every kind.
@@ -168,6 +176,7 @@ func renderShared(module, cxsdk string, kinds []*kindData) (output, error) {
 	out.blocks[projectFile] = project.String()
 	out.blocks[crdKustomization] = kustomization.String()
 	out.blocks[helmClusterRole] = clusterRoleRules(resources)
+	out.blocks[helmValidationWebhook] = validateOnlyRules(kinds)
 	return out, nil
 }
 

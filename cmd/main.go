@@ -51,6 +51,7 @@ import (
 	v1beta1controllers "github.com/coralogix/coralogix-operator/v2/internal/controller/coralogix/v1beta1"
 	"github.com/coralogix/coralogix-operator/v2/internal/monitoring"
 	"github.com/coralogix/coralogix-operator/v2/internal/utils"
+	"github.com/coralogix/coralogix-operator/v2/internal/validateonly"
 	//+kubebuilder:scaffold:imports
 )
 
@@ -167,6 +168,24 @@ func main() {
 	if err = v1alpha1controllers.SetupGeneratedControllers(mgr, oapiClientSet, cfg.ReconcileIntervals); err != nil {
 		setupLog.Error(err, "unable to create the generated controllers")
 		os.Exit(1)
+	}
+
+	if cfg.ValidationWebhook.Enabled {
+		// A new API version adds its registry here.
+		kinds := append(v1alpha1controllers.GeneratedValidateOnlyKinds(oapiClientSet), v1beta1controllers.GeneratedValidateOnlyKinds(oapiClientSet)...)
+		setupLog.Info("validation webhook enabled", "kinds", len(kinds))
+		if err = validateonly.Setup(mgr, validateonly.Options{
+			Namespace: cfg.ValidationWebhook.Namespace,
+			Name:      cfg.ValidationWebhook.Name,
+			CertDir:   validateonly.CertDir,
+			Port:      validateonly.Port,
+			TLSOpts:   tlsOpts,
+
+			APIErrorDetails: cfg.APIErrorDetails,
+		}, cfg.Selector, ctrl.Log.WithName("validation-webhook"), kinds); err != nil {
+			setupLog.Error(err, "unable to set up the validation webhook")
+			os.Exit(1)
+		}
 	}
 
 	enablePromRuleController, err := shouldEnablePromRuleController(

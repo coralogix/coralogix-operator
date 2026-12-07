@@ -41,5 +41,6 @@ const (
 	ThingKind           = "Thing"
 	ThingPoliciesKind   = "ThingPolicies"
 	ThingTagsKind       = "ThingTags"
+	ValidateThingKind   = "ValidateThing"
 	WrappedThingKind    = "WrappedThing"
 )

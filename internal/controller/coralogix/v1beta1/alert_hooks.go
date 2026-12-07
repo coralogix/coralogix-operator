@@ -22,6 +22,7 @@ import (
 	alerts "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/alert_definitions_service"
 
 	coralogixv1beta1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1beta1"
+	"github.com/coralogix/coralogix-operator/v2/internal/validateonly"
 )
 
 // The hooks of the Alert cover what the API contract cannot state. The functions are in the API
@@ -29,8 +30,14 @@ import (
 
 // validate records a Warning event for a setting that the API accepts and that can miss data. It
 // never rejects the alert.
+//
 //nolint:unparam // the generated lifecycle fixes the signature of a hook
-func (r *AlertReconciler) validate(_ context.Context, _ logr.Logger, cr *coralogixv1beta1.Alert) error {
+func (r *AlertReconciler) validate(ctx context.Context, _ logr.Logger, cr *coralogixv1beta1.Alert) error {
+	if validateonly.PlanCheck(ctx) {
+		// An event is a Kubernetes write: the check of a spec that Kubernetes may never admit
+		// records none. The reconcile records it.
+		return nil
+	}
 	r.warnEvaluationPeriod(cr)
 	return nil
 }

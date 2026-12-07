@@ -1,0 +1,9 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: {{ include "coralogixOperator.fullname" . }}-validation
+webhooks:
+  - name: validate-only.coralogix.com
+    rules:
+      # BEGIN generated kinds
+      # END generated kinds

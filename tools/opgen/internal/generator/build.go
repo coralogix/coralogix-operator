@@ -207,6 +207,13 @@ type kindData struct {
 	Hooks  hookData
 	Status []statusField
 
+	// CreateValidateOnly and UpdateValidateOnly are the SDK setters of the AIP-163 validate_only
+	// query parameter of the Create and the Update call that a reconcile sends, "" when the call has
+	// none. The validation webhook sends the write of the next reconcile with it set to true
+	// (validate_only.go). ValidateOnlyNote says what the check leaves out, "" when nothing.
+	CreateValidateOnly, UpdateValidateOnly string
+	ValidateOnlyNote                       string
+
 	E2E *e2eData
 
 	// NoManifest is why the kind has no manifest, "" when it has one.
@@ -597,6 +604,9 @@ func buildKind(r *model.Resource, refs []sdkcheck.Ref, entry kindEntry, module s
 		return nil, err
 	}
 	if err := b.hooks(d); err != nil {
+		return nil, err
+	}
+	if err := b.validateOnly(r, d); err != nil {
 		return nil, err
 	}
 	if err := b.checkNames(d); err != nil {
