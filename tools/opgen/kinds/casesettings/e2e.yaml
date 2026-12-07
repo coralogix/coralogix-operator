@@ -2,10 +2,17 @@
 serial: true
 # The API refuses a second configuration with 400 ("only one active company config per company"),
 # so a configuration that an earlier run left in the account fails every create. Each Describe finds
-# the active one and deletes it first (404 is success).
+# the active one first. It deletes it only when the name starts with the prefix of the names of these
+# tests and E2E_DISPOSABLE_TEAM is set (the CI accounts set it), and stops with a message that names
+# any other configuration.
 clearActive:
   operation: CaseSettingsServiceGetActiveCaseSettings
   id: CaseSettings.Id
+  name: CaseSettings.Name
+  ownedPrefix: e2e-case-settings
+# The name of the configuration: the tests give it the prefix that marks it as theirs.
+substitutions:
+  sample-name: e2e-case-settings
 # The contract does not say that these strings are protobuf durations: decimal seconds with an `s`.
 # The API rejects `5m`. Values from a live probe:
 #   suppression, snooze, and the escalation period: any number of seconds, whole seconds for escalation

@@ -21,6 +21,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
+	"reflect"
 	"strings"
 	"time"
 
@@ -321,8 +323,11 @@ func removeCaseSettingsGenerated(ctx context.Context, apiClient *casesettingsser
 	}
 }
 
-// clearCaseSettingsGenerated deletes the active CaseSettings of the team before a run. The API keeps one per
-// team, so a CaseSettings that an earlier run left would make every create fail. A team that has none
+// clearCaseSettingsGenerated starts a run from a team that holds no CaseSettings. The API keeps one per team,
+// so a CaseSettings that an earlier run left would make every create fail. The step deletes the active
+// CaseSettings only when its name starts with "e2e-case-settings", which is the prefix of the names that these tests
+// give, and only when E2E_DISPOSABLE_TEAM is set, for a team that exists for the tests. Any other
+// CaseSettings stops the test with a message that names it, and is never deleted. A team that has none
 // answers 404, which is a success.
 func clearCaseSettingsGenerated(ctx context.Context, apiClient *casesettingsservice.CaseSettingsServiceAPIService) {
 	active, httpResp, err := apiClient.CaseSettingsServiceGetActiveCaseSettings(ctx).Execute()
@@ -331,7 +336,18 @@ func clearCaseSettingsGenerated(ctx context.Context, apiClient *casesettingsserv
 		return
 	}
 	Expect(apiErr).To(Succeed())
-	_, httpResp, err = apiClient.CaseSettingsServiceDeleteCaseSettings(ctx, active.CaseSettings.Id).Execute()
+	id := active.CaseSettings.Id
+	name := ""
+	if value := reflect.Indirect(reflect.ValueOf(active.CaseSettings.Name)); value.IsValid() {
+		name = value.String()
+	}
+	if !strings.HasPrefix(name, "e2e-case-settings") {
+		Fail(fmt.Sprintf("the team already holds a CaseSettings that these tests did not create (id %s, name %q). The test never deletes it: delete it by hand, or run the tests with a team that has none.", id, name))
+	}
+	if os.Getenv("E2E_DISPOSABLE_TEAM") == "" {
+		Fail(fmt.Sprintf("the team holds a CaseSettings that an earlier run left (id %s, name %q). Delete it by hand, or set E2E_DISPOSABLE_TEAM=true when the team exists only for the tests.", id, name))
+	}
+	_, httpResp, err = apiClient.CaseSettingsServiceDeleteCaseSettings(ctx, id).Execute()
 	if apiErr = cxsdk.NewAPIError(httpResp, err); !cxsdk.IsNotFound(apiErr) {
 		Expect(apiErr).To(Succeed())
 	}
@@ -340,6 +356,7 @@ func clearCaseSettingsGenerated(ctx context.Context, apiClient *casesettingsserv
 // newCaseSettingsGenerated returns a CaseSettings with the spec that the JSON holds.
 func newCaseSettingsGenerated(name, spec string) *coralogixv1alpha1.CaseSettings {
 	cr := &coralogixv1alpha1.CaseSettings{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}}
+	spec = strings.ReplaceAll(spec, "sample-name", strings.ReplaceAll("e2e-case-settings", "@{run}", name))
 	decoder := json.NewDecoder(strings.NewReader(spec))
 	decoder.DisallowUnknownFields()
 	Expect(decoder.Decode(&cr.Spec)).To(Succeed())

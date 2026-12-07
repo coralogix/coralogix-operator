@@ -530,6 +530,7 @@ var _ = Describe("CaseSettings coverage specs (generated)", func() {
 // that the e2e test sets.
 func newCaseSettingsCoverageCR(name, spec string) *coralogixv1alpha1.CaseSettings {
 	cr := &coralogixv1alpha1.CaseSettings{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "default"}}
+	spec = strings.ReplaceAll(spec, "sample-name", strings.ReplaceAll("e2e-case-settings", "@{run}", name))
 	decoder := json.NewDecoder(strings.NewReader(spec))
 	decoder.DisallowUnknownFields()
 	Expect(decoder.Decode(&cr.Spec)).To(Succeed())
