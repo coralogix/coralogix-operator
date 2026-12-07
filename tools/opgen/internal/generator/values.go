@@ -354,6 +354,9 @@ type sampleValues struct {
 	// The last layer wins. items are the overlays of the list items that a copy plans, by list path.
 	layers []*overlay
 	items  map[string][]*overlay
+	// applied holds the overlays that the copy in the making applies: the copy overlay, and each
+	// item overlay that got an item.
+	applied []*overlay
 	// root is the spec type. distinct holds the fields that take another value in each item of a
 	// list, and scopes the values that the items of the lists in the making have taken.
 	root     *crType
@@ -1114,6 +1117,7 @@ func (v *sampleValues) plannedItems(f *crField, path string, full bool, planned 
 			continue
 		}
 		items = append(items, item)
+		v.applied = append(v.applied, layer)
 	}
 	return items, nil
 }

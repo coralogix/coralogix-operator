@@ -403,6 +403,35 @@ func TestFinalCheckRefusesABrokenRule(t *testing.T) {
 	}
 }
 
+// A when entry is a line of e2e.yaml only in the copy that applies it. The minimal spec applies none,
+// so a when entry that sets the sibling elsewhere does not excuse a minimal spec that breaks the rule.
+func TestFinalCheckScopesWhenEntriesToTheirCopy(t *testing.T) {
+	t.Parallel()
+	note := withKnobs(textField("note"), model.IaCHints{Requires: []model.IaCRequires{needsValue("endpoint", "needed")}})
+	endpoint := textField("endpoint")
+	endpoint.Optional = false
+	file := &e2eFile{
+		Minimal: map[string]any{"note": "hi"},
+		When: []e2eWhen{
+			{Match: map[string]any{"kind": "a"}, Set: map[string]any{"endpoint": "needed"}},
+			{Match: map[string]any{"kind": "b"}, Set: map[string]any{"endpoint": "needed"}},
+		},
+	}
+	full, _, _, err := ruleSpecs(t, file, note, endpoint, enumField("kind", "Kind", "a", "b"))
+	if full != nil {
+		t.Fatalf("want a refusal, got the full spec %s", specJSON(full))
+	}
+	shape := shapeOf(t, err, codeE2EInvalid)
+	if want := e2eFileName + ":values.endpoint"; shape.path != want {
+		t.Errorf("path = %q, want %q", shape.path, want)
+	}
+	for _, want := range []string{`the minimal spec breaks the requires knob of note: endpoint must be "needed"`, "set endpoint in e2e.yaml values"} {
+		if !strings.Contains(shape.msg, want) {
+			t.Errorf("message %q does not hold %q", shape.msg, want)
+		}
+	}
+}
+
 // The final check refuses a spec that sends a skipped arm, also when the pass did not add it.
 func TestFinalCheckRefusesASkippedArm(t *testing.T) {
 	t.Parallel()
@@ -413,7 +442,7 @@ func TestFinalCheckRefusesASkippedArm(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	g := &specGate{file: file, cov: cov, name: "the full spec", lines: v.fileLines(false)}
+	g := &specGate{file: file, cov: cov, name: "the full spec", lines: v.fileLines(false, nil)}
 	spec := (&omap{}).set("config", (&omap{}).set("queue", (&omap{}).set("topic", "t")))
 	shape := shapeOf(t, g.object(d.Spec, spec, ""), codeE2EInvalid)
 	if want := "the full spec sends the oneOf arm config.queue, which e2e.yaml skips"; !strings.Contains(shape.msg, want) {

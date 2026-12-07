@@ -27,15 +27,16 @@ func (v *sampleValues) checkSpecs(root *crType, full, minimal *omap, steps [][]s
 		name    string
 		value   *omap
 		minimal bool
+		when    []string // the paths of the when entries that the spec applies
 	}
-	specs := []spec{{"the full spec", full, false}, {"the minimal spec", minimal, true}}
+	specs := []spec{{"the full spec", full, false, nil}, {"the minimal spec", minimal, true, nil}}
 	for i, step := range steps {
 		for j, c := range step {
-			specs = append(specs, spec{fmt.Sprintf("the spec of step %d copy %d", i+1, j+1), c.spec, false})
+			specs = append(specs, spec{fmt.Sprintf("the spec of step %d copy %d", i+1, j+1), c.spec, false, c.lines})
 		}
 	}
 	for _, s := range specs {
-		g := &specGate{file: v.file, cov: v.cov, name: s.name, minimal: s.minimal, lines: v.fileLines(s.minimal)}
+		g := &specGate{file: v.file, cov: v.cov, name: s.name, minimal: s.minimal, lines: v.fileLines(s.minimal, s.when)}
 		if err := g.object(root, s.value, ""); err != nil {
 			return err
 		}
@@ -43,20 +44,16 @@ func (v *sampleValues) checkSpecs(root *crType, full, minimal *omap, steps [][]s
 	return nil
 }
 
-// fileLines returns the CR paths that e2e.yaml sets: values, the paths of the when entries, and, for
-// the minimal spec, the minimal lines.
-func (v *sampleValues) fileLines(minimal bool) map[string]bool {
+// fileLines returns the CR paths that e2e.yaml sets in one spec: values, the paths of the when
+// entries that the spec applies (only a sweep copy applies one), and, for the minimal spec, the
+// minimal lines.
+func (v *sampleValues) fileLines(minimal bool, when []string) map[string]bool {
 	lines := map[string]bool{}
 	for path := range v.file.Values {
 		lines[path] = true
 	}
-	for _, entry := range v.file.When {
-		for path := range entry.Match {
-			lines[path] = true
-		}
-		for path := range entry.Set {
-			lines[path] = true
-		}
+	for _, path := range when {
+		lines[path] = true
 	}
 	if minimal {
 		for path := range v.file.Minimal {
@@ -255,6 +252,10 @@ func (g *specGate) requires(t *crType, obj map[string]any, fixed bool, f *crFiel
 		want = "must be one of " + strings.Join(texts, ", ")
 	}
 	line, fix := g.fixLine(target)
+	if g.minimal && !s.Optional && prefix == "" {
+		// minimal names only optional fields: a required one takes a value line.
+		line, fix = "values."+target, fmt.Sprintf("set %s in %s values", target, e2eFileName)
+	}
 	return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":" + line,
 		msg: fmt.Sprintf("%s breaks %s: %s %s; %s", g.name, knob, target, want, fix)}
 }
@@ -319,8 +320,8 @@ func (g *specGate) fixLine(target string) (line, fix string) {
 		if _, ok := g.file.Minimal[above]; ok && g.minimal {
 			return "minimal." + above, fmt.Sprintf("add %s to the value of %s in %s minimal", rest, above, e2eFileName)
 		}
-		for _, entry := range g.file.When {
-			if _, ok := entry.Set[above]; ok {
+		if g.lines[above] && !g.minimal {
+			if _, ok := g.file.Values[above]; !ok {
 				return "when", fmt.Sprintf("add %s to each when entry that sets %s", rest, above)
 			}
 		}

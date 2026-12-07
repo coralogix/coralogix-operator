@@ -450,6 +450,9 @@ func (c *coverage) guard() error {
 type sweepCopy struct {
 	spec *omap
 	keys []coverageKey
+	// lines are the CR paths that the when entries of the copy set or match, the entries of list
+	// items included. The final check reads them as lines of e2e.yaml for this copy only.
+	lines []string
 }
 
 // sweep builds the extra steps. Step 0, the full spec, has already been recorded. Each step makes
@@ -465,18 +468,19 @@ func (c *coverage) sweep(v *sampleValues, d *kindData) ([][]sweepCopy, error) {
 		for len(step) < maxCopiesPerStep {
 			before := len(c.covered)
 			global, items := c.planCopy()
-			v.layers, v.items, v.virtual = []*overlay{global}, items, nil
+			v.layers, v.items, v.virtual, v.applied = []*overlay{global}, items, nil, []*overlay{global}
 			c.startSpec()
 			spec, err := v.object(d.Spec, "", true)
 			keys := c.finishSpec()
-			v.layers, v.items = nil, nil
+			lines := overlayPaths(v.applied)
+			v.layers, v.items, v.applied = nil, nil, nil
 			if err != nil {
 				return nil, err
 			}
 			if len(c.covered) == before {
 				break
 			}
-			step = append(step, sweepCopy{spec: spec, keys: keys})
+			step = append(step, sweepCopy{spec: spec, keys: keys, lines: lines})
 		}
 		if len(step) == 0 {
 			break // the rest cannot be sent: the guard names it
@@ -484,6 +488,16 @@ func (c *coverage) sweep(v *sampleValues, d *kindData) ([][]sweepCopy, error) {
 		steps = append(steps, step)
 	}
 	return steps, nil
+}
+
+// overlayPaths lists the paths that the overlays set or match: values and arms.
+func overlayPaths(overlays []*overlay) []string {
+	var out []string
+	for _, o := range overlays {
+		out = append(out, sortedKeys(o.values)...)
+		out = append(out, sortedKeys(o.arms)...)
+	}
+	return out
 }
 
 // expectations returns the Go string literals that a Create request must hold for the keys: the
