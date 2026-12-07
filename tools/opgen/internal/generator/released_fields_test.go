@@ -189,7 +189,9 @@ func TestMinimalSetsAnOptionalFieldOfARequiredGroup(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			root, input := skipRoot(t, nil, nil)
 			writeOverrides(t, root, "resource: Thing\nmode: existing\nvalidators: {inferred: true}\ngroups:\n  options: {fields: "+tc.fields+"}\n")
-			e2e := "values:\n  destinations: [https://example.com]\n" + tc.minimal
+			// The group moves description out of the object of the conflictsWith rule of labels: the
+			// pass does not apply it, and omit, the line that the final check names, holds it.
+			e2e := "values:\n  destinations: [https://example.com]\nomit: [labels]\n" + tc.minimal
 			if err := os.WriteFile(filepath.Join(root, kindsDir, "thing", e2eFileName), []byte(e2e), 0o644); err != nil {
 				t.Fatal(err)
 			}

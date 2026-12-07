@@ -603,3 +603,63 @@ func TestFinalCheckReadsTheNameThatTheTestSets(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 }
+
+// A groups line can put the sibling of a rule in another object of the CR. The pass reads a sibling
+// only in the same object, so it does not apply the rule. The final check finds the sibling in the
+// group, refuses a spec that breaks the rule, and names the line of e2e.yaml that holds it.
+func TestFinalCheckFindsASiblingInAGroup(t *testing.T) {
+	t.Parallel()
+	fields := func() []*crField {
+		note := withKnobs(textField("note"), model.IaCHints{RequiredByAPI: true, Requires: []model.IaCRequires{needsValue("mode", "fast")}})
+		settings := &crType{Name: "ThingSettings", Fields: []*crField{textField("mode")}}
+		group := &crField{API: "settings", JSON: "settings", GoName: "Settings", GoType: "ThingSettings", typ: &model.Type{Kind: model.Object}, object: settings, group: true}
+		return []*crField{note, group}
+	}
+	tests := []struct {
+		name string
+		file *e2eFile
+		line string
+		want []string
+	}{
+		{"the full spec", &e2eFile{}, "values.settings.mode",
+			[]string{`the full spec breaks the requires knob of note: settings.mode must be "fast"`, "set settings.mode in e2e.yaml values"}},
+		{"the minimal spec", &e2eFile{Values: map[string]any{"settings.mode": "fast"}}, "minimal.settings",
+			[]string{"the minimal spec breaks the requires knob of note: settings.mode must be set", "set settings in e2e.yaml minimal, with settings.mode"}},
+		{"lines that hold the rule", &e2eFile{Values: map[string]any{"settings.mode": "fast"}, Minimal: map[string]any{"settings": map[string]any{"mode": "fast"}}}, "", nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			_, _, _, err := ruleSpecs(t, tt.file, fields()...)
+			if tt.want == nil {
+				if err != nil {
+					t.Fatalf("unexpected error: %v", err)
+				}
+				return
+			}
+			shape := shapeOf(t, err, codeE2EInvalid)
+			if shape.path != e2eFileName+":"+tt.line {
+				t.Errorf("path = %q, want %q", shape.path, e2eFileName+":"+tt.line)
+			}
+			for _, want := range tt.want {
+				if !strings.Contains(shape.msg, want) {
+					t.Errorf("message %q does not hold %q", shape.msg, want)
+				}
+			}
+		})
+	}
+}
+
+// A fixed object of e2e.yaml can give a sibling from a Secret. The conversion sends the value, so
+// the sibling is set.
+func TestFinalCheckCountsASecretSibling(t *testing.T) {
+	t.Parallel()
+	note := withKnobs(textField("note"), model.IaCHints{Requires: []model.IaCRequires{needs("token")}})
+	token := textField("token")
+	token.secretRef = "tokenSecretKeyRef"
+	config := objectField("config", model.Object, &crType{schema: "Config", Fields: []*crField{note, token, secretReferenceField(token)}})
+	file := &e2eFile{Values: map[string]any{"config": map[string]any{"note": "hi", "tokenSecretKeyRef": map[string]any{"name": "fixture", "key": "token"}}}}
+	if _, _, _, err := ruleSpecs(t, file, config); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}

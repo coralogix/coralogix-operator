@@ -102,13 +102,67 @@ func (g *specGate) covered(path string) bool {
 	return false
 }
 
+// place is a CR object in a spec: its type, its fields, its CR path prefix, and whether it is an
+// object of e2e.yaml (each value in it is a value of the file).
+type place struct {
+	t      *crType
+	obj    map[string]any
+	prefix string
+	fixed  bool
+}
+
+func newPlace(t *crType, value any, prefix string) place {
+	obj, _ := specFields(value)
+	_, fixed := value.(map[string]any)
+	return place{t: t, obj: obj, prefix: prefix, fixed: fixed}
+}
+
+// family returns the CR objects that hold the fields of one API object: the object and each group
+// that a groups line makes in it. A rule knob names a sibling of the API object, which a groups line
+// can put in another object of the family. The pass reads a sibling only in the same object, so the
+// check finds it, and e2e.yaml holds the rule with a line.
+func family(p place) []place {
+	out := []place{p}
+	for _, f := range p.t.Fields {
+		if f.group && f.object != nil {
+			out = append(out, newPlace(f.object, p.obj[f.JSON], p.prefix+f.JSON+"."))
+		}
+	}
+	return out
+}
+
+// sibling finds the CR field of the API property name for a rule of a field in p: in p, or in another
+// object of its family. A field that the CR leaves out (skip, requestValueBy) is in none: the request
+// conversion owns its value.
+func sibling(p place, fam []place, name string) (*crField, place) {
+	if s := knobSibling(p.t, name); s != nil {
+		return s, p
+	}
+	for _, m := range fam {
+		if s := knobSibling(m.t, name); s != nil && m.t != p.t {
+			return s, m
+		}
+	}
+	return nil, p
+}
+
 // object checks the value of an object of type t at the CR path prefix ("" or ending in a dot).
 func (g *specGate) object(t *crType, value any, prefix string) error {
+	return g.objectIn(t, value, prefix, nil)
+}
+
+// objectIn checks an object. fam is the family of its API object when the object is a group, and nil
+// otherwise.
+func (g *specGate) objectIn(t *crType, value any, prefix string, fam []place) error {
 	obj, ok := specFields(value)
 	if !ok {
 		return nil
 	}
-	_, fixed := value.(map[string]any) // an object of e2e.yaml: each value in it is a value of the file
+	here := newPlace(t, value, prefix)
+	fixed := here.fixed
+	if fam == nil {
+		fam = family(here)
+	}
 	for _, group := range t.groups {
 		var set []string
 		for _, arm := range group.Arms {
@@ -128,7 +182,7 @@ func (g *specGate) object(t *crType, value any, prefix string) error {
 		if !ok {
 			continue
 		}
-		if err := g.rules(t, obj, fixed, f, x, prefix); err != nil {
+		if err := g.rules(here, fam, f, x); err != nil {
 			return err
 		}
 		if f.object == nil {
@@ -136,6 +190,10 @@ func (g *specGate) object(t *crType, value any, prefix string) error {
 		}
 		child := prefix + f.JSON + "."
 		switch {
+		case f.group:
+			if err := g.objectIn(f.object, x, child, fam); err != nil {
+				return err
+			}
 		case f.typ != nil && (f.typ.Kind == model.List || f.typ.Kind == model.Set):
 			items, _ := x.([]any)
 			for _, item := range items {
@@ -183,54 +241,63 @@ func present(obj map[string]any, key string) (any, bool) {
 // armIsSet says that the object sets the arm: its field, or the Secret reference that stands for it.
 func armIsSet(t *crType, obj map[string]any, arm string) bool {
 	for _, f := range t.Fields {
-		if f.API != arm {
-			continue
+		if f.API == arm {
+			return fieldSet(f, obj)
 		}
-		if _, ok := present(obj, f.JSON); ok {
-			return true
-		}
-		if f.secret != nil {
-			if _, ok := present(obj, f.secret.sibling); ok {
-				return true
-			}
-		}
-		if f.secretRef != "" {
-			if _, ok := present(obj, f.secretRef); ok {
-				return true
-			}
-		}
-		return false
 	}
 	_, ok := present(obj, arm)
 	return ok
 }
 
-// rules checks the rule knobs of the field f, which the object obj sets to x.
-func (g *specGate) rules(t *crType, obj map[string]any, fixed bool, f *crField, x any, prefix string) error {
+// fieldSet says that the object sets the field f: its value, or the Secret reference that stands for it.
+func fieldSet(f *crField, obj map[string]any) bool {
+	_, ok := present(obj, f.JSON)
+	return ok || secretSet(f, obj)
+}
+
+// secretSet says that the object gives the value of f from a Secret.
+func secretSet(f *crField, obj map[string]any) bool {
+	if f.secret != nil {
+		if _, ok := present(obj, f.secret.sibling); ok {
+			return true
+		}
+	}
+	if f.secretRef != "" {
+		if _, ok := present(obj, f.secretRef); ok {
+			return true
+		}
+	}
+	return false
+}
+
+// rules checks the rule knobs of the field f, which the object p sets to x. fam is the family of the
+// API object of p.
+func (g *specGate) rules(p place, fam []place, f *crField, x any) error {
 	if f.iac == nil {
 		return nil
 	}
-	path := prefix + f.JSON
+	path := p.prefix + f.JSON
 	for _, r := range f.iac.Requires {
-		if err := g.requires(t, obj, fixed, f, prefix, "the requires knob of "+path, r); err != nil {
+		if err := g.requires(p, fam, f, "the requires knob of "+path, r); err != nil {
 			return err
 		}
 	}
 	for _, name := range f.iac.ConflictsWith {
-		other := knobSibling(t, name)
+		other, at := sibling(p, fam, name)
 		if other == nil || other == f {
 			continue
 		}
-		if _, both := present(obj, other.JSON); !both || (g.covered(path) && g.covered(prefix+other.JSON)) {
+		otherPath := at.prefix + other.JSON
+		if !fieldSet(other, at.obj) || (g.covered(path) && g.covered(otherPath)) {
 			continue
 		}
-		line, fix := g.fixLine(prefix + other.JSON)
+		line, fix := g.fixLine(otherPath)
 		if g.changed == "" {
 			fix = fmt.Sprintf("set only one of them: remove one from %s, or add one to omit", e2eFileName)
 		}
 		return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":" + line,
 			msg: fmt.Sprintf("%s sets %s and %s, and the conflictsWith knob of %s refuses them together; %s",
-				g.name, path, prefix+other.JSON, path, fix)}
+				g.name, path, otherPath, path, fix)}
 	}
 	if f.enum == nil {
 		return nil
@@ -245,7 +312,7 @@ func (g *specGate) rules(t *crType, obj map[string]any, fixed bool, f *crField, 
 				continue
 			}
 			for _, r := range entry.Requires {
-				if err := g.requires(t, obj, fixed, f, prefix, fmt.Sprintf("the valueRequires knob of %s for the value %s", path, api), r); err != nil {
+				if err := g.requires(p, fam, f, fmt.Sprintf("the valueRequires knob of %s for the value %s", path, api), r); err != nil {
 					return err
 				}
 			}
@@ -255,15 +322,20 @@ func (g *specGate) rules(t *crType, obj map[string]any, fixed bool, f *crField, 
 }
 
 // requires checks one requirement: the sibling is in the object, with a value that the rule allows.
-func (g *specGate) requires(t *crType, obj map[string]any, fixed bool, f *crField, prefix, knob string, r model.IaCRequires) error {
-	s := knobSibling(t, r.Field)
+func (g *specGate) requires(p place, fam []place, f *crField, knob string, r model.IaCRequires) error {
+	s, at := sibling(p, fam, r.Field)
 	if s == nil || s == f {
 		return nil
 	}
-	target := prefix + s.JSON
-	x, ok := present(obj, s.JSON)
+	target := at.prefix + s.JSON
+	x, ok := present(at.obj, s.JSON)
+	if !ok && secretSet(s, at.obj) {
+		// e2e.yaml gives the value from a Secret: the conversion reads it and sends it, and the file
+		// wins over the value of the knob.
+		return nil
+	}
 	allowed := allowedValues(r)
-	if ok && (allowed == nil || (fixed && g.fileWins(target)) || g.covered(target) || valueAllowed(s, x, allowed)) {
+	if ok && (allowed == nil || (at.fixed && g.fileWins(target)) || g.covered(target) || valueAllowed(s, x, allowed)) {
 		return nil
 	}
 	want := "must be set"
@@ -279,7 +351,7 @@ func (g *specGate) requires(t *crType, obj map[string]any, fixed bool, f *crFiel
 		want = "must be one of " + strings.Join(texts, ", ")
 	}
 	line, fix := g.fixLine(target)
-	if g.minimal && !s.Optional && prefix == "" {
+	if g.minimal && !s.Optional && at.prefix == "" {
 		// minimal names only optional fields: a required one takes a value line.
 		line, fix = "values."+target, fmt.Sprintf("set %s in %s values", target, e2eFileName)
 	}
