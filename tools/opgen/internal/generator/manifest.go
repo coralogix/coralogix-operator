@@ -203,10 +203,30 @@ func (b *manifestBuilder) omission(component, name, path string, computed bool, 
 		return "", cannotShow(path, "a hook sets the field")
 	case computed:
 		return manifest.OmitComputed, nil
+	case b.keptItemID(path):
+		return manifest.OmitComputed, nil
 	case b.groupHolds(component, name):
 		return "", cannotShow(path, "the CR moves the field into a group")
 	}
 	return "", cannotShow(path, "the CR has no field for it, and the server does not own it")
+}
+
+// keptItemID reports whether the manifest path is the id of an item of a keepItemIDs list. The server
+// makes that id, and Update echoes the stored one, so the CR never holds it: a renderer leaves it
+// out, as it does for any other id that the server owns. The contract may let Update send the id (an
+// optional string), which is why the model does not call it computed. The generator checked the list
+// paths against the contract: lists of objects below the resource, with no rename or fold on the way,
+// so the list path of the key is the manifest path of the list.
+func (b *manifestBuilder) keptItemID(path string) bool {
+	if b.file == nil || b.file.KeepItemIDs == nil {
+		return false
+	}
+	for _, list := range b.file.KeepItemIDs.Lists {
+		if path == list.List+"[]."+list.ID {
+			return true
+		}
+	}
+	return false
 }
 
 // groupHolds reports whether a groups line moves the field into a CR object of its own.
