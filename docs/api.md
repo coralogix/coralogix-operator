@@ -11933,7 +11933,7 @@ Case lifecycle settings for the team
         <td><b><a href="#casesettingsspeccaselifecyclecasereactivationsettings">caseReactivationSettings</a></b></td>
         <td>object</td>
         <td>
-          Configuration for automatic case reactivation. On update, omitting this field clears the stored configuration; when present it replaces the stored configuration wholesale.<br/>
+          Configuration for automatic case reactivation. Omitted when none is stored.<br/>
         </td>
         <td>false</td>
       </tr><tr>
@@ -11947,21 +11947,21 @@ Case lifecycle settings for the team
         <td><b><a href="#casesettingsspeccaselifecyclepriorityescalationsettings">priorityEscalationSettings</a></b></td>
         <td>object</td>
         <td>
-          Configuration for automatic priority escalation of unacknowledged cases. Optional in requests: when it is omitted, the system stores the default {enabled: false}, so no case is escalated. Always present in responses. On update, omitting this field resets the stored configuration to that default; when present it replaces the stored configuration wholesale.<br/>
+          Configuration for automatic priority escalation of unacknowledged cases. Always present in responses: {enabled: false} when nothing is stored, so no case is escalated. A rule escalates to a more severe priority than its fromPriority.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#casesettingsspeccaselifecyclepriorityupdatessettings">priorityUpdatesSettings</a></b></td>
         <td>object</td>
         <td>
-          Configuration for case priority changes driven by indicator updates. New setting, optional in requests: when it is omitted, the system applies the default {allowedUpdates: [CASE_PRIORITY_UPDATE_SETTING_ESCALATION]}, so only escalations are allowed. When it is provided, allowedUpdates must not be null; omitting it is equivalent to an empty list, which is accepted and means no priority update results in a priority change. Always present in responses; reads surface the default when nothing is stored. On update, omitting this field clears the stored configuration; when present it replaces the stored configuration wholesale.<br/>
+          Configuration for case priority changes driven by indicator updates. New setting, optional in requests: when it is omitted, the system applies the default {allowedUpdates: [CASE_PRIORITY_UPDATE_SETTING_ESCALATION]}, so only escalations are allowed. When it is provided, allowedUpdates must not be null; omitting it is equivalent to an empty list, which is accepted and means no priority update results in a priority change. Always present in responses; the default is returned when nothing is stored.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#casesettingsspeccaselifecycleresolutioncodes">resolutionCodes</a></b></td>
         <td>object</td>
         <td>
-          Configuration for resolution codes available when resolving or closing a case. On update, omitting this field clears the stored configuration and reads then surface the system defaults; when present it replaces the stored configuration wholesale.<br/>
+          Configuration for resolution codes available when resolving or closing a case. Always present in responses: the system defaults (enforcement optional, all 10 default codes enabled) when nothing is stored.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -11988,7 +11988,7 @@ Configuration for inactive cases resolution.
         <td><b>enabled</b></td>
         <td>boolean</td>
         <td>
-          Enable/disable automatic resolution<br/>
+          Enable/disable automatic resolution. An omitted value is false.<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -12034,7 +12034,7 @@ Configuration for automatically closing resolved cases after a certain period. R
 
 
 
-Configuration for automatic case reactivation. On update, omitting this field clears the stored configuration; when present it replaces the stored configuration wholesale.
+Configuration for automatic case reactivation. Omitted when none is stored.
 
 <table>
     <thead>
@@ -12063,7 +12063,7 @@ Configuration for automatic case reactivation. On update, omitting this field cl
         <td><b>enabled</b></td>
         <td>boolean</td>
         <td>
-          Enable or disable automatic case reactivation.<br/>
+          Enable or disable automatic case reactivation. An omitted value is false. Enabled settings need at least one label condition in the mode; disabled settings may have none, but still need duration and mode.<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -12119,7 +12119,7 @@ Apply automatic case reactivation only when the case satisfies all configured la
         <td><b><a href="#casesettingsspeccaselifecyclecasereactivationsettingsmodematchlabelslabelsindex">labels</a></b></td>
         <td>[]object</td>
         <td>
-          Label conditions for the case, AND-evaluated; every condition must match. Each condition requires its key to exist and, when values are specified, its value to match any listed value. Must not be empty.<br/>
+          Label conditions for the case, AND-evaluated; every condition must match. Each condition requires its key to exist and its value to match any listed value, and needs at least one value. Must not be empty when enabled is true; disabled settings may have no conditions.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -12153,7 +12153,7 @@ CaseSettingsMatchLabelCondition is the MatchLabelCondition object of the API.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          Accepted label values, OR-evaluated for this key. An absent or empty list checks only that the key exists, regardless of its value.<br/>
+          Accepted label values, OR-evaluated for this key. At least one value is required: an absent or empty list returns 400, also when the settings are disabled.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -12207,7 +12207,7 @@ CaseSettingsKPISettings is the KPISettings object of the API.
         <td><b>enabled</b></td>
         <td>boolean</td>
         <td>
-          Enable or disable this threshold entry.<br/>
+          Enable or disable this threshold entry. An omitted value is false, not true.<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -12246,7 +12246,7 @@ CaseSettingsKPISettings is the KPISettings object of the API.
 
 
 
-Configuration for automatic priority escalation of unacknowledged cases. Optional in requests: when it is omitted, the system stores the default {enabled: false}, so no case is escalated. Always present in responses. On update, omitting this field resets the stored configuration to that default; when present it replaces the stored configuration wholesale.
+Configuration for automatic priority escalation of unacknowledged cases. Always present in responses: {enabled: false} when nothing is stored, so no case is escalated. A rule escalates to a more severe priority than its fromPriority.
 
 <table>
     <thead>
@@ -12268,7 +12268,7 @@ Configuration for automatic priority escalation of unacknowledged cases. Optiona
         <td><b><a href="#casesettingsspeccaselifecyclepriorityescalationsettingsrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Escalation rules. Each rule applies to cases at its fromPriority; at most one rule per fromPriority. An empty list means no escalation rule is configured.<br/>
+          Escalation rules. Each rule applies to cases at its fromPriority; at most one rule per fromPriority. In each rule toPriority must be more severe than fromPriority (CASE_PRIORITY_P1 is the most severe, CASE_PRIORITY_P5 the least). An empty list means no escalation rule is configured.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -12295,7 +12295,7 @@ CaseSettingsPriorityEscalationRule is the PriorityEscalationRule object of the A
         <td><b>fromPriority</b></td>
         <td>enum</td>
         <td>
-          Priority the case must currently have for this rule to apply. CASE_PRIORITY_UNSPECIFIED is not accepted.<br/>
+          Priority the case must currently have for this rule to apply. Priorities run from the most to the least severe: CASE_PRIORITY_P1, CASE_PRIORITY_P2, CASE_PRIORITY_P3, CASE_PRIORITY_P4, CASE_PRIORITY_P5. A rule raises the priority, so CASE_PRIORITY_P1 cannot be a fromPriority: no priority is more severe. CASE_PRIORITY_UNSPECIFIED is not accepted.<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -12311,7 +12311,7 @@ CaseSettingsPriorityEscalationRule is the PriorityEscalationRule object of the A
         <td><b>toPriority</b></td>
         <td>enum</td>
         <td>
-          Priority the case is raised to, for example CASE_PRIORITY_P2 when fromPriority is CASE_PRIORITY_P3. Must be more severe than fromPriority: an equal or a less severe priority returns 400. CASE_PRIORITY_UNSPECIFIED is not accepted.<br/>
+          Priority the case is raised to, for example CASE_PRIORITY_P2 when fromPriority is CASE_PRIORITY_P3. Must be more severe than fromPriority, in the order CASE_PRIORITY_P1 (most severe), CASE_PRIORITY_P2, CASE_PRIORITY_P3, CASE_PRIORITY_P4, CASE_PRIORITY_P5 (least severe). An equal or a less severe priority returns 400, for example fromPriority CASE_PRIORITY_P1 with toPriority CASE_PRIORITY_P1. CASE_PRIORITY_UNSPECIFIED is not accepted.<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -12325,7 +12325,7 @@ CaseSettingsPriorityEscalationRule is the PriorityEscalationRule object of the A
 
 
 
-Configuration for case priority changes driven by indicator updates. New setting, optional in requests: when it is omitted, the system applies the default {allowedUpdates: [CASE_PRIORITY_UPDATE_SETTING_ESCALATION]}, so only escalations are allowed. When it is provided, allowedUpdates must not be null; omitting it is equivalent to an empty list, which is accepted and means no priority update results in a priority change. Always present in responses; reads surface the default when nothing is stored. On update, omitting this field clears the stored configuration; when present it replaces the stored configuration wholesale.
+Configuration for case priority changes driven by indicator updates. New setting, optional in requests: when it is omitted, the system applies the default {allowedUpdates: [CASE_PRIORITY_UPDATE_SETTING_ESCALATION]}, so only escalations are allowed. When it is provided, allowedUpdates must not be null; omitting it is equivalent to an empty list, which is accepted and means no priority update results in a priority change. Always present in responses; the default is returned when nothing is stored.
 
 <table>
     <thead>
@@ -12354,7 +12354,7 @@ Configuration for case priority changes driven by indicator updates. New setting
 
 
 
-Configuration for resolution codes available when resolving or closing a case. On update, omitting this field clears the stored configuration and reads then surface the system defaults; when present it replaces the stored configuration wholesale.
+Configuration for resolution codes available when resolving or closing a case. Always present in responses: the system defaults (enforcement optional, all 10 default codes enabled) when nothing is stored.
 
 <table>
     <thead>
@@ -12378,14 +12378,14 @@ Configuration for resolution codes available when resolving or closing a case. O
         <td><b><a href="#casesettingsspeccaselifecycleresolutioncodescustomcodesindex">customCodes</a></b></td>
         <td>[]object</td>
         <td>
-          User-defined resolution codes and their enablement state.<br/>
+          User-defined resolution codes and their enablement state. The order values must be unique within the list: two codes with the same order, also two codes that omit it, return 400. A label that another code has, ignoring case, returns 400.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#casesettingsspeccaselifecycleresolutioncodesdefaultcodesindex">defaultCodes</a></b></td>
         <td>[]object</td>
         <td>
-          Built-in resolution codes and their enablement state.<br/>
+          Built-in resolution codes and their enablement state. The list may be partial or empty: each of the 10 kinds that it leaves out is added with enabled true and with the next orders after the highest order in the list, in the order of the kind enum (an empty list gives the 10 kinds the orders 0 to 9). Responses list all 10 kinds, also when the request listed fewer. A kind listed twice, or two codes with the same order, returns 400.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -12419,7 +12419,7 @@ CaseSettingsCustomResolutionCode is the CustomResolutionCode object of the API.
         <td><b>enabled</b></td>
         <td>boolean</td>
         <td>
-          Whether this resolution code is available for selection.<br/>
+          Whether this resolution code is available for selection. An omitted value is false.<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -12428,7 +12428,7 @@ CaseSettingsCustomResolutionCode is the CustomResolutionCode object of the API.
         <td><b>order</b></td>
         <td>integer</td>
         <td>
-          Display order within the custom codes list. Non-negative and unique within the list.<br/>
+          Display order within the custom codes list. Non-negative and unique within the list. An omitted value is 0, so two codes that omit it return 400.<br/>
           <br/>
             <i>Format</i>: int32<br/>
             <i>Default</i>: 0<br/>
@@ -12469,7 +12469,7 @@ CaseSettingsDefaultResolutionCode is the DefaultResolutionCode object of the API
         <td><b>enabled</b></td>
         <td>boolean</td>
         <td>
-          Whether this resolution code is available for selection.<br/>
+          Whether this resolution code is available for selection. An omitted value is false.<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -12478,7 +12478,7 @@ CaseSettingsDefaultResolutionCode is the DefaultResolutionCode object of the API
         <td><b>order</b></td>
         <td>integer</td>
         <td>
-          Display order within the default codes list. Non-negative and unique within the list.<br/>
+          Display order within the default codes list. Non-negative and unique within the list. An omitted value is 0, so two codes that omit it return 400.<br/>
           <br/>
             <i>Format</i>: int32<br/>
             <i>Default</i>: 0<br/>
@@ -12510,7 +12510,7 @@ Settings for the team
         <td><b>enabled</b></td>
         <td>boolean</td>
         <td>
-          Enable/disable this setting. When this is disabled, no alerts will be processed for cases.<br/>
+          Enable/disable this setting. When this is disabled, no alerts will be processed for cases. An omitted value is false, not true: a request that omits it stores a configuration that processes no alerts.<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -12519,7 +12519,7 @@ Settings for the team
         <td><b><a href="#casesettingsspecglobalindicatorsettingsfilteringconditionsindex">filteringConditions</a></b></td>
         <td>[]object</td>
         <td>
-          Whitelist conditions for the alerts to be processed. Empty list means all alerts are processed. Filtering_condition evaluations will be OR'ed together<br/>
+          Whitelist conditions for the alerts to be processed. Empty list means all alerts are processed. Filtering_condition evaluations will be OR'ed together. Each condition has its own enabled flag: an omitted value is false, and responses return it explicitly.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -12546,7 +12546,7 @@ CaseSettingsIndicatorFilter is the IndicatorFilter object of the API.
         <td><b>enabled</b></td>
         <td>boolean</td>
         <td>
-          Enable/disable this filter<br/>
+          Enable/disable this filter. An omitted value is stored as false, and a response returns it as false.<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -12941,7 +12941,7 @@ The case lifecycle settings that this override changes.
         <td><b><a href="#casesettingsspeclabeloverridesitemsindexcaselifecyclecasereactivationsettings">caseReactivationSettings</a></b></td>
         <td>object</td>
         <td>
-          Configuration for automatic case reactivation.<br/>
+          Configuration for automatic case reactivation. When it is set, enabled, duration and mode are required.<br/>
         </td>
         <td>false</td>
       </tr><tr>
@@ -12955,7 +12955,7 @@ The case lifecycle settings that this override changes.
         <td><b><a href="#casesettingsspeclabeloverridesitemsindexcaselifecyclepriorityescalationsettings">priorityEscalationSettings</a></b></td>
         <td>object</td>
         <td>
-          Configuration for automatic priority escalation of unacknowledged cases.<br/>
+          Configuration for automatic priority escalation of unacknowledged cases. In each rule toPriority must be more severe than fromPriority, else the request returns 400.<br/>
         </td>
         <td>false</td>
       </tr><tr>
@@ -13039,7 +13039,7 @@ Configuration for inactive cases resolution.
         <td><b>enabled</b></td>
         <td>boolean</td>
         <td>
-          Enable/disable automatic resolution<br/>
+          Enable/disable automatic resolution. An omitted value is false.<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -13058,7 +13058,7 @@ Configuration for inactive cases resolution.
 
 
 
-Configuration for automatic case reactivation.
+Configuration for automatic case reactivation. When it is set, enabled, duration and mode are required.
 
 <table>
     <thead>
@@ -13141,7 +13141,7 @@ Apply automatic case reactivation only when the case satisfies all configured la
         <td><b><a href="#casesettingsspeclabeloverridesitemsindexcaselifecyclecasereactivationsettingsmodematchlabelslabelsindex">labels</a></b></td>
         <td>[]object</td>
         <td>
-          Label conditions for the case, AND-evaluated; every condition must match. Each condition requires its key to exist and, when values are specified, its value to match any listed value. Must not be empty.<br/>
+          Label conditions for the case, AND-evaluated; every condition must match. Each condition requires its key to exist and its value to match any listed value, and needs at least one value. Must not be empty when enabled is true; disabled settings may have no conditions.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -13175,7 +13175,7 @@ CaseSettingsMatchLabelCondition is the MatchLabelCondition object of the API.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          Accepted label values, OR-evaluated for this key. An absent or empty list checks only that the key exists, regardless of its value.<br/>
+          Accepted label values, OR-evaluated for this key. At least one value is required: an absent or empty list returns 400, also when the settings are disabled.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -13229,7 +13229,7 @@ CaseSettingsKPISettings is the KPISettings object of the API.
         <td><b>enabled</b></td>
         <td>boolean</td>
         <td>
-          Enable or disable this threshold entry.<br/>
+          Enable or disable this threshold entry. An omitted value is false, not true.<br/>
           <br/>
             <i>Default</i>: false<br/>
         </td>
@@ -13268,7 +13268,7 @@ CaseSettingsKPISettings is the KPISettings object of the API.
 
 
 
-Configuration for automatic priority escalation of unacknowledged cases.
+Configuration for automatic priority escalation of unacknowledged cases. In each rule toPriority must be more severe than fromPriority, else the request returns 400.
 
 <table>
     <thead>
@@ -13290,7 +13290,7 @@ Configuration for automatic priority escalation of unacknowledged cases.
         <td><b><a href="#casesettingsspeclabeloverridesitemsindexcaselifecyclepriorityescalationsettingsrulesindex">rules</a></b></td>
         <td>[]object</td>
         <td>
-          Escalation rules. Each rule applies to cases at its fromPriority; at most one rule per fromPriority. An empty list means no escalation rule is configured.<br/>
+          Escalation rules. Each rule applies to cases at its fromPriority; at most one rule per fromPriority. In each rule toPriority must be more severe than fromPriority (CASE_PRIORITY_P1 is the most severe, CASE_PRIORITY_P5 the least). An empty list means no escalation rule is configured.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -13317,7 +13317,7 @@ CaseSettingsPriorityEscalationRule is the PriorityEscalationRule object of the A
         <td><b>fromPriority</b></td>
         <td>enum</td>
         <td>
-          Priority the case must currently have for this rule to apply. CASE_PRIORITY_UNSPECIFIED is not accepted.<br/>
+          Priority the case must currently have for this rule to apply. Priorities run from the most to the least severe: CASE_PRIORITY_P1, CASE_PRIORITY_P2, CASE_PRIORITY_P3, CASE_PRIORITY_P4, CASE_PRIORITY_P5. A rule raises the priority, so CASE_PRIORITY_P1 cannot be a fromPriority: no priority is more severe. CASE_PRIORITY_UNSPECIFIED is not accepted.<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -13333,7 +13333,7 @@ CaseSettingsPriorityEscalationRule is the PriorityEscalationRule object of the A
         <td><b>toPriority</b></td>
         <td>enum</td>
         <td>
-          Priority the case is raised to, for example CASE_PRIORITY_P2 when fromPriority is CASE_PRIORITY_P3. Must be more severe than fromPriority: an equal or a less severe priority returns 400. CASE_PRIORITY_UNSPECIFIED is not accepted.<br/>
+          Priority the case is raised to, for example CASE_PRIORITY_P2 when fromPriority is CASE_PRIORITY_P3. Must be more severe than fromPriority, in the order CASE_PRIORITY_P1 (most severe), CASE_PRIORITY_P2, CASE_PRIORITY_P3, CASE_PRIORITY_P4, CASE_PRIORITY_P5 (least severe). An equal or a less severe priority returns 400, for example fromPriority CASE_PRIORITY_P1 with toPriority CASE_PRIORITY_P1. CASE_PRIORITY_UNSPECIFIED is not accepted.<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
