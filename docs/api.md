@@ -11855,21 +11855,21 @@ CaseSettingsSpec defines the desired state of a CaseSettings.
         <td><b><a href="#casesettingsspeccaselinkingoptions">caseLinkingOptions</a></b></td>
         <td>object</td>
         <td>
-          Configuration for automatic case linking rules. Removing it from the resource removes all automatic case-linking rules; rules [] has the same meaning.<br/>
+          Configuration for automatic case linking rules. Omitted when no automatic case-linking rules are configured; rules: [] has the same meaning.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#casesettingsspeclabeloverrides">labelOverrides</a></b></td>
         <td>object</td>
         <td>
-          Ordered list of label overrides on top of the case lifecycle settings. A new case gets the settings of the first override whose label is on the indicator that creates the case. Removing it from the resource removes all label overrides. At most 10 items, and each label key and value pair appears at most once.<br/>
+          Ordered list of label overrides on top of the case lifecycle settings. A new case gets the settings of the first override whose label is on the indicator that creates the case. Omitted when the team configuration has no label overrides.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Human-readable name for the team configuration. Removing it from the resource resets the name to the default of the API.<br/>
+          Human-readable name for the team configuration<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -11926,7 +11926,7 @@ Case lifecycle settings for the team
         <td><b><a href="#casesettingsspeccaselifecycleautoclose">autoClose</a></b></td>
         <td>object</td>
         <td>
-          Configuration for automatically closing resolved cases after a certain period. Removing it from the resource resets it to the default of the API, which closes resolved cases after 1 week.<br/>
+          Configuration for automatically closing resolved cases after a certain period. If not defined, it will fallback to auto closure after 1 week.<br/>
         </td>
         <td>false</td>
       </tr><tr>
@@ -11940,7 +11940,7 @@ Case lifecycle settings for the team
         <td><b><a href="#casesettingsspeccaselifecyclekpi">kpi</a></b></td>
         <td>object</td>
         <td>
-          KPI thresholds for acknowledgement and resolution, grouped by case priority. Removing it from the resource removes all KPI thresholds.<br/>
+          KPI thresholds for acknowledgement and resolution, grouped by case priority.<br/>
         </td>
         <td>false</td>
       </tr><tr>
@@ -12007,7 +12007,7 @@ Configuration for inactive cases resolution.
 
 
 
-Configuration for automatically closing resolved cases after a certain period. Removing it from the resource resets it to the default of the API, which closes resolved cases after 1 week.
+Configuration for automatically closing resolved cases after a certain period. If not defined, it will fallback to auto closure after 1 week.
 
 <table>
     <thead>
@@ -12165,7 +12165,7 @@ CaseSettingsMatchLabelCondition is the MatchLabelCondition object of the API.
 
 
 
-KPI thresholds for acknowledgement and resolution, grouped by case priority. Removing it from the resource removes all KPI thresholds.
+KPI thresholds for acknowledgement and resolution, grouped by case priority.
 
 <table>
     <thead>
@@ -12736,7 +12736,7 @@ Entity label filter.values.
 
 
 
-Configuration for automatic case linking rules. Removing it from the resource removes all automatic case-linking rules; rules [] has the same meaning.
+Configuration for automatic case linking rules. Omitted when no automatic case-linking rules are configured; rules: [] has the same meaning.
 
 <table>
     <thead>
@@ -12842,7 +12842,7 @@ CaseSettingsLinkingLabelRule is the LinkingLabelRule object of the API.
 
 
 
-Ordered list of label overrides on top of the case lifecycle settings. A new case gets the settings of the first override whose label is on the indicator that creates the case. Removing it from the resource removes all label overrides. At most 10 items, and each label key and value pair appears at most once.
+Ordered list of label overrides on top of the case lifecycle settings. A new case gets the settings of the first override whose label is on the indicator that creates the case. Omitted when the team configuration has no label overrides.
 
 <table>
     <thead>

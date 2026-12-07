@@ -26,18 +26,18 @@ type CaseSettingsSpec struct {
 	// Case lifecycle settings for the team
 	CaseLifecycle CaseSettingsCaseLifecycle `json:"caseLifecycle"`
 
-	// Configuration for automatic case linking rules. Removing it from the resource removes all automatic case-linking rules; rules [] has the same meaning.
+	// Configuration for automatic case linking rules. Omitted when no automatic case-linking rules are configured; rules: [] has the same meaning.
 	// +optional
 	CaseLinkingOptions *CaseSettingsCaseLinkingOptions `json:"caseLinkingOptions,omitempty"`
 
 	// Settings for the team
 	GlobalIndicatorSettings CaseSettingsGlobalIndicatorSettings `json:"globalIndicatorSettings"`
 
-	// Ordered list of label overrides on top of the case lifecycle settings. A new case gets the settings of the first override whose label is on the indicator that creates the case. Removing it from the resource removes all label overrides. At most 10 items, and each label key and value pair appears at most once.
+	// Ordered list of label overrides on top of the case lifecycle settings. A new case gets the settings of the first override whose label is on the indicator that creates the case. Omitted when the team configuration has no label overrides.
 	// +optional
 	LabelOverrides *CaseSettingsLabelOverrides `json:"labelOverrides,omitempty"`
 
-	// Human-readable name for the team configuration. Removing it from the resource resets the name to the default of the API.
+	// Human-readable name for the team configuration
 	// +optional
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=4096
@@ -50,7 +50,7 @@ type CaseSettingsCaseLifecycle struct {
 	// +kubebuilder:validation:Enum=ignore;createCase;ignoreAndResolve
 	AlertSuppressionStrategy string `json:"alertSuppressionStrategy"`
 
-	// Configuration for automatically closing resolved cases after a certain period. Removing it from the resource resets it to the default of the API, which closes resolved cases after 1 week.
+	// Configuration for automatically closing resolved cases after a certain period. If not defined, it will fallback to auto closure after 1 week.
 	// +optional
 	AutoClose *CaseSettingsAutoCloseConfig `json:"autoClose,omitempty"`
 
@@ -61,7 +61,7 @@ type CaseSettingsCaseLifecycle struct {
 	// +optional
 	CaseReactivationSettings *CaseSettingsCaseReactivationSettings `json:"caseReactivationSettings,omitempty"`
 
-	// KPI thresholds for acknowledgement and resolution, grouped by case priority. Removing it from the resource removes all KPI thresholds.
+	// KPI thresholds for acknowledgement and resolution, grouped by case priority.
 	// +optional
 	Kpi *CaseSettingsCaseKPIs `json:"kpi,omitempty"`
 
@@ -80,11 +80,13 @@ type CaseSettingsCaseLifecycle struct {
 	// Period after resolution during which new cases are snoozed. A number of seconds with the suffix s, for example 300s or 1.5s; units such as 5m or 1h are rejected.
 	// +kubebuilder:validation:MinLength=2
 	// +kubebuilder:validation:MaxLength=30
+	// +kubebuilder:validation:Pattern=`^[0-9]+(\.[0-9]{1,9})?s$`
 	ResolutionSnoozePeriod string `json:"resolutionSnoozePeriod"`
 
 	// Default period during which duplicate or related cases are suppressed. A number of seconds with the suffix s, for example 300s or 1.5s; units such as 5m or 1h are rejected.
 	// +kubebuilder:validation:MinLength=2
 	// +kubebuilder:validation:MaxLength=30
+	// +kubebuilder:validation:Pattern=`^[0-9]+(\.[0-9]{1,9})?s$`
 	SuppressionPeriod string `json:"suppressionPeriod"`
 }
 
@@ -93,6 +95,7 @@ type CaseSettingsAutoCloseConfig struct {
 	// Period after which resolved cases are automatically closed. A number of seconds with the suffix s, for example 300s or 1.5s; units such as 5m or 1h are rejected. At most 90 days (7776000s).
 	// +kubebuilder:validation:MinLength=2
 	// +kubebuilder:validation:MaxLength=30
+	// +kubebuilder:validation:Pattern=`^[0-9]+(\.[0-9]{1,9})?s$`
 	PostResolutionPeriod string `json:"postResolutionPeriod"`
 }
 
@@ -104,6 +107,7 @@ type CaseSettingsAutoResolveConfig struct {
 	// Period of inactivity after which cases are automatically resolved. A number of seconds with the suffix s, for example 300s or 1.5s; units such as 5m or 1h are rejected.
 	// +kubebuilder:validation:MinLength=2
 	// +kubebuilder:validation:MaxLength=30
+	// +kubebuilder:validation:Pattern=`^[0-9]+(\.[0-9]{1,9})?s$`
 	InactivePeriod string `json:"inactivePeriod"`
 }
 
@@ -112,6 +116,7 @@ type CaseSettingsCaseReactivationSettings struct {
 	// Window after a case's resolution during which a new matching signal reactivates it. Must be a whole number of seconds between 1 minute (60s) and 7 days (604800s), inclusive.
 	// +kubebuilder:validation:MinLength=3
 	// +kubebuilder:validation:MaxLength=7
+	// +kubebuilder:validation:Pattern=`^([6-9][0-9]|[1-9][0-9]{2,4}|[1-5][0-9]{5}|60([0-3][0-9]{3}|4[0-7][0-9]{2}|4800))s$`
 	Duration string `json:"duration"`
 
 	// Enable or disable automatic case reactivation. An omitted value is false. Enabled settings need at least one label condition in the mode; disabled settings may have none, but still need duration and mode.
@@ -174,6 +179,7 @@ type CaseSettingsKPISettings struct {
 	// +optional
 	// +kubebuilder:validation:MinLength=2
 	// +kubebuilder:validation:MaxLength=30
+	// +kubebuilder:validation:Pattern=`^[0-9]+(\.[0-9]{1,9})?s$`
 	Threshold *string `json:"threshold,omitempty"`
 
 	// Type of KPI this threshold applies to (acknowledgement or resolution).
@@ -202,6 +208,7 @@ type CaseSettingsPriorityEscalationRule struct {
 	// Time a case may remain unacknowledged at fromPriority before it is escalated. The timer starts when the case reaches fromPriority while unacknowledged, or when it is unacknowledged again; acknowledging the case stops the timer, and an escalation restarts it for the next rule. Whole number of seconds greater than zero; for example 36000s is 10 hours.
 	// +kubebuilder:validation:MinLength=2
 	// +kubebuilder:validation:MaxLength=12
+	// +kubebuilder:validation:Pattern=`^[1-9][0-9]{0,10}s$`
 	Period string `json:"period"`
 
 	// Priority the case is raised to, for example CASE_PRIORITY_P2 when fromPriority is CASE_PRIORITY_P3. Must be more severe than fromPriority, in the order CASE_PRIORITY_P1 (most severe), CASE_PRIORITY_P2, CASE_PRIORITY_P3, CASE_PRIORITY_P4, CASE_PRIORITY_P5 (least severe). An equal or a less severe priority returns 400, for example fromPriority CASE_PRIORITY_P1 with toPriority CASE_PRIORITY_P1. CASE_PRIORITY_UNSPECIFIED is not accepted.
@@ -456,12 +463,14 @@ type CaseSettingsCaseLifecycleOverride struct {
 	// +optional
 	// +kubebuilder:validation:MinLength=2
 	// +kubebuilder:validation:MaxLength=30
+	// +kubebuilder:validation:Pattern=`^[0-9]+(\.[0-9]{1,9})?s$`
 	ResolutionSnoozePeriod *string `json:"resolutionSnoozePeriod,omitempty"`
 
 	// Period during which duplicate or related cases are suppressed. A number of seconds with the suffix s, for example 300s or 1.5s; units such as 5m or 1h are rejected.
 	// +optional
 	// +kubebuilder:validation:MinLength=2
 	// +kubebuilder:validation:MaxLength=30
+	// +kubebuilder:validation:Pattern=`^[0-9]+(\.[0-9]{1,9})?s$`
 	SuppressionPeriod *string `json:"suppressionPeriod,omitempty"`
 }
 
@@ -470,6 +479,7 @@ type CaseSettingsCaseReactivationSettingsOverride struct {
 	// Window after a case's resolution during which a new matching signal reactivates it. Must be a whole number of seconds between 1 minute (60s) and 7 days (604800s), inclusive.
 	// +kubebuilder:validation:MinLength=3
 	// +kubebuilder:validation:MaxLength=7
+	// +kubebuilder:validation:Pattern=`^([6-9][0-9]|[1-9][0-9]{2,4}|[1-5][0-9]{5}|60([0-3][0-9]{3}|4[0-7][0-9]{2}|4800))s$`
 	Duration string `json:"duration"`
 
 	// Enable or disable automatic case reactivation. An omitted value returns 400.

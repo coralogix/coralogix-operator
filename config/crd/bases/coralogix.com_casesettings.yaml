@@ -58,9 +58,8 @@ spec:
                     type: string
                   autoClose:
                     description: Configuration for automatically closing resolved
-                      cases after a certain period. Removing it from the resource
-                      resets it to the default of the API, which closes resolved cases
-                      after 1 week.
+                      cases after a certain period. If not defined, it will fallback
+                      to auto closure after 1 week.
                     properties:
                       postResolutionPeriod:
                         description: Period after which resolved cases are automatically
@@ -69,6 +68,7 @@ spec:
                           90 days (7776000s).
                         maxLength: 30
                         minLength: 2
+                        pattern: ^[0-9]+(\.[0-9]{1,9})?s$
                         type: string
                     required:
                     - postResolutionPeriod
@@ -86,6 +86,7 @@ spec:
                           300s or 1.5s; units such as 5m or 1h are rejected.
                         maxLength: 30
                         minLength: 2
+                        pattern: ^[0-9]+(\.[0-9]{1,9})?s$
                         type: string
                     required:
                     - enabled
@@ -102,6 +103,7 @@ spec:
                           inclusive.
                         maxLength: 7
                         minLength: 3
+                        pattern: ^([6-9][0-9]|[1-9][0-9]{2,4}|[1-5][0-9]{5}|60([0-3][0-9]{3}|4[0-7][0-9]{2}|4800))s$
                         type: string
                       enabled:
                         default: false
@@ -162,8 +164,7 @@ spec:
                     type: object
                   kpi:
                     description: KPI thresholds for acknowledgement and resolution,
-                      grouped by case priority. Removing it from the resource removes
-                      all KPI thresholds.
+                      grouped by case priority.
                     properties:
                       thresholds:
                         description: List of KPI thresholds for different case priorities.
@@ -192,6 +193,7 @@ spec:
                                 example 300s or 1.5s; units such as 5m or 1h are rejected.
                               maxLength: 30
                               minLength: 2
+                              pattern: ^[0-9]+(\.[0-9]{1,9})?s$
                               type: string
                             type:
                               description: Type of KPI this threshold applies to (acknowledgement
@@ -249,6 +251,7 @@ spec:
                                 than zero; for example 36000s is 10 hours.
                               maxLength: 12
                               minLength: 2
+                              pattern: ^[1-9][0-9]{0,10}s$
                               type: string
                             toPriority:
                               description: Priority the case is raised to, for example
@@ -408,6 +411,7 @@ spec:
                       300s or 1.5s; units such as 5m or 1h are rejected.
                     maxLength: 30
                     minLength: 2
+                    pattern: ^[0-9]+(\.[0-9]{1,9})?s$
                     type: string
                   suppressionPeriod:
                     description: Default period during which duplicate or related
@@ -415,6 +419,7 @@ spec:
                       for example 300s or 1.5s; units such as 5m or 1h are rejected.
                     maxLength: 30
                     minLength: 2
+                    pattern: ^[0-9]+(\.[0-9]{1,9})?s$
                     type: string
                 required:
                 - alertSuppressionStrategy
@@ -423,9 +428,9 @@ spec:
                 - suppressionPeriod
                 type: object
               caseLinkingOptions:
-                description: Configuration for automatic case linking rules. Removing
-                  it from the resource removes all automatic case-linking rules; rules
-                  [] has the same meaning.
+                description: 'Configuration for automatic case linking rules. Omitted
+                  when no automatic case-linking rules are configured; rules: [] has
+                  the same meaning.'
                 properties:
                   rules:
                     description: Linking rules. OR-evaluated; a case is linked when
@@ -587,9 +592,8 @@ spec:
               labelOverrides:
                 description: Ordered list of label overrides on top of the case lifecycle
                   settings. A new case gets the settings of the first override whose
-                  label is on the indicator that creates the case. Removing it from
-                  the resource removes all label overrides. At most 10 items, and
-                  each label key and value pair appears at most once.
+                  label is on the indicator that creates the case. Omitted when the
+                  team configuration has no label overrides.
                 properties:
                   items:
                     description: Label overrides in the order of evaluation. Each
@@ -623,6 +627,7 @@ spec:
                                     (7776000s).
                                   maxLength: 30
                                   minLength: 2
+                                  pattern: ^[0-9]+(\.[0-9]{1,9})?s$
                                   type: string
                               required:
                               - postResolutionPeriod
@@ -641,6 +646,7 @@ spec:
                                     such as 5m or 1h are rejected.
                                   maxLength: 30
                                   minLength: 2
+                                  pattern: ^[0-9]+(\.[0-9]{1,9})?s$
                                   type: string
                               required:
                               - enabled
@@ -657,6 +663,7 @@ spec:
                                     (60s) and 7 days (604800s), inclusive.
                                   maxLength: 7
                                   minLength: 3
+                                  pattern: ^([6-9][0-9]|[1-9][0-9]{2,4}|[1-5][0-9]{5}|60([0-3][0-9]{3}|4[0-7][0-9]{2}|4800))s$
                                   type: string
                                 enabled:
                                   description: Enable or disable automatic case reactivation.
@@ -750,6 +757,7 @@ spec:
                                           or 1.5s; units such as 5m or 1h are rejected.
                                         maxLength: 30
                                         minLength: 2
+                                        pattern: ^[0-9]+(\.[0-9]{1,9})?s$
                                         type: string
                                       type:
                                         description: Type of KPI this threshold applies
@@ -811,6 +819,7 @@ spec:
                                           than zero; for example 36000s is 10 hours.
                                         maxLength: 12
                                         minLength: 2
+                                        pattern: ^[1-9][0-9]{0,10}s$
                                         type: string
                                       toPriority:
                                         description: Priority the case is raised to,
@@ -882,6 +891,7 @@ spec:
                                 are rejected.
                               maxLength: 30
                               minLength: 2
+                              pattern: ^[0-9]+(\.[0-9]{1,9})?s$
                               type: string
                             suppressionPeriod:
                               description: Period during which duplicate or related
@@ -890,6 +900,7 @@ spec:
                                 5m or 1h are rejected.
                               maxLength: 30
                               minLength: 2
+                              pattern: ^[0-9]+(\.[0-9]{1,9})?s$
                               type: string
                           type: object
                         label:
@@ -918,8 +929,7 @@ spec:
                     type: array
                 type: object
               name:
-                description: Human-readable name for the team configuration. Removing
-                  it from the resource resets the name to the default of the API.
+                description: Human-readable name for the team configuration
                 maxLength: 4096
                 minLength: 1
                 type: string
