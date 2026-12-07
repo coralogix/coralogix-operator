@@ -75,8 +75,12 @@ type e2eFile struct {
 	// active one without an id, such as the Get of the active case settings. The live tests then
 	// start from a team with none: they read the active resource and delete it by its id (404 is
 	// success), because a resource that an earlier run left makes every create fail. Operation is the
-	// SDK method of the client that takes only the context, and ID is the Go path of the id in its
-	// response, such as CaseSettings.Id. The id must be a string in the path of Delete.
+	// SDK method of the client that takes only the context, ID is the Go path of the id in its
+	// response, such as CaseSettings.Id, and Name the Go path of its name, a string or a pointer to
+	// one. The id must be a string in the path of Delete. The step deletes the resource only when its
+	// name starts with OwnedPrefix, the prefix of the names that the tests give, and only when the
+	// environment variable E2E_DISPOSABLE_TEAM is set. Any other resource stops the test with a
+	// message that names it, and is never deleted.
 	ClearActive *clearActive `yaml:"clearActive"`
 	// RemovedWhen states that a remove keeps the resource in the List, with a field set to a value
 	// that marks it as removed, such as the status of a user that was deactivated. The live tests
@@ -2103,8 +2107,10 @@ func deleteClears(d *kindData, ix *refIndex, file *e2eFile) error {
 
 // clearActive is the clearActive key of e2e.yaml.
 type clearActive struct {
-	Operation string `yaml:"operation"`
-	ID        string `yaml:"id"`
+	Operation   string `yaml:"operation"`
+	ID          string `yaml:"id"`
+	Name        string `yaml:"name"`
+	OwnedPrefix string `yaml:"ownedPrefix"`
 }
 
 var goIdentifier = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
@@ -2127,13 +2133,19 @@ func clearActiveStart(d *kindData, file *e2eFile) error {
 		return invalid("id names no field of the response")
 	case d.IDQuerySetter != "" || d.GetFromList || d.IDBits != 0 || d.DeleteIDs != nil:
 		return invalid("clearActive needs a string id in the path of Delete")
+	case c.Name == "":
+		return invalid("name names no field of the response: the test deletes only a resource that it owns")
+	case strings.TrimSpace(c.OwnedPrefix) == "" || c.OwnedPrefix != strings.TrimSpace(c.OwnedPrefix):
+		return invalid("ownedPrefix is blank: the test deletes only a resource whose name starts with it")
 	}
-	for _, name := range strings.Split(c.ID, ".") {
-		if !goIdentifier.MatchString(name) {
-			return invalid("id %q is not a Go field path", c.ID)
+	for _, path := range []string{c.ID, c.Name} {
+		for _, name := range strings.Split(path, ".") {
+			if !goIdentifier.MatchString(name) {
+				return invalid("%q is not a Go field path", path)
+			}
 		}
 	}
-	d.ClearActiveOperation, d.ClearActiveID = c.Operation, c.ID
+	d.ClearActiveOperation, d.ClearActiveID, d.ClearActiveName, d.ClearActivePrefix = c.Operation, c.ID, c.Name, c.OwnedPrefix
 	return nil
 }
 

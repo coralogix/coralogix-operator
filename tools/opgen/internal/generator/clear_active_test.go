@@ -8,12 +8,14 @@ import (
 const thingE2EBase = "values:\n  destinations: [https://example.com]\nsubstitutions:\n  sample-tags: '@{uuid}'\n"
 
 // The API keeps one resource per team and an earlier run may have left it, so each Describe finds
-// the active resource and deletes it by its id before it starts. The kind runs one spec at a time,
-// and a team that holds none (404) is a success.
+// the active resource before it starts. It deletes the resource only when its name has the prefix
+// of the names of the tests and the team is declared disposable, and stops the test with a message
+// that names any other resource. The kind runs one spec at a time, and a team that holds none (404)
+// is a success.
 func TestClearActiveStartsBothDescribesFromATeamWithNone(t *testing.T) {
 	t.Parallel()
 	root, input := syntheticRoot(t)
-	writeThingE2E(t, root, thingE2EBase+"clearActive:\n  operation: ThingsServiceGetActiveThing\n  id: Thing.Id\n")
+	writeThingE2E(t, root, thingE2EBase+"clearActive:\n  operation: ThingsServiceGetActiveThing\n  id: Thing.Id\n  name: Thing.Name\n  ownedPrefix: e2e-thing\n")
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
 	}
@@ -29,7 +31,15 @@ func TestClearActiveStartsBothDescribesFromATeamWithNone(t *testing.T) {
 	for _, want := range []string{
 		"apiClient.ThingsServiceGetActiveThing(ctx).Execute()",
 		"cxsdk.IsNotFound(apiErr)",
-		"active.Thing.Id).Execute()",
+		"id := active.Thing.Id",
+		"reflect.Indirect(reflect.ValueOf(active.Thing.Name))",
+		// A Thing that the tests did not create stops the test, and is never deleted.
+		`if !strings.HasPrefix(name, "e2e-thing") {`,
+		"The test never deletes it: delete it by hand",
+		// The tests delete a Thing of their own only in a team that exists for the tests.
+		`if os.Getenv("E2E_DISPOSABLE_TEAM") == "" {`,
+		"set E2E_DISPOSABLE_TEAM=true",
+		"ThingsServiceDeleteThing(ctx, id).Execute()",
 	} {
 		if !strings.Contains(helper, want) {
 			t.Errorf("the clean start lacks %q:\n%s", want, helper)
@@ -54,8 +64,10 @@ func TestClearActiveChecksItsNames(t *testing.T) {
 	t.Parallel()
 	for name, test := range map[string]struct{ file, want string }{
 		"an operation that is no name": {"clearActive:\n  operation: 'Get Active'\n  id: Thing.Id\n", "is not the name of an SDK method"},
-		"no id":                        {"clearActive:\n  operation: GetActiveThing\n", "names no field of the response"},
-		"an id that is no field path":  {"clearActive:\n  operation: GetActiveThing\n  id: Thing..Id\n", "is not a Go field path"},
+		"no id":                        {"clearActive:\n  operation: GetActiveThing\n  name: Thing.Name\n  ownedPrefix: e2e-thing\n", "names no field of the response"},
+		"an id that is no field path":  {"clearActive:\n  operation: GetActiveThing\n  id: Thing..Id\n  name: Thing.Name\n  ownedPrefix: e2e-thing\n", "is not a Go field path"},
+		"no name":                      {"clearActive:\n  operation: GetActiveThing\n  id: Thing.Id\n  ownedPrefix: e2e-thing\n", "names no field of the response"},
+		"no owned prefix":              {"clearActive:\n  operation: GetActiveThing\n  id: Thing.Id\n  name: Thing.Name\n", "ownedPrefix is blank"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -71,7 +83,7 @@ func TestClearActiveChecksItsNames(t *testing.T) {
 // A kind whose Delete has no id in its path has nothing to delete by the active id.
 func TestClearActiveNeedsAStringIDInThePathOfDelete(t *testing.T) {
 	t.Parallel()
-	err := clearActiveStart(&kindData{IDQuerySetter: "Id"}, &e2eFile{ClearActive: &clearActive{Operation: "GetActiveThing", ID: "Thing.Id"}})
+	err := clearActiveStart(&kindData{IDQuerySetter: "Id"}, &e2eFile{ClearActive: &clearActive{Operation: "GetActiveThing", ID: "Thing.Id", Name: "Thing.Name", OwnedPrefix: "e2e-thing"}})
 	if err == nil || !strings.Contains(err.Error(), "needs a string id in the path of Delete") {
 		t.Fatalf("want an error about the id of Delete, got %v", err)
 	}
