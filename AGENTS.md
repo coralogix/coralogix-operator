@@ -96,6 +96,14 @@ cd tools/opgen && go run ./cmd/opgen check \
 - An API field that Create does not have but Update does (`OPERATOR_UPDATE_ONLY_FIELD`) stops the run. The renderer cannot send a field in only one request, and it must not drop one without a word. Add `skip: true` for the field to keep it out of the CR and the requests, or extend the renderer.
 - A handwritten entry of a generated kind in `PROJECT`, `config/crd/kustomization.yaml`, or the Helm `cluster_role.yaml` stops the run (`OPERATOR_DUPLICATE_ENTRY`). Remove the handwritten entry when a kind moves to generated code.
 - `tools/opgen/kinds/<kind>/e2e.yaml` holds only the e2e values that the contract cannot state.
+  - The contract states test facts in `x-coralogix-iac`. The e2e specs read two of them in one pass, as the Terraform generator does (`iacknobs.go`). There is no search: a spec that the knobs cannot make needs a line in `e2e.yaml`.
+
+    | Knob | What the e2e spec does |
+    |---|---|
+    | `examples` | A scalar field, or a list of scalars, takes `examples[0]`. Not an enum: the sweep sets its values. A number takes the spelling of a quantity: `0.5` is `"0.5"`, and a whole number stays an exact integer. An example that breaks a limit of the field (type, pattern, length, bounds, items) fails with `E2E_INVALID`. |
+    | `requiredByApi` | The minimal spec sets the field. On an arm of a oneOf that allows none, the minimal spec sets that arm. |
+
+  - A line of `e2e.yaml` for the field wins over a knob, and the generator then does not read the example.
 - Every accepted enum value, enum list item, and oneOf arm of a generated kind must reach the real API in some test.
   - The generator counts them from the CR type tree. A sweep builds extra specs until each one is sent. Step 0 is the full spec. Each later step has one or more copies of the spec. A field with no open value gets the first business value; it gets an accepted zero value only when it has no other.
   - A fixed value of `values:` counts only for what it sends. It never hides the other values of its field. An `omit` path hides nothing either.
