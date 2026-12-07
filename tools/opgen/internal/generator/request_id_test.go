@@ -15,6 +15,7 @@ import (
 // no UID. The CR has no field for the key, and the live test checks that a lost status id finds the
 // same remote object. Thing has no key and gets none of it.
 func TestCreateRequestIDComesFromTheUID(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -48,6 +49,7 @@ func TestCreateRequestIDComesFromTheUID(t *testing.T) {
 
 // A requestValues line cannot set the key beside a request wrapper: the generated Create owns it.
 func TestRequestValuesCannotSetTheCreateKey(t *testing.T) {
+	t.Parallel()
 	contract, err := os.ReadFile(filepath.Join("testdata", "wrapped.yaml"))
 	if err != nil {
 		t.Fatal(err)
@@ -66,6 +68,7 @@ func TestRequestValuesCannotSetTheCreateKey(t *testing.T) {
 // not have. BuildCreate sets it from the UID of the CR and the key of the item, and the live test
 // checks that a lost item id finds the same remote object.
 func TestCollectionCreateItemGetsAKeyPerItem(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -84,6 +87,7 @@ func TestCollectionCreateItemGetsAKeyPerItem(t *testing.T) {
 
 // Only an optional string RequestId that the replace item does not have is the key.
 func TestCollectionCreateItemKeyRules(t *testing.T) {
+	t.Parallel()
 	const createItem = "type ThingToCreate struct {\n\tName      string  `json:\"name\"`\n\tKind      string  `json:\"kind\"`\n\tRequestId *string `json:\"requestId,omitempty\"`\n}"
 	const replaceItem = "type ThingToReplace struct {\n\tId   *string `json:\"id,omitempty\"`\n"
 	t.Run("the replace item has it too", func(t *testing.T) {

@@ -34,6 +34,7 @@ func checkMask(t *testing.T, resource, override string, edit func(string) string
 // api.updateMask.nested names the fields of an object instead of the object, and only the oneOf arm
 // that the CR sets. The golden MaskThing shows the method; this test pins its parts.
 func TestNestedUpdateMask(t *testing.T) {
+	t.Parallel()
 	contract, err := os.ReadFile(filepath.Join("testdata", "openapi.yaml"))
 	if err != nil {
 		t.Fatal(err)
@@ -61,6 +62,7 @@ func TestNestedUpdateMask(t *testing.T) {
 
 // A kind without the key keeps its const mask, so released kinds do not change.
 func TestUpdateMaskWithoutNestedStaysAConst(t *testing.T) {
+	t.Parallel()
 	contract, err := os.ReadFile(filepath.Join("testdata", "openapi.yaml"))
 	if err != nil {
 		t.Fatal(err)
@@ -73,6 +75,7 @@ func TestUpdateMaskWithoutNestedStaysAConst(t *testing.T) {
 
 // A mask in the body takes the mask of the CR too.
 func TestNestedUpdateMaskInBody(t *testing.T) {
+	t.Parallel()
 	contract, err := os.ReadFile(filepath.Join("testdata", "openapi.yaml"))
 	if err != nil {
 		t.Fatal(err)
@@ -86,6 +89,7 @@ func TestNestedUpdateMaskInBody(t *testing.T) {
 }
 
 func TestNestedUpdateMaskChecks(t *testing.T) {
+	t.Parallel()
 	const patchHead = "resource: PatchThing\nmode: existing\nvalidators: {inferred: true}\n"
 	for _, tt := range []struct {
 		name, resource, override string
@@ -148,6 +152,7 @@ func TestNestedUpdateMaskChecks(t *testing.T) {
 // A field that the CR reads from a Secret is set when the CR names only the Secret, so the mask
 // names its path then too. Otherwise the API would keep the stored value.
 func TestNestedUpdateMaskCountsTheSecretAsSet(t *testing.T) {
+	t.Parallel()
 	contract, err := os.ReadFile(filepath.Join("testdata", "openapi.yaml"))
 	if err != nil {
 		t.Fatal(err)

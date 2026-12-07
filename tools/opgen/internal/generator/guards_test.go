@@ -42,12 +42,14 @@ func checkUpdateOnly(t *testing.T, overrides string) error {
 // in the CR: Create leaves it out and Update sends it. Without that default the shared model
 // already rejects the field, and a skip line leaves it out of both requests.
 func TestUpdateOnlyFieldWithContractDefaultIsInTheCR(t *testing.T) {
+	t.Parallel()
 	if err := checkUpdateOnly(t, updateOnlyOverrides); err != nil {
 		t.Fatalf("an Update-only field with a contract default must pass: %v", err)
 	}
 }
 
 func TestUpdateOnlyFieldCanBeSkipped(t *testing.T) {
+	t.Parallel()
 	skipped := updateOnlyOverrides + "types:\n  BodyIDThing:\n    fields:\n      limit: {skip: true}\n"
 	if err := checkUpdateOnly(t, skipped); err != nil {
 		t.Fatalf("a skipped Update-only field must pass: %v", err)
@@ -57,6 +59,7 @@ func TestUpdateOnlyFieldCanBeSkipped(t *testing.T) {
 // The generator writes the entry of a kind in the marked block. A handwritten entry of the same
 // kind outside the block would list it twice.
 func TestDuplicateHandwrittenEntryStopsGeneration(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	write := func(rel, text string) {
 		t.Helper()
@@ -105,6 +108,7 @@ func TestDuplicateHandwrittenEntryStopsGeneration(t *testing.T) {
 // The whole run stops when a handwritten entry of a generated kind is left in a marked file, and
 // it writes nothing. This runs the real path: render, collect the entries, check, publish.
 func TestGenerateStopsOnHandwrittenEntry(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	path := filepath.Join(root, "PROJECT")
 	project, err := os.ReadFile(path)

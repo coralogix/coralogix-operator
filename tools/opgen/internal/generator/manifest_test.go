@@ -45,6 +45,7 @@ func entryOf(t *testing.T, m *manifest.Manifest, path string) manifest.Field {
 // A dropItemWhen line states that the item that holds a read-only field is not configuration. The
 // manifest says so with a filter entry. Without the line the field is only computed.
 func TestManifestFilterComesFromTheLine(t *testing.T) {
+	t.Parallel()
 	editAPI, editSDK := filterContract(t)
 	root, input := skipRoot(t, editAPI, editSDK)
 	if err := generateFromInput(input, root, root); err != nil {
@@ -67,6 +68,7 @@ func TestManifestFilterComesFromTheLine(t *testing.T) {
 
 // A dropItemWhen line on a field that the CR holds cannot drop an item: the CR sets the value.
 func TestManifestFilterLineNeedsAFieldThatTheCRLeavesOut(t *testing.T) {
+	t.Parallel()
 	root, input := skipRoot(t, nil, nil)
 	writeThingOverrides(t, root, "types:\n  ThingItem:\n    fields:\n      weight: {dropItemWhen: 3}\n")
 	err := generateFromInput(input, root, root)
@@ -76,6 +78,7 @@ func TestManifestFilterLineNeedsAFieldThatTheCRLeavesOut(t *testing.T) {
 }
 
 func TestManifestFilterLineSetsNoOtherKey(t *testing.T) {
+	t.Parallel()
 	editAPI, editSDK := filterContract(t)
 	root, input := skipRoot(t, editAPI, editSDK)
 	writeThingOverrides(t, root, "types:\n  ThingItem:\n    fields:\n      managed: {dropItemWhen: true, skip: true}\n")
@@ -87,6 +90,7 @@ func TestManifestFilterLineSetsNoOtherKey(t *testing.T) {
 // The generator owns every JSON file of the manifests directory, and no Go file. A kind that is no
 // longer listed loses its manifest.
 func TestPublishRemovesManifestsOfRemovedKinds(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -123,6 +127,7 @@ func TestPublishRemovesManifestsOfRemovedKinds(t *testing.T) {
 // A kind that the format cannot hold gets no manifest, and the run still succeeds. A manifest of an
 // earlier run goes away, so no stale manifest describes the old shape.
 func TestKindWithAShapeThatTheFormatCannotHoldGetsNoManifest(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -207,6 +212,7 @@ func (s crdSchema) find(path string) (*crdSchema, error) {
 // every target path of a manifest is a field of the CRD of its kind, and every enum spelling that a
 // manifest shows is a value that the CRD accepts.
 func TestManifestsMatchTheCRDs(t *testing.T) {
+	t.Parallel()
 	root := operatorRootDir(t)
 	files, err := filepath.Glob(filepath.Join(root, manifestsDir, "*.json"))
 	if err != nil {
@@ -282,6 +288,7 @@ func enumOf(node *crdSchema) []string {
 // that the format takes from the generator: an enum alias shows as the value that it sends, a number
 // is a quoted decimal, and a rule that Coralogix owns is not configuration.
 func TestQuotaAllocationRuleSetManifest(t *testing.T) {
+	t.Parallel()
 	data, err := os.ReadFile(filepath.Join(operatorRootDir(t), manifestPath("QuotaAllocationRuleSet")))
 	if err != nil {
 		t.Fatal(err)

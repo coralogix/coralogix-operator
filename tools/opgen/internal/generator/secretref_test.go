@@ -21,6 +21,7 @@ func writeArmThingOverrides(t *testing.T, root, types string) {
 // A secretRef field reads its value from the Secret on each write, and the controller indexes and
 // watches the Secrets that a CR names.
 func TestSecretRefReadsTheSecretAndWatchesIt(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -58,6 +59,7 @@ func TestSecretRefReadsTheSecretAndWatchesIt(t *testing.T) {
 // An inArms field leaves the top of the spec. Each arm holds it, and the request sends the value of
 // the arm that the CR sets. The conversion of an empty arm still sends an empty object.
 func TestInArmsShowsATopLevelFieldInEachArm(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -86,6 +88,7 @@ func TestInArmsShowsATopLevelFieldInEachArm(t *testing.T) {
 }
 
 func TestSecretRefAndInArmsRejectOtherShapes(t *testing.T) {
+	t.Parallel()
 	for name, types := range map[string]string{
 		"inArms naming a field that is not an arm": "types:\n  ArmThing:\n    fields:\n      url: {inArms: [name]}\n",
 		"inArms on an arm":                         "types:\n  ArmThing:\n    fields:\n      hook: {inArms: [quiet]}\n",
@@ -139,6 +142,7 @@ func TestSecretRefAndInArmsRejectOtherShapes(t *testing.T) {
 }
 
 func TestSecretRefAndInArmsParsing(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, data string
 		valid      bool
@@ -179,6 +183,7 @@ func sharedArmRoot(t *testing.T, validators string) (string, source.Input) {
 // The arm hook shares its component with the arm quiet. inArms gives hook a struct of its own,
 // so the URL and its rule never reach quiet.
 func TestInArmsGivesASharedArmItsOwnType(t *testing.T) {
+	t.Parallel()
 	root, input := sharedArmRoot(t, "")
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -198,6 +203,7 @@ func TestInArmsGivesASharedArmItsOwnType(t *testing.T) {
 
 // inferred: false at the arm path drops the contract limits of the copy in that arm.
 func TestInArmsInfersValidationAtTheArmPath(t *testing.T) {
+	t.Parallel()
 	root, input := skipRoot(t, func(api string) string {
 		return strings.ReplaceAll(api, "url: {type: string, minLength: 0, x-coralogix-presence: true, description: The URL that the thing calls.}",
 			"url: {type: string, minLength: 1, x-coralogix-presence: true, description: The URL that the thing calls.}")
@@ -219,6 +225,7 @@ func TestInArmsInfersValidationAtTheArmPath(t *testing.T) {
 
 // A validators line at the top-level path of a field that inArms moves has no field to apply to.
 func TestInArmsRejectsValidationAtTheTopLevelPath(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	data := "resource: ArmThing\nmode: existing\napi: {updateIDInBody: true}\n" +
 		"validators:\n  inferred: true\n  fields:\n    spec.url: {inferred: false}\n" +
@@ -232,6 +239,7 @@ func TestInArmsRejectsValidationAtTheTopLevelPath(t *testing.T) {
 // A secretRef field counts as set when the CR names only its Secret: in the guard of a request
 // object (requestAs with a dot), and in an exactlyOneOf rule.
 func TestSecretRefCountsTheSecretAsSet(t *testing.T) {
+	t.Parallel()
 	const head = "resource: WrappedThing\nmode: existing\nvalidators:\n  inferred: true\napi:\n  requestWrapper: item\n  serverSetID: true\n  idProperty: id\n  updateIDInBody: true\n  requestValues:\n    create:\n      label: {source: spec.name}\n      requestId: {source: uuid, value: \"cx-operator-create-\"}\n    update:\n      label: {source: spec.name}\n      requestId: {source: uuid, value: \"cx-operator-replace-\"}\n"
 	const fields = "types:\n  WrappedThing:\n    fields:\n      id:\n        readOnly: true\n      title: {requestAs: heading}\n      note: {requestAs: extra.note, secretRef: true}\n"
 	generate := func(t *testing.T, data string) string {
@@ -264,6 +272,7 @@ func TestSecretRefCountsTheSecretAsSet(t *testing.T) {
 // In a component that is only a oneOf, the Secret source of an arm is the same arm: the rule counts
 // the arm once, whichever source the CR names.
 func TestSecretRefInAOneOfComponentIsOneArm(t *testing.T) {
+	t.Parallel()
 	root, input := skipRoot(t, func(api string) string {
 		return strings.Replace(api, "queue: {$ref: '#/components/schemas/QueueThingConfig'}", "queue: {type: string, x-coralogix-presence: true}", 1)
 	}, func(sdk string) string {

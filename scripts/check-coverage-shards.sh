@@ -23,9 +23,15 @@ fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
+# The suite is built once; each filter runs the built binary, which compiles nothing.
+if ! "$ginkgo" build -o "$tmp" ./tests/e2e/ > "$tmp/build.log" 2>&1; then
+  cat "$tmp/build.log" >&2
+  exit 1
+fi
+
 # specs_for <label filter> prints the full text of each spec that would run, sorted.
 specs_for() {
-  if ! "$ginkgo" --dry-run --label-filter="$1" --json-report="$tmp/report.json" ./tests/e2e/ > "$tmp/ginkgo.log" 2>&1; then
+  if ! "$ginkgo" --dry-run --label-filter="$1" --json-report="$tmp/report.json" "$tmp/e2e.test" > "$tmp/ginkgo.log" 2>&1; then
     cat "$tmp/ginkgo.log" >&2
     exit 1
   fi

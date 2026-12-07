@@ -103,14 +103,29 @@ components() {
     in_schemas && /^    [^[:space:]#][^:]*:[[:space:]]*$/ { sub(/^    /, ""); sub(/:[[:space:]]*$/, ""); gsub(/["\047]/, ""); print }
   ' "$spec"
 }
-export -f check
-export old new spec work
-# shellcheck disable=SC2016 # the child shell expands them
-components | xargs -P 8 -I{} bash -c '
-  name=$1 file=$(printf "%s" "$1" | tr "/" "_").txt
-  check "$old" "$work/old-out/components/$file" --resource "$name" --openapi "$spec"
-  check "$new" "$work/new-out/components/$file" --resource "$name" --openapi "$spec"
-' _ {}
+components >"$work/components.txt"
+
+# A binary with --resource-list reads the spec once and checks every component in one run. It
+# writes the same report per component as a check of one component. An older binary (the base of
+# a pull request that adds the flag) checks one component per run.
+check_components() {
+  local side=$1 binary=$2
+  # `check -h` exits 2, as every Go flag set does for -h, so read its text and not its status.
+  local help
+  help=$("$binary" check -h 2>&1 || true)
+  if [[ $help == *-resource-list* ]]; then
+    "$binary" check --resource-list "$work/components.txt" --openapi "$spec" --out "$work/$side-out/components"
+    return
+  fi
+  export -f check
+  export binary side spec work
+  # shellcheck disable=SC2016 # the child shell expands them
+  xargs -P 8 -I{} bash -c '
+    check "$binary" "$work/$side-out/components/$(printf "%s" "$1" | tr "/" "_").txt" --resource "$1" --openapi "$spec"
+  ' _ {} <"$work/components.txt"
+}
+check_components old "$old"
+check_components new "$new"
 
 # opgen writes all over the operator tree. A diff that cannot compare also counts as a difference.
 differences=""

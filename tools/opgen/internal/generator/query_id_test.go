@@ -70,6 +70,7 @@ func identity(s string) string { return s }
 // Without the keys, the shared module reads the contract as a singleton, and the entries differ in
 // type. With them, opgen gives the module a contract that it accepts.
 func TestIDInQueryAndResponseMapGiveTheModelAUsualResource(t *testing.T) {
+	t.Parallel()
 	if err := checkQueryIDThing(t, queryIDOverrides+queryIDFields); err == nil {
 		t.Fatal("without idInQuery and responseMap, the contract must not be eligible")
 	}
@@ -87,6 +88,7 @@ func TestIDInQueryAndResponseMapGiveTheModelAUsualResource(t *testing.T) {
 }
 
 func TestIDInQueryMovesGetAndDeleteToTheItemPath(t *testing.T) {
+	t.Parallel()
 	doc, err := reshapeQueryIDThing(t, queryIDOverrides+"  idInQuery: id\n"+queryIDFields+"      entries: {responseMap: true}\n", identity)
 	if err != nil {
 		t.Fatal(err)
@@ -112,6 +114,7 @@ func TestIDInQueryMovesGetAndDeleteToTheItemPath(t *testing.T) {
 }
 
 func TestResponseMapMakesTheResponseAList(t *testing.T) {
+	t.Parallel()
 	doc, err := reshapeQueryIDThing(t, queryIDOverrides+"  idInQuery: id\n"+queryIDFields+"      entries: {responseMap: true}\n", identity)
 	if err != nil {
 		t.Fatal(err)
@@ -126,6 +129,7 @@ func TestResponseMapMakesTheResponseAList(t *testing.T) {
 }
 
 func TestIDInQueryAndResponseMapReportWhatTheContractLacks(t *testing.T) {
+	t.Parallel()
 	file := queryIDOverrides + "  idInQuery: id\n" + queryIDFields + "      entries: {responseMap: true}\n"
 	for name, test := range map[string]struct {
 		edit func(string) string
@@ -151,6 +155,7 @@ func TestIDInQueryAndResponseMapReportWhatTheContractLacks(t *testing.T) {
 }
 
 func TestIDInQueryAndResponseMapAreRejectedWhereTheyDoNotApply(t *testing.T) {
+	t.Parallel()
 	const head = "resource: T\nmode: existing\nvalidators:\n  inferred: true\n"
 	const ops = "api:\n  operations: {create: C, get: G, update: U, delete: D}\n"
 	for name, test := range map[string]struct{ file, want string }{
@@ -182,6 +187,7 @@ func TestIDInQueryAndResponseMapAreRejectedWhereTheyDoNotApply(t *testing.T) {
 // The generated code sets the id with the query setter of the SDK, never as an argument, and reads
 // a Get that the API answers with no entries as a missing resource.
 func TestIDInQueryGeneratesQuerySetters(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
@@ -221,6 +227,7 @@ func TestIDInQueryGeneratesQuerySetters(t *testing.T) {
 }
 
 func TestDeleteClearsNeedsAnIDInQuery(t *testing.T) {
+	t.Parallel()
 	file := &e2eFile{DeleteClears: []string{"entries"}}
 	err := deleteClears(&kindData{}, nil, file)
 	if err == nil || !strings.Contains(err.Error(), "needs api.idInQuery") {
@@ -231,6 +238,7 @@ func TestDeleteClearsNeedsAnIDInQuery(t *testing.T) {
 // update.key finds an item of a list. It fails when update.field is not an item field, or when no
 // item has the field, and the error names update.key.
 func TestUpdateKeyMustFindAnItemOfAList(t *testing.T) {
+	t.Parallel()
 	const base = "values:\n  name: sample\n  entries.address: 198.51.100.0/24\n  entries.label: Office\ndeleteClears: [entries]\n"
 	for name, test := range map[string]struct{ update, want string }{
 		"a top-level field":      {"update:\n  field: name\n  value: changed\n  key: address\n", "e2e.yaml:update.key"},
@@ -251,6 +259,7 @@ func TestUpdateKeyMustFindAnItemOfAList(t *testing.T) {
 // A Delete that clears the settings of the team makes the kind serial without a line, and both
 // Describes start from a clean team, and read a 404 of that Delete as a success.
 func TestDeleteClearsMakesTheKindSerialAndCleansBothDescribes(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	path := filepath.Join(root, kindsDir, "queryidthing", "e2e.yaml")
 	data, err := os.ReadFile(path)

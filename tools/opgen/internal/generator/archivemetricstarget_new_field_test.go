@@ -12,6 +12,7 @@ import (
 
 // A new optional API field reaches every generated ArchiveMetricsTarget surface without a new override. The field is in both requests, so Create and Update send it.
 func TestArchiveMetricsTargetNewFieldWithoutOverrides(t *testing.T) {
+	t.Parallel()
 	input, err := source.Resolve(".")
 	if err != nil {
 		if os.Getenv("CI") != "" {

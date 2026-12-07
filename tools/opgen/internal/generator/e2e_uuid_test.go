@@ -9,6 +9,7 @@ import (
 // each CR that a test builds. A run that stops halfway then leaves no object that blocks the next
 // run. The sample keeps its fixed value.
 func TestE2EUUIDSubstitution(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	writeThingE2E(t, root, "values:\n  destinations: [https://example.com]\n  description: 00000000-0000-4000-8000-000000000001\n"+
 		"substitutions:\n  00000000-0000-4000-8000-000000000001: '@{uuid}'\n  sample-name: '@{run}-name'\n")
@@ -35,6 +36,7 @@ func TestE2EUUIDSubstitution(t *testing.T) {
 
 // A test without @{uuid} does not import the uuid package.
 func TestE2ENoUUIDNoImport(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	writeThingE2E(t, root, "values:\n  destinations: [https://example.com]\nsubstitutions:\n  sample-name: '@{run}-name'\n")
 	if err := generateFromInput(input, root, root); err != nil {
@@ -48,6 +50,7 @@ func TestE2ENoUUIDNoImport(t *testing.T) {
 // Only a substitution makes a new UUID. A value reaches the sample, and the fixtures and the upgrade
 // check apply no substitution.
 func TestE2EUUIDOutsideSubstitutions(t *testing.T) {
+	t.Parallel()
 	for name, e2e := range map[string]string{
 		"a value":         "values:\n  destinations: [https://example.com]\n  description: '@{uuid}'\n",
 		"a fixture":       "values:\n  destinations: [https://example.com]\nfixtures:\n  - {kind: Thing, suffix: -other, statusField: ID, spec: {name: '@{uuid}'}}\n",

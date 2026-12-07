@@ -21,6 +21,7 @@ func writeThingE2E(t *testing.T, root, data string) {
 // live tests expand it before they decode a spec, skip without it, and fail without it in CI. The
 // upgrade check requires it and expands it with sed.
 func TestE2EEnvValues(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	writeThingE2E(t, root, "env: [THING_DESCRIPTION]\nvalues:\n  destinations: [https://example.com]\n  description: e2e-description\n"+
 		"substitutions:\n  e2e-description: '@{env.THING_DESCRIPTION}'\n"+
@@ -64,6 +65,7 @@ func TestE2EEnvValues(t *testing.T) {
 
 // The upgrade value can name a variable too, as the account value that the check patches in.
 func TestE2EEnvInTheUpgradeValue(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	writeThingE2E(t, root, "env: [THING_DESCRIPTION]\nvalues:\n  destinations: [https://example.com]\n"+
 		"upgrade:\n  from: '1.0'\n  spec: {name: '@{run}', description: old}\n  field: description\n  value: '@{env.THING_DESCRIPTION}'\n")
@@ -87,6 +89,7 @@ func TestE2EEnvInTheUpgradeValue(t *testing.T) {
 }
 
 func TestE2EEnvRejectsWrongNames(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct{ e2e, code string }{
 		"an unlisted variable": {"values:\n  destinations: [https://example.com]\nsubstitutions:\n  sample-description: '@{env.OTHER}'\n", codeE2EInvalid},
 		"a value":              {"env: [A]\nvalues:\n  destinations: [https://example.com]\n  description: '@{env.A}'\n", codeE2EInvalid},
@@ -106,6 +109,7 @@ func TestE2EEnvRejectsWrongNames(t *testing.T) {
 // an integer field holds becomes a number, since the CRD rejects a string there. A Quantity takes a
 // string, and a string field keeps it.
 func TestE2EEnvValueOfAnIntegerField(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	writeThingE2E(t, root, "env: [THING_NUMBER]\nvalues:\n  destinations: [https://example.com]\n"+
 		"upgrade:\n  from: '1.0'\n  spec:\n    name: '@{run}'\n    quota: '@{env.THING_NUMBER}'\n    ratio: '@{env.THING_NUMBER}'\n"+
@@ -135,6 +139,7 @@ func TestE2EEnvValueOfAnIntegerField(t *testing.T) {
 // The template lists the import only when a substitution needs it, and formatSource removes an
 // unused import too; the test holds for both.
 func TestE2EEnvAndUUIDImports(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		to             string
 		coverage, live bool
@@ -193,6 +198,7 @@ func uuidUse(t *testing.T, name, src string) (imports, calls bool) {
 // An update value can name @{run}, the name of the CR, for a value that the API keeps unique, such
 // as the name of a team. The step replaces it, so each run sends another value.
 func TestE2EUpdateValueExpandsTheRunName(t *testing.T) {
+	t.Parallel()
 	root, input := syntheticRoot(t)
 	writeThingE2E(t, root, "values:\n  destinations: [https://example.com]\nupdate:\n  field: description\n  value: '@{run}-updated'\n")
 	if err := generateFromInput(input, root, root); err != nil {

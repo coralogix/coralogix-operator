@@ -66,6 +66,7 @@ func renamedItemThing(t *testing.T, override string) (string, func() error) {
 // A rule with one path would find no list in the request, and every Update would send its items
 // without the stored ids.
 func TestKeepItemIDsStatesTheRequestPathOfARenamedList(t *testing.T) {
+	t.Parallel()
 	root, generate := renamedItemThing(t, itemThingFile+"types:\n  ItemThing:\n    fields:\n      items: {updateAs: replacements}\n")
 	if err := generate(); err != nil {
 		t.Fatalf("a renamed list stops the generator: %v", err)
@@ -80,6 +81,7 @@ func TestKeepItemIDsStatesTheRequestPathOfARenamedList(t *testing.T) {
 // the run stops instead of generating a rule that does nothing. The generator refuses most of these
 // lines earlier, so the check is tested on the model directly.
 func TestKeepItemIDsRefusesARenameBelowTheTopLevel(t *testing.T) {
+	t.Parallel()
 	object := func(schema string, fields ...*model.Field) *model.Type {
 		return &model.Type{Kind: model.Object, Schema: schema, Fields: fields}
 	}

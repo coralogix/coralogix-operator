@@ -9,6 +9,7 @@ import (
 
 // Generated controllers never log request or response bodies.
 func TestGeneratedControllerLogs(t *testing.T) {
+	t.Parallel()
 	contract, err := os.ReadFile(filepath.Join("testdata", "openapi.yaml"))
 	if err != nil {
 		t.Fatal(err)

@@ -12,6 +12,7 @@ import (
 // An optional line on a scalar that a request requires keeps the value type of the SDK field. The
 // CR field is a pointer, and the request sets the value only when the CR has one.
 func TestOptionalLineKeepsTheSDKValueType(t *testing.T) {
+	t.Parallel()
 	root, input := skipRoot(t, nil, nil)
 	writeThingOverrides(t, root, "types:\n  Thing:\n    fields:\n      name: {optional: true}\n")
 	if err := generateFromInput(input, root, root); err != nil {
@@ -36,6 +37,7 @@ func TestOptionalLineKeepsTheSDKValueType(t *testing.T) {
 // controller-gen reads an unquoted value that starts with a digit as a number, so the Enum marker
 // quotes every value of such a list. A list of plain names keeps the short form.
 func TestEnumMarkerQuotesValuesThatStartWithADigit(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		names []string
 		want  string
@@ -69,6 +71,7 @@ const ignoredLine = "types:\n  HttpThingConfig:\n    ignored:\n      legacyHeade
 
 // An ignored field is in the CR type, with its doc, and no request sends it.
 func TestIgnoredFieldIsInTheCRAndNotInRequests(t *testing.T) {
+	t.Parallel()
 	root, input := skipRoot(t, nil, nil)
 	writeThingOverrides(t, root, ignoredLine)
 	if err := generateFromInput(input, root, root); err != nil {
@@ -88,12 +91,14 @@ func TestIgnoredFieldIsInTheCRAndNotInRequests(t *testing.T) {
 }
 
 func TestIgnoredFieldOfAComponentThatTheCRDoesNotHaveIsUnused(t *testing.T) {
+	t.Parallel()
 	root, input := skipRoot(t, nil, nil)
 	writeThingOverrides(t, root, strings.Replace(ignoredLine, "HttpThingConfig", "PatchThingSome", 1))
 	wantCode(t, generateFromInput(input, root, root), codeOverrideUnused)
 }
 
 func TestIgnoredFieldParsing(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, mode, body string
 		valid            bool
@@ -134,6 +139,7 @@ func fallbackSDK(sdk string) string {
 // One component at two CR paths with the same validators lines is one struct. Different lines
 // make a struct per path.
 func TestSameValidationAtTwoPathsSharesOneStruct(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, validators string
 		split            bool
@@ -166,6 +172,7 @@ func TestSameValidationAtTwoPathsSharesOneStruct(t *testing.T) {
 // A minimal line can name a required group with an object of its optional fields, for a field that
 // the live API requires and the released CR keeps optional inside a group.
 func TestMinimalSetsAnOptionalFieldOfARequiredGroup(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, fields, minimal string
 		valid                 bool
@@ -209,6 +216,7 @@ func TestMinimalSetsAnOptionalFieldOfARequiredGroup(t *testing.T) {
 // A released enum can accept its zero value. The sample and the e2e specs still send the first
 // business value: the API may reject the zero value when it is sent.
 func TestEnumDefaultIsTheFirstBusinessValue(t *testing.T) {
+	t.Parallel()
 	root, input := skipRoot(t, nil, nil)
 	writeThingOverrides(t, root, "enums:\n  ThingPriority:\n    zero: unspecified\n")
 	if err := generateFromInput(input, root, root); err != nil {
@@ -225,6 +233,7 @@ func TestEnumDefaultIsTheFirstBusinessValue(t *testing.T) {
 
 // An ignored field of a oneOf component is not an arm: the exactly-one rule names only the API arms.
 func TestIgnoredFieldIsNotAOneOfArm(t *testing.T) {
+	t.Parallel()
 	root, input := skipRoot(t, nil, nil)
 	writeThingOverrides(t, root, strings.Replace(ignoredLine, "HttpThingConfig", "ThingConfig", 1))
 	if err := generateFromInput(input, root, root); err != nil {

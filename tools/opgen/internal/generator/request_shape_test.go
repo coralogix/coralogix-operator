@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/coralogix/coralogix-management-sdk/iac/model"
 	"github.com/coralogix/coralogix-management-sdk/iac/source"
 	"github.com/coralogix/coralogix-operator/v2/tools/opgen/internal/overrides"
 )
@@ -130,6 +129,7 @@ func functionBody(t *testing.T, s, from string) string {
 // A top-level field that Create and Update have, and Get does not, has no CR field when a skip
 // line names it. The requests never send it.
 func TestSkipRemovesARequestOnlyField(t *testing.T) {
+	t.Parallel()
 	c := requestShape{teamID: "optional"}
 	root, err := c.generate(t, "      teamId: {skip: true}\n")
 	if err != nil {
@@ -144,6 +144,7 @@ func TestSkipRemovesARequestOnlyField(t *testing.T) {
 
 // A request that requires the field stays an error: the CR cannot send a value that it does not have.
 func TestSkipRejectsARequiredRequestOnlyField(t *testing.T) {
+	t.Parallel()
 	c := requestShape{teamID: "required"}
 	_, err := c.generate(t, "      teamId: {skip: true}\n")
 	if err == nil || !strings.Contains(err.Error(), "SKIP_REQUIRED_FIELD") {
@@ -153,6 +154,7 @@ func TestSkipRejectsARequiredRequestOnlyField(t *testing.T) {
 
 // Without the line, the field has no place in the CR, and the run stops.
 func TestRequestOnlyFieldNeedsASkipLine(t *testing.T) {
+	t.Parallel()
 	c := requestShape{teamID: "optional"}
 	_, err := c.generate(t, "")
 	if err == nil {
@@ -163,6 +165,7 @@ func TestRequestOnlyFieldNeedsASkipLine(t *testing.T) {
 // Only skip can name a field that the resource component lacks. Another key on it stays an error,
 // and a field that no body has stays an error.
 func TestSkipLineOfARequestOnlyFieldIsChecked(t *testing.T) {
+	t.Parallel()
 	c := requestShape{teamID: "optional"}
 	for name, tc := range map[string]string{
 		"another key":         "      teamId: {readOnly: true}\n",
@@ -177,6 +180,7 @@ func TestSkipLineOfARequestOnlyFieldIsChecked(t *testing.T) {
 
 // The CR field keeps the name of the Get response. The requests use the other name.
 func TestRequestAsRenamesARequestField(t *testing.T) {
+	t.Parallel()
 	c := requestShape{note: true}
 	root, err := c.generate(t, "      note: {requestAs: memo}\n")
 	if err != nil {
@@ -198,6 +202,7 @@ func TestRequestAsRenamesARequestField(t *testing.T) {
 
 // A PATCH sends an update mask. The mask path of a renamed field is not defined, so the line stops the run.
 func TestRequestAsIsRejectedOnAPatchResource(t *testing.T) {
+	t.Parallel()
 	edit := func(s string) string {
 		s = replaceOnce(t, s, "                description: {type: string, x-coralogix-presence: true}\n                enabled: {type: boolean, default: true, x-coralogix-presence: true}\n                kind: {$ref: '#/components/schemas/PatchThingKind'}\n",
 			"                summary: {type: string, x-coralogix-presence: true}\n                enabled: {type: boolean, default: true, x-coralogix-presence: true}\n                kind: {$ref: '#/components/schemas/PatchThingKind'}\n")
@@ -279,7 +284,7 @@ func wrappedFile(lines string) string {
 // renderWrapped validates and renders the WrappedThing kind.
 func renderWrapped(t *testing.T, spec, file string) (map[string][]byte, error) {
 	t.Helper()
-	doc, err := model.Load([]byte(spec))
+	doc, err := loadDocument([]byte(spec))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -300,6 +305,7 @@ const wrappedRenames = "      title: {requestAs: heading}\n      note: {requestA
 // The path is read inside the request wrapper, and the wrapper can hold a request component that
 // is not the resource. A path of one segment sets a field of that component.
 func TestRequestAsBehindARequestWrapper(t *testing.T) {
+	t.Parallel()
 	conversion, err := wrappedShape(t, true, false, wrappedRenames)
 	if err != nil {
 		t.Fatal(err)
@@ -315,6 +321,7 @@ func TestRequestAsBehindARequestWrapper(t *testing.T) {
 // A path with a dot builds the outer object. Two fields under the same object share it: the
 // second field must not replace the object of the first.
 func TestRequestAsWithDotsBuildsOneSharedObject(t *testing.T) {
+	t.Parallel()
 	conversion, err := wrappedShape(t, true, false, wrappedRenames)
 	if err != nil {
 		t.Fatal(err)
@@ -337,6 +344,7 @@ func TestRequestAsWithDotsBuildsOneSharedObject(t *testing.T) {
 
 // A path that only one request has sends the field only in that request.
 func TestRequestAsPathInOneRequestOnly(t *testing.T) {
+	t.Parallel()
 	conversion, err := wrappedShape(t, false, false, wrappedRenames)
 	if err != nil {
 		t.Fatal(err)
@@ -353,6 +361,7 @@ func TestRequestAsPathInOneRequestOnly(t *testing.T) {
 // The model reads the objects of a path with a dot also without a request wrapper: Create and
 // Replace build the object of the body from the fields of the CR.
 func TestRequestAsWithDotsWithoutARequestWrapper(t *testing.T) {
+	t.Parallel()
 	c := requestShape{bundle: true}
 	root, err := c.generate(t, "      alpha: {requestAs: bundle.alpha}\n      beta: {requestAs: bundle.beta}\n")
 	if err != nil {
@@ -368,6 +377,7 @@ func TestRequestAsWithDotsWithoutARequestWrapper(t *testing.T) {
 
 // An iac code reaches the user when the path is not in a request.
 func TestRequestAsRejectsAPathThatNoRequestHas(t *testing.T) {
+	t.Parallel()
 	c := requestShape{note: true}
 	_, err := c.generate(t, "      note: {requestAs: missing}\n")
 	if err == nil || !strings.Contains(err.Error(), "REQUEST_NAME_NOT_FOUND") {
@@ -381,6 +391,7 @@ func TestRequestAsRejectsAPathThatNoRequestHas(t *testing.T) {
 
 // A line that names the field itself changes nothing, so the run stops.
 func TestRequestAsOfTheSameNameIsUnused(t *testing.T) {
+	t.Parallel()
 	c := requestShape{note: true}
 	_, err := c.generate(t, "      description: {requestAs: description}\n")
 	if err == nil || !strings.Contains(err.Error(), codeOverrideUnused) {
@@ -389,6 +400,7 @@ func TestRequestAsOfTheSameNameIsUnused(t *testing.T) {
 }
 
 func TestRequestAsLineIsChecked(t *testing.T) {
+	t.Parallel()
 	const head = "resource: Thing\nmode: existing\nvalidators: {inferred: true}\n"
 	for name, tc := range map[string]string{
 		"a new kind":           "resource: Thing\nmode: new\ntypes:\n  Thing:\n    fields:\n      note: {requestAs: memo}\n",
@@ -414,6 +426,7 @@ func TestRequestAsLineIsChecked(t *testing.T) {
 // A released optional field can map to a required request property. The check "does a request
 // require this field" follows the request path, not the name in Get.
 func TestOptionalOverrideFollowsARequestAsRename(t *testing.T) {
+	t.Parallel()
 	c := requestShape{note: true, memoRequired: true}
 	root, err := c.generate(t, "      note: {requestAs: memo, optional: true}\n")
 	if err != nil {
@@ -432,6 +445,7 @@ func TestOptionalOverrideFollowsARequestAsRename(t *testing.T) {
 
 // The same for a path with dots: the field is required when every segment of the path is required.
 func TestOptionalOverrideFollowsADottedRequestAs(t *testing.T) {
+	t.Parallel()
 	lines := "      title: {requestAs: heading}\n      note: {requestAs: extra.note, optional: true}\n      tag: {requestAs: extra.tag}\n"
 	if _, err := wrappedShape(t, true, true, lines); err != nil {
 		t.Fatalf("note is required in extra, and extra is required: %v", err)
