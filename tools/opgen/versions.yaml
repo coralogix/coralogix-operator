@@ -10,6 +10,7 @@ ApiKey: v0.1.0-beta.69
 ArchiveLogsTarget: v0.1.0-beta.69
 ArchiveMetricsTarget: v0.1.0-beta.69
 ArchiveRetentions: v0.1.0-beta.69
+CaseSettings: v0.1.0-beta.69
 ConfigurationGroup: v0.1.0-beta.69
 Connector: v0.1.0-beta.69
 CustomRole: v0.1.0-beta.69
