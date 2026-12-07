@@ -4,7 +4,8 @@ name: Release
 # charts/coralogix-operator/Chart.yaml, which a release PR from `make bump` raises.
 # Publishes the image (also as latest), the chart to JFrog, and a GitHub release that creates
 # the vX.Y.Z tag.
-# Then asks telemetry-shippers to bump the operator chart in otel-integration.
+# Then asks telemetry-shippers to bump the operator chart in otel-integration, and tells
+# eng-svc-view-as-code to regenerate from the release.
 #
 # The tag is created with GITHUB_TOKEN, which does not start other workflows, so the image and
 # chart workflows are called here instead of being triggered by it. Any other merge
@@ -247,3 +248,54 @@ jobs:
             -f event_type=coralogix-operator-release \
             -f "client_payload[version]=$VERSION" \
             -f "client_payload[release_url]=$RELEASE_URL"
+
+  # Tells eng-svc-view-as-code that a release exists. Its "Regenerate from released dependencies"
+  # workflow pins this tag and opens a pull request there. A retry started by hand resends it when
+  # the release already exists, like telemetry-shippers.
+  view-as-code:
+    name: Notify view-as-code
+    needs: [version, github-release]
+    if: >-
+      ${{ always() && needs.version.result == 'success' &&
+      (needs.github-release.result == 'success' ||
+      (github.event_name == 'workflow_dispatch' && needs.version.outputs.released == 'true')) }}
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - name: Decode GitHub App private key
+        id: pkey
+        env:
+          RAW_KEY: ${{ secrets.ECO_SYSTEM_AUTOMATION_APP_PRIVATE_KEY }}
+        run: |
+          if [ -z "$RAW_KEY" ]; then
+            echo "::error::ECO_SYSTEM_AUTOMATION_APP_ID and ECO_SYSTEM_AUTOMATION_APP_PRIVATE_KEY must be set to notify view-as-code."
+            exit 1
+          fi
+          decoded=$(printf '%b' "$RAW_KEY")
+          while IFS= read -r line; do
+            [ -n "$line" ] && echo "::add-mask::$line"
+          done <<< "$decoded"
+          {
+            echo 'key<<PKEY_EOF'
+            printf '%s\n' "$decoded"
+            echo 'PKEY_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+      # The token can reach only the repository it notifies.
+      - name: Mint GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.ECO_SYSTEM_AUTOMATION_APP_ID }}
+          private-key: ${{ steps.pkey.outputs.key }}
+          owner: coralogix
+          repositories: eng-svc-view-as-code
+
+      - name: Dispatch the release
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          gh api repos/coralogix/eng-svc-view-as-code/dispatches \
+            -f event_type=coralogix-operator-released \
+            -f "client_payload[tag]=$TAG"
