@@ -35,7 +35,7 @@ func (v *sampleValues) checkSpecs(root *crType, full, minimal *omap, steps [][]s
 		}
 	}
 	for _, s := range specs {
-		g := &specGate{file: v.file, name: s.name, minimal: s.minimal, lines: v.fileLines(s.minimal)}
+		g := &specGate{file: v.file, cov: v.cov, name: s.name, minimal: s.minimal, lines: v.fileLines(s.minimal)}
 		if err := g.object(root, s.value, ""); err != nil {
 			return err
 		}
@@ -69,6 +69,7 @@ func (v *sampleValues) fileLines(minimal bool) map[string]bool {
 // specGate checks one spec.
 type specGate struct {
 	file    *e2eFile
+	cov     *coverage
 	name    string // the spec, as a message names it
 	minimal bool
 	lines   map[string]bool
@@ -103,6 +104,9 @@ func (g *specGate) object(t *crType, value any, prefix string) error {
 		}
 		if len(set) > 1 || (len(set) == 0 && !group.AllowNone) {
 			return g.armError(prefix, group, set)
+		}
+		if err := g.skippedArm(t, group, obj, fixed, prefix); err != nil {
+			return err
 		}
 	}
 	for _, f := range t.Fields {
@@ -328,6 +332,32 @@ func (g *specGate) fixLine(target string) (line, fix string) {
 		return "minimal." + segments[0], fmt.Sprintf("set %s in %s minimal, with %s", segments[0], e2eFileName, target)
 	}
 	return "values." + target, fmt.Sprintf("set %s in %s values", target, e2eFileName)
+}
+
+// skippedArm refuses an arm that skipChoices skips, unless e2e.yaml sets the arm (by a line or in a
+// fixed object), or the group needs an arm and skips every arm (the generator then sends the first).
+func (g *specGate) skippedArm(t *crType, group model.OneOfGroup, obj map[string]any, fixed bool, prefix string) error {
+	if fixed {
+		return nil
+	}
+	allSkipped := true
+	for _, arm := range group.Arms {
+		allSkipped = allSkipped && g.cov.skipped[coverageKey{"arm", g.cov.owner[t], arm}]
+	}
+	if allSkipped && !group.AllowNone {
+		return nil
+	}
+	for _, arm := range group.Arms {
+		path := prefix + armJSON(t, arm)
+		if !armIsSet(t, obj, arm) || !g.cov.skipped[coverageKey{"arm", g.cov.owner[t], arm}] || g.covered(path) {
+			continue
+		}
+		line, _ := g.fixLine(path)
+		return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":" + line,
+			msg: fmt.Sprintf("%s sends the oneOf arm %s, which %s skips (skipChoices); the pass never sends a skipped arm: set another arm in %s values, or remove the skip",
+				g.name, path, e2eFileName, e2eFileName)}
+	}
+	return nil
 }
 
 func (g *specGate) armError(prefix string, group model.OneOfGroup, set []string) error {

@@ -229,6 +229,8 @@ type rulePlan struct {
 	chosen []string
 	picked map[*crField]bool
 	peers  map[*crField][]*crField
+	// skip and selected are the arm maps of the object, which a picked arm changes.
+	skip, selected map[string]bool
 }
 
 // fields returns the fields that the value sets, in field order.
@@ -247,7 +249,7 @@ func (p *rulePlan) fields() []*crField {
 // of the oneOf groups: a forced arm of a group that has none becomes its arm.
 func (v *sampleValues) planRules(t *crType, prefix string, full bool, fields []*crField, skip, selected map[string]bool) *rulePlan {
 	p := &rulePlan{t: t, prefix: prefix, full: full, in: map[*crField]bool{}, out: map[*crField]bool{},
-		forced: map[*crField]model.IaCRequires{}, source: map[*crField]*crField{}, picked: map[*crField]bool{}, peers: conflictPeers(t)}
+		forced: map[*crField]model.IaCRequires{}, source: map[*crField]*crField{}, picked: map[*crField]bool{}, peers: conflictPeers(t), skip: skip, selected: selected}
 	for _, f := range fields {
 		p.in[f] = true
 	}
@@ -284,7 +286,7 @@ func (v *sampleValues) planRules(t *crType, prefix string, full bool, fields []*
 	for _, f := range t.Fields {
 		if _, ok := p.forced[f]; ok {
 			p.in[f], p.out[f] = true, false
-			p.selectArm(f, skip, selected)
+			p.selectArm(f)
 		}
 	}
 	return p
@@ -410,11 +412,11 @@ func (p *rulePlan) force(v *sampleValues, f *crField, r model.IaCRequires) {
 }
 
 // selectArm makes a forced arm the arm of its group, when the group has none.
-func (p *rulePlan) selectArm(f *crField, skip, selected map[string]bool) {
+func (p *rulePlan) selectArm(f *crField) {
 	for i, g := range p.t.groups {
 		if slices.Contains(g.Arms, f.API) && p.chosen[i] == "" {
 			p.chosen[i], p.picked[f] = f.API, true
-			skip[f.API], selected[f.API] = false, true
+			p.skip[f.API], p.selected[f.API] = false, true
 		}
 	}
 }
@@ -459,6 +461,7 @@ func (p *rulePlan) valueRequires(v *sampleValues, made map[*crField]any) {
 					p.force(v, f, r)
 					if _, forced := p.forced[s]; forced {
 						p.in[s], p.out[s] = true, false
+						p.selectArm(s)
 						p.dropPeers(v, s, made)
 					}
 				}
@@ -491,7 +494,7 @@ func (v *sampleValues) skippedArm(p *rulePlan, f *crField) error {
 	}
 	path := p.prefix + f.JSON
 	return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":values." + path,
-		msg: fmt.Sprintf("the requires knob of %s needs the oneOf arm %s, which %s skips (skipChoices); set the oneOf in %s values, or fix the knob in the API contract",
+		msg: fmt.Sprintf("a knob of %s needs the oneOf arm %s, which %s skips (skipChoices); set the oneOf in %s values, or fix the knob in the API contract",
 			p.prefix+p.source[f].JSON, path, e2eFileName, e2eFileName)}
 }
 

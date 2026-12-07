@@ -365,7 +365,21 @@ func TestFinalCheckRefusesABrokenRule(t *testing.T) {
 				return []*crField{config}
 			},
 			line: "values.config.http",
-			want: []string{"the requires knob of config.note needs the oneOf arm config.http, which e2e.yaml skips"},
+			want: []string{"a knob of config.note needs the oneOf arm config.http, which e2e.yaml skips"},
+		},
+		{
+			name: "an arm that e2e.yaml skips, for a valueRequires knob",
+			file: &e2eFile{SkipChoices: map[string]e2eSkipChoices{"Config": {Choices: []string{"http", "queue"}, Reason: "a test reason"}}},
+			fields: func() []*crField {
+				config := configField(textField("note"), true)
+				kind := enumField("kind", "Kind", "queue", "http")
+				kind.Optional = false
+				kind.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{{Value: "QUEUE", Requires: []model.IaCRequires{needs("queue")}}}}
+				config.object.Fields = append(config.object.Fields, kind)
+				return []*crField{config}
+			},
+			line: "values.config.queue",
+			want: []string{"a knob of config.kind needs the oneOf arm config.queue, which e2e.yaml skips"},
 		},
 	}
 	for _, test := range tests {
@@ -386,6 +400,29 @@ func TestFinalCheckRefusesABrokenRule(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// The final check refuses a spec that sends a skipped arm, also when the pass did not add it.
+func TestFinalCheckRefusesASkippedArm(t *testing.T) {
+	t.Parallel()
+	file := &e2eFile{SkipChoices: map[string]e2eSkipChoices{"Config": {Choices: []string{"queue"}, Reason: "a test reason"}}}
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{configField(textField("note"), true)}}}
+	v := &sampleValues{file: file, used: map[string]bool{}}
+	cov, err := newCoverage(d, file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := &specGate{file: file, cov: cov, name: "the full spec", lines: v.fileLines(false)}
+	spec := (&omap{}).set("config", (&omap{}).set("queue", (&omap{}).set("topic", "t")))
+	shape := shapeOf(t, g.object(d.Spec, spec, ""), codeE2EInvalid)
+	if want := "the full spec sends the oneOf arm config.queue, which e2e.yaml skips"; !strings.Contains(shape.msg, want) {
+		t.Errorf("message %q does not hold %q", shape.msg, want)
+	}
+	// A fixed object of e2e.yaml that sets the arm is the choice of the file.
+	fixed := (&omap{}).set("config", map[string]any{"queue": map[string]any{"topic": "t"}})
+	if err := g.object(d.Spec, fixed, ""); err != nil {
+		t.Errorf("a fixed object: %v", err)
 	}
 }
 
