@@ -1,0 +1,149 @@
+{{- /*
+The steps of a write that the reconcile and the validate-only check share, so both build the same
+body. The data is a stepData: a kind, and Check for the check. In the check, a step writes no comment,
+log, or status, and it returns only an error.
+*/ -}}
+
+{{- define "createSteps"}}
+{{- if .Hooks.Validate}}
+{{- if not .Check}}
+	// validate runs before any API call. An error stops the Create with reason ValidationFailed.
+	// {{template "safeHook"}}
+{{- end}}
+	if err := r.validate(ctx, log, cr); err != nil {
+		return {{$.CreateReturn}}coralogixreconciler.NewValidationError(fmt.Errorf("validation of {{.Kind}} failed: %w", err))
+	}
+{{- end}}
+	body, err := cr.CreateRequest(ctx{{if .HasNameLookup}}, r.ClientSet{{end}})
+	if err != nil {
+		return {{$.CreateReturn}}fmt.Errorf("error on building the create request of {{.Kind}}: %w", err)
+	}
+{{- if .Hooks.BeforeCreate}}
+{{- if not .Check}}
+	// beforeCreate changes the Create body that the generated code built. It runs on every Create
+	// attempt.
+	// {{template "safeHook"}}
+{{- end}}
+	if err := r.beforeCreate(ctx, log, cr, body); err != nil {
+		return {{$.CreateReturn}}coralogixreconciler.NewHookError(fmt.Errorf("beforeCreate hook of {{.Kind}} failed: %w", err))
+	}
+{{- end}}
+{{- if .Hooks.Adopt}}
+{{- if not .Check}}
+	// adopt runs after beforeCreate. An id that it returns names a remote {{.Kind}} that already
+	// exists: it becomes status.id, and no remote {{.Kind}} is created. "" creates one.
+	// {{template "safeHook"}}
+{{- end}}
+	adoptedID, err := r.adopt(ctx, log, cr, body)
+	if err != nil {
+		return {{$.CreateReturn}}coralogixreconciler.NewHookError(fmt.Errorf("adopt hook of {{.Kind}} failed: %w", err))
+	}
+	if adoptedID != "" {
+{{- if .Check}}
+		// The reconcile adopts the remote {{.Kind}} and sends no Create.
+		return nil
+{{- else}}
+		log.Info("Adopted remote {{.Kind}}", "id", adoptedID)
+		cr.Status.ID = ptr.To(adoptedID)
+		return nil
+{{- end}}
+	}
+{{- end}}
+{{- /* The validate-only check leaves the key out: it is optional, and a backend that kept the key
+of a check would answer the real Create from that check. */}}
+{{- if and .CreateRequestID (not .Check)}}
+	// {{.CreateRequestID}} is the idempotency key of Create. The UID of the CR fixes it, so a Create
+	// whose answer was lost, such as after a failed status write, finds the remote {{.Kind}} again
+	// and makes no second one. It is set after the hooks, so no hook changes it.
+	requestID, err := requestid.ForObject(cr.UID)
+	if err != nil {
+		return {{$.CreateReturn}}fmt.Errorf("error on building the create request of {{.Kind}}: %w", err)
+	}
+	body.{{.CreateRequestID}} = ptr.To(requestID)
+{{- end}}
+{{- end}}
+
+{{- define "createCall"}}r.Client.{{.CreateMethod}}(ctx).{{.CreateSetter}}({{if .CreateBatch}}[]{{.SDKAlias}}.{{.CreateBody}}{*body}{{else}}*body{{end}}){{end}}
+
+{{- define "updateSteps"}}
+{{- if .Hooks.Validate}}
+{{- if not .Check}}
+	// validate runs before any API call. An error stops the Update with reason ValidationFailed.
+	// {{template "safeHook"}}
+{{- end}}
+	if err := r.validate(ctx, log, cr); err != nil {
+		return coralogixreconciler.NewValidationError(fmt.Errorf("validation of {{.Kind}} failed: %w", err))
+	}
+{{- end}}
+{{- if not .StatuslessSingleton}}
+	id := ptr.Deref(cr.Status.ID, "")
+{{- if and .IDBits (not .UpdateIDInBody)}}
+	parsedID, err := strconv.ParseInt(id, 10, {{.IDBits}})
+	if err != nil {
+		return fmt.Errorf("invalid status id of {{.Kind}} %q: %w", id, err)
+	}
+	backendID := {{.IDGoType}}(parsedID)
+{{- end}}
+{{- end}}
+	body, err := cr.UpdateRequest(ctx{{if .HasNameLookup}}, r.ClientSet{{end}})
+	if err != nil {
+		return fmt.Errorf("error on building the update request of {{.Kind}}: %w", err)
+	}
+{{- if .KeepIDs}}
+{{- if not .Check}}
+	// The API gives a new id to each list item that an Update sends without one, and the CR holds no
+	// ids, so the stored ids go into the body first.
+{{- end}}
+	if err := r.keepItemIDs(ctx, id, body); err != nil {
+		return err
+	}
+{{- end}}
+{{- if .Hooks.BeforeUpdate}}
+{{- if not .Check}}
+	// beforeUpdate changes the Update body that the generated code built. It runs on every
+	// reconcile interval, also when nothing changed.
+	// {{template "safeHook"}}
+{{- end}}
+	if err := r.beforeUpdate(ctx, log, cr, body); err != nil {
+		return coralogixreconciler.NewHookError(fmt.Errorf("beforeUpdate hook of {{.Kind}} failed: %w", err))
+	}
+{{- end}}
+{{- end}}
+
+{{- define "updateCall"}}r.Client.{{.UpdateMethod}}(ctx{{if not (or .UpdateIDInBody .Singleton)}}, {{if .IDBits}}backendID{{else}}id{{end}}{{end}}).{{.UpdateSetter}}({{if .UpdateBatch}}[]{{.SDKAlias}}.{{.UpdateBody}}{*body}{{else}}*body{{end}}){{if .MaskSetter}}.{{.MaskSetter}}({{if .MaskArms}}cr.UpdateMask(){{else}}{{.APIAlias}}.{{.Kind}}UpdateMask{{end}}){{end}}{{end}}
+
+{{- define "overwriteSteps"}}
+	body, err := cr.UpdateRequest(ctx{{if .HasNameLookup}}, r.ClientSet{{end}})
+	if err != nil {
+		return fmt.Errorf("error on building the request of {{.Kind}}: %w", err)
+	}
+{{- with .ServerOwned}}
+	current, httpResp, err := r.Client.{{$.GetMethod}}(ctx).Execute()
+	if err != nil {
+		return fmt.Errorf("error on reading remote {{$.Kind}}: %w", cxsdk.NewAPIError(httpResp, err))
+	}
+	if current == nil {
+		return fmt.Errorf("the API returned no {{$.Kind}} to update")
+	}
+	if len(body.{{.BodyList}}) > len(current.{{.GetList}}) {
+{{- if not $.Check}}
+		// The API cannot add an item, so a longer list cannot be written.
+{{- end}}
+		return fmt.Errorf("the spec of {{$.Kind}} has %d items, but the API has %d and cannot add one", len(body.{{.BodyList}}), len(current.{{.GetList}}))
+	}
+	for i := range body.{{.BodyList}} {
+{{- if .GetFieldValue}}
+		{{if .FieldValue}}body.{{.BodyList}}[i].{{.Field}} = current.{{.GetList}}[i].{{.GetField}}{{else}}owned := current.{{.GetList}}[i].{{.GetField}}
+		body.{{.BodyList}}[i].{{.Field}} = &owned{{end}}
+{{- else}}
+		if current.{{.GetList}}[i].{{.GetField}} == nil {
+			return fmt.Errorf("the API returned item %d of {{$.Kind}} without its {{.GetField}}", i+1)
+		}
+		{{if .FieldValue}}body.{{.BodyList}}[i].{{.Field}} = *current.{{.GetList}}[i].{{.GetField}}{{else}}owned := *current.{{.GetList}}[i].{{.GetField}}
+		body.{{.BodyList}}[i].{{.Field}} = &owned{{end}}
+{{- end}}
+	}
+{{- end}}
+{{- end}}
+{{- define "maskedUpdateCall"}}r.Client.{{.UpdateMethod}}(ctx).{{.UpdateSetter}}(*body).{{.MaskSetter}}(mask){{end}}
+{{- define "overwriteCall"}}r.Client.{{.UpdateMethod}}(ctx).{{.UpdateSetter}}(*body){{end}}

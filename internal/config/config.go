@@ -61,6 +61,19 @@ type Config struct {
 	// APIErrorDetails adds the message of an API error to the reconcile error and the RemoteSynced
 	// condition. It is off by default: an API error can repeat a request value.
 	APIErrorDetails bool
+	// ValidationWebhook runs the validating admission webhook (internal/validateonly). It is off by
+	// default.
+	ValidationWebhook ValidationWebhook
+}
+
+// ValidationWebhook is the configuration of the validating admission webhook.
+type ValidationWebhook struct {
+	Enabled bool
+	// Name names the Service and the ValidatingWebhookConfiguration of the webhook. Its Secret is
+	// <Name>-cert.
+	Name string
+	// Namespace is the namespace of the operator, from POD_NAMESPACE.
+	Namespace string
 }
 
 func InitConfig(setupLog logr.Logger) *Config {
@@ -79,6 +92,11 @@ func InitConfig(setupLog logr.Logger) *Config {
 		flag.BoolVar(&cfg.APIErrorDetails, "api-error-details", false,
 			"If set, the reconcile error log and the RemoteSynced condition include the message of an API error. "+
 				"An API error can repeat a request value, so enable it only where the readers of the logs and of the resources may see those values.")
+		flag.BoolVar(&cfg.ValidationWebhook.Enabled, "validation-webhook", false,
+			"If set, a validating admission webhook sends each create or update of a resource to the Coralogix API with validate_only=true, "+
+				"and rejects the resource when the API rejects the write. Needs the Service, the Secret, and the ValidatingWebhookConfiguration of the Helm chart.")
+		flag.StringVar(&cfg.ValidationWebhook.Name, "validation-webhook-name", "coralogix-operator-validation",
+			"The name of the Service and of the ValidatingWebhookConfiguration of the validation webhook. Its certificate Secret is <name>-cert.")
 		flag.BoolVar(&cfg.PrometheusRuleController, "prometheus-rule-controller", true,
 			"Determine if the prometheus rule controller should be started. Default is true.")
 		flag.StringVar(&cfg.RecordingRuleGroupSetSuffix, "recording-rule-group-set-suffix", "",
@@ -142,6 +160,12 @@ func InitConfig(setupLog logr.Logger) *Config {
 			os.Exit(1)
 		}
 
+		cfg.ValidationWebhook.Namespace = os.Getenv("POD_NAMESPACE")
+		if err := cfg.ValidationWebhook.validate(); err != nil {
+			setupLog.Info("invalid arguments for running operator", "reason", err.Error())
+			os.Exit(1)
+		}
+
 		cfg.ReconcileIntervals, err = parseReconcileIntervals(reconcileIntervals)
 		if err != nil {
 			setupLog.Info("invalid arguments for running operator")
@@ -150,6 +174,20 @@ func InitConfig(setupLog logr.Logger) *Config {
 	})
 
 	return cfg
+}
+
+// validate checks that an enabled webhook knows its names.
+func (w ValidationWebhook) validate() error {
+	if !w.Enabled {
+		return nil
+	}
+	if w.Name == "" {
+		return fmt.Errorf("-validation-webhook needs -validation-webhook-name")
+	}
+	if w.Namespace == "" {
+		return fmt.Errorf("-validation-webhook needs the POD_NAMESPACE environment variable")
+	}
+	return nil
 }
 
 func GetConfig() *Config {

@@ -410,7 +410,7 @@ func SafeReconcileError(operation, reason string, err error) error {
 		labels += fmt.Sprintf(", secret-access=%s", accessErr.Mode)
 	}
 	if config.GetConfig().APIErrorDetails {
-		if message := apiErrorMessage(err); message != "" {
+		if message := APIErrorMessage(err); message != "" {
 			return fmt.Errorf("%s (%s): %s", reason, labels, message)
 		}
 	}
@@ -420,10 +420,11 @@ func SafeReconcileError(operation, reason string, err error) error {
 // maxAPIErrorMessage bounds the API error message that a condition holds.
 const maxAPIErrorMessage = 512
 
-// apiErrorMessage returns the message field of the JSON body of an API error, on one line and at most
+// APIErrorMessage returns the message field of the JSON body of an API error, on one line and at most
 // maxAPIErrorMessage characters long, or "" when err has no such message. It reads only that field: the
-// rest of the body and the transport error are never shown.
-func apiErrorMessage(err error) string {
+// rest of the body and the transport error are never shown. The validate-only admission webhook
+// shows it when the API rejects a write.
+func APIErrorMessage(err error) string {
 	var apiErr *oapisdk.APIError
 	if !stderrors.As(err, &apiErr) || len(apiErr.Body) == 0 {
 		return ""

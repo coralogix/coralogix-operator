@@ -29,6 +29,7 @@ import (
 	aievaluations "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/ai_evaluations_service"
 
 	coralogixv1alpha1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1alpha1"
+	"github.com/coralogix/coralogix-operator/v2/internal/validateonly"
 )
 
 // The hooks of AICustomEvaluation do what the API contract cannot state:
@@ -71,7 +72,10 @@ func (r *AICustomEvaluationReconciler) beforeUpdate(ctx context.Context, _ logr.
 	if err != nil {
 		return err
 	}
-	aiCustomEvaluationLinks.Store(cr.UID, ids)
+	if !validateonly.PlanCheck(ctx) {
+		// The check of a spec that Kubernetes may never admit must not leave ids for the reconcile.
+		aiCustomEvaluationLinks.Store(cr.UID, ids)
+	}
 	safe, violates, examples := aiCustomEvaluationCriteria(cr.Spec.Criteria)
 	body.Safe, body.Violates, body.Examples = &safe, &violates, examples
 	return nil

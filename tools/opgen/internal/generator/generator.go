@@ -760,6 +760,9 @@ func renderEverything(all []*validated, collections []*collectionKind, sdkModule
 		if d.NoManifest != "" {
 			out.notes = append(out.notes, fmt.Sprintf("no manifest for %s: %s", d.Kind, d.NoManifest))
 		}
+		if d.ValidateOnlyNote != "" {
+			out.notes = append(out.notes, fmt.Sprintf("%s: %s", d.Kind, d.ValidateOnlyNote))
+		}
 	}
 	for _, c := range collections {
 		files, err := renderCollection(c)
