@@ -41,10 +41,14 @@ type coverageKey struct {
 // coverage is the set of enum values and oneOf arms of the spec tree, and the part that tests send.
 // It reads the same crType tree that renders the types and the CRD.
 type coverage struct {
-	universe    []coverageKey
-	label       map[coverageKey]string
-	covered     map[coverageKey]bool
-	skipped     map[coverageKey]bool
+	universe []coverageKey
+	label    map[coverageKey]string
+	covered  map[coverageKey]bool
+	skipped  map[coverageKey]bool
+	// untestable holds the reason of each value that the untestable knob of the contract skips.
+	untestable map[coverageKey]string
+	// whenNamed holds the keys that a when entry of e2e.yaml names.
+	whenNamed   map[coverageKey]bool
 	owner       map[*crType]string // the contract component of each struct
 	whens       []*whenEntry
 	coupled     map[string]bool // the CR paths that a when entry matches
@@ -73,6 +77,9 @@ func newCoverage(d *kindData, file *e2eFile) (*coverage, error) {
 	c.live = map[coverageKey]bool{}
 	c.markLive(d.Spec, map[*crType]bool{})
 	if err := c.parseWhen(d.Spec, file.When); err != nil {
+		return nil, err
+	}
+	if err := c.readUntestable(d.Spec, file); err != nil {
 		return nil, err
 	}
 	c.markCoupledKeys(d.Spec)

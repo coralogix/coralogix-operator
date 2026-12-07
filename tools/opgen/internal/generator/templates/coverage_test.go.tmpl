@@ -29,7 +29,9 @@ type {{lowerFirst .Kind}}CoverageSpec struct {
 	expect []string
 }
 
-var {{lowerFirst .Kind}}CoverageSpecs = []{{lowerFirst .Kind}}CoverageSpec{
+{{if .E2E.Untestable}}// No spec sends these values: the contract marks them untestable (valueRequires).
+{{range .E2E.Untestable}}//   - {{.}}
+{{end}}{{end}}var {{lowerFirst .Kind}}CoverageSpecs = []{{lowerFirst .Kind}}CoverageSpec{
 {{- range .E2E.CoverageSpecs}}
 	{
 		name: {{printf "%q" .Name}},

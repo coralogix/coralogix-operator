@@ -137,7 +137,7 @@ func checkListPathFree(root *crType, file *e2eFile, cov *coverage, path, list, w
 func distinctValues(f *crField, cov *coverage) []enumValue {
 	var usable, business []enumValue
 	for _, value := range f.enum.Values {
-		if cov != nil && cov.skipped[coverageKey{"enum", f.enum.schema, value.sent()}] {
+		if (cov != nil && cov.skipped[coverageKey{"enum", f.enum.schema, value.sent()}]) || cov.skipsUntestable(f, value) {
 			continue
 		}
 		usable = append(usable, value)

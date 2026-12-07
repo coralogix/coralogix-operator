@@ -241,6 +241,9 @@ func (g *specGate) objectIn(t *crType, value any, prefix string, fam []place) er
 		if err := g.rules(here, fam, f, x); err != nil {
 			return err
 		}
+		if err := g.untestableSent(f, x, prefix+f.JSON, fixed); err != nil {
+			return err
+		}
 		if f.object == nil {
 			continue
 		}

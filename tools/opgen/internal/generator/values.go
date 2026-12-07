@@ -235,6 +235,8 @@ type e2eData struct {
 	// CoverageSpecs are the specs that the offline coverage test checks: the full spec, the minimal
 	// spec, and every copy of every step.
 	CoverageSpecs []coverageSpecData
+	// Untestable lists the values that the untestable knob of the contract skips, with the reason.
+	Untestable []string
 	// StepJSON are the specs of each coverage step as Go string literals, for the live coverage suite.
 	StepJSON [][]string
 	// Steps are the coverage steps after the full spec: the copies of the spec that each step creates.
@@ -417,6 +419,7 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 	}
 	e2e = &e2eData{FullJSON: goString(full.json()), MinimalJSON: goString(minimal.json()), Serial: file.Serial, Omit: file.Omit, Steps: steps, FullKeys: v.fullKeys}
 	e2e.CoverageSpecs = v.coverageSpecs(full, minimal, steps)
+	e2e.Untestable = v.cov.untestableReport()
 	for _, step := range steps {
 		var specs []string
 		for _, c := range step {
@@ -909,7 +912,7 @@ func (v *sampleValues) enumNames(f *crField, path string, limit int) []string {
 	var open, usable []enumValue
 	for _, value := range f.enum.Values {
 		key := coverageKey{"enum", f.enum.schema, value.sent()}
-		if v.cov.skipped[key] {
+		if v.cov.skipped[key] || v.cov.skipsUntestable(f, value) {
 			continue
 		}
 		usable = append(usable, value)
@@ -995,7 +998,7 @@ func (v *sampleValues) padItem(f *crField, path string, full bool, items []any) 
 			}
 		}
 		for _, value := range f.enum.Values {
-			if !used[value.Name] && value.API != enumZero(f) && !v.cov.skipped[coverageKey{"enum", f.enum.schema, value.API}] {
+			if !used[value.Name] && value.API != enumZero(f) && !v.cov.skipped[coverageKey{"enum", f.enum.schema, value.API}] && !v.cov.skipsUntestable(f, value) {
 				if v.record {
 					v.cov.mark(coverageKey{"enum", f.enum.schema, value.sent()})
 				}
