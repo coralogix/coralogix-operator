@@ -152,7 +152,7 @@ approvals:
 - The file is only for intended changes of behavior. A field that a new SDK adds, or removes, needs no entry: the contracts explain it. So a regenerated kind never needs an edit of the file.
 - `--from-report` takes `--approvals` too: a reviewer approves a change of a saved report with no new run.
 
-The file is `testdata/approvals-example.yaml` in full.
+`testdata/approvals-example.yaml` is an example file with the same keys, and a comment on each key.
 
 **What the reviewer sees.** For example, say that v2.25.0 changes `enabled` on purpose. The dry run of v2.24.1 -> v2.25.0 shows the change in the Updates and in the fresh Creates, as unexpected, and exits 1:
 
