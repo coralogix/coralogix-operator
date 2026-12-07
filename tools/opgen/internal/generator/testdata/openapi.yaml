@@ -1582,6 +1582,10 @@ components:
         kind:
           $ref: '#/components/schemas/ThingKind'
           description: The kind. It cannot change.
+          # The spec that sends THING_KIND_ADVANCED sets quota to 5.
+          x-coralogix-iac:
+            valueRequires:
+              - {value: THING_KIND_ADVANCED, requires: [{field: quota, equals: 5}]}
         priority: {$ref: '#/components/schemas/ThingPriority'}
         quota: {type: string, format: int64, description: "The quota, a 64-bit number."}
         ratio: {type: number, format: float, description: A fraction that the thing uses.}
@@ -1616,6 +1620,8 @@ components:
           type: object
           additionalProperties: {type: string, minLength: 1, maxLength: 63}
           description: Labels by key.
+          # The full spec sets description and leaves out labels; a coverage copy sets labels.
+          x-coralogix-iac: {conflictsWith: [description]}
         createTime: {type: string, format: date-time, readOnly: true, description: When the server created the thing.}
     ThingKind:
       type: string
@@ -1645,7 +1651,12 @@ components:
       type: object
       required: [mode, revision]
       properties:
-        mode: {type: string, minLength: 1, description: The processing mode.}
+        mode:
+          type: string
+          minLength: 1
+          description: The processing mode.
+          # A spec that sets mode sets region to eu-west-1.
+          x-coralogix-iac: {requires: [{field: region, equals: eu-west-1}]}
         retries: {type: integer, format: int32, minimum: 0, maximum: 10, description: How many times the thing retries.}
         region: {type: string, description: The region. It cannot change.}
         revision: {type: string, description: The revision that the server sets.}

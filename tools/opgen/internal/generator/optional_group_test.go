@@ -11,6 +11,13 @@ const optionalGroupOverride = "resource: Thing\nmode: existing\nvalidators: {inf
 	"groups:\n  extras: {fields: [description, quota], optional: true}\n" +
 	"exactlyOneOf:\n  - [extras, settings]\n"
 
+// optionalGroupE2E holds the rules that the group moves out of their object. labels conflicts with
+// description: omit holds it. kind ADVANCED needs quota, which only the extras side of the choice
+// holds, and the sweep copy that sends ADVANCED takes the settings side: the final check refuses that
+// copy, and the skip is the line that holds it.
+const optionalGroupE2E = "values:\n  destinations: [https://example.com]\nomit: [labels]\n" +
+	"skipValues:\n  ThingKind:\n    values: [THING_KIND_ADVANCED]\n    reason: ADVANCED needs quota, which only the extras side of the choice holds\n"
+
 // An optional group is a pointer that a CR can leave out, and a request skips the fields of a
 // missing group. exactlyOneOf makes the group and another field a choice: one CEL rule, and a sample
 // and an e2e sweep that send each side.
@@ -19,6 +26,9 @@ func TestOptionalGroupAndExactlyOneOf(t *testing.T) {
 	root, input := syntheticRoot(t)
 	kindDir := filepath.Join(root, kindsDir, "thing")
 	if err := os.WriteFile(filepath.Join(kindDir, "behavior-overrides.yaml"), []byte(optionalGroupOverride), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(kindDir, e2eFileName), []byte(optionalGroupE2E), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := generateFromInput(input, root, root); err != nil {
@@ -77,7 +87,7 @@ func TestExactlyOneOfChecks(t *testing.T) {
 		}
 	})
 	t.Run("a valid set", func(t *testing.T) {
-		if err := checkG14(t, "Thing", optionalGroupOverride); err != nil {
+		if err := checkG14E2E(t, "Thing", optionalGroupOverride, optionalGroupE2E); err != nil {
 			t.Fatal(err)
 		}
 	})

@@ -26,6 +26,20 @@ func checkG14(t *testing.T, resource, override string) error {
 	return Check(options)
 }
 
+// checkG14E2E is checkG14 with an e2e.yaml of the test.
+func checkG14E2E(t *testing.T, resource, override, e2e string) error {
+	t.Helper()
+	dir := t.TempDir()
+	overrides, e2ePath := filepath.Join(dir, "behavior-overrides.yaml"), filepath.Join(dir, e2eFileName)
+	if err := os.WriteFile(overrides, []byte(override), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(e2ePath, []byte(e2e), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return Check(CheckOptions{Resource: resource, OpenAPIPath: filepath.Join("testdata", "openapi.yaml"), OverridesPath: overrides, E2EPath: e2ePath})
+}
+
 func TestReleasedShapeGroupsAndRequireOne(t *testing.T) {
 	t.Parallel()
 	groups := "resource: Thing\nmode: existing\nvalidators: {inferred: true}\ngroups:\n  routing: {fields: [config]}\n"
@@ -89,10 +103,12 @@ func TestReleasedShapeGroupSuppliesE2EUpdate(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(kindDir, "behavior-overrides.yaml"), []byte(override), 0o644); err != nil {
 				t.Fatal(err)
 			}
-			if tt.update != "" {
-				if err := os.WriteFile(filepath.Join(kindDir, "e2e.yaml"), []byte("values:\n  destinations: [https://example.com]\n"+tt.update), 0o644); err != nil {
-					t.Fatal(err)
-				}
+			// The group moves description and quota out of the object of two rules: labels conflicts
+			// with description, and kind ADVANCED needs quota 5. The pass does not apply them, and the
+			// e2e.yaml lines that the final check names hold them.
+			e2e := "values:\n  destinations: [https://example.com]\n  routing.quota: 5\nomit: [labels]\n"
+			if err := os.WriteFile(filepath.Join(kindDir, "e2e.yaml"), []byte(e2e+tt.update), 0o644); err != nil {
+				t.Fatal(err)
 			}
 			if err := generateFromInput(input, root, root); err != nil {
 				t.Fatal(err)

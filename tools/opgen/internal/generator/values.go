@@ -257,11 +257,12 @@ type e2eData struct {
 // overwriteData is the e2e test of an overwrite resource. The spec holds one list; the test gives its
 // item a unique name, finds the item by that name in the list that Get returns, and changes one field.
 type overwriteData struct {
-	List, ListGet   string // the Go field of the list in the spec and in the Get response
-	Name, NameGet   string // the Go field of the name of an item in the spec and in the Get response
-	NamePtr         bool   // the spec name is a pointer
-	NameGetPtr      bool   // the Get name is a pointer
-	Field, FieldGet string // the Go field that the update step changes, in the spec and in the Get response
+	change          *updateChange // the change of the full spec, for the final check
+	List, ListGet   string        // the Go field of the list in the spec and in the Get response
+	Name, NameGet   string        // the Go field of the name of an item in the spec and in the Get response
+	NamePtr         bool          // the spec name is a pointer
+	NameGetPtr      bool          // the Get name is a pointer
+	Field, FieldGet string        // the Go field that the update step changes, in the spec and in the Get response
 	Set, Want, Got  string
 }
 
@@ -317,6 +318,7 @@ type upgradeData struct {
 // updateData is the update step as Go code: the field that it changes, the value that it sets,
 // the value that the API then returns, and the expression that reads it from the response "got".
 type updateData struct {
+	change                *updateChange // the change of the full spec, for the final check
 	Field, Set, Want, Got string
 	// ListGet and Match select the updated item when the mutable field is inside a list.
 	ListGet, Match string
@@ -338,8 +340,9 @@ type updateCandidate struct {
 
 // sampleValues makes up the full and the minimal spec of the sample and the e2e test.
 type sampleValues struct {
-	file *e2eFile
-	used map[string]bool
+	names *runTimeName // the field that the e2e test sets to a name at run time
+	file  *e2eFile
+	used  map[string]bool
 	// cov holds the skips and the enum values and oneOf arms that the full spec sends.
 	cov *coverage
 	// record is true while the full spec is made: it records what it sends in cov.
@@ -354,6 +357,9 @@ type sampleValues struct {
 	// The last layer wins. items are the overlays of the list items that a copy plans, by list path.
 	layers []*overlay
 	items  map[string][]*overlay
+	// applied holds the overlays that the copy in the making applies: the copy overlay, and each
+	// item overlay that got an item.
+	applied []*overlay
 	// root is the spec type. distinct holds the fields that take another value in each item of a
 	// list, and scopes the values that the items of the lists in the making have taken.
 	root     *crType
@@ -399,6 +405,10 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 			continue
 		}
 		minimal.set(name, value)
+	}
+	v.names = runTimeNames(d, full)
+	if err := v.checkSpecs(d.Spec, full, minimal, steps); err != nil {
+		return nil, nil, nil, err
 	}
 	for _, path := range sortedKeys(file.Values) {
 		if !v.used[path] {
@@ -526,6 +536,9 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 		if e2e.Overwrite, err = overwriteStep(d, ix, file, full); err != nil {
 			return nil, nil, nil, err
 		}
+		if err := v.checkUpdate(d.Spec, full, e2e.Overwrite.change); err != nil {
+			return nil, nil, nil, err
+		}
 		e2e.Serial = true // every write replaces the list of the whole account
 		return full, minimal, e2e, nil
 	}
@@ -560,6 +573,9 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 	if e2e.Update, err = updateStep(d, ix, candidates, file, e2e.NameField, full); err != nil {
 		return nil, nil, nil, err
 	}
+	if err := v.checkUpdate(d.Spec, full, e2e.Update.change); err != nil {
+		return nil, nil, nil, err
+	}
 	return full, minimal, e2e, nil
 }
 
@@ -574,6 +590,9 @@ func (v *sampleValues) specs(d *kindData) (full, minimal *omap, steps [][]sweepC
 		return nil, nil, nil, err
 	}
 	if err = v.distinct.addSameGroup(d.Spec, v.file, v.cov); err != nil {
+		return nil, nil, nil, err
+	}
+	if err = refuseListKeys(d.Spec, v.file); err != nil {
 		return nil, nil, nil, err
 	}
 	v.record = true
@@ -640,35 +659,40 @@ func (v *sampleValues) object(t *crType, prefix string, full bool) (*omap, error
 			selected[arm] = arm == chosen
 		}
 	}
-	out := &omap{}
+	var fields []*crField
+	for _, f := range t.Fields {
+		if !v.leftOut(f, prefix, full, skip) {
+			fields = append(fields, f)
+		}
+	}
+	plan := v.planRules(t, prefix, full, fields, skip, selected)
+	made := map[*crField]any{}
 	dateTimes := 0
 	patterned := map[string]int{}
-	for _, f := range t.Fields {
-		if f.synthetic {
-			if _, ok := v.file.Values[prefix+f.JSON]; !ok {
-				continue
-			}
+	build := func(f *crField) error {
+		if err := v.skippedArm(plan, f); err != nil {
+			return err
 		}
-		if f.refForm == "split" {
-			if _, ok := v.file.Values[prefix+f.refSibling]; ok {
-				continue
-			}
+		path := prefix + f.JSON
+		var value any
+		var err error
+		r, forced := plan.forced[f]
+		fromKnob := takesExample(f) && !v.hasValue(path) // the value is the example of the knob, and stays as it is
+		if forced && (r.HasEquals || r.EqualsAny != nil) && !v.hasLine(path) {
+			value, err = v.forcedValue(f, path, r, prefix+plan.source[f].JSON)
+			fromKnob = true
+		} else {
+			value, err = v.field(f, path, full)
 		}
-		_, inGroup := skip[f.API]
-		if skip[f.API] || (full && slices.Contains(v.file.Omit, prefix+f.JSON)) || (!full && f.Optional && !inGroup && (f.secret == nil || !f.secret.required) && !f.secretExactlyOne && !requiredByAPI(f)) {
-			continue
-		}
-		value, err := v.field(f, prefix+f.JSON, full)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		if selected[f.API] && !full {
-			if value, err = v.nonEmptyArm(f, prefix+f.JSON, value); err != nil {
-				return nil, err
+			if value, err = v.nonEmptyArm(f, path, value); err != nil {
+				return err
 			}
 		}
-		fromKnob := takesExample(f) && !v.hasValue(prefix+f.JSON) // the value is the example of the knob, and stays as it is
-		if text, ok := value.(string); ok && f.typ != nil && f.typ.Pattern != "" && !v.hasValue(prefix+f.JSON) && !fromKnob {
+		if text, ok := value.(string); ok && f.typ != nil && f.typ.Pattern != "" && !v.hasValue(path) && !fromKnob {
 			// Two fields of one object with the same made-up text, such as the two ends of a range
 			// whose pattern the plain sample does not match, take other characters of the pattern.
 			if n := patterned[text]; n > 0 {
@@ -684,13 +708,59 @@ func (v *sampleValues) object(t *crType, prefix string, full bool) (*omap, error
 			value = sampleDateTimeAt(dateTimes)
 			dateTimes++
 		}
+		made[f] = value
+		return nil
+	}
+	// An enum with a valueRequires knob comes first: its value decides which siblings the object needs.
+	for _, f := range plan.fields() {
+		if hasValueRequires(f) {
+			if err := build(f); err != nil {
+				return nil, err
+			}
+		}
+	}
+	plan.valueRequires(v, made)
+	for _, f := range plan.fields() {
+		if _, done := made[f]; !done {
+			if err := build(f); err != nil {
+				return nil, err
+			}
+		}
+	}
+	out := &omap{}
+	for _, f := range t.Fields {
+		value, ok := made[f]
+		if !ok {
+			continue
+		}
 		out.set(f.JSON, value)
 		if v.record && selected[f.API] {
 			// The arm counts only when its field is in the spec: omit and the full-versus-minimal rule can drop it.
 			v.cov.mark(coverageKey{"arm", v.cov.owner[t], f.API})
 		}
+		if key := conflictKey(v.cov.owner[t], f); v.record && v.cov.label[key] != "" {
+			v.cov.mark(key)
+		}
 	}
 	return out, nil
+}
+
+// leftOut says that the value of an object leaves out the field: an arm that the value does not
+// set, a field that e2e.yaml omits, or an optional field of the minimal spec.
+func (v *sampleValues) leftOut(f *crField, prefix string, full bool, skip map[string]bool) bool {
+	if f.synthetic {
+		if _, ok := v.file.Values[prefix+f.JSON]; !ok {
+			return true
+		}
+	}
+	if f.refForm == "split" {
+		if _, ok := v.file.Values[prefix+f.refSibling]; ok {
+			return true
+		}
+	}
+	_, inGroup := skip[f.API]
+	return skip[f.API] || (full && slices.Contains(v.file.Omit, prefix+f.JSON)) ||
+		(!full && f.Optional && !inGroup && (f.secret == nil || !f.secret.required) && !f.secretExactlyOne && !requiredByAPI(f))
 }
 
 // nonEmptyArm gives a selected oneOf arm that came out as an empty object its first optional
@@ -1057,6 +1127,7 @@ func (v *sampleValues) plannedItems(f *crField, path string, full bool, planned 
 			continue
 		}
 		items = append(items, item)
+		v.applied = append(v.applied, layer)
 	}
 	return items, nil
 }
@@ -1333,6 +1404,10 @@ func updateStep(d *kindData, ix *refIndex, candidates []updateCandidate, file *e
 		if err != nil {
 			return nil, err
 		}
+		change := newUpdateChange(f, candidate.value, file, nameField == candidate.goPath)
+		for _, key := range strings.Split(candidate.jsonPath, ".") {
+			change.at = append(change.at, key)
+		}
 		base := d.GetItem() + "."
 		// The CR holds a createAs field flat. The response nests it in an object.
 		var notNil []string
@@ -1375,7 +1450,7 @@ func updateStep(d *kindData, ix *refIndex, candidates []updateCandidate, file *e
 		if file.Update != nil && file.Update.Key != "" {
 			return nil, &shapeError{code: codeE2EUnused, path: e2eFileName + ":update.key", msg: "update.key finds an item of a list, and update.field is not a field of a list item"}
 		}
-		return &updateData{Field: candidate.goPath, Set: set, Want: value, Got: read, NotNil: notNil}, nil
+		return &updateData{change: change, Field: candidate.goPath, Set: set, Want: value, Got: read, NotNil: notNil}, nil
 	}
 	if file.Update != nil {
 		if step, err := listUpdateStep(d, ix, file, resource.Name, full); step != nil || err != nil {
@@ -1442,6 +1517,8 @@ func listUpdateStep(d *kindData, ix *refIndex, file *e2eFile, resourceName strin
 		if err != nil {
 			return nil, err
 		}
+		change := newUpdateChange(target, objectValue(item, target.JSON), file, false)
+		change.at = []any{list.JSON, 0, target.JSON}
 		listRef, err := ix.field(resourceName, list.API)
 		if err != nil {
 			return nil, err
@@ -1478,7 +1555,7 @@ func listUpdateStep(d *kindData, ix *refIndex, file *e2eFile, resourceName strin
 		if key.Optional {
 			specKey = "ptr.Deref(" + specKey + ", \"\")"
 		}
-		return &updateData{Field: list.GoName + "[0]." + target.GoName, Set: set, Want: value, Got: got,
+		return &updateData{change: change, Field: list.GoName + "[0]." + target.GoName, Set: set, Want: value, Got: got,
 			ListGet: read, Match: match + " == " + specKey}, nil
 	}
 	return nil, nil
@@ -1589,6 +1666,8 @@ func overwriteStep(d *kindData, ix *refIndex, file *e2eFile, full *omap) (*overw
 		if err != nil {
 			return nil, err
 		}
+		out.change = newUpdateChange(f, objectValue(item, f.JSON), file, false)
+		out.change.at = []any{list.JSON, 0, f.JSON}
 		got, err := ix.field(itemGet, f.API)
 		if err != nil {
 			return nil, err
@@ -1640,34 +1719,65 @@ func updateValue(f *crField, current any, file *e2eFile, nameField bool) (string
 			if strings.Contains(value, "@{run}") {
 				return fmt.Sprintf("strings.ReplaceAll(%s, \"@{run}\", fullName)", strconv.Quote(value)), nil
 			}
-			return strconv.Quote(value), nil
-		case bool:
-			return strconv.FormatBool(value), nil
-		case int:
-			return fmt.Sprintf("%s(%d)", goType, value), nil
+		case bool, int:
+		default:
+			return "", &shapeError{code: codeE2EInvalid, path: e2eFileName + ":update.value", msg: "the value must be a string, a bool, or an integer"}
 		}
-		return "", &shapeError{code: codeE2EInvalid, path: e2eFileName + ":update.value", msg: "the value must be a string, a bool, or an integer"}
+	} else if nameField {
+		return "fullName + \"-updated\"", nil
+	}
+	next, _ := updateLiteral(f, current, file, nameField)
+	switch value := next.(type) {
+	case string:
+		return strconv.Quote(value), nil
+	case bool:
+		return strconv.FormatBool(value), nil
+	case int:
+		return fmt.Sprintf("%s(%d)", goType, value), nil
+	case int64:
+		return fmt.Sprintf("%s(%d)", goType, value), nil
+	}
+	return "", fmt.Errorf("spec.%s: no value to update", f.API)
+}
+
+// newUpdateChange is the change of the update step to the field f. The caller sets the path.
+func newUpdateChange(f *crField, current any, file *e2eFile, nameField bool) *updateChange {
+	next, known := updateLiteral(f, current, file, nameField)
+	return &updateChange{field: f, next: next, known: known}
+}
+
+// updateLiteral is the new value of the update step, when the generator knows it. A value that
+// holds the name of the CR is known only at run time (known is false).
+func updateLiteral(f *crField, current any, file *e2eFile, nameField bool) (next any, known bool) {
+	if file.Update != nil {
+		switch value := file.Update.Value.(type) {
+		case string:
+			return value, !strings.Contains(value, "@{run}")
+		case bool, int:
+			return value, true
+		}
+		return nil, false
 	}
 	if nameField {
-		return "fullName + \"-updated\"", nil
+		return nil, false
 	}
 	switch value := current.(type) {
 	case bool:
-		return strconv.FormatBool(!value), nil
+		return !value, true
 	case int64:
 		next := value + 1
 		if f.typ.Maximum != nil && float64(next) > *f.typ.Maximum {
 			next = value - 1
 		}
-		return fmt.Sprintf("%s(%d)", goType, next), nil
+		return next, true
 	case string:
 		next := value + "-updated"
 		if f.typ.MaxLength != nil && int64(len(next)) > *f.typ.MaxLength {
 			next = strings.Repeat("u", len(value))
 		}
-		return strconv.Quote(next), nil
+		return next, true
 	}
-	return "", fmt.Errorf("spec.%s: no value to update", f.API)
+	return nil, false
 }
 
 func zeroLiteral(t *model.Type) string {
