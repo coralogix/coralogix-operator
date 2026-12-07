@@ -29,12 +29,13 @@ const (
 	uncoveredArmWeight = 1000
 )
 
-// coverageKey names one thing that a test must send: an accepted enum value, or a oneOf arm. The
-// component is the contract component that holds it, so a component at two CR paths counts once.
+// coverageKey names one thing that a test must send: an accepted enum value, a oneOf arm, or a side of
+// a conflictsWith knob. The component is the contract component that holds it, so a component at two
+// CR paths counts once.
 type coverageKey struct {
-	kind      string // "enum" or "arm"
+	kind      string // "enum", "arm", or "conflict"
 	component string
-	name      string // the API value of an enum, or the API property of an arm
+	name      string // the API value of an enum, or the API property of an arm or of a side of a conflict
 }
 
 // coverage is the set of enum values and oneOf arms of the spec tree, and the part that tests send.
@@ -57,10 +58,14 @@ type coverage struct {
 	// crOnly holds the arms that are released CR groups. A request has no key of such an arm: the
 	// fields below it are the arms and values that a request holds.
 	crOnly map[coverageKey]bool
+	// pinned says that e2e.yaml sets or omits the field at a CR path in every spec. A side of a
+	// conflict that such a field holds back is not counted: no spec can send it.
+	pinned func(path string) bool
 }
 
 func newCoverage(d *kindData, file *e2eFile) (*coverage, error) {
 	c := &coverage{coupled: map[string]bool{}, coupledKeys: map[coverageKey]bool{}, label: map[coverageKey]string{}, covered: map[coverageKey]bool{}, skipped: map[coverageKey]bool{}, owner: map[*crType]string{}, crOnly: map[coverageKey]bool{}}
+	c.pinned = pinnedByFile(file)
 	c.walk(d.Spec, d.Kind, "", map[*crType]bool{})
 	if err := c.readSkips(file); err != nil {
 		return nil, err
@@ -96,6 +101,9 @@ func (c *coverage) markLive(t *crType, seen map[*crType]bool) {
 		if f.synthetic || cut[f.API] {
 			continue
 		}
+		if key := conflictKey(component, f); c.label[key] != "" {
+			c.live[key] = true
+		}
 		if f.enum != nil {
 			for _, v := range f.enum.Values {
 				c.live[coverageKey{"enum", f.enum.schema, v.API}] = true
@@ -126,6 +134,9 @@ func (c *coverage) walk(t *crType, parentComponent, path string, seen map[*crTyp
 				c.crOnly[key] = true
 			}
 		}
+	}
+	for _, f := range conflictSides(t, path, c.pinned) {
+		c.add(conflictKey(component, f), fmt.Sprintf("the side %s of a conflictsWith knob (component %s)", path+f.JSON, component))
 	}
 	for _, f := range t.Fields {
 		if f.synthetic {
@@ -317,6 +328,9 @@ func (c *coverage) literalObjectKeys(t *crType, value any) []coverageKey {
 	}
 	for _, f := range t.Fields {
 		if child, ok := object[f.JSON]; ok {
+			if key := conflictKey(component, f); c.label[key] != "" {
+				keys = append(keys, key)
+			}
 			keys = append(keys, c.literalKeys(f, child)...)
 		}
 	}
@@ -377,9 +391,13 @@ func (c *coverage) openInStruct(t *crType, seen map[*crType]bool) int {
 		}
 	}
 	for _, f := range t.Fields {
-		if !f.synthetic && !cut[f.API] {
-			n += c.openBelow(f, seen)
+		if f.synthetic || cut[f.API] {
+			continue
 		}
+		if key := conflictKey(c.owner[t], f); c.label[key] != "" && c.open(key) {
+			n++
+		}
+		n += c.openBelow(f, seen)
 	}
 	return n
 }
@@ -473,8 +491,8 @@ func (c *coverage) sweep(v *sampleValues, d *kindData) ([][]sweepCopy, error) {
 func (c *coverage) expectations(keys []coverageKey) []string {
 	var out []string
 	for _, key := range keys {
-		if c.crOnly[key] {
-			continue // a group of the CR: the request holds the fields below it
+		if c.crOnly[key] || key.kind == "conflict" {
+			continue // a group of the CR, or a side of a conflict: the request holds the fields below it
 		}
 		if key.kind == "arm" {
 			out = append(out, strconv.Quote(`"`+key.name+`":`))

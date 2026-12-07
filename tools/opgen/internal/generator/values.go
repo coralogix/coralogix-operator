@@ -400,6 +400,9 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 		}
 		minimal.set(name, value)
 	}
+	if err := v.checkSpecs(d.Spec, full, minimal, steps); err != nil {
+		return nil, nil, nil, err
+	}
 	for _, path := range sortedKeys(file.Values) {
 		if !v.used[path] {
 			return nil, nil, nil, &shapeError{code: codeE2EUnused, path: e2eFileName + ":values." + path, msg: "the spec has no such field"}
@@ -576,6 +579,9 @@ func (v *sampleValues) specs(d *kindData) (full, minimal *omap, steps [][]sweepC
 	if err = v.distinct.addSameGroup(d.Spec, v.file, v.cov); err != nil {
 		return nil, nil, nil, err
 	}
+	if err = refuseListKeys(d.Spec, v.file); err != nil {
+		return nil, nil, nil, err
+	}
 	v.record = true
 	v.cov.startSpec()
 	if full, err = v.object(d.Spec, "", true); err != nil {
@@ -640,35 +646,40 @@ func (v *sampleValues) object(t *crType, prefix string, full bool) (*omap, error
 			selected[arm] = arm == chosen
 		}
 	}
-	out := &omap{}
+	var fields []*crField
+	for _, f := range t.Fields {
+		if !v.leftOut(f, prefix, full, skip) {
+			fields = append(fields, f)
+		}
+	}
+	plan := v.planRules(t, prefix, full, fields, skip, selected)
+	made := map[*crField]any{}
 	dateTimes := 0
 	patterned := map[string]int{}
-	for _, f := range t.Fields {
-		if f.synthetic {
-			if _, ok := v.file.Values[prefix+f.JSON]; !ok {
-				continue
-			}
+	build := func(f *crField) error {
+		if err := v.skippedArm(plan, f); err != nil {
+			return err
 		}
-		if f.refForm == "split" {
-			if _, ok := v.file.Values[prefix+f.refSibling]; ok {
-				continue
-			}
+		path := prefix + f.JSON
+		var value any
+		var err error
+		r, forced := plan.forced[f]
+		fromKnob := takesExample(f) && !v.hasValue(path) // the value is the example of the knob, and stays as it is
+		if forced && (r.HasEquals || r.EqualsAny != nil) && !v.hasLine(path) {
+			value, err = v.forcedValue(f, path, r, prefix+plan.source[f].JSON)
+			fromKnob = true
+		} else {
+			value, err = v.field(f, path, full)
 		}
-		_, inGroup := skip[f.API]
-		if skip[f.API] || (full && slices.Contains(v.file.Omit, prefix+f.JSON)) || (!full && f.Optional && !inGroup && (f.secret == nil || !f.secret.required) && !f.secretExactlyOne && !requiredByAPI(f)) {
-			continue
-		}
-		value, err := v.field(f, prefix+f.JSON, full)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		if selected[f.API] && !full {
-			if value, err = v.nonEmptyArm(f, prefix+f.JSON, value); err != nil {
-				return nil, err
+			if value, err = v.nonEmptyArm(f, path, value); err != nil {
+				return err
 			}
 		}
-		fromKnob := takesExample(f) && !v.hasValue(prefix+f.JSON) // the value is the example of the knob, and stays as it is
-		if text, ok := value.(string); ok && f.typ != nil && f.typ.Pattern != "" && !v.hasValue(prefix+f.JSON) && !fromKnob {
+		if text, ok := value.(string); ok && f.typ != nil && f.typ.Pattern != "" && !v.hasValue(path) && !fromKnob {
 			// Two fields of one object with the same made-up text, such as the two ends of a range
 			// whose pattern the plain sample does not match, take other characters of the pattern.
 			if n := patterned[text]; n > 0 {
@@ -684,13 +695,59 @@ func (v *sampleValues) object(t *crType, prefix string, full bool) (*omap, error
 			value = sampleDateTimeAt(dateTimes)
 			dateTimes++
 		}
+		made[f] = value
+		return nil
+	}
+	// An enum with a valueRequires knob comes first: its value decides which siblings the object needs.
+	for _, f := range plan.fields() {
+		if hasValueRequires(f) {
+			if err := build(f); err != nil {
+				return nil, err
+			}
+		}
+	}
+	plan.valueRequires(v, made)
+	for _, f := range plan.fields() {
+		if _, done := made[f]; !done {
+			if err := build(f); err != nil {
+				return nil, err
+			}
+		}
+	}
+	out := &omap{}
+	for _, f := range t.Fields {
+		value, ok := made[f]
+		if !ok {
+			continue
+		}
 		out.set(f.JSON, value)
 		if v.record && selected[f.API] {
 			// The arm counts only when its field is in the spec: omit and the full-versus-minimal rule can drop it.
 			v.cov.mark(coverageKey{"arm", v.cov.owner[t], f.API})
 		}
+		if key := conflictKey(v.cov.owner[t], f); v.record && v.cov.label[key] != "" {
+			v.cov.mark(key)
+		}
 	}
 	return out, nil
+}
+
+// leftOut says that the value of an object leaves out the field: an arm that the value does not
+// set, a field that e2e.yaml omits, or an optional field of the minimal spec.
+func (v *sampleValues) leftOut(f *crField, prefix string, full bool, skip map[string]bool) bool {
+	if f.synthetic {
+		if _, ok := v.file.Values[prefix+f.JSON]; !ok {
+			return true
+		}
+	}
+	if f.refForm == "split" {
+		if _, ok := v.file.Values[prefix+f.refSibling]; ok {
+			return true
+		}
+	}
+	_, inGroup := skip[f.API]
+	return skip[f.API] || (full && slices.Contains(v.file.Omit, prefix+f.JSON)) ||
+		(!full && f.Optional && !inGroup && (f.secret == nil || !f.secret.required) && !f.secretExactlyOne && !requiredByAPI(f))
 }
 
 // nonEmptyArm gives a selected oneOf arm that came out as an empty object its first optional

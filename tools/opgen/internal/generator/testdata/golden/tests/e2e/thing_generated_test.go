@@ -61,7 +61,7 @@ const (
   "settings": {
     "mode": "sample-mode",
     "retries": 0,
-    "region": "sample-region"
+    "region": "eu-west-1"
   },
   "items": [
     {
@@ -74,10 +74,7 @@ const (
   ],
   "tags": [
     "sample-tags"
-  ],
-  "labels": {
-    "key": "sample-labels"
-  }
+  ]
 }`
 	thingMinimalSpec = `{
   "name": "sample-name",
@@ -223,11 +220,10 @@ var thingCoverageSteps = [][]string{
 	{
 		`{
   "name": "sample-name",
-  "description": "sample-description",
   "enabled": true,
   "kind": "advanced",
   "priority": "pagerDutyIncidents",
-  "quota": 1,
+  "quota": 5,
   "ratio": 1,
   "buckets": [
     "1.5",
@@ -241,7 +237,7 @@ var thingCoverageSteps = [][]string{
   "settings": {
     "mode": "sample-mode",
     "retries": 0,
-    "region": "sample-region"
+    "region": "eu-west-1"
   },
   "items": [
     {

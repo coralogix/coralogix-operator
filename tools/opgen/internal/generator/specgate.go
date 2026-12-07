@@ -1,0 +1,346 @@
+package generator
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/coralogix/coralogix-management-sdk/iac/model"
+)
+
+// The final check of the e2e specs. The pass of the rule knobs (iacrules.go) makes the specs in one
+// pass and promises nothing. This check reads every spec that a test sends: the full spec, the
+// minimal spec after the minimal lines of e2e.yaml, and every copy of every coverage step. In each
+// object it checks that each oneOf has a valid number of arms and that each rule knob holds. It
+// reads the values of e2e.yaml as objects too. A broken rule fails the run with E2E_INVALID, and the
+// message names the field, the spec, and the line of e2e.yaml that fixes it.
+//
+// A requires rule whose sibling e2e.yaml sets, by a line or in a fixed object, checks only that the
+// sibling is in the spec: the file wins over the value of the knob. A conflictsWith rule whose two
+// sides e2e.yaml sets by lines is not checked.
+
+// checkSpecs runs the final check on every spec of a kind.
+func (v *sampleValues) checkSpecs(root *crType, full, minimal *omap, steps [][]sweepCopy) error {
+	type spec struct {
+		name    string
+		value   *omap
+		minimal bool
+	}
+	specs := []spec{{"the full spec", full, false}, {"the minimal spec", minimal, true}}
+	for i, step := range steps {
+		for j, c := range step {
+			specs = append(specs, spec{fmt.Sprintf("the spec of step %d copy %d", i+1, j+1), c.spec, false})
+		}
+	}
+	for _, s := range specs {
+		g := &specGate{file: v.file, name: s.name, minimal: s.minimal, lines: v.fileLines(s.minimal)}
+		if err := g.object(root, s.value, ""); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// fileLines returns the CR paths that e2e.yaml sets: values, the paths of the when entries, and, for
+// the minimal spec, the minimal lines.
+func (v *sampleValues) fileLines(minimal bool) map[string]bool {
+	lines := map[string]bool{}
+	for path := range v.file.Values {
+		lines[path] = true
+	}
+	for _, entry := range v.file.When {
+		for path := range entry.Match {
+			lines[path] = true
+		}
+		for path := range entry.Set {
+			lines[path] = true
+		}
+	}
+	if minimal {
+		for path := range v.file.Minimal {
+			lines[path] = true
+		}
+	}
+	return lines
+}
+
+// specGate checks one spec.
+type specGate struct {
+	file    *e2eFile
+	name    string // the spec, as a message names it
+	minimal bool
+	lines   map[string]bool
+}
+
+// covered says that e2e.yaml sets the value at the path, or a value below it.
+func (g *specGate) covered(path string) bool {
+	if g.lines[path] {
+		return true
+	}
+	for line := range g.lines {
+		if strings.HasPrefix(line, path+".") {
+			return true
+		}
+	}
+	return false
+}
+
+// object checks the value of an object of type t at the CR path prefix ("" or ending in a dot).
+func (g *specGate) object(t *crType, value any, prefix string) error {
+	obj, ok := specFields(value)
+	if !ok {
+		return nil
+	}
+	_, fixed := value.(map[string]any) // an object of e2e.yaml: each value in it is a value of the file
+	for _, group := range t.groups {
+		var set []string
+		for _, arm := range group.Arms {
+			if armIsSet(t, obj, arm) {
+				set = append(set, armJSON(t, arm))
+			}
+		}
+		if len(set) > 1 || (len(set) == 0 && !group.AllowNone) {
+			return g.armError(prefix, group, set)
+		}
+	}
+	for _, f := range t.Fields {
+		x, ok := obj[f.JSON]
+		if !ok {
+			continue
+		}
+		if err := g.rules(t, obj, fixed, f, x, prefix); err != nil {
+			return err
+		}
+		if f.object == nil {
+			continue
+		}
+		child := prefix + f.JSON + "."
+		switch {
+		case f.typ != nil && (f.typ.Kind == model.List || f.typ.Kind == model.Set):
+			items, _ := x.([]any)
+			for _, item := range items {
+				if err := g.object(f.object, item, child); err != nil {
+					return err
+				}
+			}
+		case f.typ != nil && f.typ.Kind == model.Map:
+			entries, _ := specFields(x)
+			for _, key := range sortedKeys(entries) {
+				if err := g.object(f.object, entries[key], child); err != nil {
+					return err
+				}
+			}
+		default:
+			if err := g.object(f.object, x, child); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// specFields returns the fields of an object value: a made-up object, or an object of e2e.yaml.
+func specFields(value any) (map[string]any, bool) {
+	switch x := value.(type) {
+	case *omap:
+		if x == nil {
+			return map[string]any{}, true
+		}
+		return x.values, true
+	case map[string]any:
+		return x, true
+	}
+	return nil, false
+}
+
+// armIsSet says that the object sets the arm: its field, or the Secret reference that stands for it.
+func armIsSet(t *crType, obj map[string]any, arm string) bool {
+	for _, f := range t.Fields {
+		if f.API != arm {
+			continue
+		}
+		if _, ok := obj[f.JSON]; ok {
+			return true
+		}
+		if f.secret != nil {
+			if _, ok := obj[f.secret.sibling]; ok {
+				return true
+			}
+		}
+		if f.secretRef != "" {
+			if _, ok := obj[f.secretRef]; ok {
+				return true
+			}
+		}
+		return false
+	}
+	_, ok := obj[arm]
+	return ok
+}
+
+// rules checks the rule knobs of the field f, which the object obj sets to x.
+func (g *specGate) rules(t *crType, obj map[string]any, fixed bool, f *crField, x any, prefix string) error {
+	if f.iac == nil {
+		return nil
+	}
+	path := prefix + f.JSON
+	for _, r := range f.iac.Requires {
+		if err := g.requires(t, obj, fixed, f, prefix, "the requires knob of "+path, r); err != nil {
+			return err
+		}
+	}
+	for _, name := range f.iac.ConflictsWith {
+		other := knobSibling(t, name)
+		if other == nil || other == f {
+			continue
+		}
+		if _, both := obj[other.JSON]; !both || (g.covered(path) && g.covered(prefix+other.JSON)) {
+			continue
+		}
+		line, _ := g.fixLine(prefix + other.JSON)
+		return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":" + line,
+			msg: fmt.Sprintf("%s sets %s and %s, and the conflictsWith knob of %s refuses them together; set only one of them: remove one from %s, or add one to omit",
+				g.name, path, prefix+other.JSON, path, e2eFileName)}
+	}
+	if f.enum == nil {
+		return nil
+	}
+	for _, name := range literalStrings(x) {
+		api, ok := enumAPI(f, name)
+		if !ok {
+			continue
+		}
+		for _, entry := range f.iac.ValueRequires {
+			if entry.Value != api {
+				continue
+			}
+			for _, r := range entry.Requires {
+				if err := g.requires(t, obj, fixed, f, prefix, fmt.Sprintf("the valueRequires knob of %s for the value %s", path, api), r); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// requires checks one requirement: the sibling is in the object, with a value that the rule allows.
+func (g *specGate) requires(t *crType, obj map[string]any, fixed bool, f *crField, prefix, knob string, r model.IaCRequires) error {
+	s := knobSibling(t, r.Field)
+	if s == nil || s == f {
+		return nil
+	}
+	target := prefix + s.JSON
+	x, ok := obj[s.JSON]
+	allowed := allowedValues(r)
+	if ok && (allowed == nil || fixed || g.covered(target) || valueAllowed(s, x, allowed)) {
+		return nil
+	}
+	want := "must be set"
+	switch {
+	case !ok:
+	case len(allowed) == 1:
+		want = "must be " + knobText(allowed[0])
+	default:
+		texts := make([]string, len(allowed))
+		for i, a := range allowed {
+			texts[i] = knobText(a)
+		}
+		want = "must be one of " + strings.Join(texts, ", ")
+	}
+	line, fix := g.fixLine(target)
+	return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":" + line,
+		msg: fmt.Sprintf("%s breaks %s: %s %s; %s", g.name, knob, target, want, fix)}
+}
+
+// valueAllowed says that the value x of s is one of the API values of a rule, compared in the CR
+// form of s: 2 and 2.0 of an integer are equal, and object keys compare in any order.
+func valueAllowed(s *crField, x any, allowed []any) bool {
+	if s.enum != nil && s.typ.Kind == model.Enum {
+		name, _ := x.(string)
+		api, ok := enumAPI(s, name)
+		return ok && slices.Contains(allowed, any(api))
+	}
+	got, ok := canonicalJSON(x)
+	if !ok {
+		return false
+	}
+	for _, a := range allowed {
+		value, problem := knobLiteral(s, a)
+		if problem != "" {
+			continue
+		}
+		if want, ok := canonicalJSON(value); ok && want == got {
+			return true
+		}
+	}
+	return false
+}
+
+// canonicalJSON writes a value as JSON with sorted object keys and exact numbers.
+func canonicalJSON(value any) (string, bool) {
+	data, err := json.Marshal(value)
+	if err != nil {
+		return "", false
+	}
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.UseNumber()
+	var plain any
+	if err := dec.Decode(&plain); err != nil {
+		return "", false
+	}
+	data, err = json.Marshal(plain)
+	return string(data), err == nil
+}
+
+func knobText(value any) string {
+	data, err := json.Marshal(value)
+	if err != nil {
+		return fmt.Sprint(value)
+	}
+	return string(data)
+}
+
+// fixLine returns the line of e2e.yaml that fixes the value at the target path, and how. A fixed
+// object of e2e.yaml above the path takes the value; otherwise a line of its own does.
+func (g *specGate) fixLine(target string) (line, fix string) {
+	segments := strings.Split(target, ".")
+	for i := len(segments) - 1; i >= 1; i-- {
+		above, rest := strings.Join(segments[:i], "."), strings.Join(segments[i:], ".")
+		if _, ok := g.file.Values[above]; ok {
+			return "values." + above, fmt.Sprintf("add %s to the value of %s in %s values", rest, above, e2eFileName)
+		}
+		if _, ok := g.file.Minimal[above]; ok && g.minimal {
+			return "minimal." + above, fmt.Sprintf("add %s to the value of %s in %s minimal", rest, above, e2eFileName)
+		}
+		for _, entry := range g.file.When {
+			if _, ok := entry.Set[above]; ok {
+				return "when", fmt.Sprintf("add %s to each when entry that sets %s", rest, above)
+			}
+		}
+	}
+	if g.minimal {
+		if len(segments) == 1 {
+			return "minimal." + target, fmt.Sprintf("add %s to %s minimal", target, e2eFileName)
+		}
+		return "minimal." + segments[0], fmt.Sprintf("set %s in %s minimal, with %s", segments[0], e2eFileName, target)
+	}
+	return "values." + target, fmt.Sprintf("set %s in %s values", target, e2eFileName)
+}
+
+func (g *specGate) armError(prefix string, group model.OneOfGroup, set []string) error {
+	at := pathLabel(prefix)
+	need := "exactly one"
+	if group.AllowNone {
+		need = "at most one"
+	}
+	line := "values"
+	if prefix != "" {
+		line, _ = g.fixLine(strings.TrimSuffix(prefix, "."))
+	}
+	return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":" + line,
+		msg: fmt.Sprintf("%s sets %d arms of the oneOf in %s (%s), and the oneOf takes %s; set the arm in %s",
+			g.name, len(set), at, strings.Join(set, ", "), need, e2eFileName)}
+}

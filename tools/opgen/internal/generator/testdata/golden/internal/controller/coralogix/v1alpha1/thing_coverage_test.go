@@ -64,7 +64,7 @@ var thingCoverageSpecs = []thingCoverageSpec{
   "settings": {
     "mode": "sample-mode",
     "retries": 0,
-    "region": "sample-region"
+    "region": "eu-west-1"
   },
   "items": [
     {
@@ -77,10 +77,7 @@ var thingCoverageSpecs = []thingCoverageSpec{
   ],
   "tags": [
     "sample-tags"
-  ],
-  "labels": {
-    "key": "sample-labels"
-  }
+  ]
 }`,
 		expect: []string{
 			"\"THING_KIND_STANDARD\"",
@@ -108,11 +105,10 @@ var thingCoverageSpecs = []thingCoverageSpec{
 		name: "step 1 copy 1",
 		spec: `{
   "name": "sample-name",
-  "description": "sample-description",
   "enabled": true,
   "kind": "advanced",
   "priority": "pagerDutyIncidents",
-  "quota": 1,
+  "quota": 5,
   "ratio": 1,
   "buckets": [
     "1.5",
@@ -126,7 +122,7 @@ var thingCoverageSpecs = []thingCoverageSpec{
   "settings": {
     "mode": "sample-mode",
     "retries": 0,
-    "region": "sample-region"
+    "region": "eu-west-1"
   },
   "items": [
     {
