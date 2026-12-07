@@ -663,3 +663,42 @@ func TestFinalCheckCountsASecretSibling(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 }
+
+// A fixed object of e2e.yaml can set a field from a Secret alone. The conversion sends the field, so
+// its rules apply.
+func TestFinalCheckReadsTheRulesOfASecretField(t *testing.T) {
+	t.Parallel()
+	token := withKnobs(textField("token"), model.IaCHints{Requires: []model.IaCRequires{needs("endpoint")}})
+	token.secretRef = "tokenSecretKeyRef"
+	config := objectField("config", model.Object, &crType{schema: "Config", Fields: []*crField{token, secretReferenceField(token), textField("endpoint")}})
+	file := &e2eFile{Values: map[string]any{"config": map[string]any{"tokenSecretKeyRef": map[string]any{"name": "fixture", "key": "token"}}}}
+	full, _, _, err := ruleSpecs(t, file, config)
+	if full != nil {
+		t.Fatalf("want a refusal, got the full spec %s", specJSON(full))
+	}
+	shape := shapeOf(t, err, codeE2EInvalid)
+	if want := e2eFileName + ":values.config"; shape.path != want {
+		t.Errorf("path = %q, want %q", shape.path, want)
+	}
+	if want := "the full spec breaks the requires knob of config.token: config.endpoint must be set"; !strings.Contains(shape.msg, want) {
+		t.Errorf("message %q does not hold %q", shape.msg, want)
+	}
+}
+
+// The test replaces the text of each substitution before it decodes a spec. The final check reads
+// the spec after the substitutions, so a substitution that turns a value into one with a rule is
+// checked against that rule.
+func TestFinalCheckReadsTheSpecAfterTheSubstitutions(t *testing.T) {
+	t.Parallel()
+	mode := enumField("mode", "Mode", "fast", "slow")
+	mode.Optional = false
+	mode.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{{Value: "SLOW", Requires: []model.IaCRequires{needs("endpoint")}}}}
+	full, _, _, err := ruleSpecs(t, &e2eFile{Substitutions: map[string]string{"fast": "slow"}}, mode, textField("endpoint"))
+	if full != nil {
+		t.Fatalf("want a refusal, got the full spec %s", specJSON(full))
+	}
+	shape := shapeOf(t, err, codeE2EInvalid)
+	if want := "breaks the valueRequires knob of mode for the value SLOW: endpoint must be set"; !strings.Contains(shape.msg, want) {
+		t.Errorf("message %q does not hold %q", shape.msg, want)
+	}
+}

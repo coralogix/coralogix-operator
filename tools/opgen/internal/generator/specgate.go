@@ -37,11 +37,61 @@ func (v *sampleValues) checkSpecs(root *crType, full, minimal *omap, steps [][]s
 	}
 	for _, s := range specs {
 		g := v.gate(s.name, s.minimal, s.when)
-		if err := g.object(root, v.names.apply(s.value), ""); err != nil {
+		if err := g.object(root, v.asSent(s.value), ""); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// asSent returns a spec as the generated test sends it: the substitutions of e2e.yaml replace text in
+// each string, in the order of their keys, and the test then sets the names of the run. A value that
+// the test makes at run time (@{run}, @{uuid}, @{env.NAME}) stays as its placeholder, which equals no
+// value of a knob.
+func (v *sampleValues) asSent(spec *omap) any {
+	var out any = spec
+	if len(v.file.Substitutions) != 0 {
+		out = substituted(spec, v.file.Substitutions, sortedKeys(v.file.Substitutions))
+	}
+	sent, ok := out.(*omap)
+	if !ok {
+		return out
+	}
+	return v.names.apply(sent)
+}
+
+// substituted returns a copy of value with each substitution applied to every string in it. It keeps
+// the kind of each object: an object of e2e.yaml stays one.
+func substituted(value any, subs map[string]string, order []string) any {
+	switch x := value.(type) {
+	case string:
+		for _, from := range order {
+			x = strings.ReplaceAll(x, from, subs[from])
+		}
+		return x
+	case *omap:
+		if x == nil {
+			return x
+		}
+		out := &omap{}
+		for _, key := range x.keys {
+			out.set(key, substituted(x.values[key], subs, order))
+		}
+		return out
+	case map[string]any:
+		out := make(map[string]any, len(x))
+		for key, item := range x {
+			out[key] = substituted(item, subs, order)
+		}
+		return out
+	case []any:
+		out := make([]any, len(x))
+		for i, item := range x {
+			out[i] = substituted(item, subs, order)
+		}
+		return out
+	}
+	return value
 }
 
 // gate returns the check of one spec. The file does not win at a path that the test sets at run time.
@@ -180,6 +230,12 @@ func (g *specGate) objectIn(t *crType, value any, prefix string, fam []place) er
 	for _, f := range t.Fields {
 		x, ok := present(obj, f.JSON)
 		if !ok {
+			if secretSet(f, obj) {
+				// The conversion reads the Secret and sends the field: its rules apply.
+				if err := g.rules(here, fam, f, nil); err != nil {
+					return err
+				}
+			}
 			continue
 		}
 		if err := g.rules(here, fam, f, x); err != nil {
@@ -506,7 +562,8 @@ func (v *sampleValues) checkUpdate(root *crType, full *omap, change *updateChang
 	if !change.known {
 		next = runTimeValue
 	}
-	spec, ok := withChange(v.names.apply(full), change.at, next)
+	sent, _ := v.asSent(full).(*omap)
+	spec, ok := withChange(sent, change.at, next)
 	if !ok {
 		return nil
 	}
