@@ -78,7 +78,8 @@ type e2eFile struct {
 	// SDK method of the client that takes only the context, ID is the Go path of the id in its
 	// response, such as CaseSettings.Id, and Name the Go path of its name, a string or a pointer to
 	// one. The id must be a string in the path of Delete. The step deletes the resource only when its
-	// name starts with OwnedPrefix, the prefix of the names that the tests give, and only when the
+	// name starts with OwnedPrefix, the prefix of the names that the tests give (default e2e- and the
+	// lower-case kind, the prefix of the names of the custom resources), and only when the
 	// environment variable E2E_DISPOSABLE_TEAM is set. Any other resource stops the test with a
 	// message that names it, and is never deleted.
 	ClearActive *clearActive `yaml:"clearActive"`
@@ -2135,8 +2136,8 @@ func clearActiveStart(d *kindData, file *e2eFile) error {
 		return invalid("clearActive needs a string id in the path of Delete")
 	case c.Name == "":
 		return invalid("name names no field of the response: the test deletes only a resource that it owns")
-	case strings.TrimSpace(c.OwnedPrefix) == "" || c.OwnedPrefix != strings.TrimSpace(c.OwnedPrefix):
-		return invalid("ownedPrefix is blank: the test deletes only a resource whose name starts with it")
+	case c.OwnedPrefix != strings.TrimSpace(c.OwnedPrefix):
+		return invalid("ownedPrefix has blanks around it: the test deletes only a resource whose name starts with it")
 	}
 	for _, path := range []string{c.ID, c.Name} {
 		for _, name := range strings.Split(path, ".") {
@@ -2145,7 +2146,12 @@ func clearActiveStart(d *kindData, file *e2eFile) error {
 			}
 		}
 	}
-	d.ClearActiveOperation, d.ClearActiveID, d.ClearActiveName, d.ClearActivePrefix = c.Operation, c.ID, c.Name, c.OwnedPrefix
+	// The tests name their resources after the custom resource, which starts with e2e-<lower kind>.
+	prefix := c.OwnedPrefix
+	if prefix == "" {
+		prefix = "e2e-" + d.Lower
+	}
+	d.ClearActiveOperation, d.ClearActiveID, d.ClearActiveName, d.ClearActivePrefix = c.Operation, c.ID, c.Name, prefix
 	return nil
 }
 

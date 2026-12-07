@@ -47,6 +47,21 @@ func TestClearActiveStartsBothDescribesFromATeamWithNone(t *testing.T) {
 	}
 }
 
+// Without an ownedPrefix the prefix is the one of the names that the tests give their custom
+// resources, so the two cannot drift apart.
+func TestClearActiveOwnsTheNamesOfTheTestsByDefault(t *testing.T) {
+	t.Parallel()
+	root, input := syntheticRoot(t)
+	writeThingE2E(t, root, thingE2EBase+"clearActive:\n  operation: ThingsServiceGetActiveThing\n  id: Thing.Id\n  name: Thing.Name\n")
+	if err := generateFromInput(input, root, root); err != nil {
+		t.Fatal(err)
+	}
+	e2e := readGenerated(t, root, "tests/e2e/thing_generated_test.go")
+	if !strings.Contains(e2e, `if !strings.HasPrefix(name, "e2e-thing") {`) || !strings.Contains(e2e, `uniqueName("e2e-thing")`) {
+		t.Errorf("the default prefix is not the prefix of the test names:\n%s", e2e)
+	}
+}
+
 // A kind without the key is unchanged: no helper and no call.
 func TestWithoutClearActiveThereIsNoCleanStart(t *testing.T) {
 	t.Parallel()
@@ -67,7 +82,7 @@ func TestClearActiveChecksItsNames(t *testing.T) {
 		"no id":                        {"clearActive:\n  operation: GetActiveThing\n  name: Thing.Name\n  ownedPrefix: e2e-thing\n", "names no field of the response"},
 		"an id that is no field path":  {"clearActive:\n  operation: GetActiveThing\n  id: Thing..Id\n  name: Thing.Name\n  ownedPrefix: e2e-thing\n", "is not a Go field path"},
 		"no name":                      {"clearActive:\n  operation: GetActiveThing\n  id: Thing.Id\n  ownedPrefix: e2e-thing\n", "names no field of the response"},
-		"no owned prefix":              {"clearActive:\n  operation: GetActiveThing\n  id: Thing.Id\n  name: Thing.Name\n", "ownedPrefix is blank"},
+		"a prefix with blanks":         {"clearActive:\n  operation: GetActiveThing\n  id: Thing.Id\n  name: Thing.Name\n  ownedPrefix: ' e2e-thing'\n", "ownedPrefix has blanks"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
