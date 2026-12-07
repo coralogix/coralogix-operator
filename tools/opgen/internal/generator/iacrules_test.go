@@ -576,3 +576,30 @@ func TestFinalCheckRefusesAnUpdateThatBreaksARule(t *testing.T) {
 		})
 	}
 }
+
+// The e2e test sets the name field to the name of the CR after it decodes a spec. The final check
+// reads that name, so a rule that needs a value of the name fails, also when e2e.yaml sets it.
+func TestFinalCheckReadsTheNameThatTheTestSets(t *testing.T) {
+	t.Parallel()
+	for _, file := range []*e2eFile{{}, {Values: map[string]any{"name": "needed"}}} {
+		name := textField("name")
+		name.Optional = false
+		note := withKnobs(textField("note"), model.IaCHints{Requires: []model.IaCRequires{needsValue("name", "needed")}})
+		full, _, _, err := ruleSpecs(t, file, name, note)
+		if full != nil {
+			t.Fatalf("want a refusal, got the full spec %s", specJSON(full))
+		}
+		shape := shapeOf(t, err, codeE2EInvalid)
+		for _, want := range []string{`the full spec breaks the requires knob of note: name must be "needed"`, "the test sets name to the name of the CR at run time"} {
+			if !strings.Contains(shape.msg, want) {
+				t.Errorf("message %q does not hold %q", shape.msg, want)
+			}
+		}
+	}
+	// A rule that needs only the name passes: the test always sets it.
+	name := textField("name")
+	note := withKnobs(textField("note"), model.IaCHints{Requires: []model.IaCRequires{needs("name")}})
+	if _, _, _, err := ruleSpecs(t, &e2eFile{Omit: []string{"name"}}, name, note); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}

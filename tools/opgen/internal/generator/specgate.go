@@ -36,12 +36,22 @@ func (v *sampleValues) checkSpecs(root *crType, full, minimal *omap, steps [][]s
 		}
 	}
 	for _, s := range specs {
-		g := &specGate{file: v.file, cov: v.cov, name: s.name, minimal: s.minimal, lines: v.fileLines(s.minimal, s.when)}
-		if err := g.object(root, s.value, ""); err != nil {
+		g := v.gate(s.name, s.minimal, s.when)
+		if err := g.object(root, v.names.apply(s.value), ""); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// gate returns the check of one spec. The file does not win at a path that the test sets at run time.
+func (v *sampleValues) gate(name string, minimal bool, when []string) *specGate {
+	g := &specGate{file: v.file, cov: v.cov, name: name, minimal: minimal, lines: v.fileLines(minimal, when), runTime: map[string]bool{}}
+	if v.names != nil {
+		g.runTime[v.names.path()] = true
+		delete(g.lines, v.names.path())
+	}
+	return g
 }
 
 // fileLines returns the CR paths that e2e.yaml sets in one spec: values, the paths of the when
@@ -70,7 +80,13 @@ type specGate struct {
 	name    string // the spec, as a message names it
 	minimal bool
 	lines   map[string]bool
-	changed string // the CR path that the update step changes: e2e.yaml does not win there
+	changed string          // the CR path that the update step changes: e2e.yaml does not win there
+	runTime map[string]bool // the CR paths that the test sets to a name at run time
+}
+
+// fileWins says that a value of e2e.yaml at the path stays in the request that the test sends.
+func (g *specGate) fileWins(path string) bool {
+	return path != g.changed && !g.runTime[path]
 }
 
 // covered says that e2e.yaml sets the value at the path, or a value below it.
@@ -247,7 +263,7 @@ func (g *specGate) requires(t *crType, obj map[string]any, fixed bool, f *crFiel
 	target := prefix + s.JSON
 	x, ok := present(obj, s.JSON)
 	allowed := allowedValues(r)
-	if ok && (allowed == nil || (fixed && target != g.changed) || g.covered(target) || valueAllowed(s, x, allowed)) {
+	if ok && (allowed == nil || (fixed && g.fileWins(target)) || g.covered(target) || valueAllowed(s, x, allowed)) {
 		return nil
 	}
 	want := "must be set"
@@ -322,6 +338,9 @@ func knobText(value any) string {
 // fixLine returns the line of e2e.yaml that fixes the value at the target path, and how. A fixed
 // object of e2e.yaml above the path takes the value; otherwise a line of its own does.
 func (g *specGate) fixLine(target string) (line, fix string) {
+	if g.runTime[target] {
+		return "values", fmt.Sprintf("the test sets %s to the name of the CR at run time, so no line of %s holds the rule; the generated test cannot run this rule", target, e2eFileName)
+	}
 	if g.changed != "" {
 		return "update", fmt.Sprintf("set update in %s to change another field or to an allowed value, or skip the step", e2eFileName)
 	}
@@ -415,7 +434,7 @@ func (v *sampleValues) checkUpdate(root *crType, full *omap, change *updateChang
 	if !change.known {
 		next = runTimeValue
 	}
-	spec, ok := withChange(full, change.at, next)
+	spec, ok := withChange(v.names.apply(full), change.at, next)
 	if !ok {
 		return nil
 	}
@@ -426,9 +445,9 @@ func (v *sampleValues) checkUpdate(root *crType, full *omap, change *updateChang
 		}
 	}
 	changed := strings.Join(keys, ".")
-	lines := v.fileLines(false, nil)
-	delete(lines, changed)
-	g := &specGate{file: v.file, cov: v.cov, name: "the update spec", lines: lines, changed: changed}
+	g := v.gate("the update spec", false, nil)
+	g.changed = changed
+	delete(g.lines, changed)
 	return g.object(root, spec, "")
 }
 
@@ -486,4 +505,81 @@ func withChange(value any, at []any, next any) (any, bool) {
 		return out, true
 	}
 	return nil, false
+}
+
+// runTimeName is a field that the generated e2e test sets to a name at run time, after it decodes the
+// spec: the name field of the CR, or the name of each item of the list of an overwrite resource, from
+// the item from on.
+type runTimeName struct {
+	list string   // the list of an overwrite resource; "" for the name field of the CR
+	from int      // the first item whose name the test sets
+	at   []string // the keys of the field in the spec, or in an item of the list
+}
+
+// runTimeNames finds the field whose value the generated e2e test of the kind replaces with a name,
+// as the templates do: nil when the test sets none.
+func runTimeNames(d *kindData, full *omap) *runTimeName {
+	if !d.Overwrite {
+		for _, candidate := range updateCandidates(d.Spec, full) {
+			if candidate.field.API == "name" && candidate.field.typ.Kind == model.String {
+				return &runTimeName{at: strings.Split(candidate.jsonPath, ".")}
+			}
+		}
+		return nil
+	}
+	var lists []*crField
+	for _, f := range d.Spec.Fields {
+		if f.object != nil && strings.HasPrefix(f.GoType, "[]") && (d.ServerOwned == nil || f.API == d.ServerOwned.ListAPI) {
+			lists = append(lists, f)
+		}
+	}
+	if len(lists) != 1 {
+		return nil // the e2e step refuses the kind
+	}
+	for _, f := range lists[0].object.Fields {
+		if f.API == "name" && f.typ.Kind == model.String && f.joinedBy == "" {
+			n := &runTimeName{list: lists[0].JSON, at: []string{f.JSON}}
+			if d.ServerOwned != nil {
+				n.from = 1 // the test keeps the name of the first item, which the API may not let it change
+			}
+			return n
+		}
+	}
+	return nil
+}
+
+// path is the CR path of the name, without an index.
+func (n *runTimeName) path() string {
+	if n.list != "" {
+		return n.list + "." + strings.Join(n.at, ".")
+	}
+	return strings.Join(n.at, ".")
+}
+
+// apply returns a copy of the spec with runTimeValue at each name that the test sets. The test sets
+// the name also when the spec has none.
+func (n *runTimeName) apply(spec *omap) any {
+	if n == nil {
+		return spec
+	}
+	keys := func(at ...any) []any {
+		for _, key := range n.at {
+			at = append(at, key)
+		}
+		return at
+	}
+	if n.list == "" {
+		if out, ok := withChange(spec, keys(), runTimeValue); ok {
+			return out
+		}
+		return spec
+	}
+	var out any = spec
+	items, _ := spec.get(n.list).([]any)
+	for i := n.from; i < len(items); i++ {
+		if changed, ok := withChange(out, keys(n.list, i), runTimeValue); ok {
+			out = changed
+		}
+	}
+	return out
 }

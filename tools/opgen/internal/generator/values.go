@@ -340,8 +340,9 @@ type updateCandidate struct {
 
 // sampleValues makes up the full and the minimal spec of the sample and the e2e test.
 type sampleValues struct {
-	file *e2eFile
-	used map[string]bool
+	names *runTimeName // the field that the e2e test sets to a name at run time
+	file  *e2eFile
+	used  map[string]bool
 	// cov holds the skips and the enum values and oneOf arms that the full spec sends.
 	cov *coverage
 	// record is true while the full spec is made: it records what it sends in cov.
@@ -405,6 +406,7 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 		}
 		minimal.set(name, value)
 	}
+	v.names = runTimeNames(d, full)
 	if err := v.checkSpecs(d.Spec, full, minimal, steps); err != nil {
 		return nil, nil, nil, err
 	}
