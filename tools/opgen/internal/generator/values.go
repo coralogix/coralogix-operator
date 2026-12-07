@@ -257,11 +257,12 @@ type e2eData struct {
 // overwriteData is the e2e test of an overwrite resource. The spec holds one list; the test gives its
 // item a unique name, finds the item by that name in the list that Get returns, and changes one field.
 type overwriteData struct {
-	List, ListGet   string // the Go field of the list in the spec and in the Get response
-	Name, NameGet   string // the Go field of the name of an item in the spec and in the Get response
-	NamePtr         bool   // the spec name is a pointer
-	NameGetPtr      bool   // the Get name is a pointer
-	Field, FieldGet string // the Go field that the update step changes, in the spec and in the Get response
+	change          *updateChange // the change of the full spec, for the final check
+	List, ListGet   string        // the Go field of the list in the spec and in the Get response
+	Name, NameGet   string        // the Go field of the name of an item in the spec and in the Get response
+	NamePtr         bool          // the spec name is a pointer
+	NameGetPtr      bool          // the Get name is a pointer
+	Field, FieldGet string        // the Go field that the update step changes, in the spec and in the Get response
 	Set, Want, Got  string
 }
 
@@ -317,6 +318,7 @@ type upgradeData struct {
 // updateData is the update step as Go code: the field that it changes, the value that it sets,
 // the value that the API then returns, and the expression that reads it from the response "got".
 type updateData struct {
+	change                *updateChange // the change of the full spec, for the final check
 	Field, Set, Want, Got string
 	// ListGet and Match select the updated item when the mutable field is inside a list.
 	ListGet, Match string
@@ -334,8 +336,6 @@ type updateCandidate struct {
 	jsonPath, goPath string
 	value            any
 	inOneOf          bool
-	owner            *crType // the type of the object that holds the field
-	object           any     // the value of that object in the full spec
 }
 
 // sampleValues makes up the full and the minimal spec of the sample and the e2e test.
@@ -534,6 +534,9 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 		if e2e.Overwrite, err = overwriteStep(d, ix, file, full); err != nil {
 			return nil, nil, nil, err
 		}
+		if err := v.checkUpdate(d.Spec, full, e2e.Overwrite.change); err != nil {
+			return nil, nil, nil, err
+		}
 		e2e.Serial = true // every write replaces the list of the whole account
 		return full, minimal, e2e, nil
 	}
@@ -566,6 +569,9 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 		}
 	}
 	if e2e.Update, err = updateStep(d, ix, candidates, file, e2e.NameField, full); err != nil {
+		return nil, nil, nil, err
+	}
+	if err := v.checkUpdate(d.Spec, full, e2e.Update.change); err != nil {
 		return nil, nil, nil, err
 	}
 	return full, minimal, e2e, nil
@@ -1332,7 +1338,7 @@ func updateCandidates(spec *crType, full *omap) []updateCandidate {
 			}
 			candidates = append(candidates, updateCandidate{
 				field: field, jsonPath: jsonPrefix + field.JSON, goPath: goPrefix + field.GoName,
-				value: objectValue(value, field.JSON), inOneOf: inOneOf[field.API], owner: owner, object: value,
+				value: objectValue(value, field.JSON), inOneOf: inOneOf[field.API],
 			})
 		}
 	}
@@ -1396,9 +1402,9 @@ func updateStep(d *kindData, ix *refIndex, candidates []updateCandidate, file *e
 		if err != nil {
 			return nil, err
 		}
-		next, known := updateLiteral(f, candidate.value, file, nameField == candidate.goPath)
-		if err := checkUpdate(candidate.owner, candidate.object, strings.TrimSuffix(candidate.jsonPath, f.JSON), f, next, known); err != nil {
-			return nil, err
+		change := newUpdateChange(f, candidate.value, file, nameField == candidate.goPath)
+		for _, key := range strings.Split(candidate.jsonPath, ".") {
+			change.at = append(change.at, key)
 		}
 		base := d.GetItem() + "."
 		// The CR holds a createAs field flat. The response nests it in an object.
@@ -1442,7 +1448,7 @@ func updateStep(d *kindData, ix *refIndex, candidates []updateCandidate, file *e
 		if file.Update != nil && file.Update.Key != "" {
 			return nil, &shapeError{code: codeE2EUnused, path: e2eFileName + ":update.key", msg: "update.key finds an item of a list, and update.field is not a field of a list item"}
 		}
-		return &updateData{Field: candidate.goPath, Set: set, Want: value, Got: read, NotNil: notNil}, nil
+		return &updateData{change: change, Field: candidate.goPath, Set: set, Want: value, Got: read, NotNil: notNil}, nil
 	}
 	if file.Update != nil {
 		if step, err := listUpdateStep(d, ix, file, resource.Name, full); step != nil || err != nil {
@@ -1509,10 +1515,8 @@ func listUpdateStep(d *kindData, ix *refIndex, file *e2eFile, resourceName strin
 		if err != nil {
 			return nil, err
 		}
-		next, known := updateLiteral(target, objectValue(item, target.JSON), file, false)
-		if err := checkUpdate(list.object, item, list.JSON+".", target, next, known); err != nil {
-			return nil, err
-		}
+		change := newUpdateChange(target, objectValue(item, target.JSON), file, false)
+		change.at = []any{list.JSON, 0, target.JSON}
 		listRef, err := ix.field(resourceName, list.API)
 		if err != nil {
 			return nil, err
@@ -1549,7 +1553,7 @@ func listUpdateStep(d *kindData, ix *refIndex, file *e2eFile, resourceName strin
 		if key.Optional {
 			specKey = "ptr.Deref(" + specKey + ", \"\")"
 		}
-		return &updateData{Field: list.GoName + "[0]." + target.GoName, Set: set, Want: value, Got: got,
+		return &updateData{change: change, Field: list.GoName + "[0]." + target.GoName, Set: set, Want: value, Got: got,
 			ListGet: read, Match: match + " == " + specKey}, nil
 	}
 	return nil, nil
@@ -1660,10 +1664,8 @@ func overwriteStep(d *kindData, ix *refIndex, file *e2eFile, full *omap) (*overw
 		if err != nil {
 			return nil, err
 		}
-		next, known := updateLiteral(f, objectValue(item, f.JSON), file, false)
-		if err := checkUpdate(list.object, item, list.JSON+".", f, next, known); err != nil {
-			return nil, err
-		}
+		out.change = newUpdateChange(f, objectValue(item, f.JSON), file, false)
+		out.change.at = []any{list.JSON, 0, f.JSON}
 		got, err := ix.field(itemGet, f.API)
 		if err != nil {
 			return nil, err
@@ -1734,6 +1736,12 @@ func updateValue(f *crField, current any, file *e2eFile, nameField bool) (string
 		return fmt.Sprintf("%s(%d)", goType, value), nil
 	}
 	return "", fmt.Errorf("spec.%s: no value to update", f.API)
+}
+
+// newUpdateChange is the change of the update step to the field f. The caller sets the path.
+func newUpdateChange(f *crField, current any, file *e2eFile, nameField bool) *updateChange {
+	next, known := updateLiteral(f, current, file, nameField)
+	return &updateChange{field: f, next: next, known: known}
 }
 
 // updateLiteral is the new value of the update step, when the generator knows it. A value that

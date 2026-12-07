@@ -70,6 +70,7 @@ type specGate struct {
 	name    string // the spec, as a message names it
 	minimal bool
 	lines   map[string]bool
+	changed string // the CR path that the update step changes: e2e.yaml does not win there
 }
 
 // covered says that e2e.yaml sets the value at the path, or a value below it.
@@ -107,7 +108,7 @@ func (g *specGate) object(t *crType, value any, prefix string) error {
 		}
 	}
 	for _, f := range t.Fields {
-		x, ok := obj[f.JSON]
+		x, ok := present(obj, f.JSON)
 		if !ok {
 			continue
 		}
@@ -156,28 +157,35 @@ func specFields(value any) (map[string]any, bool) {
 	return nil, false
 }
 
+// present returns the value of a field of an object. A field that is null is absent: the request
+// leaves it out, so e2e.yaml cannot meet a rule with a null value.
+func present(obj map[string]any, key string) (any, bool) {
+	x, ok := obj[key]
+	return x, ok && x != nil
+}
+
 // armIsSet says that the object sets the arm: its field, or the Secret reference that stands for it.
 func armIsSet(t *crType, obj map[string]any, arm string) bool {
 	for _, f := range t.Fields {
 		if f.API != arm {
 			continue
 		}
-		if _, ok := obj[f.JSON]; ok {
+		if _, ok := present(obj, f.JSON); ok {
 			return true
 		}
 		if f.secret != nil {
-			if _, ok := obj[f.secret.sibling]; ok {
+			if _, ok := present(obj, f.secret.sibling); ok {
 				return true
 			}
 		}
 		if f.secretRef != "" {
-			if _, ok := obj[f.secretRef]; ok {
+			if _, ok := present(obj, f.secretRef); ok {
 				return true
 			}
 		}
 		return false
 	}
-	_, ok := obj[arm]
+	_, ok := present(obj, arm)
 	return ok
 }
 
@@ -197,13 +205,16 @@ func (g *specGate) rules(t *crType, obj map[string]any, fixed bool, f *crField, 
 		if other == nil || other == f {
 			continue
 		}
-		if _, both := obj[other.JSON]; !both || (g.covered(path) && g.covered(prefix+other.JSON)) {
+		if _, both := present(obj, other.JSON); !both || (g.covered(path) && g.covered(prefix+other.JSON)) {
 			continue
 		}
-		line, _ := g.fixLine(prefix + other.JSON)
+		line, fix := g.fixLine(prefix + other.JSON)
+		if g.changed == "" {
+			fix = fmt.Sprintf("set only one of them: remove one from %s, or add one to omit", e2eFileName)
+		}
 		return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":" + line,
-			msg: fmt.Sprintf("%s sets %s and %s, and the conflictsWith knob of %s refuses them together; set only one of them: remove one from %s, or add one to omit",
-				g.name, path, prefix+other.JSON, path, e2eFileName)}
+			msg: fmt.Sprintf("%s sets %s and %s, and the conflictsWith knob of %s refuses them together; %s",
+				g.name, path, prefix+other.JSON, path, fix)}
 	}
 	if f.enum == nil {
 		return nil
@@ -234,9 +245,9 @@ func (g *specGate) requires(t *crType, obj map[string]any, fixed bool, f *crFiel
 		return nil
 	}
 	target := prefix + s.JSON
-	x, ok := obj[s.JSON]
+	x, ok := present(obj, s.JSON)
 	allowed := allowedValues(r)
-	if ok && (allowed == nil || fixed || g.covered(target) || valueAllowed(s, x, allowed)) {
+	if ok && (allowed == nil || (fixed && target != g.changed) || g.covered(target) || valueAllowed(s, x, allowed)) {
 		return nil
 	}
 	want := "must be set"
@@ -311,6 +322,9 @@ func knobText(value any) string {
 // fixLine returns the line of e2e.yaml that fixes the value at the target path, and how. A fixed
 // object of e2e.yaml above the path takes the value; otherwise a line of its own does.
 func (g *specGate) fixLine(target string) (line, fix string) {
+	if g.changed != "" {
+		return "update", fmt.Sprintf("set update in %s to change another field or to an allowed value, or skip the step", e2eFileName)
+	}
 	segments := strings.Split(target, ".")
 	for i := len(segments) - 1; i >= 1; i-- {
 		above, rest := strings.Join(segments[:i], "."), strings.Join(segments[i:], ".")
@@ -368,7 +382,7 @@ func (g *specGate) armError(prefix string, group model.OneOfGroup, set []string)
 		need = "at most one"
 	}
 	line := "values"
-	if prefix != "" {
+	if prefix != "" || g.changed != "" {
 		line, _ = g.fixLine(strings.TrimSuffix(prefix, "."))
 	}
 	return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":" + line,
@@ -376,58 +390,100 @@ func (g *specGate) armError(prefix string, group model.OneOfGroup, set []string)
 			g.name, len(set), at, strings.Join(set, ", "), need, e2eFileName)}
 }
 
-// checkUpdate checks the spec of the update step: the full spec with one field f changed to next. The
-// step keeps every field of the spec, so only a rule that names f as its sibling can break: a
-// requires knob, or a valueRequires knob of a value that the spec sets. A value that is known only at
-// run time (known is false) matches no value of a rule. The object obj of type t holds f at the CR
-// path prefix.
-func checkUpdate(t *crType, obj any, prefix string, f *crField, next any, known bool) error {
-	fields, ok := specFields(obj)
+// updateChange is the change that the update step makes to the full spec: the field, its path (object
+// keys, and the index 0 of a list item), and the new value. A value that holds the name of the CR is
+// known only at run time (known is false).
+type updateChange struct {
+	field *crField
+	at    []any
+	next  any
+	known bool
+}
+
+// runTimeValue stands for a value that the update step makes at run time. It equals no value of a
+// knob.
+const runTimeValue = "@{run}"
+
+// checkUpdate runs the final check on the update spec: the full spec with the change of the update
+// step. The update step changes a value that e2e.yaml may set, so the check does not let the file win
+// at the changed path. A broken rule fails at e2e.yaml:update.
+func (v *sampleValues) checkUpdate(root *crType, full *omap, change *updateChange) error {
+	if change == nil {
+		return nil
+	}
+	next := change.next
+	if !change.known {
+		next = runTimeValue
+	}
+	spec, ok := withChange(full, change.at, next)
 	if !ok {
 		return nil
 	}
-	check := func(knob string, r model.IaCRequires) error {
-		allowed := allowedValues(r)
-		if knobSibling(t, r.Field) != f || allowed == nil || (known && valueAllowed(f, next, allowed)) {
-			return nil
-		}
-		texts := make([]string, len(allowed))
-		for i, a := range allowed {
-			texts[i] = knobText(a)
-		}
-		return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":update",
-			msg: fmt.Sprintf("the update step changes %s%s, and %s allows only %s; set update in %s to change another field or to an allowed value, or skip the step",
-				prefix, f.JSON, knob, strings.Join(texts, ", "), e2eFileName)}
-	}
-	for _, s := range t.Fields {
-		x, ok := fields[s.JSON]
-		if !ok || s.iac == nil || s == f {
-			continue
-		}
-		for _, r := range s.iac.Requires {
-			if err := check("the requires knob of "+prefix+s.JSON, r); err != nil {
-				return err
-			}
-		}
-		if s.enum == nil {
-			continue
-		}
-		for _, name := range literalStrings(x) {
-			api, ok := enumAPI(s, name)
-			if !ok {
-				continue
-			}
-			for _, entry := range s.iac.ValueRequires {
-				if entry.Value != api {
-					continue
-				}
-				for _, r := range entry.Requires {
-					if err := check(fmt.Sprintf("the valueRequires knob of %s for the value %s", prefix+s.JSON, api), r); err != nil {
-						return err
-					}
-				}
-			}
+	var keys []string
+	for _, step := range change.at {
+		if key, ok := step.(string); ok {
+			keys = append(keys, key)
 		}
 	}
-	return nil
+	changed := strings.Join(keys, ".")
+	lines := v.fileLines(false, nil)
+	delete(lines, changed)
+	g := &specGate{file: v.file, cov: v.cov, name: "the update spec", lines: lines, changed: changed}
+	return g.object(root, spec, "")
+}
+
+// withChange returns a copy of value with next at the path. It copies only the objects and lists on
+// the path, and keeps the kind of each object: an object of e2e.yaml stays one. It fails when the
+// value has no object or item on the path.
+func withChange(value any, at []any, next any) (any, bool) {
+	if len(at) == 0 {
+		return next, true
+	}
+	switch step := at[0].(type) {
+	case string:
+		var inner any
+		switch x := value.(type) {
+		case *omap:
+			if x == nil {
+				return nil, false
+			}
+			inner = x.get(step)
+		case map[string]any:
+			inner = x[step]
+		default:
+			return nil, false
+		}
+		changed, ok := withChange(inner, at[1:], next)
+		if !ok {
+			return nil, false
+		}
+		switch x := value.(type) {
+		case *omap:
+			out := &omap{}
+			for _, key := range x.keys {
+				out.set(key, x.values[key])
+			}
+			return out.set(step, changed), true
+		case map[string]any:
+			out := make(map[string]any, len(x)+1)
+			for key, item := range x {
+				out[key] = item
+			}
+			out[step] = changed
+			return out, true
+		}
+	case int:
+		items, ok := value.([]any)
+		if !ok || step >= len(items) {
+			return nil, false
+		}
+		changed, ok := withChange(items[step], at[1:], next)
+		if !ok {
+			return nil, false
+		}
+		out := slices.Clone(items)
+		out[step] = changed
+		return out, true
+	}
+	return nil, false
 }
