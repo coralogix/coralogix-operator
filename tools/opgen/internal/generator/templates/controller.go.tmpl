@@ -42,6 +42,9 @@ import (
 {{- if .CreateRequestID}}
 	"{{.Module}}/internal/requestid"
 {{- end}}
+{{- if .ChecksWrites}}
+	"{{.Module}}/internal/validateonly"
+{{- end}}
 )
 
 // {{.Kind}}Reconciler reconciles a {{.Kind}} object.
@@ -100,37 +103,9 @@ func (r *{{.Kind}}Reconciler) HandleCreation(ctx context.Context, log logr.Logge
 {{- end}}
 func (r *{{.Kind}}Reconciler) HandleUpdate(ctx context.Context, log logr.Logger, obj client.Object) error {
 	cr := obj.(*{{.APIAlias}}.{{.Kind}})
-	body, err := cr.UpdateRequest(ctx{{if .HasNameLookup}}, r.ClientSet{{end}})
-	if err != nil {
-		return fmt.Errorf("error on building the request of {{.Kind}}: %w", err)
-	}
-{{- with .ServerOwned}}
-	current, httpResp, err := r.Client.{{$.GetMethod}}(ctx).Execute()
-	if err != nil {
-		return fmt.Errorf("error on reading remote {{$.Kind}}: %w", cxsdk.NewAPIError(httpResp, err))
-	}
-	if current == nil {
-		return fmt.Errorf("the API returned no {{$.Kind}} to update")
-	}
-	if len(body.{{.BodyList}}) > len(current.{{.GetList}}) {
-		// The API cannot add an item, so a longer list cannot be written.
-		return fmt.Errorf("the spec of {{$.Kind}} has %d items, but the API has %d and cannot add one", len(body.{{.BodyList}}), len(current.{{.GetList}}))
-	}
-	for i := range body.{{.BodyList}} {
-{{- if .GetFieldValue}}
-		{{if .FieldValue}}body.{{.BodyList}}[i].{{.Field}} = current.{{.GetList}}[i].{{.GetField}}{{else}}owned := current.{{.GetList}}[i].{{.GetField}}
-		body.{{.BodyList}}[i].{{.Field}} = &owned{{end}}
-{{- else}}
-		if current.{{.GetList}}[i].{{.GetField}} == nil {
-			return fmt.Errorf("the API returned item %d of {{$.Kind}} without its {{.GetField}}", i+1)
-		}
-		{{if .FieldValue}}body.{{.BodyList}}[i].{{.Field}} = *current.{{.GetList}}[i].{{.GetField}}{{else}}owned := *current.{{.GetList}}[i].{{.GetField}}
-		body.{{.BodyList}}[i].{{.Field}} = &owned{{end}}
-{{- end}}
-	}
-{{- end}}
+{{- template "overwriteSteps" (step . false)}}
 	log.Info("Overwriting remote {{.Kind}}")
-	_, httpResp, err {{if .ServerOwned}}={{else}}:={{end}} r.Client.{{.UpdateMethod}}(ctx).{{.UpdateSetter}}(*body).Execute()
+	_, httpResp, err {{if .ServerOwned}}={{else}}:={{end}} {{template "overwriteCall" .}}.Execute()
 	if err != nil {
 		return fmt.Errorf("error on overwriting remote {{.Kind}}: %w", cxsdk.NewAPIError(httpResp, err))
 	}
@@ -182,51 +157,9 @@ func (r *{{.Kind}}Reconciler) HandleCreationWithFollowUp(ctx context.Context, lo
 func (r *{{.Kind}}Reconciler) HandleCreation(ctx context.Context, log logr.Logger, obj client.Object) error {
 {{- end}}
 	cr := obj.(*{{.APIAlias}}.{{.Kind}})
-{{- if .Hooks.Validate}}
-	// validate runs before any API call. An error stops the Create with reason ValidationFailed.
-	// {{template "safeHook"}}
-	if err := r.validate(ctx, log, cr); err != nil {
-		return {{$.CreateReturn}}coralogixreconciler.NewValidationError(fmt.Errorf("validation of {{.Kind}} failed: %w", err))
-	}
-{{- end}}
-	body, err := cr.CreateRequest(ctx{{if .HasNameLookup}}, r.ClientSet{{end}})
-	if err != nil {
-		return {{$.CreateReturn}}fmt.Errorf("error on building the create request of {{.Kind}}: %w", err)
-	}
-{{- if .Hooks.BeforeCreate}}
-	// beforeCreate changes the Create body that the generated code built. It runs on every Create
-	// attempt.
-	// {{template "safeHook"}}
-	if err := r.beforeCreate(ctx, log, cr, body); err != nil {
-		return {{$.CreateReturn}}coralogixreconciler.NewHookError(fmt.Errorf("beforeCreate hook of {{.Kind}} failed: %w", err))
-	}
-{{- end}}
-{{- if .Hooks.Adopt}}
-	// adopt runs after beforeCreate. An id that it returns names a remote {{.Kind}} that already
-	// exists: it becomes status.id, and no remote {{.Kind}} is created. "" creates one.
-	// {{template "safeHook"}}
-	adoptedID, err := r.adopt(ctx, log, cr, body)
-	if err != nil {
-		return {{$.CreateReturn}}coralogixreconciler.NewHookError(fmt.Errorf("adopt hook of {{.Kind}} failed: %w", err))
-	}
-	if adoptedID != "" {
-		log.Info("Adopted remote {{.Kind}}", "id", adoptedID)
-		cr.Status.ID = ptr.To(adoptedID)
-		return nil
-	}
-{{- end}}
-{{- if .CreateRequestID}}
-	// {{.CreateRequestID}} is the idempotency key of Create. The UID of the CR fixes it, so a Create
-	// whose answer was lost, such as after a failed status write, finds the remote {{.Kind}} again
-	// and makes no second one. It is set after the hooks, so no hook changes it.
-	requestID, err := requestid.ForObject(cr.UID)
-	if err != nil {
-		return {{$.CreateReturn}}fmt.Errorf("error on building the create request of {{.Kind}}: %w", err)
-	}
-	body.{{.CreateRequestID}} = ptr.To(requestID)
-{{- end}}
+{{- template "createSteps" (step . false)}}
 	log.Info("Creating remote {{.Kind}}")
-	resp, httpResp, err := r.Client.{{.CreateMethod}}(ctx).{{.CreateSetter}}({{if .CreateBatch}}[]{{.SDKAlias}}.{{.CreateBody}}{*body}{{else}}*body{{end}}).Execute()
+	resp, httpResp, err := {{template "createCall" .}}.Execute()
 	if err != nil {
 		return {{$.CreateReturn}}fmt.Errorf("error on creating remote {{.Kind}}: %w", cxsdk.NewAPIError(httpResp, err))
 	}
@@ -370,42 +303,7 @@ func (r *{{.Kind}}Reconciler) HandleCreation(ctx context.Context, log logr.Logge
 
 func (r *{{.Kind}}Reconciler) HandleUpdate(ctx context.Context, log logr.Logger, obj client.Object) error {
 	cr := obj.(*{{.APIAlias}}.{{.Kind}})
-{{- if .Hooks.Validate}}
-	// validate runs before any API call. An error stops the Update with reason ValidationFailed.
-	// {{template "safeHook"}}
-	if err := r.validate(ctx, log, cr); err != nil {
-		return coralogixreconciler.NewValidationError(fmt.Errorf("validation of {{.Kind}} failed: %w", err))
-	}
-{{- end}}
-{{- if not .StatuslessSingleton}}
-	id := ptr.Deref(cr.Status.ID, "")
-{{- if and .IDBits (not .UpdateIDInBody)}}
-	parsedID, err := strconv.ParseInt(id, 10, {{.IDBits}})
-	if err != nil {
-		return fmt.Errorf("invalid status id of {{.Kind}} %q: %w", id, err)
-	}
-	backendID := {{.IDGoType}}(parsedID)
-{{- end}}
-{{- end}}
-	body, err := cr.UpdateRequest(ctx{{if .HasNameLookup}}, r.ClientSet{{end}})
-	if err != nil {
-		return fmt.Errorf("error on building the update request of {{.Kind}}: %w", err)
-	}
-{{- if .KeepIDs}}
-	// The API gives a new id to each list item that an Update sends without one, and the CR holds no
-	// ids, so the stored ids go into the body first.
-	if err := r.keepItemIDs(ctx, id, body); err != nil {
-		return err
-	}
-{{- end}}
-{{- if .Hooks.BeforeUpdate}}
-	// beforeUpdate changes the Update body that the generated code built. It runs on every
-	// reconcile interval, also when nothing changed.
-	// {{template "safeHook"}}
-	if err := r.beforeUpdate(ctx, log, cr, body); err != nil {
-		return coralogixreconciler.NewHookError(fmt.Errorf("beforeUpdate hook of {{.Kind}} failed: %w", err))
-	}
-{{- end}}
+{{- template "updateSteps" (step . false)}}
 {{- if .AlwaysExists}}
 	// The API rejects an empty update mask and keeps the value of a field that the mask leaves out,
 	// so a spec that sets no field sends nothing.
@@ -413,7 +311,7 @@ func (r *{{.Kind}}Reconciler) HandleUpdate(ctx context.Context, log logr.Logger,
 		log.Info("No {{.Kind}} field is set: nothing to send")
 	} else {
 		log.Info("Updating remote {{.Kind}}")
-		_, httpResp, err := r.Client.{{.UpdateMethod}}(ctx).{{.UpdateSetter}}(*body).{{.MaskSetter}}(mask).Execute()
+		_, httpResp, err := {{template "maskedUpdateCall" .}}.Execute()
 		if err != nil {
 			return fmt.Errorf("error on updating remote {{.Kind}}: %w", cxsdk.NewAPIError(httpResp, err))
 		}
@@ -421,7 +319,7 @@ func (r *{{.Kind}}Reconciler) HandleUpdate(ctx context.Context, log logr.Logger,
 	}
 {{- else}}
 	log.Info("Updating remote {{.Kind}}"{{if not .StatuslessSingleton}}, "id", id{{end}})
-	{{if or .Hooks.AfterUpdate .UpdateResult}}resp{{else}}_{{end}}, httpResp, err := r.Client.{{.UpdateMethod}}(ctx{{if not (or .UpdateIDInBody .Singleton)}}, {{if .IDBits}}backendID{{else}}id{{end}}{{end}}).{{.UpdateSetter}}({{if .UpdateBatch}}[]{{.SDKAlias}}.{{.UpdateBody}}{*body}{{else}}*body{{end}}){{if .MaskSetter}}.{{.MaskSetter}}({{if .MaskArms}}cr.UpdateMask(){{else}}{{.APIAlias}}.{{.Kind}}UpdateMask{{end}}){{end}}.Execute()
+	{{if or .Hooks.AfterUpdate .UpdateResult}}resp{{else}}_{{end}}, httpResp, err := {{template "updateCall" .}}.Execute()
 	if err != nil {
 {{- if .GoneStatus}}
 		apiErr := cxsdk.NewAPIError(httpResp, err)
@@ -705,4 +603,76 @@ func {{lowerFirst .Kind}}Gone(apiErr error) bool {
 	}
 	return cxsdk.Code(apiErr) == {{.GoneStatus}} && strings.Contains(strings.ToLower(string(cxsdk.Body(apiErr))), {{printf "%q" .GoneMessage}})
 }
+{{- end}}
+{{- if .ChecksWrites}}
+
+// CheckWrite sends the write that the next reconcile of the {{.Kind}} would send, with
+// validate_only=true (AIP-163): the API runs every check of the real call and stores nothing. The
+// validation webhook calls it before Kubernetes stores the {{.Kind}} (internal/validateonly). The
+// hooks run on the checked body, with a context for which validateonly.PlanCheck is true. It
+// returns the validateonly.Answer of the API, nil when it sends nothing, and another error when it
+// cannot build the write: the reconcile reports that one.
+func (r *{{.Kind}}Reconciler) CheckWrite(ctx context.Context, log logr.Logger, obj client.Object) error {
+	ctx = validateonly.WithPlanCheck(ctx)
+	cr := obj.(*{{.APIAlias}}.{{.Kind}})
+{{- if not (or .Overwrite .StatuslessSingleton)}}
+	if !cr.HasIDInStatus() {
+{{- if .CreateValidateOnly}}
+		return r.checkCreate(ctx, log, cr)
+{{- else}}
+		// The Create call of the API has no validate_only.
+		return nil
+{{- end}}
+	}
+{{- end}}
+{{- if .UpdateValidateOnly}}
+	return r.checkUpdate(ctx, log, cr)
+{{- else}}
+	// The Update call of the API has no validate_only.
+	return nil
+{{- end}}
+}
+{{- if .CreateValidateOnly}}
+
+// checkCreate builds the Create body as HandleCreation does, and sends it with validate_only=true.
+func (r *{{.Kind}}Reconciler) checkCreate(ctx context.Context, log logr.Logger, cr *{{.APIAlias}}.{{.Kind}}) error {
+{{- template "createSteps" (step . true)}}
+	log.V(1).Info("Checking the Create of remote {{.Kind}} with validate_only")
+	_, httpResp, err := {{template "createCall" .}}.{{.CreateValidateOnly}}(true).Execute()
+	return validateonly.Answer(httpResp, err)
+}
+{{- end}}
+{{- if .UpdateValidateOnly}}
+
+// checkUpdate builds the Update body as HandleUpdate does, and sends it with validate_only=true.
+func (r *{{.Kind}}Reconciler) checkUpdate(ctx context.Context, log logr.Logger, cr *{{.APIAlias}}.{{.Kind}}) error {
+{{- if .Overwrite}}
+{{- template "overwriteSteps" (step . true)}}
+	log.V(1).Info("Checking the overwrite of remote {{.Kind}} with validate_only")
+	_, httpResp, err {{if .ServerOwned}}={{else}}:={{end}} {{template "overwriteCall" .}}.{{.UpdateValidateOnly}}(true).Execute()
+{{- else}}
+{{- template "updateSteps" (step . true)}}
+{{- if .AlwaysExists}}
+	mask := cr.UpdateMask()
+	if mask == "" {
+		// No field is set, so the reconcile sends nothing.
+		return nil
+	}
+	log.V(1).Info("Checking the Update of remote {{.Kind}} with validate_only")
+	_, httpResp, err := {{template "maskedUpdateCall" .}}.{{.UpdateValidateOnly}}(true).Execute()
+{{- else}}
+	log.V(1).Info("Checking the Update of remote {{.Kind}} with validate_only"{{if not .StatuslessSingleton}}, "id", id{{end}})
+	_, httpResp, err := {{template "updateCall" .}}.{{.UpdateValidateOnly}}(true).Execute()
+{{- if .GoneStatus}}
+	if err != nil && {{lowerFirst .Kind}}Gone(cxsdk.NewAPIError(httpResp, err)) {
+		// The remote {{.Kind}} is gone (e2e.yaml gone). The reconcile creates it again, so the Update
+		// check does not apply.
+		return nil
+	}
+{{- end}}
+{{- end}}
+{{- end}}
+	return validateonly.Answer(httpResp, err)
+}
+{{- end}}
 {{- end}}

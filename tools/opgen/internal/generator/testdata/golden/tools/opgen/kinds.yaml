@@ -3,6 +3,8 @@ kinds:
     resource: Thing
   - kind: PatchThing
     resource: PatchThing
+  - kind: ValidateThing
+    resource: ValidateThing
   - kind: RefThing
     resource: RefThing
   - kind: BodyIDThing

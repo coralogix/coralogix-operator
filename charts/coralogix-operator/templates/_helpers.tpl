@@ -118,3 +118,11 @@ release namespace when the list is empty.
 {{- $namespaces := default (list .Release.Namespace) (dig "secrets" "namespaces" (list) .Values.coralogixOperator) }}
 {{- join "," $namespaces }}
 {{- end }}
+
+{{/*
+The name of the Service and of the ValidatingWebhookConfiguration of the validation webhook. The Secret
+of its certificate is this name with -cert.
+*/}}
+{{- define "coralogixOperator.validationWebhookName" -}}
+{{- printf "%s-validation" (include "coralogixOperator.fullname" .) | trunc 63 | trimSuffix "-" }}
+{{- end }}

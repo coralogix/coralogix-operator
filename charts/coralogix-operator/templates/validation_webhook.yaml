@@ -1,0 +1,148 @@
+{{- /*
+The validation webhook (coralogixOperator.validationWebhook, off by default). Before Kubernetes stores a
+custom resource, the operator sends the write of the next reconcile to the Coralogix API with
+validate_only=true, and rejects the resource when the API rejects the write. See
+docs/validation-webhook.md.
+
+The operator makes its own CA and serving certificate (cert-controller). It keeps them in the Secret
+below, and writes the CA into the caBundle of the ValidatingWebhookConfiguration. Its roles name only
+those two objects. failurePolicy is Ignore: a webhook that cannot answer allows the write.
+
+The rules list the kinds whose API takes validate_only. The operator generator writes them.
+*/}}
+{{- if (dig "validationWebhook" "enabled" false .Values.coralogixOperator) }}
+{{- $name := include "coralogixOperator.validationWebhookName" . }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $name }}-cert
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "coralogixOperator.labels" . | nindent 4 }}
+type: Opaque
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "coralogixOperator.labels" . | nindent 4 }}
+spec:
+  ports:
+  - name: webhook
+    port: 443
+    protocol: TCP
+    targetPort: webhook
+  selector:
+    {{- include "coralogixOperator.selectorLabels" . | nindent 4 }}
+---
+{{- /*
+The rotator reads the Secret with a list and a watch that select its name, and writes it with an
+update. The chart creates the Secret, so the operator needs no create.
+*/}}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "coralogixOperator.labels" . | nindent 4 }}
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - secrets
+    resourceNames:
+      - {{ $name }}-cert
+    verbs:
+      - list
+      - update
+      - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "coralogixOperator.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $name }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "coralogixOperator.serviceAccountName" . }}
+    namespace: {{ .Release.Namespace }}
+---
+{{- /*
+The rotator reads the ValidatingWebhookConfiguration with a list and a watch that select its name, and
+writes the caBundle with an update.
+*/}}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "coralogixOperator.labels" . | nindent 4 }}
+rules:
+  - apiGroups:
+      - admissionregistration.k8s.io
+    resources:
+      - validatingwebhookconfigurations
+    resourceNames:
+      - {{ $name }}
+    verbs:
+      - list
+      - update
+      - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "coralogixOperator.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ $name }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "coralogixOperator.serviceAccountName" . }}
+    namespace: {{ .Release.Namespace }}
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "coralogixOperator.labels" . | nindent 4 }}
+webhooks:
+  - name: validate-only.coralogix.com
+    admissionReviewVersions:
+      - v1
+    # validate_only stores nothing, so a dry run (kubectl apply --dry-run=server, an Argo CD diff) runs
+    # the check too.
+    sideEffects: None
+    failurePolicy: Ignore
+    matchPolicy: Equivalent
+    # The operator answers within 8 seconds, with a warning when the API did not answer.
+    timeoutSeconds: 10
+    clientConfig:
+      service:
+        name: {{ $name }}
+        namespace: {{ .Release.Namespace }}
+        path: /validate-only
+        port: 443
+    # The selectors of the operator: a resource that it does not manage is not checked.
+    namespaceSelector:
+      {{- toYaml .Values.coralogixOperator.namespaceSelector | nindent 6 }}
+    objectSelector:
+      {{- toYaml .Values.coralogixOperator.labelSelector | nindent 6 }}
+    rules:
+      # BEGIN generated kinds
+      # END generated kinds
+{{- end }}
