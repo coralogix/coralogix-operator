@@ -154,6 +154,37 @@ approvals:
 
 The file is `testdata/approvals-example.yaml` in full.
 
+**What the reviewer sees.** For example, v2.25.0 changes `enabled` on purpose. The dry run of v2.24.1 -> v2.25.0 shows the change as unexpected and exits 1:
+
+```text
+Operator v2.24.1 -> v2.25.0
+
+Alert  4 checked   1 same   0 expected   0 fixed   3 unexpected: 3 changed   0 failed   0 not handled   0 no write   0 not stable
+
+Changes by field:
+  3 Alerts  alertDefProperties.enabled   true -> false
+
+CHANGED      Alert default/error-rate   PUT /mgmt/openapi/5/alerts/alerts/v3
+  alertDefProperties.enabled   true -> false
+CHANGED      Alert default/latency   PUT /mgmt/openapi/5/alerts/alerts/v3
+  alertDefProperties.enabled   true -> false
+CHANGED      Alert default/no-logs   PUT /mgmt/openapi/5/alerts/alerts/v3
+  alertDefProperties.enabled   true -> false
+```
+
+The reviewer checks that this is the intended change, and adds the entry above to the approvals file. The same run with `--approvals` shows the change as expected, with its reason, and exits 0:
+
+```text
+Operator v2.24.1 -> v2.25.0
+
+Alert  4 checked   1 same   3 expected   0 fixed   0 unexpected: 0 changed   0 failed   0 not handled   0 no write   0 not stable
+
+Changes by field:
+  3 Alerts  alertDefProperties.enabled   true -> false   (expected: approved: the new version fixes the default of enabled)
+```
+
+The release notes list the change under "Behavior changes" (see "Release notes").
+
 ### Release notes
 
 `--output release-notes` writes the notes of the upgrade for users, in Markdown, from the report:
