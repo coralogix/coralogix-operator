@@ -12465,7 +12465,7 @@ ConnectorEntityTypeConfigOverrides is the EntityTypeConfigOverrides object of th
         <td>
           EntityType is the entity type for the config override. Can be one of alerts or cases.<br/>
           <br/>
-            <i>Enum</i>: alerts, testNotifications, cases<br/>
+            <i>Enum</i>: alerts, cases<br/>
         </td>
         <td>true</td>
       </tr><tr>

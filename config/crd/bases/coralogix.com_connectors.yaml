@@ -58,7 +58,6 @@ spec:
                         Can be one of alerts or cases.
                       enum:
                       - alerts
-                      - testNotifications
                       - cases
                       type: string
                     fields:

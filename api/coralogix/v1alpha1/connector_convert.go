@@ -267,9 +267,8 @@ func (in *ConnectorSpec) toConnectorUpdate(ctx context.Context, namespace string
 
 // connectorNotificationCenterEntityTypeValues maps each value of the spec to the API value.
 var connectorNotificationCenterEntityTypeValues = map[string]connectorsservice.NotificationCenterEntityType{
-	"alerts":            connectorsservice.NOTIFICATIONCENTERENTITYTYPE_ALERTS,
-	"testNotifications": connectorsservice.NOTIFICATIONCENTERENTITYTYPE_TEST_NOTIFICATIONS,
-	"cases":             connectorsservice.NOTIFICATIONCENTERENTITYTYPE_CASES,
+	"alerts": connectorsservice.NOTIFICATIONCENTERENTITYTYPE_ALERTS,
+	"cases":  connectorsservice.NOTIFICATIONCENTERENTITYTYPE_CASES,
 }
 
 // connectorNotificationCenterEntityTypeToAPI returns the API value of a spec value.

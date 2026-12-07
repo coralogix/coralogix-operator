@@ -279,15 +279,6 @@ var connectorCoverageSteps = [][]string{
 		`{
   "configOverrides": [
     {
-      "entityType": "testNotifications",
-      "fields": [
-        {
-          "fieldName": "channel",
-          "template": "cases-channel"
-        }
-      ]
-    },
-    {
       "entityType": "cases",
       "fields": [
         {
