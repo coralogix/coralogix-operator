@@ -40,6 +40,12 @@ type connectorCoverageSpec struct {
 	expect []string
 }
 
+// No spec sends these values: the contract marks them untestable (valueRequires).
+//   - the value PAGERDUTY_INCIDENTS of type (component notification_center.ConnectorType): needs a PagerDuty account and its integration key
+//   - the value SERVICE_NOW of type (component notification_center.ConnectorType): needs a ServiceNow instance
+//   - the value MICROSOFT_TEAMS of type (component notification_center.ConnectorType): needs a Microsoft Teams webhook
+//   - the value EVENTBRIDGE of type (component notification_center.ConnectorType): needs an AWS account with an event bus
+//   - the value ZENDESK of type (component notification_center.ConnectorType): needs a Zendesk account and its token
 var connectorCoverageSpecs = []connectorCoverageSpec{
 	{
 		name: "full spec",
