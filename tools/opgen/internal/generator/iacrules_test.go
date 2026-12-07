@@ -702,3 +702,57 @@ func TestFinalCheckReadsTheSpecAfterTheSubstitutions(t *testing.T) {
 		t.Errorf("message %q does not hold %q", shape.msg, want)
 	}
 }
+
+// A knob value is a CR value: an object holds the fields that the CRD requires, and a list holds the
+// number of items that the CRD allows. equalsAny takes the first value that does; equals fails.
+func TestKnobValueKeepsTheLimitsOfTheCR(t *testing.T) {
+	t.Parallel()
+	endpointObject := func() *crType {
+		endpoint := textField("endpoint")
+		endpoint.Optional = false
+		return &crType{schema: "Target", Fields: []*crField{endpoint, textField("note")}}
+	}
+	target := func() *crField { return objectField("target", model.Object, endpointObject()) }
+	targets := func() *crField {
+		f := objectField("targets", model.List, endpointObject())
+		one := int64(1)
+		f.typ.MinItems = &one
+		return f
+	}
+	mode := func(r model.IaCRequires) *crField {
+		return withKnobs(textField("mode"), model.IaCHints{Requires: []model.IaCRequires{r}})
+	}
+	valid := map[string]any{"endpoint": "valid"}
+	tests := []struct {
+		name   string
+		fields []*crField
+		want   string // a part of the full spec, or of the refusal
+		refuse bool
+	}{
+		{"an object without a required field", []*crField{mode(needsAny("target", map[string]any{}, valid)), target()}, `"target":{"endpoint":"valid"}`, false},
+		{"a list below its minimum", []*crField{mode(needsAny("targets", []any{}, []any{valid})), targets()}, `"targets":[{"endpoint":"valid"}]`, false},
+		{"only an object without a required field", []*crField{mode(needsValue("target", map[string]any{})), target()}, "misses the required field endpoint", true},
+		{"only a list below its minimum", []*crField{mode(needsValue("targets", []any{})), targets()}, "has fewer than 1 items", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			full, _, _, err := ruleSpecs(t, &e2eFile{}, tt.fields...)
+			if tt.refuse {
+				if full != nil {
+					t.Fatalf("want a refusal, got the full spec %s", specJSON(full))
+				}
+				if shape := shapeOf(t, err, codeE2EInvalid); !strings.Contains(shape.msg, tt.want) {
+					t.Errorf("message %q does not hold %q", shape.msg, tt.want)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if got := specJSON(full); !strings.Contains(got, tt.want) {
+				t.Errorf("full spec %s does not hold %s", got, tt.want)
+			}
+		})
+	}
+}

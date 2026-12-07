@@ -562,6 +562,9 @@ func knobLiteral(f *crField, x any) (any, string) {
 			if !ok {
 				return nil, "is not a list"
 			}
+			if problem := itemCount(f.typ, len(items)); problem != "" {
+				return nil, problem
+			}
 			out := make([]any, 0, len(items))
 			for _, item := range items {
 				value, problem := objectLiteral(f.object, item)
@@ -575,6 +578,9 @@ func knobLiteral(f *crField, x any) (any, string) {
 			entries, ok := x.(map[string]any)
 			if !ok {
 				return nil, "is not an object"
+			}
+			if problem := itemCount(f.typ, len(entries)); problem != "" {
+				return nil, problem
 			}
 			out := make(map[string]any, len(entries))
 			for key, entry := range entries {
@@ -620,15 +626,35 @@ func enumLiteral(f *crField, x any) (any, string) {
 	if !ok {
 		return nil, "is not a list"
 	}
+	if problem := itemCount(f.typ, len(items)); problem != "" {
+		return nil, problem
+	}
 	out := make([]any, 0, len(items))
+	seen := map[string]bool{}
 	for _, item := range items {
 		value, problem := name(item)
 		if problem != "" {
 			return nil, problem
 		}
+		if f.typ.Kind == model.Set && seen[value] {
+			return nil, fmt.Sprintf("has the item %v twice in a set", item)
+		}
+		seen[value] = true
 		out = append(out, value)
 	}
 	return out, ""
+}
+
+// itemCount returns the problem when a list, a set, or a map of type t cannot hold n items, as the
+// CRD states its limits.
+func itemCount(t *model.Type, n int) string {
+	switch {
+	case t.MinItems != nil && int64(n) < *t.MinItems:
+		return fmt.Sprintf("has fewer than %d items", *t.MinItems)
+	case t.MaxItems != nil && int64(n) > *t.MaxItems:
+		return fmt.Sprintf("has more than %d items", *t.MaxItems)
+	}
+	return ""
 }
 
 // objectLiteral turns an object of API properties into the CR object of t.
@@ -648,6 +674,16 @@ func objectLiteral(t *crType, x any) (any, string) {
 			return nil, fmt.Sprintf("has the property %s that %s", key, problem)
 		}
 		out[f.JSON] = value
+	}
+	// The CRD requires these fields, so an object without one fails admission. A group is a CR
+	// object that no API property names, and a Secret source stands in for its field.
+	for _, f := range t.Fields {
+		if f.Optional || f.synthetic || f.secretOf != nil || f.group {
+			continue
+		}
+		if _, ok := out[f.JSON]; !ok {
+			return nil, fmt.Sprintf("misses the required field %s", f.API)
+		}
 	}
 	return out, ""
 }

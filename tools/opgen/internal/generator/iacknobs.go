@@ -67,11 +67,8 @@ func crExample(f *crField, t *model.Type, example any) (any, string) {
 		if !ok {
 			return nil, "is not a list"
 		}
-		if t.MinItems != nil && int64(len(items)) < *t.MinItems {
-			return nil, fmt.Sprintf("has fewer than %d items", *t.MinItems)
-		}
-		if t.MaxItems != nil && int64(len(items)) > *t.MaxItems {
-			return nil, fmt.Sprintf("has more than %d items", *t.MaxItems)
+		if problem := itemCount(t, len(items)); problem != "" {
+			return nil, problem
 		}
 		out := make([]any, 0, len(items))
 		seen := map[string]bool{}
