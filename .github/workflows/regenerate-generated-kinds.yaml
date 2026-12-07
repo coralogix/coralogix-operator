@@ -1,7 +1,12 @@
 name: Regenerate generated kinds
 
 # Opens a pull request that pins a new Management SDK and regenerates every kind of
-# tools/opgen/kinds.yaml from its API contract, when that changes generated code.
+# tools/opgen/kinds.yaml from its API contract, when that changes generated code or the pin.
+#
+# A new SDK can change no generated file and still change what the operator sends. The Dashboard
+# kind decodes its JSON with the SDK types, and the decoder drops a key that the pinned SDK does
+# not know. The hooks of the kinds also use the SDK types. So a pull request opens for a new pin
+# alone, and a new API field of such code needs no hand bump of go.mod.
 #
 # cx-management-apis -> openapi-facade -> coralogix-management-sdk sync each published API
 # change. Only preview and stable elements reach the published spec, so this picks up no
@@ -50,6 +55,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       kinds: ${{ steps.regenerate.outputs.kinds }}
+      changed: ${{ steps.regenerate.outputs.changed }}
       sdk_sha: ${{ steps.sdk.outputs.sha }}
       sdk_short_sha: ${{ steps.sdk.outputs.short_sha }}
     steps:
@@ -82,18 +88,23 @@ jobs:
           set -euo pipefail
           scripts/regenerate-from-sdk.sh "$SDK_SHA" > "$RUNNER_TEMP/kinds"
           echo "kinds=$(paste -sd, - < "$RUNNER_TEMP/kinds")" >> "$GITHUB_OUTPUT"
-          if [[ ! -s "$RUNNER_TEMP/kinds" ]]; then
-            echo "The generated code is the same with ${SDK_REPO}@${SDK_SHA}. No pull request."
+          if [[ -s "$RUNNER_TEMP/kinds" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          elif ! git diff --quiet -- go.mod go.sum; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "No generated kind changed with ${SDK_REPO}@${SDK_SHA}. The pull request moves the SDK pin only."
+          else
+            echo "The generated code and the pin are the same with ${SDK_REPO}@${SDK_SHA}. No pull request."
           fi
 
       - name: Build and vet
-        if: steps.regenerate.outputs.kinds != ''
+        if: steps.regenerate.outputs.changed == 'true'
         run: |
           go build ./...
           go vet ./...
 
       - name: Write pull request body
-        if: steps.regenerate.outputs.kinds != ''
+        if: steps.regenerate.outputs.changed == 'true'
         env:
           SDK_SHA: ${{ steps.sdk.outputs.sha }}
           KINDS: ${{ steps.regenerate.outputs.kinds }}
@@ -104,8 +115,12 @@ jobs:
           {
             echo "Pins [\`${SDK_REPO}@${SDK_SHA:0:7}\`](https://github.com/${SDK_REPO}/commit/${SDK_SHA}) and regenerates the kinds of \`tools/opgen/kinds.yaml\` from its API contract."
             echo
-            echo "Regenerated kinds:"
-            tr , '\n' <<<"$KINDS" | sed 's/.*/- `&`/'
+            if [[ -n $KINDS ]]; then
+              echo "Regenerated kinds:"
+              tr , '\n' <<<"$KINDS" | sed 's/.*/- `&`/'
+            else
+              echo "No generated kind changed. The new pin reaches the code that reads API data with the SDK types: the Dashboard JSON decoder and the hooks of the kinds."
+            fi
             echo
             echo "Review the CRD changes in \`config/crd/bases/\`, the generated e2e tests, and \`tools/opgen/approved-schema-changes.yaml\` if \`opgen check-schema\` asks for an entry, before merging."
             echo
@@ -113,14 +128,14 @@ jobs:
           } > "$RUNNER_TEMP/regenerated/pr-body.md"
 
       - name: Package the change
-        if: steps.regenerate.outputs.kinds != ''
+        if: steps.regenerate.outputs.changed == 'true'
         # A patch also carries a generated file that the generator no longer writes.
         run: |
           git add -A
           git diff --cached --binary > "$RUNNER_TEMP/regenerated/change.patch"
 
       - uses: actions/upload-artifact@v4
-        if: steps.regenerate.outputs.kinds != ''
+        if: steps.regenerate.outputs.changed == 'true'
         with:
           name: regenerated
           path: ${{ runner.temp }}/regenerated
@@ -131,7 +146,7 @@ jobs:
   open-pr:
     name: Open pull request
     needs: build
-    if: needs.build.outputs.kinds != ''
+    if: needs.build.outputs.changed == 'true'
     runs-on: ubuntu-latest
     outputs:
       operation: ${{ steps.cpr.outputs.pull-request-operation }}
@@ -234,8 +249,8 @@ jobs:
             fi
           else
             if [ "$OPERATION" = "created" ]; then state="is ready for review"; else state="was updated and is ready for review"; fi
-            title=":robot_face: Operator generated kinds PR ${state}: ${KINDS}"
-            body="*<${PR_URL}|Operator generated kinds PR>* ${state}."$'\n'"*Regenerated kinds:* ${kinds}"$'\n'"*Management SDK:* ${sdk}"
+            title=":robot_face: Operator generated kinds PR ${state}: ${KINDS:-SDK pin only}"
+            body="*<${PR_URL}|Operator generated kinds PR>* ${state}."$'\n'"*Regenerated kinds:* ${kinds:-none (SDK pin only)}"$'\n'"*Management SDK:* ${sdk}"
           fi
           jq -n --arg title "$title" --arg body "$body" '{
             text: $title,

@@ -211,6 +211,10 @@ func (b *manifestBuilder) omission(component, name, path string, computed bool, 
 
 // groupHolds reports whether a groups line moves the field into a CR object of its own.
 func (b *manifestBuilder) groupHolds(component, name string) bool {
+	// A kind with no kinds/<kind> directory has no overrides file, and so no groups.
+	if b.file == nil {
+		return false
+	}
 	groups := b.file.Types[component].Groups
 	if component == b.r.Name {
 		groups = b.file.Groups
