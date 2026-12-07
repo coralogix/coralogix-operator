@@ -103,7 +103,7 @@ type File struct {
 	// (MaxProperties=0), the form whose oneOf rules stay valid on Kubernetes 1.28 and older. An arm that
 	// gains a field becomes a struct with no line to change. A stored {} is valid in both forms. It is
 	// the kind-level form of the emptyObject field line, which a field of the kind can still state.
-	// Existing kinds only.
+	// Existing kinds only: a new kind gets this form for every such arm, with no key.
 	EmptyArms string `yaml:"emptyArms"`
 
 	// SingletonID is the status id of a singleton: the API has one resource per team and no id.
@@ -1824,7 +1824,7 @@ func (f *File) checkEmptyArms() error {
 	case f.EmptyArms != "map":
 		return fmt.Errorf("emptyArms: %q is not supported, want map", f.EmptyArms)
 	case f.Mode != ModeExisting:
-		return errors.New("emptyArms: a new kind follows the contract")
+		return errors.New("emptyArms: a new kind shows every arm with no fields as a map already")
 	}
 	return nil
 }
