@@ -154,7 +154,7 @@ approvals:
 
 The file is `testdata/approvals-example.yaml` in full.
 
-**What the reviewer sees.** For example, v2.25.0 changes `enabled` on purpose. The dry run of v2.24.1 -> v2.25.0 shows the change as unexpected and exits 1:
+**What the reviewer sees.** For example, say that v2.25.0 changes `enabled` on purpose. The dry run of v2.24.1 -> v2.25.0 shows the change in the Updates and in the fresh Creates, as unexpected, and exits 1:
 
 ```text
 Operator v2.24.1 -> v2.25.0
@@ -170,9 +170,15 @@ CHANGED      Alert default/latency   PUT /mgmt/openapi/5/alerts/alerts/v3
   alertDefProperties.enabled   true -> false
 CHANGED      Alert default/no-logs   PUT /mgmt/openapi/5/alerts/alerts/v3
   alertDefProperties.enabled   true -> false
+CREATE CHANGED Alert default/error-rate   POST /mgmt/openapi/5/alerts/alerts/v3
+  alertDefProperties.enabled   true -> false
+CREATE CHANGED Alert default/latency   POST /mgmt/openapi/5/alerts/alerts/v3
+  alertDefProperties.enabled   true -> false
+CREATE CHANGED Alert default/no-logs   POST /mgmt/openapi/5/alerts/alerts/v3
+  alertDefProperties.enabled   true -> false
 ```
 
-The reviewer checks that this is the intended change, and adds the entry above to the approvals file. The same run with `--approvals` shows the change as expected, with its reason, and exits 0:
+The reviewer checks that this is the intended change, and adds the entry of the YAML example above (`reason: the new version fixes the default of enabled`) to the approvals file. The entry is `in: request`, so it approves the Updates and the fresh Creates. The same run with `--approvals` shows the change as expected, with its reason, and exits 0:
 
 ```text
 Operator v2.24.1 -> v2.25.0
