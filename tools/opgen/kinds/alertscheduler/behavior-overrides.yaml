@@ -15,8 +15,7 @@ validators:
     # The released rules keep their messages.
     spec.filter#type:
       remove: ['+kubebuilder:validation:XValidation:rule="(has(self.metaLabels) ? 1 : 0) + (has(self.alerts) ? 1 : 0) == 1",message="Exactly one of metaLabels, alerts must be set"']
-      # A filter with neither list applies to every alert: the hooks send an empty alertUniqueIds.
-      add: ['+kubebuilder:validation:XValidation:rule="!(has(self.metaLabels) && has(self.alerts))",message="At most one of metaLabels or alerts can be set"']
+      add: ['+kubebuilder:validation:XValidation:rule="has(self.metaLabels) != has(self.alerts)",message="Exactly one of metaLabels or alerts must be set"']
     spec.schedule#type:
       remove: ['+kubebuilder:validation:XValidation:rule="(has(self.oneTime) ? 1 : 0) + (has(self.recurring) ? 1 : 0) == 1",message="Exactly one of oneTime, recurring must be set"']
       add: ['+kubebuilder:validation:XValidation:rule="has(self.oneTime) != has(self.recurring)",message="Exactly one of oneTime or recurring must be set"']

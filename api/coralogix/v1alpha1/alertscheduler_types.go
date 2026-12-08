@@ -47,7 +47,7 @@ type AlertSchedulerSpec struct {
 }
 
 // AlertSchedulerRuleProtobufV1Filter is the alert_scheduler_rule_protobuf.v1.Filter object of the API.
-// +kubebuilder:validation:XValidation:rule="!(has(self.metaLabels) && has(self.alerts))",message="At most one of metaLabels or alerts can be set"
+// +kubebuilder:validation:XValidation:rule="has(self.metaLabels) != has(self.alerts)",message="Exactly one of metaLabels or alerts must be set"
 type AlertSchedulerRuleProtobufV1Filter struct {
 	// Meta labels.
 	// +optional

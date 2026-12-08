@@ -61,14 +61,10 @@ var _ = Describe("Settings that the UI offers", func() {
 		expectInvalid(k8sClient.Update(ctx, role), "spec.parentRoleName is immutable")
 	})
 
-	It("accepts an AlertScheduler filter of every alert, and rejects two lists", func(ctx context.Context) {
-		all := sample("alertscheduler", "ui-every-alert")
-		unstructured.RemoveNestedField(all.Object, "spec", "filter", "metaLabels")
-		Expect(k8sClient.Create(ctx, all, client.DryRunAll)).To(Succeed())
-
-		both := sample("alertscheduler", "ui-two-lists")
-		set(both, []interface{}{map[string]interface{}{"resourceRef": map[string]interface{}{"name": "example-alert"}}}, "spec", "filter", "alerts")
-		expectInvalid(k8sClient.Create(ctx, both, client.DryRunAll), "At most one of metaLabels or alerts can be set")
+	It("still requires exactly one AlertScheduler filter list", func(ctx context.Context) {
+		none := sample("alertscheduler", "ui-no-list")
+		unstructured.RemoveNestedField(none.Object, "spec", "filter", "metaLabels")
+		expectInvalid(k8sClient.Create(ctx, none, client.DryRunAll), "Exactly one of metaLabels or alerts must be set")
 	})
 
 	It("accepts plain UTC and IANA time zones in an AlertScheduler", func(ctx context.Context) {

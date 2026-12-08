@@ -16,7 +16,6 @@ package v1alpha1
 
 import (
 	"context"
-	"encoding/json"
 	"testing"
 
 	"github.com/go-logr/logr"
@@ -69,42 +68,34 @@ func TestAlertSchedulerValidateChecksTheRecurringArms(t *testing.T) {
 	}
 }
 
-// A filter without metaLabels and alerts, or with an empty list, applies to every alert: validate
-// accepts it, and Create and Update send an empty alertUniqueIds, which the API reads as every alert.
-// A filter that names labels or alerts is sent as it is. Each hook runs twice: it is safe to repeat.
-func TestAlertSchedulerFilterOfEveryAlert(t *testing.T) {
-	schedule := coralogixv1alpha1.AlertSchedulerSchedule{Operation: "mute", OneTime: &coralogixv1alpha1.AlertSchedulerTimeframe{
-		StartTime: "2027-01-04T00:00:00.000", EndTime: new("2027-01-05T00:00:00.000"), Timezone: "UTC",
-	}}
+// The operator cannot keep an empty filter list through its own writes, so validate rejects it.
+func TestAlertSchedulerValidateRejectsAnEmptyFilter(t *testing.T) {
+	schedule := coralogixv1alpha1.AlertSchedulerSchedule{OneTime: &coralogixv1alpha1.AlertSchedulerTimeframe{}}
 	for _, tc := range []struct {
-		name   string
-		filter coralogixv1alpha1.AlertSchedulerRuleProtobufV1Filter
-		want   string
+		name    string
+		filter  coralogixv1alpha1.AlertSchedulerRuleProtobufV1Filter
+		wantErr bool
 	}{
-		{"meta labels", labelsFilter, `{"alertMetaLabels":{"value":[{"key":"app"}]},"whatExpression":""}`},
+		{"meta labels", labelsFilter, false},
+		{"alerts", coralogixv1alpha1.AlertSchedulerRuleProtobufV1Filter{
+			Alerts: []coralogixv1alpha1.ResourceOnlyRef{{ResourceRef: &coralogixv1alpha1.ResourceRef{Name: "first"}}},
+		}, false},
 		{"empty meta labels", coralogixv1alpha1.AlertSchedulerRuleProtobufV1Filter{
 			MetaLabels: []coralogixv1alpha1.AlertSchedulerMetaLabelsProtobufV1MetaLabel{},
-		}, `{"alertUniqueIds":{"value":[]},"whatExpression":""}`},
-		{"empty alerts", coralogixv1alpha1.AlertSchedulerRuleProtobufV1Filter{Alerts: []coralogixv1alpha1.ResourceOnlyRef{}}, `{"alertUniqueIds":{"value":[]},"whatExpression":""}`},
-		{"no list", coralogixv1alpha1.AlertSchedulerRuleProtobufV1Filter{WhatExpression: "source logs | filter true"}, `{"alertUniqueIds":{"value":[]},"whatExpression":"source logs | filter true"}`},
+		}, true},
+		{"empty alerts", coralogixv1alpha1.AlertSchedulerRuleProtobufV1Filter{Alerts: []coralogixv1alpha1.ResourceOnlyRef{}}, true},
+		{"no list", coralogixv1alpha1.AlertSchedulerRuleProtobufV1Filter{}, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := &AlertSchedulerReconciler{}
 			cr := &coralogixv1alpha1.AlertScheduler{Spec: coralogixv1alpha1.AlertSchedulerSpec{Filter: tc.filter, Schedule: schedule}}
-			create, err := cr.CreateRequest(context.Background())
-			require.NoError(t, err)
-			update, err := cr.UpdateRequest(context.Background())
-			require.NoError(t, err)
 			for range 2 {
-				require.NoError(t, r.validate(context.Background(), logr.Discard(), cr))
-				require.NoError(t, r.beforeCreate(context.Background(), logr.Discard(), cr, create))
-				got, err := json.Marshal(create.AlertSchedulerRule.Filter)
-				require.NoError(t, err)
-				require.JSONEq(t, tc.want, string(got), "create")
-				require.NoError(t, r.beforeUpdate(context.Background(), logr.Discard(), cr, update))
-				got, err = json.Marshal(update.AlertSchedulerRule.Filter)
-				require.NoError(t, err)
-				require.JSONEq(t, tc.want, string(got), "update")
+				err := r.validate(context.Background(), logr.Discard(), cr)
+				if tc.wantErr {
+					require.ErrorContains(t, err, "metaLabels or alerts must have at least one item")
+				} else {
+					require.NoError(t, err)
+				}
 			}
 		})
 	}

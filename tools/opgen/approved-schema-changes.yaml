@@ -3,14 +3,6 @@
 # for one PR: remove it after the PR merges, because the base then already has the change.
 changes:
   - kind: AlertScheduler
-    path: spec.versions.v1alpha1.schema.openAPIV3Schema.properties.spec.properties.filter
-    before: 9f2775395caa1ade
-    after: fa1f78db40c2bc1e
-    reason: >-
-      Looser only. The rule "exactly one of metaLabels or alerts" becomes "at most one": a filter
-      with neither applies to every alert, and the hooks send an empty alertUniqueIds for it. Every
-      released object sets one of the two, so it still passes.
-  - kind: AlertScheduler
     path: spec.versions.v1alpha1.schema.openAPIV3Schema.properties.spec.properties.schedule.properties.oneTime.properties.timezone
     before: 3e4c4ffdfa07bca2
     after: 9ac136edb99a2063

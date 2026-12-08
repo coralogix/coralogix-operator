@@ -1426,7 +1426,7 @@ AlertSchedulerSpec defines the desired state of a AlertScheduler.
         <td>
           Alert scheduler rule protobuf.v1.filter.<br/>
           <br/>
-            <i>Validations</i>:<li>!(has(self.metaLabels) && has(self.alerts)): At most one of metaLabels or alerts can be set</li>
+            <i>Validations</i>:<li>has(self.metaLabels) != has(self.alerts): Exactly one of metaLabels or alerts must be set</li>
         </td>
         <td>true</td>
       </tr><tr>
