@@ -47,8 +47,12 @@ func runCheckSchema(args []string) int {
 		return 2
 	}
 	cwd, err := os.Getwd()
+	var landed []string
 	if err == nil {
-		err = generator.CheckReleasedSchema(cwd, *base)
+		landed, err = generator.CheckReleasedSchema(cwd, *base)
+	}
+	for _, approval := range landed {
+		fmt.Printf("opgen: the base already holds this schema approval; remove it: %s\n", approval)
 	}
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "opgen: %s\n", err)

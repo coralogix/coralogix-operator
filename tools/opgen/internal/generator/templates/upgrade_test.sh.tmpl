@@ -35,6 +35,26 @@ synced() {
         [ "$(jsonpath '{.status.conditions[?(@.type=="RemoteSynced")].observedGeneration}')" = "$generation" ]
 }
 
+# kubectl_write runs a kubectl write with $1 as its input. The Kubernetes 1.25 API server can fail a
+# valid object at random with a CEL internal error ("internal error: runtime error: index out of
+# range ... evaluating rule"), and the same object passes when it is sent again. Only that error is
+# sent again; a rule that the object breaks stops the check.
+kubectl_write() {
+    local input="$1" output attempt
+    shift
+    for attempt in 1 2 3 4 5; do
+        if output="$(kubectl "$@" 2>&1 <<<"$input")"; then
+            printf '%s\n' "$output"
+            return 0
+        fi
+        printf '%s\n' "$output" >&2
+        if [[ "$output" != *"internal error: runtime error:"* ]] || [ "$attempt" = 5 ]; then
+            return 1
+        fi
+        sleep "$attempt"
+    done
+}
+
 wait_for() {
     for _ in $(seq 1 90); do
         if "$@"; then return 0; fi
@@ -59,9 +79,9 @@ JSON
     # An integer field holds this variable: the CRD rejects it as a string.
     spec="$(jq --argjson path '{{.}}' 'setpath($path; getpath($path) | tonumber)' <<<"$spec")"
 {{- end}}
-    jq -n --arg name "$cr" --arg namespace "$namespace" --argjson spec "$spec" \
-        '{apiVersion:"coralogix.com/{{.APIVersion}}", kind:"{{.Kind}}", metadata:{name:$name,namespace:$namespace}, spec:$spec}' \
-        | kubectl apply -f -
+    manifest="$(jq -n --arg name "$cr" --arg namespace "$namespace" --argjson spec "$spec" \
+        '{apiVersion:"coralogix.com/{{.APIVersion}}", kind:"{{.Kind}}", metadata:{name:$name,namespace:$namespace}, spec:$spec}')"
+    kubectl_write "$manifest" apply -f -
 {{- if or .Overwrite .StatuslessSingleton}}
 {{- if .Overwrite}}
     # The {{.Kind}} is the whole list of the API: it has no status id.
@@ -87,18 +107,18 @@ after)
 {{- if .Overwrite}}
     # The field is a path into the list, such as policies/0/description.
     patch="$(jq -n --arg path '/spec/{{.E2E.Upgrade.Field}}' --arg value "$value" '[{op:"add", path:$path, value:$value}]')"
-    kubectl patch {{.Lower}} "$cr" -n "$namespace" --type json -p "$patch"
+    kubectl_write "" patch {{.Lower}} "$cr" -n "$namespace" --type json -p "$patch"
 {{- else if .E2E.Upgrade.JSONPatch}}
     # The field is a path into a list, such as groups/0/name. A merge patch cannot name a list item.
     patch="$(jq -n --arg path '/spec/{{.E2E.Upgrade.Field}}' --arg value "$value" '[{op:"add", path:$path, value:$value}]')"
-    kubectl patch {{.Lower}} "$cr" -n "$namespace" --type json -p "$patch"
+    kubectl_write "" patch {{.Lower}} "$cr" -n "$namespace" --type json -p "$patch"
 {{- else if .E2E.Upgrade.Nested}}
     # The field is a dotted path into the spec, such as parameters.IntegrationName.
     patch="$(jq -n --arg field '{{.E2E.Upgrade.Field}}' --arg value "$value" '{} | setpath(["spec"] + ($field | split(".")); $value)')"
-    kubectl patch {{.Lower}} "$cr" -n "$namespace" --type merge -p "$patch"
+    kubectl_write "" patch {{.Lower}} "$cr" -n "$namespace" --type merge -p "$patch"
 {{- else}}
     patch="$(jq -n --arg field '{{.E2E.Upgrade.Field}}' --arg value "$value" '{spec:{($field):$value}}')"
-    kubectl patch {{.Lower}} "$cr" -n "$namespace" --type merge -p "$patch"
+    kubectl_write "" patch {{.Lower}} "$cr" -n "$namespace" --type merge -p "$patch"
 {{- end}}
     wait_for synced
     kubectl delete {{.Lower}} "$cr" -n "$namespace" --wait=false

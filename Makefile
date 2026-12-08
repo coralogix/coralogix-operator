@@ -59,7 +59,7 @@ lint: golangci-lint
 unit-tests: manifests generate envtest prometheus-crds ## Run tests.
 	KUBEBUILDER_ASSETS="$(shell $(ENVTEST) use $(ENVTEST_K8S_VERSION) --bin-dir $(LOCALBIN) -p path)" \
 	PROMETHEUS_CRDS_DIR="$(PROMETHEUS_CRDS_DIR)" \
-	go test ./internal/controller/... ./internal/config/... ./internal/validateonly/... ./api/... ./internal/utils/... ./tests/e2e/operatorready/... -coverprofile cover.out
+	go test ./internal/controller/... ./internal/config/... ./internal/validateonly/... ./api/... ./internal/utils/... ./tests/e2e/operatorready/... ./tests/e2e/celflake/... -coverprofile cover.out
 
 ##@ Code generation
 

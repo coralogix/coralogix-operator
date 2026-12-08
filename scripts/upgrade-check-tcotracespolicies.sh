@@ -23,6 +23,26 @@ synced() {
         [ "$(jsonpath '{.status.conditions[?(@.type=="RemoteSynced")].observedGeneration}')" = "$generation" ]
 }
 
+# kubectl_write runs a kubectl write with $1 as its input. The Kubernetes 1.25 API server can fail a
+# valid object at random with a CEL internal error ("internal error: runtime error: index out of
+# range ... evaluating rule"), and the same object passes when it is sent again. Only that error is
+# sent again; a rule that the object breaks stops the check.
+kubectl_write() {
+    local input="$1" output attempt
+    shift
+    for attempt in 1 2 3 4 5; do
+        if output="$(kubectl "$@" 2>&1 <<<"$input")"; then
+            printf '%s\n' "$output"
+            return 0
+        fi
+        printf '%s\n' "$output" >&2
+        if [[ "$output" != *"internal error: runtime error:"* ]] || [ "$attempt" = 5 ]; then
+            return 1
+        fi
+        sleep "$attempt"
+    done
+}
+
 wait_for() {
     for _ in $(seq 1 90); do
         if "$@"; then return 0; fi
@@ -46,9 +66,9 @@ before)
 }
 JSON
 )"
-    jq -n --arg name "$cr" --arg namespace "$namespace" --argjson spec "$spec" \
-        '{apiVersion:"coralogix.com/v1alpha1", kind:"TCOTracesPolicies", metadata:{name:$name,namespace:$namespace}, spec:$spec}' \
-        | kubectl apply -f -
+    manifest="$(jq -n --arg name "$cr" --arg namespace "$namespace" --argjson spec "$spec" \
+        '{apiVersion:"coralogix.com/v1alpha1", kind:"TCOTracesPolicies", metadata:{name:$name,namespace:$namespace}, spec:$spec}')"
+    kubectl_write "$manifest" apply -f -
     # The TCOTracesPolicies is the whole list of the API: it has no status id.
     wait_for synced
     ;;
@@ -57,7 +77,7 @@ after)
     value="$(printf '%s' 'TCOTracesPolicies updated after the operator upgrade' | sed "s/@{run}/$name/g")"
     # The field is a path into the list, such as policies/0/description.
     patch="$(jq -n --arg path '/spec/policies/0/description' --arg value "$value" '[{op:"add", path:$path, value:$value}]')"
-    kubectl patch tcotracespolicies "$cr" -n "$namespace" --type json -p "$patch"
+    kubectl_write "" patch tcotracespolicies "$cr" -n "$namespace" --type json -p "$patch"
     wait_for synced
     kubectl delete tcotracespolicies "$cr" -n "$namespace" --wait=false
     wait_for gone
