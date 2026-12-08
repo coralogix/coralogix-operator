@@ -146,3 +146,96 @@ func TestReleasedSchemaChecksOldFieldsAndAllowsNewOptionalFields(t *testing.T) {
 		t.Fatalf("a removed old field was not reported: %v", changes)
 	}
 }
+
+// approvalCheck runs the approval check of check-schema on a base and a current spec schema.
+func approvalCheck(t *testing.T, base, current map[string]any, approvals []schemaApproval) (rejected, landed []string) {
+	t.Helper()
+	var changes []schemaChange
+	if err := compareSchema("Thing", "spec", base, current, &changes); err != nil {
+		t.Fatal(err)
+	}
+	hashes := map[string]string{}
+	if err := collectRuleHashes("Thing", "spec", base, hashes); err != nil {
+		t.Fatal(err)
+	}
+	return matchApprovals(changes, approvals, hashes)
+}
+
+// An approval serves the PR that changes the rule, and later PRs pass while it stays in the file.
+// A later PR, such as the SDK regeneration, must not fail on an approval that main already holds.
+func TestSchemaApprovalPassesLaterPRsAfterItsPRMerges(t *testing.T) {
+	t.Parallel()
+	released := map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"name": map[string]any{"type": "string", "pattern": "^a$"},
+			"old":  map[string]any{"type": "string"},
+		},
+	}
+	changed := map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"name": map[string]any{"type": "string", "minLength": 1},
+		},
+	}
+	var changes []schemaChange
+	if err := compareSchema("Thing", "spec", released, changed, &changes); err != nil {
+		t.Fatal(err)
+	}
+	if len(changes) != 2 {
+		t.Fatalf("want a changed and a removed field: %v", changes)
+	}
+	var approvals []schemaApproval
+	for _, change := range changes {
+		approvals = append(approvals, schemaApproval{Kind: change.Kind, Path: change.Path, Before: change.Before, After: change.After, Reason: "reviewed"})
+	}
+
+	// The PR that changes the rules uses both approvals.
+	if rejected, landed := approvalCheck(t, released, changed, approvals); len(rejected) != 0 || len(landed) != 0 {
+		t.Fatalf("the PR of the change: rejected %v, landed %v", rejected, landed)
+	}
+
+	// After the merge the base holds the change: the approvals have landed, and a later PR passes.
+	rejected, landed := approvalCheck(t, changed, changed, approvals)
+	if len(rejected) != 0 {
+		t.Fatalf("a later PR failed on merged approvals: %v", rejected)
+	}
+	if want := []string{"Thing spec.properties.name", "Thing spec.properties.old"}; !slices.Equal(landed, want) {
+		t.Fatalf("landed = %v, want %v", landed, want)
+	}
+
+	// A later PR that changes another rule still needs its own approval.
+	tighter := map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"name": map[string]any{"type": "string", "minLength": 2},
+		},
+	}
+	if rejected, _ := approvalCheck(t, changed, tighter, approvals); len(rejected) != 1 || rejected[0] == "" {
+		t.Fatalf("an unapproved change passed: %v", rejected)
+	}
+}
+
+// An approval that no change uses and that the base does not hold is stale, such as an approval
+// whose PR dropped the change or whose hashes no longer match the generated CRD.
+func TestSchemaApprovalThatTheBaseDoesNotHoldStillFails(t *testing.T) {
+	t.Parallel()
+	released := map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"name": map[string]any{"type": "string", "pattern": "^a$"},
+		},
+	}
+	approvals := []schemaApproval{
+		{Kind: "Thing", Path: "spec.properties.name", Before: "1111111111111111", After: "2222222222222222", Reason: "reviewed"},
+		{Kind: "Thing", Path: "spec.properties.typo", Before: "1111111111111111", After: "2222222222222222", Reason: "reviewed"},
+	}
+	rejected, landed := approvalCheck(t, released, released, approvals)
+	want := []string{
+		"unused schema approval for Thing spec.properties.name",
+		"unused schema approval for Thing spec.properties.typo",
+	}
+	if !slices.Equal(rejected, want) || len(landed) != 0 {
+		t.Fatalf("rejected %v, landed %v; want rejected %v", rejected, landed, want)
+	}
+}

@@ -30,6 +30,26 @@ synced() {
         [ "$(jsonpath '{.status.conditions[?(@.type=="RemoteSynced")].observedGeneration}')" = "$generation" ]
 }
 
+# kubectl_write runs a kubectl write with $1 as its input. The Kubernetes 1.25 API server can fail a
+# valid object at random with a CEL internal error ("internal error: runtime error: index out of
+# range ... evaluating rule"), and the same object passes when it is sent again. Only that error is
+# sent again; a rule that the object breaks stops the check.
+kubectl_write() {
+    local input="$1" output attempt
+    shift
+    for attempt in 1 2 3 4 5; do
+        if output="$(kubectl "$@" 2>&1 <<<"$input")"; then
+            printf '%s\n' "$output"
+            return 0
+        fi
+        printf '%s\n' "$output" >&2
+        if [[ "$output" != *"internal error: runtime error:"* ]] || [ "$attempt" = 5 ]; then
+            return 1
+        fi
+        sleep "$attempt"
+    done
+}
+
 wait_for() {
     for _ in $(seq 1 90); do
         if "$@"; then return 0; fi
@@ -55,9 +75,9 @@ JSON
     spec="$(jq --arg value "${LOGS_BUCKET}" 'walk(if type == "string" then gsub("@\\{env\\.LOGS_BUCKET\\}"; $value) else . end)' <<<"$spec")"
     # jq writes the value of AWS_REGION into each decoded string, so any character stays as it is.
     spec="$(jq --arg value "${AWS_REGION}" 'walk(if type == "string" then gsub("@\\{env\\.AWS_REGION\\}"; $value) else . end)' <<<"$spec")"
-    jq -n --arg name "$cr" --arg namespace "$namespace" --argjson spec "$spec" \
-        '{apiVersion:"coralogix.com/v1alpha1", kind:"ArchiveLogsTarget", metadata:{name:$name,namespace:$namespace}, spec:$spec}' \
-        | kubectl apply -f -
+    manifest="$(jq -n --arg name "$cr" --arg namespace "$namespace" --argjson spec "$spec" \
+        '{apiVersion:"coralogix.com/v1alpha1", kind:"ArchiveLogsTarget", metadata:{name:$name,namespace:$namespace}, spec:$spec}')"
+    kubectl_write "$manifest" apply -f -
     wait_for has_id
     jsonpath '{.status.id}' > "$id_file"
     ;;
@@ -66,7 +86,7 @@ after)
     [ "$(jsonpath '{.status.id}')" = "$(cat "$id_file")" ] || { echo "ArchiveLogsTarget id changed after upgrade"; exit 1; }
     value="$(printf '%s' 'cxDataV1' | sed "s/@{run}/$name/g")"
     patch="$(jq -n --arg field 'format' --arg value "$value" '{spec:{($field):$value}}')"
-    kubectl patch archivelogstarget "$cr" -n "$namespace" --type merge -p "$patch"
+    kubectl_write "" patch archivelogstarget "$cr" -n "$namespace" --type merge -p "$patch"
     wait_for synced
     kubectl delete archivelogstarget "$cr" -n "$namespace" --wait=false
     wait_for gone

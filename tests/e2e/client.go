@@ -28,6 +28,7 @@ import (
 
 	coralogixv1alpha1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1alpha1"
 	coralogixv1beta1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1beta1"
+	"github.com/coralogix/coralogix-operator/v2/tests/e2e/celflake"
 )
 
 var ClientsInstance = &Clients{}
@@ -51,7 +52,7 @@ func (c *Clients) InitCoralogixClientSet(targetURL, teamsLevelAPIKey string, use
 
 func (c *Clients) InitControllerRuntimeClient() error {
 	if c.CrClient == nil {
-		crClient, err := client.New(config.GetConfigOrDie(), client.Options{})
+		crClient, err := client.NewWithWatch(config.GetConfigOrDie(), client.Options{})
 		if err != nil {
 			return err
 		}
@@ -67,7 +68,7 @@ func (c *Clients) InitControllerRuntimeClient() error {
 		if err = coralogixv1beta1.AddToScheme(crClient.Scheme()); err != nil {
 			return err
 		}
-		c.CrClient = crClient
+		c.CrClient = celflake.Wrap(crClient)
 	}
 	return nil
 }

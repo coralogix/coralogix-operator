@@ -34,61 +34,81 @@ type schemaChange struct {
 }
 
 // CheckReleasedSchema compares rules on existing CRD paths with the PR base. New paths are free.
-func CheckReleasedSchema(start, base string) error {
+// It returns the approvals that the base already holds (see matchApprovals), which a PR may remove.
+func CheckReleasedSchema(start, base string) ([]string, error) {
 	root, err := operatorRoot(start)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if base == "" {
-		return fmt.Errorf("the base commit is required")
+		return nil, fmt.Errorf("the base commit is required")
 	}
 	verify := exec.Command("git", "rev-parse", "--verify", base+"^{commit}")
 	verify.Dir = root
 	if output, err := verify.CombinedOutput(); err != nil {
-		return fmt.Errorf("verify base commit: %w: %s", err, strings.TrimSpace(string(output)))
+		return nil, fmt.Errorf("verify base commit: %w: %s", err, strings.TrimSpace(string(output)))
 	}
 	kinds, err := readKinds(root)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	approvals, err := readSchemaApprovals(filepath.Join(root, schemaApprovalsFile))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	var changes []schemaChange
+	baseHashes := map[string]string{}
 	for _, kind := range kinds {
 		path := "config/crd/bases/coralogix.com_" + plural(kind.Kind) + ".yaml"
 		old, err := gitFile(root, base, path)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if old == nil {
 			continue // a new CRD has no released fields
 		}
 		current, err := os.ReadFile(filepath.Join(root, path))
 		if err != nil {
-			return fmt.Errorf("read %s: %w", path, err)
+			return nil, fmt.Errorf("read %s: %w", path, err)
 		}
 		before, err := crdVersions(old)
 		if err != nil {
-			return fmt.Errorf("base %s: %w", path, err)
+			return nil, fmt.Errorf("base %s: %w", path, err)
 		}
 		after, err := crdVersions(current)
 		if err != nil {
-			return fmt.Errorf("current %s: %w", path, err)
+			return nil, fmt.Errorf("current %s: %w", path, err)
 		}
 		for version, oldSpec := range before {
 			newSpec := after[version]
-			if err := compareSchema(kind.Kind, "spec.versions."+version+".schema.openAPIV3Schema.properties.spec", oldSpec, newSpec, &changes); err != nil {
-				return fmt.Errorf("compare %s: %w", path, err)
+			specPath := "spec.versions." + version + ".schema.openAPIV3Schema.properties.spec"
+			if err := compareSchema(kind.Kind, specPath, oldSpec, newSpec, &changes); err != nil {
+				return nil, fmt.Errorf("compare %s: %w", path, err)
+			}
+			if err := collectRuleHashes(kind.Kind, specPath, oldSpec, baseHashes); err != nil {
+				return nil, fmt.Errorf("base %s: %w", path, err)
 			}
 		}
 	}
+	rejected, landed := matchApprovals(changes, approvals.Changes, baseHashes)
+	if len(rejected) != 0 {
+		return landed, fmt.Errorf("released CRD rules changed; review each change and add its hashes and reason to %s:\n%s", schemaApprovalsFile, strings.Join(rejected, "\n"))
+	}
+	return landed, nil
+}
+
+// matchApprovals checks each change against the approvals. It returns the changes that no approval
+// allows and the approvals that are not used, and, apart, the approvals that have landed.
+//
+// An approval has landed when no change uses it and the base already holds its after state: the PR
+// that needed it is merged. A landed approval is no error, so a merged approval never fails the
+// check of a later PR, such as the PR of the SDK regeneration, before someone removes it. An
+// approval that the base does not hold is still an error: its hashes no longer match the change.
+func matchApprovals(changes []schemaChange, approvals []schemaApproval, baseHashes map[string]string) (rejected, landed []string) {
 	used := map[int]bool{}
-	var rejected []string
 	for _, change := range changes {
 		allowed := false
-		for i, approval := range approvals.Changes {
+		for i, approval := range approvals {
 			if approval.Kind == change.Kind && approval.Path == change.Path && approval.Before == change.Before && approval.After == change.After && approval.Reason != "" {
 				used[i], allowed = true, true
 				break
@@ -98,16 +118,54 @@ func CheckReleasedSchema(start, base string) error {
 			rejected = append(rejected, fmt.Sprintf("%s %s: %s -> %s", change.Kind, change.Path, change.Before, change.After))
 		}
 	}
-	for i, approval := range approvals.Changes {
-		if !used[i] {
-			rejected = append(rejected, fmt.Sprintf("unused schema approval for %s %s", approval.Kind, approval.Path))
+	for i, approval := range approvals {
+		if used[i] {
+			continue
+		}
+		if baseHash(baseHashes, approval.Kind, approval.Path) == approval.After && approval.After != approval.Before {
+			landed = append(landed, fmt.Sprintf("%s %s", approval.Kind, approval.Path))
+			continue
+		}
+		rejected = append(rejected, fmt.Sprintf("unused schema approval for %s %s", approval.Kind, approval.Path))
+	}
+	slices.Sort(rejected)
+	slices.Sort(landed)
+	return rejected, landed
+}
+
+// collectRuleHashes records the rule hash of each node of a base schema, by the paths that
+// compareSchema reports.
+func collectRuleHashes(kind, path string, schema map[string]any, hashes map[string]string) error {
+	if schema == nil {
+		return nil
+	}
+	hash, err := ruleHash(schema)
+	if err != nil {
+		return fmt.Errorf("%s: %w", path, err)
+	}
+	hashes[kind+" "+path] = hash
+	for name, child := range nestedMap(schema, "properties") {
+		childSchema, _ := child.(map[string]any)
+		if err := collectRuleHashes(kind, path+".properties."+name, childSchema, hashes); err != nil {
+			return err
 		}
 	}
-	if len(rejected) != 0 {
-		slices.Sort(rejected)
-		return fmt.Errorf("released CRD rules changed; review each change and add its hashes and reason to %s:\n%s", schemaApprovalsFile, strings.Join(rejected, "\n"))
+	for _, part := range []struct{ key, suffix string }{{"items", "[]"}, {"additionalProperties", "{}"}} {
+		if child, ok := schema[part.key].(map[string]any); ok {
+			if err := collectRuleHashes(kind, path+part.suffix, child, hashes); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
+}
+
+// baseHash returns the rule hash of a base node, or "missing" when the base has no such node.
+func baseHash(hashes map[string]string, kind, path string) string {
+	if hash, ok := hashes[kind+" "+path]; ok {
+		return hash
+	}
+	return "missing"
 }
 
 func operatorRoot(start string) (string, error) {
