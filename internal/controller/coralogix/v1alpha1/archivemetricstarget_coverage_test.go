@@ -68,6 +68,40 @@ var archiveMetricsTargetCoverageSpecs = []archiveMetricsTargetCoverageSpec{
   }
 }`,
 	},
+	{
+		name: "offline copy 1",
+		spec: `{
+  "ibm": {
+    "crn": "sample-crn",
+    "endpoint": "sample-endpoint",
+    "serviceCrn": "sample-service-crn"
+  },
+  "resolutionPolicy": {
+    "fiveMinutesResolution": 0,
+    "oneHourResolution": 0,
+    "rawResolution": 0
+  }
+}`,
+		expect: []string{
+			"\"ibm\":",
+		},
+	},
+	{
+		name: "offline copy 2",
+		spec: `{
+  "gcs": {
+    "bucket": "sample-bucket"
+  },
+  "resolutionPolicy": {
+    "fiveMinutesResolution": 0,
+    "oneHourResolution": 0,
+    "rawResolution": 0
+  }
+}`,
+		expect: []string{
+			"\"gcs\":",
+		},
+	},
 }
 
 var _ = Describe("ArchiveMetricsTarget coverage specs (generated)", func() {
