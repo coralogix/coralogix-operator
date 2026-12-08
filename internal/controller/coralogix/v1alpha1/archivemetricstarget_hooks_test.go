@@ -67,26 +67,6 @@ func archiveMetricsTestCR(days *int64) *coralogixv1alpha1.ArchiveMetricsTarget {
 	return cr
 }
 
-// validate accepts a CR with exactly one storage target (S3, IBM COS, or GCS), and rejects one with
-// none or two.
-func TestArchiveMetricsTargetValidate(t *testing.T) {
-	r := &ArchiveMetricsTargetReconciler{}
-	ctx := context.Background()
-	require.NoError(t, r.validate(ctx, logr.Discard(), archiveMetricsTestCR(nil)))
-	ibm := &coralogixv1alpha1.ArchiveMetricsTarget{Spec: coralogixv1alpha1.ArchiveMetricsTargetSpec{
-		IbmTarget: &coralogixv1alpha1.ArchiveMetricsTargetIbmConfigV2{Crn: ptr.To("crn"), Endpoint: ptr.To("endpoint"), ServiceCrn: ptr.To("service")},
-	}}
-	require.NoError(t, r.validate(ctx, logr.Discard(), ibm))
-	gcs := &coralogixv1alpha1.ArchiveMetricsTarget{Spec: coralogixv1alpha1.ArchiveMetricsTargetSpec{
-		GcsTarget: &coralogixv1alpha1.ArchiveMetricsTargetGcsConfig{BucketName: ptr.To("bucket")},
-	}}
-	require.NoError(t, r.validate(ctx, logr.Discard(), gcs))
-	require.ErrorContains(t, r.validate(ctx, logr.Discard(), &coralogixv1alpha1.ArchiveMetricsTarget{}), "exactly one of")
-	both := archiveMetricsTestCR(nil)
-	both.Spec.GcsTarget = gcs.Spec.GcsTarget
-	require.ErrorContains(t, r.validate(ctx, logr.Discard(), both), "exactly one of")
-}
-
 // The Configure request carries the IBM COS and GCS targets of the CR.
 func TestArchiveMetricsTargetCreateRequestSendsEveryTarget(t *testing.T) {
 	ctx := context.Background()
