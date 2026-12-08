@@ -1,0 +1,11 @@
+# Case Settings: one configuration per account. The API updates it with a PATCH whose update mask
+# is a body property; the contract states that, so the kind needs no key for it.
+resource: CaseSettings
+mode: new
+# The API mints a new id for each custom resolution code and label override that an Update sends
+# without one, and the CR holds no ids. Update reads the stored configuration and echoes the stored
+# ids, a code matched by its label and an override by its label key and value.
+keepItemIDs:
+  lists:
+    - {list: caseLifecycle.resolutionCodes.customCodes, id: id, matchBy: [label]}
+    - {list: labelOverrides.items, id: id, matchBy: [label.key, label.value]}

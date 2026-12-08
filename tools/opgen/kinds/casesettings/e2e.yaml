@@ -1,0 +1,82 @@
+# The API keeps one case settings configuration per account, so the specs run one at a time.
+serial: true
+# The API refuses a second configuration with 400 ("only one active company config per company"),
+# so a configuration that an earlier run left in the account fails every create. Each Describe finds
+# the active one first. It deletes it only when the name starts with the prefix of the names of these
+# tests and E2E_DISPOSABLE_TEAM is set (the CI accounts set it), and stops with a message that names
+# any other configuration. The prefix is e2e-casesettings, the one of the names of the custom
+# resources that the tests give the configuration, and the update step keeps it.
+clearActive:
+  operation: CaseSettingsServiceGetActiveCaseSettings
+  id: CaseSettings.Id
+  name: CaseSettings.Name
+# The contract does not say that these strings are protobuf durations: decimal seconds with an `s`.
+# The API rejects `5m`. Values from a live probe:
+#   suppression, snooze, and the escalation period: any number of seconds, whole seconds for escalation
+#   post resolution period: at most 90 days
+#   reactivation duration: 60s to 604800s
+values:
+  caseLifecycle.suppressionPeriod: 180s
+  caseLifecycle.resolutionSnoozePeriod: 600s
+  caseLifecycle.autoClose.postResolutionPeriod: 604800s
+  caseLifecycle.autoResolve.inactivePeriod: 86400s
+  caseLifecycle.caseReactivationSettings.duration: 3600s
+  caseLifecycle.kpi.thresholds.threshold: 300s
+  caseLifecycle.priorityEscalationSettings.rules.period: 3600s
+  labelOverrides.items.caseLifecycle.suppressionPeriod: 60s
+  labelOverrides.items.caseLifecycle.resolutionSnoozePeriod: 300s
+  labelOverrides.items.caseLifecycle.autoClose.postResolutionPeriod: 86400s
+  labelOverrides.items.caseLifecycle.autoResolve.inactivePeriod: 3600s
+  labelOverrides.items.caseLifecycle.caseReactivationSettings.duration: 600s
+  labelOverrides.items.caseLifecycle.kpi.thresholds.threshold: 300s
+  labelOverrides.items.caseLifecycle.priorityEscalationSettings.rules.period: 3600s
+  caseLifecycle.priorityEscalationSettings.rules.fromPriority: p3
+  caseLifecycle.priorityEscalationSettings.rules.toPriority: p2
+  labelOverrides.items.caseLifecycle.priorityEscalationSettings.rules.fromPriority: p3
+  labelOverrides.items.caseLifecycle.priorityEscalationSettings.rules.toPriority: p2
+update:
+  field: name
+  value: e2e-casesettings-updated
+# The API needs the target of an escalation rule to be more severe than its source.
+when:
+  - match: {caseLifecycle.priorityEscalationSettings.rules.fromPriority: p2}
+    set: {caseLifecycle.priorityEscalationSettings.rules.toPriority: p1}
+  - match: {caseLifecycle.priorityEscalationSettings.rules.fromPriority: p3}
+    set: {caseLifecycle.priorityEscalationSettings.rules.toPriority: p2}
+  - match: {caseLifecycle.priorityEscalationSettings.rules.fromPriority: p4}
+    set: {caseLifecycle.priorityEscalationSettings.rules.toPriority: p3}
+  - match: {caseLifecycle.priorityEscalationSettings.rules.fromPriority: p5}
+    set: {caseLifecycle.priorityEscalationSettings.rules.toPriority: p4}
+  - match: {labelOverrides.items.caseLifecycle.priorityEscalationSettings.rules.fromPriority: p2}
+    set: {labelOverrides.items.caseLifecycle.priorityEscalationSettings.rules.toPriority: p1}
+  - match: {labelOverrides.items.caseLifecycle.priorityEscalationSettings.rules.fromPriority: p3}
+    set: {labelOverrides.items.caseLifecycle.priorityEscalationSettings.rules.toPriority: p2}
+  - match: {labelOverrides.items.caseLifecycle.priorityEscalationSettings.rules.fromPriority: p4}
+    set: {labelOverrides.items.caseLifecycle.priorityEscalationSettings.rules.toPriority: p3}
+  - match: {labelOverrides.items.caseLifecycle.priorityEscalationSettings.rules.fromPriority: p5}
+    set: {labelOverrides.items.caseLifecycle.priorityEscalationSettings.rules.toPriority: p4}
+# The API rejects two default resolution codes with the same order, so each kind gets its own.
+  - match: {caseLifecycle.resolutionCodes.defaultCodes.kind: falsePositive}
+    set: {caseLifecycle.resolutionCodes.defaultCodes.order: 0}
+  - match: {caseLifecycle.resolutionCodes.defaultCodes.kind: thresholdAdjusted}
+    set: {caseLifecycle.resolutionCodes.defaultCodes.order: 1}
+  - match: {caseLifecycle.resolutionCodes.defaultCodes.kind: alertRenewed}
+    set: {caseLifecycle.resolutionCodes.defaultCodes.order: 2}
+  - match: {caseLifecycle.resolutionCodes.defaultCodes.kind: rootCauseFixed}
+    set: {caseLifecycle.resolutionCodes.defaultCodes.order: 3}
+  - match: {caseLifecycle.resolutionCodes.defaultCodes.kind: workaround}
+    set: {caseLifecycle.resolutionCodes.defaultCodes.order: 4}
+  - match: {caseLifecycle.resolutionCodes.defaultCodes.kind: autoResolvedInactivity}
+    set: {caseLifecycle.resolutionCodes.defaultCodes.order: 5}
+  - match: {caseLifecycle.resolutionCodes.defaultCodes.kind: notReproducible}
+    set: {caseLifecycle.resolutionCodes.defaultCodes.order: 6}
+  - match: {caseLifecycle.resolutionCodes.defaultCodes.kind: knownIssue}
+    set: {caseLifecycle.resolutionCodes.defaultCodes.order: 7}
+  - match: {caseLifecycle.resolutionCodes.defaultCodes.kind: alertRetired}
+    set: {caseLifecycle.resolutionCodes.defaultCodes.order: 8}
+  - match: {caseLifecycle.resolutionCodes.defaultCodes.kind: suppressionRule}
+    set: {caseLifecycle.resolutionCodes.defaultCodes.order: 9}
+skipValues:
+  CasePriority:
+    values: [CASE_PRIORITY_P1]
+    reason: an escalation rule cannot start at P1, because the API needs its target to be more severe than its source. The API accepts P1 in a KPI threshold (probed), but the value skip covers the whole enum, so no live test sends it there

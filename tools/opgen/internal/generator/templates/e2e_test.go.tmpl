@@ -14,8 +14,11 @@ import (
 {{- if or .GetFromList .GetClearExprs .GoneStatus .SkipOnForbidden}}
 	"net/http"
 {{- end}}
-{{- if or .E2E.Env .SkipOnForbidden}}
+{{- if or .E2E.Env .SkipOnForbidden .ClearActiveOperation}}
 	"os"
+{{- end}}
+{{- if .ClearActiveOperation}}
+	"reflect"
 {{- end}}
 	"strconv"
 	"strings"
@@ -65,7 +68,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 		createdIDs []{{if .IDBits}}{{.IDGoType}}{{else}}string{{end}}
 	)
 
-	BeforeAll(func{{if or .E2E.Fixtures .Requires .GetClearExprs .SkipOnForbidden}}(ctx context.Context){{else}}(){{end}} {
+	BeforeAll(func{{if or .E2E.Fixtures .Requires .GetClearExprs .ClearActiveOperation .SkipOnForbidden}}(ctx context.Context){{else}}(){{end}} {
 {{- if .Requires}}
 		ensure{{.Requires}}EnabledGenerated(ctx)
 {{- end}}
@@ -82,7 +85,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 {{- if .CreateRequestID}}
 		adoptName = uniqueName("e2e-{{.Lower}}-adopt")
 {{- end}}
-{{- if .GetClearExprs}}
+{{- if or .GetClearExprs .ClearActiveOperation}}
 		// The API keeps the {{.Kind}} of the team, so a {{.Kind}} that an earlier run left would make a create fail.
 		clear{{.Kind}}Generated(ctx, apiClient)
 {{- end}}
@@ -278,6 +281,38 @@ func {{lowerFirst .Kind}}Gone(httpResp *http.Response, err error) bool {
 		return true
 	}
 	return cxsdk.Code(apiErr) == {{.GoneStatus}} && strings.Contains(strings.ToLower(string(cxsdk.Body(apiErr))), {{printf "%q" .GoneMessage}})
+}
+{{- end}}
+{{- if .ClearActiveOperation}}
+
+// clear{{.Kind}}Generated starts a run from a team that holds no {{.Kind}}. The API keeps one per team,
+// so a {{.Kind}} that an earlier run left would make every create fail. The step deletes the active
+// {{.Kind}} only when its name starts with {{printf "%q" .ClearActivePrefix}}, which is the prefix of the names that these tests
+// give, and only when E2E_DISPOSABLE_TEAM is set, for a team that exists for the tests. Any other
+// {{.Kind}} stops the test with a message that names it, and is never deleted. A team that has none
+// answers 404, which is a success.
+func clear{{.Kind}}Generated(ctx context.Context, apiClient *{{.SDKAlias}}.{{.Client}}) {
+	active, httpResp, err := apiClient.{{.ClearActiveOperation}}(ctx).Execute()
+	apiErr := cxsdk.NewAPIError(httpResp, err)
+	if cxsdk.IsNotFound(apiErr) {
+		return
+	}
+	Expect(apiErr).To(Succeed())
+	id := active.{{.ClearActiveID}}
+	name := ""
+	if value := reflect.Indirect(reflect.ValueOf(active.{{.ClearActiveName}})); value.IsValid() {
+		name = value.String()
+	}
+	if !strings.HasPrefix(name, {{printf "%q" .ClearActivePrefix}}) {
+		Fail(fmt.Sprintf("the team already holds a {{.Kind}} that these tests did not create (id %s, name %q). The test never deletes it: delete it by hand, or run the tests with a team that has none.", id, name))
+	}
+	if os.Getenv("E2E_DISPOSABLE_TEAM") == "" {
+		Fail(fmt.Sprintf("the team holds a {{.Kind}} that an earlier run left (id %s, name %q). Delete it by hand, or set E2E_DISPOSABLE_TEAM=true when the team exists only for the tests.", id, name))
+	}
+	_, httpResp, err = apiClient.{{.DeleteMethod}}(ctx, id).Execute()
+	if apiErr = cxsdk.NewAPIError(httpResp, err); !cxsdk.IsNotFound(apiErr) {
+		Expect(apiErr).To(Succeed())
+	}
 }
 {{- end}}
 {{- if .GetClearExprs}}
@@ -544,7 +579,7 @@ var _ = Describe("{{.Kind}} (coverage)", Ordered{{if .E2E.Serial}}, Serial{{end}
 		base      string
 	)
 
-	BeforeAll(func{{if or .Requires .GetClearExprs .SkipOnForbidden}}(ctx context.Context){{else}}(){{end}} {
+	BeforeAll(func{{if or .Requires .GetClearExprs .ClearActiveOperation .SkipOnForbidden}}(ctx context.Context){{else}}(){{end}} {
 {{- if .Requires}}
 		ensure{{.Requires}}EnabledGenerated(ctx)
 {{- end}}
@@ -557,7 +592,7 @@ var _ = Describe("{{.Kind}} (coverage)", Ordered{{if .E2E.Serial}}, Serial{{end}
 		skip{{.Kind}}WhenForbidden(ctx, apiClient)
 {{- end}}
 		base = uniqueName("e2e-{{.Lower}}-cov")
-{{- if .GetClearExprs}}
+{{- if or .GetClearExprs .ClearActiveOperation}}
 		// Settings that an earlier run left would make a create fail.
 		clear{{.Kind}}Generated(ctx, apiClient)
 {{- end}}
