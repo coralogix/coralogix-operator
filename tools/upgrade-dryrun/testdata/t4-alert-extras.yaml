@@ -86,6 +86,15 @@ spec:
   name: extras-other-router
   description: a Global Router in another namespace
 ---
+apiVersion: coralogix.com/v1alpha1
+kind: GlobalRouter
+metadata:
+  name: router-other
+  namespace: extras
+spec:
+  name: extras-router-other
+  description: the same name in the namespace of the alerts, for a variant without a namespace
+---
 apiVersion: coralogix.com/v1beta1
 kind: Alert
 metadata:

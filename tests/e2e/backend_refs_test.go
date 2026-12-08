@@ -208,11 +208,10 @@ var _ = Describe("Dashboard lock", Ordered, func() {
 		waitForGenerationSynced(ctx, crClient, modified)
 	}
 
-	BeforeAll(func() {
+	// The dashboard lives for the whole Ordered container: a DeferCleanup inside an It
+	// would delete it before the next spec runs.
+	BeforeAll(func(ctx context.Context) {
 		crClient = ClientsInstance.GetControllerRuntimeClient()
-	})
-
-	It("Should create a locked dashboard", func(ctx context.Context) {
 		dashboard = &coralogixv1alpha1.Dashboard{
 			ObjectMeta: metav1.ObjectMeta{Name: uniqueName("e2e-dashboard-lock"), Namespace: testNamespace},
 			Spec: coralogixv1alpha1.DashboardSpec{
@@ -229,6 +228,9 @@ var _ = Describe("Dashboard lock", Ordered, func() {
 			}, time.Minute, time.Second).Should(Equal(http.StatusNotFound))
 		})
 		dashboardID = waitForStatusID(ctx, crClient, dashboard, func() *string { return dashboard.Status.ID })
+	})
+
+	It("Should create a locked dashboard", func(ctx context.Context) {
 		Eventually(func(g Gomega) bool { return remoteLocked(ctx, g) }, time.Minute, time.Second).Should(BeTrue())
 	})
 
