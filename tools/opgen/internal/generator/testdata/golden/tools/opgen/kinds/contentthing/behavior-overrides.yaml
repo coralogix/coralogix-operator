@@ -14,11 +14,11 @@ api:
     create:
       requestId: {source: uuid, value: "cx-operator-create-"}
       policy: {source: field}
-      locked: {source: omit}
+      locked: {source: field}
     update:
       requestId: {source: uuid, value: "cx-operator-replace-"}
       policy: {source: field}
-      locked: {source: omit}
+      locked: {source: field}
 types:
   ContentThing:
     fields:

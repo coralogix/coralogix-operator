@@ -16,10 +16,6 @@ package v1alpha1
 
 import (
 	"context"
-	"errors"
-	"net/http"
-	"net/http/httptest"
-	"strings"
 	"testing"
 
 	"github.com/go-logr/logr"
@@ -27,104 +23,10 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/utils/ptr"
 
-	"github.com/coralogix/coralogix-management-sdk/go/openapi/cxsdk"
 	dashboards "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/dashboard_service"
 
 	coralogixv1alpha1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1alpha1"
-	coralogixreconciler "github.com/coralogix/coralogix-operator/v2/internal/controller/coralogix/coralogix-reconciler"
 )
-
-// dashboardReconcilerWithRemote answers every Get of a dashboard with get, or with a 404 when get
-// is empty.
-func dashboardReconcilerWithRemote(t *testing.T, get string) *DashboardReconciler {
-	t.Helper()
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet || !strings.Contains(r.URL.Path, "/dashboards/dashboards/v1/") {
-			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
-		}
-		w.Header().Set("Content-Type", "application/json")
-		if get == "" {
-			w.WriteHeader(http.StatusNotFound)
-			_, _ = w.Write([]byte(`{"code":404,"message":"Not Found: dashboard not found"}`))
-			return
-		}
-		_, _ = w.Write([]byte(get))
-	}))
-	t.Cleanup(server.Close)
-	return &DashboardReconciler{ClientSet: cxsdk.NewClientSet(cxsdk.NewConfigBuilder().WithURL(server.URL).WithAPIKey("test").Build())}
-}
-
-const canUpdate = `"permissions":{"canRead":true,"canUpdate":true,"canReadAccessPolicy":true,"canUpdateAccessPolicy":true}`
-
-// Update keeps the lock of the remote dashboard when the CR sets none, so a lock set in the UI
-// stays, and sends spec.locked when the CR sets it. Create sends spec.locked only. Each hook sets
-// the whole field, so a second run sends the same body.
-func TestDashboardLockHooks(t *testing.T) {
-	for name, tc := range map[string]struct {
-		remoteLocked bool
-		spec         *bool
-		want         bool
-	}{
-		"a lock set in the UI stays":   {remoteLocked: true, want: true},
-		"an unlocked dashboard stays":  {remoteLocked: false, want: false},
-		"the CR locks the dashboard":   {remoteLocked: false, spec: ptr.To(true), want: true},
-		"the CR unlocks the dashboard": {remoteLocked: true, spec: ptr.To(false), want: false},
-		"the CR keeps its own lock":    {remoteLocked: true, spec: ptr.To(true), want: true},
-	} {
-		t.Run(name, func(t *testing.T) {
-			remote := `{"isLocked":false,` + canUpdate + `}`
-			if tc.remoteLocked {
-				remote = `{"isLocked":true,"lockerAuthorId":"user-1",` + canUpdate + `}`
-			}
-			r := dashboardReconcilerWithRemote(t, remote)
-			cr := dashboardWithContent(`{}`, nil)
-			cr.Status.ID = ptr.To(hookTestDashboardID)
-			if tc.spec != nil {
-				cr.Spec.Locked = ptr.To(coralogixv1alpha1.DashboardLocked(*tc.spec))
-			}
-			update := &dashboards.ReplaceDashboardRequestDataStructure{Dashboard: &dashboards.Dashboard{}}
-			create := &dashboards.CreateDashboardRequestDataStructure{}
-			for range 2 {
-				require.NoError(t, r.beforeUpdate(context.Background(), logr.Discard(), cr, update))
-				require.NoError(t, r.beforeCreate(context.Background(), logr.Discard(), cr, create))
-			}
-			require.Equal(t, tc.want, ptr.Deref(update.IsLocked, !tc.want))
-			if tc.spec == nil {
-				require.Nil(t, create.IsLocked)
-			} else {
-				require.Equal(t, *tc.spec, ptr.Deref(create.IsLocked, !*tc.spec))
-			}
-		})
-	}
-}
-
-// A locked dashboard that the API key may not change fails the hook with a message that names the lock and no user, instead of a Replace that answers 403. A
-// dashboard that is gone makes the shared reconciler create it again.
-func TestDashboardLockHookExplainsARefusedUpdate(t *testing.T) {
-	cr := dashboardWithContent(`{}`, nil)
-	cr.Status.ID = ptr.To(hookTestDashboardID)
-	update := &dashboards.ReplaceDashboardRequestDataStructure{Dashboard: &dashboards.Dashboard{}}
-
-	r := dashboardReconcilerWithRemote(t, `{"isLocked":true,"lockerAuthorId":"user-1","lockerName":"Alice",`+
-		`"permissions":{"canRead":true,"canUpdate":false,"canReadAccessPolicy":true,"canUpdateAccessPolicy":false}}`)
-	err := r.beforeUpdate(context.Background(), logr.Discard(), cr, update)
-	require.ErrorContains(t, err, "locked by another user")
-	require.NotContains(t, err.Error(), "Alice")
-	require.NotContains(t, err.Error(), "user-1")
-
-	// An unlocked dashboard is sent as before: the Replace reports any refusal.
-	r = dashboardReconcilerWithRemote(t, `{"isLocked":false,`+
-		`"permissions":{"canRead":true,"canUpdate":false,"canReadAccessPolicy":true,"canUpdateAccessPolicy":false}}`)
-	require.NoError(t, r.beforeUpdate(context.Background(), logr.Discard(), cr, update))
-	require.False(t, ptr.Deref(update.IsLocked, true))
-
-	r = dashboardReconcilerWithRemote(t, "")
-	err = r.beforeUpdate(context.Background(), logr.Discard(), cr, update)
-	require.True(t, errors.Is(err, coralogixreconciler.ErrRemoteResourceGone), err)
-}
-
-// hookTestDashboardID has the 21 characters of a dashboard id.
-const hookTestDashboardID = "GZLHSeqelCbD3I7HbIDtL"
 
 const hookTestContentID = "3d7f1c2a-9e4b-4a11-8f2d-1a2b3c4d5e6f"
 
@@ -188,8 +90,7 @@ func TestDashboardFolderHooksAreSafeToRepeat(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			cr := dashboardWithContent(`{}`, nil)
 			cr.Spec.FolderRef = tt.ref
-			cr.Status.ID = ptr.To(hookTestDashboardID)
-			r := dashboardReconcilerWithRemote(t, `{"isLocked":false,"permissions":{"canRead":true,"canUpdate":true,"canReadAccessPolicy":true,"canUpdateAccessPolicy":true}}`)
+			r := &DashboardReconciler{}
 
 			create := &dashboards.CreateDashboardRequestDataStructure{Dashboard: tt.content}
 			update := &dashboards.ReplaceDashboardRequestDataStructure{Dashboard: ptr.To(tt.content)}

@@ -79,6 +79,8 @@ spec:
                 description: Json is the ContentThing as JSON text. It wins over gzipJson
                   and configMapRef.
                 type: string
+              locked:
+                type: boolean
               place:
                 description: |-
                   ContentThingPlace is the handwritten type of the spec key of the synthetic ContentThing. The

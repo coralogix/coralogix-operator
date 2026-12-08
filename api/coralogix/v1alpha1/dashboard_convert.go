@@ -45,6 +45,7 @@ func (in *Dashboard) CreateRequest(ctx context.Context) (*dashboardservice.Creat
 	out := &dashboardservice.CreateDashboardRequestDataStructure{}
 	out.Dashboard = *resource
 	out.AccessPolicy = in.Spec.AccessPolicy
+	out.IsLocked = in.Spec.IsLocked
 	out.RequestId = "cx-operator-create-" + gouuid.NewString()
 	return out, nil
 }
@@ -61,6 +62,7 @@ func (in *Dashboard) UpdateRequest(ctx context.Context) (*dashboardservice.Repla
 	// Update has no id in its path: the body holds the id of the status.
 	out.Dashboard.Id = ptr.To(ptr.Deref(in.Status.ID, ""))
 	out.AccessPolicy = in.Spec.AccessPolicy
+	out.IsLocked = in.Spec.IsLocked
 	out.RequestId = "cx-operator-replace-" + gouuid.NewString()
 	return out, nil
 }

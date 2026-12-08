@@ -25,6 +25,9 @@ import (
 // ContentThingSpec defines the desired state of a ContentThing.
 // +kubebuilder:validation:XValidation:rule="!(has(self.json) && has(self.configMapRef))", message="Only one of json or configMapRef can be declared at the same time"
 type ContentThingSpec struct {
+	// +optional
+	Locked *bool `json:"locked,omitempty"`
+
 	// The access policy of the thing.
 	// +optional
 	Policy *string `json:"policy,omitempty"`

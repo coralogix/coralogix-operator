@@ -194,14 +194,11 @@ var _ = Describe("Dashboard lock", Ordered, func() {
 		return response.GetIsLocked()
 	}
 
-	patchLocked := func(ctx context.Context, locked *bool) {
+	patchLocked := func(ctx context.Context, locked bool) {
 		current := &coralogixv1alpha1.Dashboard{}
 		Expect(crClient.Get(ctx, client.ObjectKeyFromObject(dashboard), current)).To(Succeed())
 		modified := current.DeepCopy()
-		modified.Spec.Locked = nil
-		if locked != nil {
-			modified.Spec.Locked = ptr.To(coralogixv1alpha1.DashboardLocked(*locked))
-		}
+		modified.Spec.IsLocked = ptr.To(locked)
 		// The name changes too, so the spec change is visible in the remote dashboard.
 		modified.Spec.Json = ptr.To(getDashboardJson(uniqueName("Locked Dashboard")))
 		Expect(crClient.Patch(ctx, modified, client.MergeFrom(current))).To(Succeed())
@@ -215,8 +212,8 @@ var _ = Describe("Dashboard lock", Ordered, func() {
 		dashboard = &coralogixv1alpha1.Dashboard{
 			ObjectMeta: metav1.ObjectMeta{Name: uniqueName("e2e-dashboard-lock"), Namespace: testNamespace},
 			Spec: coralogixv1alpha1.DashboardSpec{
-				Json:   ptr.To(getDashboardJson("Locked Dashboard")),
-				Locked: ptr.To(coralogixv1alpha1.DashboardLocked(true)),
+				Json:     ptr.To(getDashboardJson("Locked Dashboard")),
+				IsLocked: ptr.To(true),
 			},
 		}
 		Expect(crClient.Create(ctx, dashboard)).To(Succeed())
@@ -234,13 +231,8 @@ var _ = Describe("Dashboard lock", Ordered, func() {
 		Eventually(func(g Gomega) bool { return remoteLocked(ctx, g) }, time.Minute, time.Second).Should(BeTrue())
 	})
 
-	It("Should keep the lock when the CR stops setting it", func(ctx context.Context) {
-		patchLocked(ctx, nil)
-		Consistently(func(g Gomega) bool { return remoteLocked(ctx, g) }, 10*time.Second, time.Second).Should(BeTrue())
-	})
-
 	It("Should unlock the dashboard when the CR says so", func(ctx context.Context) {
-		patchLocked(ctx, ptr.To(false))
+		patchLocked(ctx, false)
 		Eventually(func(g Gomega) bool { return remoteLocked(ctx, g) }, time.Minute, time.Second).Should(BeFalse())
 	})
 })

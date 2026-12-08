@@ -20,25 +20,19 @@ api:
     create:
       requestId: {source: uuid, value: "cx-operator-create-"}
       accessPolicy: {source: field}
-      isLocked: {source: omit}   # beforeCreate sets it from spec.locked
+      isLocked: {source: field}
     update:
       requestId: {source: uuid, value: "cx-operator-replace-"}
       accessPolicy: {source: field}
-      isLocked: {source: omit}   # beforeUpdate sets it from spec.locked, or keeps the remote lock
+      isLocked: {source: field}
       dashboardId: {source: omit}   # Replace reads dashboard.id
 types:
   Dashboard:
     fields:
       id: {readOnly: true}
-# folderRef sets dashboard.folderId or dashboard.folderPath (beforeCreate, beforeUpdate). locked sets
-# isLocked; without it, beforeUpdate reads the dashboard and keeps a lock that was set in the UI.
+# folderRef sets dashboard.folderId or dashboard.folderPath (beforeCreate, beforeUpdate).
 spec:
   folderRef: {type: DashboardFolderRef}
-  locked:
-    type: DashboardLocked
-    description: >-
-      Whether the dashboard is locked against edits in Coralogix. When it is not set, the operator
-      keeps the lock that the dashboard has, such as one set in the Coralogix UI.
 hooks: [validate, beforeCreate, adopt, beforeUpdate]
 status:
   # Set once the import annotation adopted the remote dashboard. It survives a selector mismatch

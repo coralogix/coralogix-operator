@@ -2902,6 +2902,11 @@ func (in *DashboardSpec) DeepCopyInto(out *DashboardSpec) {
 		*out = new(string)
 		**out = **in
 	}
+	if in.IsLocked != nil {
+		in, out := &in.IsLocked, &out.IsLocked
+		*out = new(bool)
+		**out = **in
+	}
 	if in.Json != nil {
 		in, out := &in.Json, &out.Json
 		*out = new(string)
@@ -2921,11 +2926,6 @@ func (in *DashboardSpec) DeepCopyInto(out *DashboardSpec) {
 		in, out := &in.FolderRef, &out.FolderRef
 		*out = new(DashboardFolderRef)
 		(*in).DeepCopyInto(*out)
-	}
-	if in.Locked != nil {
-		in, out := &in.Locked, &out.Locked
-		*out = new(DashboardLocked)
-		**out = **in
 	}
 }
 

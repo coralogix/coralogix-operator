@@ -29,6 +29,10 @@ type DashboardSpec struct {
 	// +optional
 	AccessPolicy *string `json:"accessPolicy,omitempty"`
 
+	// The is locked.
+	// +optional
+	IsLocked *bool `json:"isLocked,omitempty"`
+
 	// Json is the Dashboard as JSON text. It wins over gzipJson and configMapRef.
 	// +optional
 	Json *string `json:"json,omitempty"`
@@ -43,10 +47,6 @@ type DashboardSpec struct {
 
 	// +optional
 	FolderRef *DashboardFolderRef `json:"folderRef,omitempty"`
-
-	// Whether the dashboard is locked against edits in Coralogix. When it is not set, the operator keeps the lock that the dashboard has, such as one set in the Coralogix UI.
-	// +optional
-	Locked *DashboardLocked `json:"locked,omitempty"`
 }
 
 // DashboardStatus defines the observed state of a Dashboard.

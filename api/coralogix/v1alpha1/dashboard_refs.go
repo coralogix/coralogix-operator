@@ -28,9 +28,6 @@ import (
 // The handwritten parts of the generated Dashboard kind: the folder reference that the
 // beforeCreate and beforeUpdate hooks read, and the import annotation that the adopt hook reads.
 
-// DashboardLocked says whether a dashboard is locked against edits in Coralogix.
-type DashboardLocked bool
-
 // DashboardFolderRef places the dashboard in a folder. It replaces the folder of the JSON content.
 // +kubebuilder:validation:XValidation:rule="has(self.backendRef) || has(self.resourceRef)", message="One of backendRef or resourceRef is required"
 // +kubebuilder:validation:XValidation:rule="!(has(self.backendRef) && has(self.resourceRef))", message="Only one of backendRef or resourceRef can be declared at the same time"

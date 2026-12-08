@@ -13625,17 +13625,17 @@ DashboardSpec defines the desired state of a Dashboard.
         </td>
         <td>false</td>
       </tr><tr>
+        <td><b>isLocked</b></td>
+        <td>boolean</td>
+        <td>
+          The is locked.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
         <td><b>json</b></td>
         <td>string</td>
         <td>
           Json is the Dashboard as JSON text. It wins over gzipJson and configMapRef.<br/>
-        </td>
-        <td>false</td>
-      </tr><tr>
-        <td><b>locked</b></td>
-        <td>boolean</td>
-        <td>
-          Whether the dashboard is locked against edits in Coralogix. When it is not set, the operator keeps the lock that the dashboard has, such as one set in the Coralogix UI.<br/>
         </td>
         <td>false</td>
       </tr></tbody>

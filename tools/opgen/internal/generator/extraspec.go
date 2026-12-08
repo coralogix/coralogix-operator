@@ -11,19 +11,22 @@ import (
 )
 
 // wrapperField is a field beside the request wrapper that the CR holds (api.requestValues source
-// field). It is an optional string in the spec, with the description of the contract.
+// field). It is an optional string or bool in the spec, with the description of the contract.
 type wrapperField struct {
 	Name, Description string
+	Kind              model.Kind
 }
 
-// requestFields reads the request fields of api.requestValues: the description of each field
-// source, and that each field and omit source is an optional string or an optional field.
+// wrapperFields reads the request fields of api.requestValues: the description and the type of
+// each field source, and that each field and omit source is an optional field. A field source is
+// a string or a boolean, of the same type in both requests.
 func wrapperFields(doc docType, r *model.Resource, file *overrides.File) ([]wrapperField, error) {
 	if file == nil || r.Policy.RequestWrapper == "" {
 		return nil, nil
 	}
 	descriptions := map[string]string{}
 	inRequest := map[string][]string{}
+	kinds := map[string]model.Kind{}
 	for _, request := range []struct {
 		name string
 		op   model.Operation
@@ -47,9 +50,19 @@ func wrapperFields(doc docType, r *model.Resource, file *overrides.File) ([]wrap
 				continue
 			}
 			schema := property.Schema()
-			if schema == nil || !slices.Equal(schema.Type, []string{"string"}) {
-				return nil, &shapeError{code: codeOverrideInvalid, path: location, msg: "a field source needs a string field"}
+			var kind model.Kind
+			switch {
+			case schema != nil && slices.Equal(schema.Type, []string{"string"}):
+				kind = model.String
+			case schema != nil && slices.Equal(schema.Type, []string{"boolean"}):
+				kind = model.Bool
+			default:
+				return nil, &shapeError{code: codeOverrideInvalid, path: location, msg: "a field source needs a string or boolean field"}
 			}
+			if previous, ok := kinds[name]; ok && previous != kind {
+				return nil, &shapeError{code: codeOverrideInvalid, path: location, msg: "a field source needs the same type in create and update"}
+			}
+			kinds[name] = kind
 			inRequest[name] = append(inRequest[name], request.name)
 			if _, ok := descriptions[name]; !ok && schema.Description != "" {
 				descriptions[name] = schema.Description
@@ -63,7 +76,7 @@ func wrapperFields(doc docType, r *model.Resource, file *overrides.File) ([]wrap
 			return nil, &shapeError{code: codeOverrideInvalid, path: overrides.FileName + ":api.requestValues." + inRequest[name][0] + "." + name,
 				msg: "a field source must be in create and update"}
 		}
-		out = append(out, wrapperField{Name: name, Description: descriptions[name]})
+		out = append(out, wrapperField{Name: name, Description: descriptions[name], Kind: kinds[name]})
 	}
 	return out, nil
 }
@@ -80,9 +93,13 @@ func (b *builder) extraSpec(r *model.Resource, d *kindData, fields []wrapperFiel
 		return nil
 	}
 	for _, f := range fields {
+		goType := "*string"
+		if f.Kind == model.Bool {
+			goType = "*bool"
+		}
 		d.Spec.Fields = append(d.Spec.Fields, &crField{
-			API: f.Name, JSON: f.Name, GoName: goName(f.Name), GoType: "*string", Optional: true,
-			Doc: docLines(f.Description), Markers: []string{"+optional"}, typ: &model.Type{Kind: model.String}, synthetic: true,
+			API: f.Name, JSON: f.Name, GoName: goName(f.Name), GoType: goType, Optional: true,
+			Doc: docLines(f.Description), Markers: []string{"+optional"}, typ: &model.Type{Kind: f.Kind}, synthetic: true,
 		})
 	}
 	if content := b.file.Content; content != nil {

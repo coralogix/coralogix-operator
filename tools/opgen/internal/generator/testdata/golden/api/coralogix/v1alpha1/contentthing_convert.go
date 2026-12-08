@@ -44,6 +44,7 @@ func (in *ContentThing) CreateRequest(ctx context.Context) (*contentthingsservic
 	}
 	out := &contentthingsservice.CreateContentThingRequest{}
 	out.Item = *resource
+	out.Locked = in.Spec.Locked
 	out.Policy = in.Spec.Policy
 	out.RequestId = "cx-operator-create-" + gouuid.NewString()
 	return out, nil
@@ -60,6 +61,7 @@ func (in *ContentThing) UpdateRequest(ctx context.Context) (*contentthingsservic
 	out.Item = resource
 	// Update has no id in its path: the body holds the id of the status.
 	out.Item.Id = ptr.To(ptr.Deref(in.Status.ID, ""))
+	out.Locked = in.Spec.Locked
 	out.Policy = in.Spec.Policy
 	out.RequestId = "cx-operator-replace-" + gouuid.NewString()
 	return out, nil
