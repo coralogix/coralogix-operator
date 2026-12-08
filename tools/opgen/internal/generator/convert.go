@@ -1547,9 +1547,7 @@ func (b *builder) referenceValue(f *crField, src, path string) (string, string) 
 		backend := b.temp("backend")
 		resource := src + ".ResourceRef"
 		statements := "var " + backend + " *int64\n"
-		if f.refForm != "resourceRefOnly" {
-			statements += fmt.Sprintf("if %s.BackendRef != nil {\nid := int64(%s.BackendRef.ID)\n%s = &id\n}\n", src, src, backend)
-		}
+		statements += fmt.Sprintf("if %s.BackendRef != nil {\nid := int64(%s.BackendRef.ID)\n%s = &id\n}\n", src, src, backend)
 		bits := 64
 		if f.refIDType == "int32" {
 			bits = 32
@@ -1558,9 +1556,7 @@ func (b *builder) referenceValue(f *crField, src, path string) (string, string) 
 		return statements, f.refIDType + "(" + v + ")"
 	}
 	value := arg(src)
-	if f.refForm == "resourceRefOnly" {
-		value = "ResourceIDRef{ResourceRef: " + src + ".ResourceRef}"
-	} else if f.refType != "" {
+	if f.refType != "" {
 		value = "ResourceIDRef(" + value + ")"
 	}
 	call := fmt.Sprintf("ResolveResourceID(ctx, namespace, %s, %q)", value, f.ref)

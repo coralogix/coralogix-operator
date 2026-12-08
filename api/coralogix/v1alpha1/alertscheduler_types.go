@@ -54,9 +54,9 @@ type AlertSchedulerRuleProtobufV1Filter struct {
 	MetaLabels []AlertSchedulerMetaLabelsProtobufV1MetaLabel `json:"metaLabels,omitempty"`
 
 	// Alert unique ids.
-	// It refers to a Alert custom resource through resourceRef.
+	// It refers to a Alert: by backendRef.id, or by resourceRef, a Alert custom resource.
 	// +optional
-	Alerts []ResourceOnlyRef `json:"alerts,omitempty"`
+	Alerts []NCRef `json:"alerts,omitempty"`
 
 	// Dataprime expression that filters the alerts by group-by values.
 	WhatExpression string `json:"whatExpression"`

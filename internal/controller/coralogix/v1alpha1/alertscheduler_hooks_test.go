@@ -78,12 +78,12 @@ func TestAlertSchedulerValidateRejectsAnEmptyFilter(t *testing.T) {
 	}{
 		{"meta labels", labelsFilter, false},
 		{"alerts", coralogixv1alpha1.AlertSchedulerRuleProtobufV1Filter{
-			Alerts: []coralogixv1alpha1.ResourceOnlyRef{{ResourceRef: &coralogixv1alpha1.ResourceRef{Name: "first"}}},
+			Alerts: []coralogixv1alpha1.NCRef{{ResourceRef: &coralogixv1alpha1.ResourceRef{Name: "first"}}},
 		}, false},
 		{"empty meta labels", coralogixv1alpha1.AlertSchedulerRuleProtobufV1Filter{
 			MetaLabels: []coralogixv1alpha1.AlertSchedulerMetaLabelsProtobufV1MetaLabel{},
 		}, true},
-		{"empty alerts", coralogixv1alpha1.AlertSchedulerRuleProtobufV1Filter{Alerts: []coralogixv1alpha1.ResourceOnlyRef{}}, true},
+		{"empty alerts", coralogixv1alpha1.AlertSchedulerRuleProtobufV1Filter{Alerts: []coralogixv1alpha1.NCRef{}}, true},
 		{"no list", coralogixv1alpha1.AlertSchedulerRuleProtobufV1Filter{}, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

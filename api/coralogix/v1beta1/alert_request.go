@@ -134,11 +134,16 @@ func (in *AlertSpec) ExtractAlertDefProperties(properties *GetResourceRefPropert
 // routerModeRoutingLabels is the router mode that matches Global Routers by routing labels.
 const routerModeRoutingLabels = "routingLabels"
 
-// setRouterID sets the id of the router of a notification group. `default` sends notifications to
-// the default router. `routingLabels` sends an empty id, which tells the API to match the Global
-// Routers by the routing labels of the alert. The id is sent only for a router, not for destinations.
+// setRouterID sets the id of the router of a notification group. A globalRouter keeps the id that
+// the generated conversion resolved from it: notifications go to that one Global Router. Without
+// it, `default` sends notifications to the default router, and `routingLabels` sends an empty id,
+// which tells the API to match the Global Routers by the routing labels of the alert. The id is
+// sent only for a router, not for destinations.
 func setRouterID(group *AlertDefNotificationGroup, out *alerts.AlertDefNotificationGroup) {
 	if group == nil || out == nil || group.Destinations != nil || group.Router == nil || out.Router == nil {
+		return
+	}
+	if group.Router.GlobalRouter != nil {
 		return
 	}
 	id := "router_default"

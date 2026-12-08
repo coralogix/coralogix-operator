@@ -76,3 +76,28 @@ func TestSetAlertDefPropertiesNeverSendsUseRowsAsPermutations(t *testing.T) {
 
 	require.Nil(t, props.AnalyticsThreshold.UseRowsAsPermutations) //nolint:staticcheck // deprecated on purpose: the request never sends it
 }
+
+// A router sends the default router, the routing labels (an empty id), or the one Global Router
+// that globalRouter names, whose id the generated conversion already set.
+func TestSetRouterID(t *testing.T) {
+	for name, tc := range map[string]struct {
+		router *AlertNotificationRouter
+		id     *string
+		want   string
+	}{
+		"default":        {router: &AlertNotificationRouter{}, want: "router_default"},
+		"routing labels": {router: &AlertNotificationRouter{Mode: "routingLabels"}, want: ""},
+		"global router": {
+			router: &AlertNotificationRouter{GlobalRouter: &NCRef{BackendRef: &NCBackendRef{ID: "router-ui"}}},
+			id:     ptr.To("router-ui"),
+			want:   "router-ui",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			out := &alerts.AlertDefNotificationGroup{Router: &alerts.NotificationRouter{Id: tc.id}}
+			setRouterID(&AlertDefNotificationGroup{Router: tc.router}, out)
+			setRouterID(&AlertDefNotificationGroup{Router: tc.router}, out)
+			require.Equal(t, tc.want, ptr.Deref(out.Router.Id, "<nil>"))
+		})
+	}
+}

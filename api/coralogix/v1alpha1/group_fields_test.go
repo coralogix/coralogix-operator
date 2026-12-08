@@ -23,9 +23,9 @@ import (
 func TestCustomRoleRefPrefersCustomRoleOverLegacyList(t *testing.T) {
 	group := &Group{
 		Spec: GroupSpec{
-			CustomRole: &GroupCustomRole{ResourceRef: ResourceRef{Name: "current"}},
+			CustomRole: &GroupCustomRole{ResourceRef: &ResourceRef{Name: "current"}},
 			CustomRoles: []GroupCustomRole{
-				{ResourceRef: ResourceRef{Name: "legacy"}},
+				{ResourceRef: &ResourceRef{Name: "legacy"}},
 			},
 		},
 	}
@@ -36,8 +36,8 @@ func TestCustomRoleRefFallsBackToFirstCustomRolesEntry(t *testing.T) {
 	group := &Group{
 		Spec: GroupSpec{
 			CustomRoles: []GroupCustomRole{
-				{ResourceRef: ResourceRef{Name: "legacy-a"}},
-				{ResourceRef: ResourceRef{Name: "legacy-b"}},
+				{ResourceRef: &ResourceRef{Name: "legacy-a"}},
+				{ResourceRef: &ResourceRef{Name: "legacy-b"}},
 			},
 		},
 	}

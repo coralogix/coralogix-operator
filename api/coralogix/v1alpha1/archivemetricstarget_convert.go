@@ -34,6 +34,22 @@ func (in *ArchiveMetricsTarget) UpdateRequest(ctx context.Context) (*metricsdata
 	return in.Spec.toUpdateTenantRequest(ctx, in.Namespace)
 }
 
+// toGcsConfig converts the ArchiveMetricsTargetGcsConfig to the API type GcsConfig.
+func (in *ArchiveMetricsTargetGcsConfig) toGcsConfig(ctx context.Context, namespace string) (*metricsdataarchiveservice.GcsConfig, error) {
+	out := &metricsdataarchiveservice.GcsConfig{}
+	out.Bucket = in.BucketName
+	return out, nil
+}
+
+// toIbmConfigV2 converts the ArchiveMetricsTargetIbmConfigV2 to the API type IbmConfigV2.
+func (in *ArchiveMetricsTargetIbmConfigV2) toIbmConfigV2(ctx context.Context, namespace string) (*metricsdataarchiveservice.IbmConfigV2, error) {
+	out := &metricsdataarchiveservice.IbmConfigV2{}
+	out.Crn = in.Crn
+	out.Endpoint = in.Endpoint
+	out.ServiceCrn = in.ServiceCrn
+	return out, nil
+}
+
 // toRetentionPolicyRequest converts the ArchiveMetricsTargetRetentionPolicyRequest to the API type RetentionPolicyRequest.
 func (in *ArchiveMetricsTargetRetentionPolicyRequest) toRetentionPolicyRequest(ctx context.Context, namespace string) (*metricsdataarchiveservice.RetentionPolicyRequest, error) {
 	out := &metricsdataarchiveservice.RetentionPolicyRequest{}
@@ -54,19 +70,33 @@ func (in *ArchiveMetricsTargetS3Config) toS3Config(ctx context.Context, namespac
 // toConfigureTenantRequest converts the ArchiveMetricsTargetSpec to the API type ConfigureTenantRequest.
 func (in *ArchiveMetricsTargetSpec) toConfigureTenantRequest(ctx context.Context, namespace string) (*metricsdataarchiveservice.ConfigureTenantRequest, error) {
 	out := &metricsdataarchiveservice.ConfigureTenantRequest{}
-	if in.ResolutionPolicy != nil {
-		v1, err := in.ResolutionPolicy.toRetentionPolicyRequest(ctx, namespace)
+	if in.GcsTarget != nil {
+		v1, err := in.GcsTarget.toGcsConfig(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.RetentionPolicy = v1
+		out.Gcs = v1
+	}
+	if in.IbmTarget != nil {
+		v2, err := in.IbmTarget.toIbmConfigV2(ctx, namespace)
+		if err != nil {
+			return nil, err
+		}
+		out.Ibm = v2
+	}
+	if in.ResolutionPolicy != nil {
+		v3, err := in.ResolutionPolicy.toRetentionPolicyRequest(ctx, namespace)
+		if err != nil {
+			return nil, err
+		}
+		out.RetentionPolicy = v3
 	}
 	if in.S3Target != nil {
-		v2, err := in.S3Target.toS3Config(ctx, namespace)
+		v4, err := in.S3Target.toS3Config(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.S3 = v2
+		out.S3 = v4
 	}
 	return out, nil
 }
@@ -74,12 +104,26 @@ func (in *ArchiveMetricsTargetSpec) toConfigureTenantRequest(ctx context.Context
 // toUpdateTenantRequest converts the ArchiveMetricsTargetSpec to the API type UpdateTenantRequest.
 func (in *ArchiveMetricsTargetSpec) toUpdateTenantRequest(ctx context.Context, namespace string) (*metricsdataarchiveservice.UpdateTenantRequest, error) {
 	out := &metricsdataarchiveservice.UpdateTenantRequest{}
-	if in.S3Target != nil {
-		v3, err := in.S3Target.toS3Config(ctx, namespace)
+	if in.GcsTarget != nil {
+		v5, err := in.GcsTarget.toGcsConfig(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.S3 = v3
+		out.Gcs = v5
+	}
+	if in.IbmTarget != nil {
+		v6, err := in.IbmTarget.toIbmConfigV2(ctx, namespace)
+		if err != nil {
+			return nil, err
+		}
+		out.Ibm = v6
+	}
+	if in.S3Target != nil {
+		v7, err := in.S3Target.toS3Config(ctx, namespace)
+		if err != nil {
+			return nil, err
+		}
+		out.S3 = v7
 	}
 	return out, nil
 }

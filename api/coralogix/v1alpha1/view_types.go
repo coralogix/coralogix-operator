@@ -28,9 +28,9 @@ type ViewSpec struct {
 	Filters *ViewSelectedFilters `json:"filters,omitempty"`
 
 	// Unique identifier for folders
-	// It refers to a ViewFolder custom resource through resourceRef.
+	// It refers to a ViewFolder: by backendRef.id, or by resourceRef, a ViewFolder custom resource.
 	// +optional
-	Folder *ResourceOnlyRef `json:"folder,omitempty"`
+	Folder *ResourceIDRef `json:"folder,omitempty"`
 
 	// View name
 	Name string `json:"name"`

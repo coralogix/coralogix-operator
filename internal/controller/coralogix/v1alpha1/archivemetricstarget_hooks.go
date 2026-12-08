@@ -27,11 +27,18 @@ import (
 	coralogixv1alpha1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1alpha1"
 )
 
-// validate rejects a CR without an S3 target before any call, as the released kind did: the API
-// needs a storage config, and a Configure without one is a 400.
+// validate rejects a CR without a storage target before any call, as the released kind did for a
+// CR without an S3 target: the API needs a storage config, and a Configure without one is a 400.
+// The CRD allows at most one target; the check keeps that rule for objects that skip admission.
 func (r *ArchiveMetricsTargetReconciler) validate(_ context.Context, _ logr.Logger, cr *coralogixv1alpha1.ArchiveMetricsTarget) error {
-	if cr.Spec.S3Target == nil {
-		return errors.New("archive metrics target does not have a S3Target")
+	targets := 0
+	for _, set := range []bool{cr.Spec.S3Target != nil, cr.Spec.IbmTarget != nil, cr.Spec.GcsTarget != nil} {
+		if set {
+			targets++
+		}
+	}
+	if targets != 1 {
+		return errors.New("archive metrics target must set exactly one of s3Target, ibmTarget, or gcsTarget")
 	}
 	return nil
 }

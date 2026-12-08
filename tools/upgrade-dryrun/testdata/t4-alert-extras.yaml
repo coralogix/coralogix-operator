@@ -68,6 +68,24 @@ spec:
   window:
     timeFrame: 7d
 ---
+apiVersion: coralogix.com/v1alpha1
+kind: GlobalRouter
+metadata:
+  name: router
+  namespace: extras
+spec:
+  name: extras-router
+  description: a Global Router that one alert chooses
+---
+apiVersion: coralogix.com/v1alpha1
+kind: GlobalRouter
+metadata:
+  name: router-other
+  namespace: extras-other
+spec:
+  name: extras-other-router
+  description: a Global Router in another namespace
+---
 apiVersion: coralogix.com/v1beta1
 kind: Alert
 metadata:
@@ -521,3 +539,100 @@ spec:
           threshold: 1
   priority: p3
   name: anomaly-dynamic
+---
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  name: router-chosen
+  namespace: extras
+spec:
+  alertType:
+    logsThreshold:
+      logsFilter:
+        simpleFilter:
+          luceneQuery: error
+      rules:
+      - condition:
+          threshold: 10
+          timeWindow:
+            specificValue: 10m
+          logsThresholdConditionType: moreThan
+        override:
+          priority: p2
+  notificationGroup:
+    router:
+      globalRouter:
+        resourceRef:
+          name: router
+      notifyOn: triggeredOnly
+  notificationGroupExcess:
+  - router:
+      globalRouter:
+        backendRef:
+          id: router-made-in-the-ui
+      notifyOn: triggeredOnly
+  - router:
+      globalRouter:
+        resourceRef:
+          name: router-other
+          namespace: extras-other
+      notifyOn: triggeredAndResolved
+  priority: p3
+  name: router-chosen
+---
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  name: router-chosen-by-id
+  namespace: extras
+spec:
+  alertType:
+    logsThreshold:
+      logsFilter:
+        simpleFilter:
+          luceneQuery: error
+      rules:
+      - condition:
+          threshold: 10
+          timeWindow:
+            specificValue: 10m
+          logsThresholdConditionType: moreThan
+        override:
+          priority: p2
+  notificationGroup:
+    router:
+      globalRouter:
+        backendRef:
+          id: router-made-in-the-ui
+      notifyOn: triggeredOnly
+  priority: p3
+  name: router-chosen-by-id
+---
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  name: router-chosen-elsewhere
+  namespace: extras
+spec:
+  alertType:
+    logsThreshold:
+      logsFilter:
+        simpleFilter:
+          luceneQuery: error
+      rules:
+      - condition:
+          threshold: 10
+          timeWindow:
+            specificValue: 10m
+          logsThresholdConditionType: moreThan
+        override:
+          priority: p2
+  notificationGroup:
+    router:
+      globalRouter:
+        resourceRef:
+          name: router-other
+          namespace: extras-other
+      notifyOn: triggeredOnly
+  priority: p3
+  name: router-chosen-elsewhere

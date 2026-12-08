@@ -9,6 +9,11 @@ env: [METRICS_BUCKET, AWS_REGION]
 substitutions:
   e2e-archive-metrics-bucket: '@{env.METRICS_BUCKET}'
   e2e-archive-metrics-region: '@{env.AWS_REGION}'
+# The live tests send only the S3 target.
+skipChoices:
+  ArchiveMetricsTarget:
+    choices: [ibm, gcs]
+    reason: the CI account has no IBM COS or GCS bucket that Coralogix can write to, and the team holds one metrics archive
 minimal:
   s3Target: {bucketName: e2e-archive-metrics-bucket, region: e2e-archive-metrics-region}
 update:

@@ -66,7 +66,8 @@ types:
   alert_scheduler_rule_protobuf.v1.Filter:
     fields:
       alertMetaLabels: {name: metaLabels, collection: list}
-      alertUniqueIds: {name: alerts, ref: {kind: Alert, version: v1beta1, form: resourceRefOnly}, collection: list}
+      # NCRef: one CEL rule per item, so the unbounded list stays inside the CEL cost budget.
+      alertUniqueIds: {name: alerts, ref: {kind: Alert, version: v1beta1, type: NCRef}, collection: list}
   meta_labels_protobuf.v1.MetaLabel:
     fields:
       # The id that the API gives each label.

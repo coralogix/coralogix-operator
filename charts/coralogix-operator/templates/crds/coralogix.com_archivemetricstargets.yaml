@@ -48,6 +48,30 @@ spec:
           spec:
             description: ArchiveMetricsTargetSpec defines the desired state of a ArchiveMetricsTarget.
             properties:
+              gcsTarget:
+                description: Google Cloud Storage configuration.
+                properties:
+                  bucketName:
+                    default: ""
+                    description: Bucket name.
+                    type: string
+                type: object
+              ibmTarget:
+                description: IBM Cloud Object Storage configuration.
+                properties:
+                  crn:
+                    default: ""
+                    description: The crn.
+                    type: string
+                  endpoint:
+                    default: ""
+                    description: Endpoint.
+                    type: string
+                  serviceCrn:
+                    default: ""
+                    description: The service crn.
+                    type: string
+                type: object
               resolutionPolicy:
                 description: This data structure is used to set the retention policy
                   for a tenant.
@@ -65,6 +89,9 @@ spec:
                     format: int64
                     type: integer
                 type: object
+                x-kubernetes-validations:
+                - message: spec.resolutionPolicy is immutable
+                  rule: self == oldSelf
               retentionDays:
                 description: The retention days for the metrics.
                 format: int64
@@ -80,6 +107,12 @@ spec:
                     type: string
                 type: object
             type: object
+            x-kubernetes-validations:
+            - message: spec.resolutionPolicy is immutable
+              rule: has(self.resolutionPolicy) == has(oldSelf.resolutionPolicy)
+            - message: At most one of ibmTarget, s3Target, gcsTarget can be set
+              rule: '(has(self.ibmTarget) ? 1 : 0) + (has(self.s3Target) ? 1 : 0)
+                + (has(self.gcsTarget) ? 1 : 0) <= 1'
           status:
             description: ArchiveMetricsTargetStatus defines the observed state of
               a ArchiveMetricsTarget.

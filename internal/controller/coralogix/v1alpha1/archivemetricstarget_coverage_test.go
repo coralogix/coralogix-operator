@@ -54,6 +54,9 @@ var archiveMetricsTargetCoverageSpecs = []archiveMetricsTargetCoverageSpec{
     "region": "e2e-archive-metrics-region"
   }
 }`,
+		expect: []string{
+			"\"s3\":",
+		},
 	},
 	{
 		name: "minimal spec",

@@ -3152,11 +3152,42 @@ spec:
                     description: The router for notifications.  (Notification Center
                       feature)
                     properties:
+                      globalRouter:
+                        description: |-
+                          The ID of the notification router
+                          It refers to a GlobalRouter: by backendRef.id, or by resourceRef, a GlobalRouter custom resource.
+                        properties:
+                          backendRef:
+                            description: BackendRef is a reference to a backend resource.
+                            properties:
+                              id:
+                                type: string
+                            required:
+                            - id
+                            type: object
+                          resourceRef:
+                            description: ResourceRef is a reference to a Kubernetes
+                              resource.
+                            properties:
+                              name:
+                                description: Name of the resource (not id).
+                                type: string
+                              namespace:
+                                description: Kubernetes namespace.
+                                type: string
+                            required:
+                            - name
+                            type: object
+                        type: object
+                        x-kubernetes-validations:
+                        - message: Exactly one of backendRef or resourceRef must be
+                            set
+                          rule: has(self.backendRef) != has(self.resourceRef)
                       mode:
-                        description: 'How the router is chosen. The beforeCreate and
-                          beforeUpdate hooks turn it into the router id of the request:
-                          default is router_default, and routingLabels leaves the
-                          id empty.'
+                        description: 'How the router is chosen when globalRouter is
+                          not set. The beforeCreate and beforeUpdate hooks turn it
+                          into the router id of the request: default is router_default,
+                          and routingLabels leaves the id empty.'
                         enum:
                         - default
                         - routingLabels
@@ -3172,6 +3203,9 @@ spec:
                     required:
                     - notifyOn
                     type: object
+                    x-kubernetes-validations:
+                    - message: At most one of globalRouter or mode can be set.
+                      rule: '!(has(self.globalRouter) && has(self.mode))'
                   webhooks:
                     description: The settings for webhooks associated with the alert
                       definition
@@ -3469,11 +3503,43 @@ spec:
                       description: The router for notifications.  (Notification Center
                         feature)
                       properties:
+                        globalRouter:
+                          description: |-
+                            The ID of the notification router
+                            It refers to a GlobalRouter: by backendRef.id, or by resourceRef, a GlobalRouter custom resource.
+                          properties:
+                            backendRef:
+                              description: BackendRef is a reference to a backend
+                                resource.
+                              properties:
+                                id:
+                                  type: string
+                              required:
+                              - id
+                              type: object
+                            resourceRef:
+                              description: ResourceRef is a reference to a Kubernetes
+                                resource.
+                              properties:
+                                name:
+                                  description: Name of the resource (not id).
+                                  type: string
+                                namespace:
+                                  description: Kubernetes namespace.
+                                  type: string
+                              required:
+                              - name
+                              type: object
+                          type: object
+                          x-kubernetes-validations:
+                          - message: Exactly one of backendRef or resourceRef must
+                              be set
+                            rule: has(self.backendRef) != has(self.resourceRef)
                         mode:
-                          description: 'How the router is chosen. The beforeCreate
-                            and beforeUpdate hooks turn it into the router id of the
-                            request: default is router_default, and routingLabels
-                            leaves the id empty.'
+                          description: 'How the router is chosen when globalRouter
+                            is not set. The beforeCreate and beforeUpdate hooks turn
+                            it into the router id of the request: default is router_default,
+                            and routingLabels leaves the id empty.'
                           enum:
                           - default
                           - routingLabels
@@ -3489,6 +3555,9 @@ spec:
                       required:
                       - notifyOn
                       type: object
+                      x-kubernetes-validations:
+                      - message: At most one of globalRouter or mode can be set.
+                        rule: '!(has(self.globalRouter) && has(self.mode))'
                     webhooks:
                       description: The settings for webhooks associated with the alert
                         definition

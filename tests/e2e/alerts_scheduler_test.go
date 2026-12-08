@@ -95,7 +95,7 @@ var _ = Describe("AlertScheduler", Ordered, func() {
 	It("Should be rejected when filter has both MetaLabels and Alerts", func(ctx context.Context) {
 		By("Creating an AlertScheduler with both MetaLabels and Alerts")
 		invalidScheduler := alertScheduler.DeepCopy()
-		invalidScheduler.Spec.Filter.Alerts = []coralogixv1alpha1.ResourceOnlyRef{
+		invalidScheduler.Spec.Filter.Alerts = []coralogixv1alpha1.NCRef{
 			{
 				ResourceRef: &coralogixv1alpha1.ResourceRef{
 					Name: "invalid-alert",

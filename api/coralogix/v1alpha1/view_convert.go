@@ -118,7 +118,7 @@ func (in *ViewSpec) toViewFolder(ctx context.Context, namespace string) (*viewss
 		out.Filters = v7
 	}
 	if in.Folder != nil {
-		v8, err := ResolveResourceID(ctx, namespace, ResourceIDRef{ResourceRef: (*in.Folder).ResourceRef}, "ViewFolder")
+		v8, err := ResolveResourceID(ctx, namespace, *in.Folder, "ViewFolder")
 		if err != nil {
 			return nil, fmt.Errorf("spec.folder: %w", err)
 		}
@@ -158,7 +158,7 @@ func (in *ViewSpec) toView1(ctx context.Context, namespace string) (*viewsservic
 		out.Filters = v15
 	}
 	if in.Folder != nil {
-		v16, err := ResolveResourceID(ctx, namespace, ResourceIDRef{ResourceRef: (*in.Folder).ResourceRef}, "ViewFolder")
+		v16, err := ResolveResourceID(ctx, namespace, *in.Folder, "ViewFolder")
 		if err != nil {
 			return nil, fmt.Errorf("spec.folder: %w", err)
 		}

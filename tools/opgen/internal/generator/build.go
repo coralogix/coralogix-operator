@@ -268,7 +268,7 @@ type crField struct {
 	immutable      bool
 	ref            string // the kind that a reference names, "" for a field that is not one
 	refType        string // the CR reference type, when it differs from ResourceIDRef
-	refForm        string // resourceRefOnly, or empty for backendRef and resourceRef
+	refForm        string // split, named, namedBackendOnly, or empty for backendRef and resourceRef
 	refVersion     string // the referenced CR API version, empty for v1alpha1
 	refIDType      string // int32 or int64 for a numeric API id; empty for a string id
 	refSibling     string // second CR field of a split reference

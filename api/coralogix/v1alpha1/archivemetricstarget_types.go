@@ -22,9 +22,20 @@ import (
 )
 
 // ArchiveMetricsTargetSpec defines the desired state of a ArchiveMetricsTarget.
+// +kubebuilder:validation:XValidation:rule="has(self.resolutionPolicy) == has(oldSelf.resolutionPolicy)",message="spec.resolutionPolicy is immutable"
+// +kubebuilder:validation:XValidation:rule="(has(self.ibmTarget) ? 1 : 0) + (has(self.s3Target) ? 1 : 0) + (has(self.gcsTarget) ? 1 : 0) <= 1",message="At most one of ibmTarget, s3Target, gcsTarget can be set"
 type ArchiveMetricsTargetSpec struct {
+	// Google Cloud Storage configuration.
+	// +optional
+	GcsTarget *ArchiveMetricsTargetGcsConfig `json:"gcsTarget,omitempty"`
+
+	// IBM Cloud Object Storage configuration.
+	// +optional
+	IbmTarget *ArchiveMetricsTargetIbmConfigV2 `json:"ibmTarget,omitempty"`
+
 	// This data structure is used to set the retention policy for a tenant.
 	// +optional
+	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="spec.resolutionPolicy is immutable"
 	ResolutionPolicy *ArchiveMetricsTargetRetentionPolicyRequest `json:"resolutionPolicy,omitempty"`
 
 	// AWS S3 storage configuration.
@@ -34,6 +45,32 @@ type ArchiveMetricsTargetSpec struct {
 	// The retention days for the metrics.
 	// +optional
 	RetentionDays *ArchiveMetricsRetentionDays `json:"retentionDays,omitempty"`
+}
+
+// ArchiveMetricsTargetGcsConfig is the GcsConfig object of the API.
+type ArchiveMetricsTargetGcsConfig struct {
+	// Bucket name.
+	// +optional
+	// +kubebuilder:default=``
+	BucketName *string `json:"bucketName,omitempty"`
+}
+
+// ArchiveMetricsTargetIbmConfigV2 is the IbmConfigV2 object of the API.
+type ArchiveMetricsTargetIbmConfigV2 struct {
+	// The crn.
+	// +optional
+	// +kubebuilder:default=``
+	Crn *string `json:"crn,omitempty"`
+
+	// Endpoint.
+	// +optional
+	// +kubebuilder:default=``
+	Endpoint *string `json:"endpoint,omitempty"`
+
+	// The service crn.
+	// +optional
+	// +kubebuilder:default=``
+	ServiceCrn *string `json:"serviceCrn,omitempty"`
 }
 
 // ArchiveMetricsTargetRetentionPolicyRequest is the RetentionPolicyRequest object of the API.

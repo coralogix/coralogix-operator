@@ -290,6 +290,10 @@ validators:
     spec.notificationGroupExcess[].router.mode:
       inferred: false
       add: ['+kubebuilder:validation:Enum=default;routingLabels']
+    spec.notificationGroup.router#type:
+      add: ['+kubebuilder:validation:XValidation:rule="!(has(self.globalRouter) && has(self.mode))",message="At most one of globalRouter or mode can be set."']
+    spec.notificationGroupExcess[].router#type:
+      add: ['+kubebuilder:validation:XValidation:rule="!(has(self.globalRouter) && has(self.mode))",message="At most one of globalRouter or mode can be set."']
     spec.alertType#type:
       add: ['+kubebuilder:validation:XValidation:rule="(has(self.logsImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly)
           ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) == 1",message="Exactly one of logsImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, tracingImmediate, flow, logsAnomaly, metricAnomaly,
@@ -537,10 +541,14 @@ types:
       rules: {required: true}
   NotificationRouter:
     fields:
-      id: {skip: true}
+      # One chosen Global Router, by its id or by a GlobalRouter custom resource. Without it, mode
+      # chooses the router.
+      # NCRef: one CEL rule, so the router of the unbounded notificationGroupExcess list stays inside
+      # the CEL cost budget.
+      id: {name: globalRouter, ref: {kind: GlobalRouter, type: NCRef}}
       notifyOn: {required: true}
     ignored:
-      mode: {type: string, doc: 'How the router is chosen. The beforeCreate and beforeUpdate hooks turn it into the router id of the request: default is router_default, and routingLabels leaves the id empty.'}
+      mode: {type: string, doc: 'How the router is chosen when globalRouter is not set. The beforeCreate and beforeUpdate hooks turn it into the router id of the request: default is router_default, and routingLabels leaves the id empty.'}
   AnalyticsResultCountType:
     fields:
       timeframeMinutes: {required: true}

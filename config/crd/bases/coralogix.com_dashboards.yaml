@@ -121,6 +121,11 @@ spec:
                 description: Json is the Dashboard as JSON text. It wins over gzipJson
                   and configMapRef.
                 type: string
+              locked:
+                description: Whether the dashboard is locked against edits in Coralogix.
+                  When it is not set, the operator keeps the lock that the dashboard
+                  has, such as one set in the Coralogix UI.
+                type: boolean
             type: object
             x-kubernetes-validations:
             - message: Only one of json or configMapRef can be declared at the same

@@ -19,11 +19,7 @@ import (
 	"fmt"
 	"strconv"
 
-	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	"sigs.k8s.io/controller-runtime/pkg/client"
-
-	"github.com/coralogix/coralogix-operator/v2/internal/config"
-	"github.com/coralogix/coralogix-operator/v2/internal/utils"
+	"github.com/coralogix/coralogix-management-sdk/go/openapi/cxsdk"
 )
 
 // The handwritten parts of the generated Group kind: the spec fields that name members, a custom
@@ -62,16 +58,31 @@ type Member struct {
 	UserName string `json:"userName"`
 }
 
-// Custom role applied to the group.
+// Custom role applied to the group: a role of Coralogix by its id or name, such as a system role
+// or a role made in the Coralogix UI, or a CustomRole custom resource.
+// +kubebuilder:validation:XValidation:rule="has(self.backendRef) != has(self.resourceRef)",message="Exactly one of backendRef or resourceRef must be set"
 type GroupCustomRole struct {
+	// The role in Coralogix, by its numeric id or by its name. A name is looked up among the system
+	// roles first, then among the custom roles of the team.
+	// +optional
+	BackendRef *NamedInt64BackendRef `json:"backendRef,omitempty"`
+
 	// Reference to the custom role within the cluster.
-	ResourceRef ResourceRef `json:"resourceRef"`
+	// +optional
+	ResourceRef *ResourceRef `json:"resourceRef,omitempty"`
 }
 
-// Scope attached to the group.
+// Scope attached to the group: a scope of Coralogix by its id or display name, such as one made in
+// the Coralogix UI, or a Scope custom resource.
+// +kubebuilder:validation:XValidation:rule="has(self.backendRef) != has(self.resourceRef)",message="Exactly one of backendRef or resourceRef must be set"
 type GroupScope struct {
+	// The scope in Coralogix, by its id or by its display name.
+	// +optional
+	BackendRef *NamedBackendRef `json:"backendRef,omitempty"`
+
 	// Scope reference.
-	ResourceRef ResourceRef `json:"resourceRef"`
+	// +optional
+	ResourceRef *ResourceRef `json:"resourceRef,omitempty"`
 }
 
 // Reference to a Coralogix resource within the cluster.
@@ -94,73 +105,97 @@ func (g *Group) customRoleRef() *GroupCustomRole {
 	return nil
 }
 
-// ExtractRoleId returns the remote id of the referenced custom role, or nil when the Group
-// references no custom role.
-func (g *Group) ExtractRoleId(ctx context.Context) (*int64, error) {
+// ExtractRoleId returns the remote id of the role that the Group names, or nil when the Group
+// names no role. A role name is looked up with the SDK client set of lookup.
+func (g *Group) ExtractRoleId(ctx context.Context, lookup *NameLookupContext) (*int64, error) {
 	ref := g.customRoleRef()
 	if ref == nil {
 		return nil, nil
 	}
-	var namespace string
-	if ns := ref.ResourceRef.Namespace; ns != nil {
-		namespace = *ns
-	} else {
-		namespace = g.Namespace
+	var backendID *int64
+	var backendName *string
+	if ref.BackendRef != nil {
+		backendID, backendName = ref.BackendRef.ID, ref.BackendRef.Name
 	}
-
-	cr := &CustomRole{}
-	if err := config.GetClient().Get(ctx, client.ObjectKey{Name: ref.ResourceRef.Name, Namespace: namespace}, cr); err != nil {
-		if apierrors.IsNotFound(err) {
-			return nil, utils.NewReferenceNotReady("CustomRole", ref.ResourceRef.Name, true, err)
-		}
-		return nil, err
-	}
-
-	if !config.GetConfig().Selector.Matches(cr.Labels, cr.Namespace) {
-		return nil, fmt.Errorf("custom role %s does not match selector", cr.Name)
-	}
-
-	if cr.Status.ID == nil {
-		return nil, utils.NewReferenceNotReady("CustomRole", ref.ResourceRef.Name, false, fmt.Errorf("ID is not populated for CustomRole %s", ref.ResourceRef.Name))
-	}
-
-	roleID, err := strconv.ParseInt(*cr.Status.ID, 10, 64)
+	roleID, err := ResolveNamedNumericResourceID(ctx, g.Namespace, backendID, backendName, ref.ResourceRef, "CustomRole", "", "role", lookup, LookupRoleName, 64)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("spec.customRole: %w", err)
 	}
-
 	return &roleID, nil
 }
 
-// ExtractScopeId returns the remote id of the referenced scope, or nil when the Group references
-// no scope.
-func (g *Group) ExtractScopeId(ctx context.Context) (*string, error) {
+// ExtractScopeId returns the remote id of the scope that the Group names, or nil when the Group
+// names no scope. A scope name is looked up with the SDK client set of lookup.
+func (g *Group) ExtractScopeId(ctx context.Context, lookup *NameLookupContext) (*string, error) {
 	if g.Spec.Scope == nil {
 		return nil, nil
 	}
-
-	var namespace string
-	if g.Spec.Scope.ResourceRef.Namespace != nil {
-		namespace = *g.Spec.Scope.ResourceRef.Namespace
-	} else {
-		namespace = g.Namespace
+	ref := NamedResourceIDRef{BackendRef: g.Spec.Scope.BackendRef, ResourceRef: g.Spec.Scope.ResourceRef}
+	scopeID, err := ResolveNamedResourceID(ctx, g.Namespace, ref, "Scope", "", "scope", lookup, LookupScopeName)
+	if err != nil {
+		return nil, fmt.Errorf("spec.scope: %w", err)
 	}
+	return &scopeID, nil
+}
 
-	sc := &Scope{}
-	if err := config.GetClient().Get(ctx, client.ObjectKey{Name: g.Spec.Scope.ResourceRef.Name, Namespace: namespace}, sc); err != nil {
-		if apierrors.IsNotFound(err) {
-			return nil, utils.NewReferenceNotReady("Scope", g.Spec.Scope.ResourceRef.Name, true, err)
+// LookupRoleName resolves a role name: a system role, such as one that every team has, or a custom
+// role of the team. A name that two roles share is an error, so the group never takes a role by
+// chance.
+func LookupRoleName(ctx context.Context, clientSet *cxsdk.ClientSet, name string) (string, error) {
+	system, httpResponse, err := clientSet.CustomRoles().RoleManagementServiceListSystemRoles(ctx).Execute()
+	if err != nil {
+		return "", fmt.Errorf("list system roles: %w", cxsdk.NewAPIError(httpResponse, err))
+	}
+	var ids []int64
+	if system != nil {
+		for _, role := range system.Roles {
+			if role.Name != nil && *role.Name == name && role.RoleId != nil {
+				ids = append(ids, *role.RoleId)
+			}
 		}
-		return nil, err
 	}
-
-	if !config.GetConfig().Selector.Matches(sc.Labels, sc.Namespace) {
-		return nil, fmt.Errorf("scope %s does not match selector", sc.Name)
+	custom, httpResponse, err := clientSet.CustomRoles().RoleManagementServiceListCustomRoles(ctx).Execute()
+	if err != nil {
+		return "", fmt.Errorf("list custom roles: %w", cxsdk.NewAPIError(httpResponse, err))
 	}
-
-	if sc.Status.ID == nil {
-		return nil, utils.NewReferenceNotReady("Scope", g.Spec.Scope.ResourceRef.Name, false, fmt.Errorf("ID is not populated for Scope %s", g.Spec.Scope.ResourceRef.Name))
+	if custom != nil {
+		for _, role := range custom.Roles {
+			if role.Name != nil && *role.Name == name {
+				ids = append(ids, role.RoleId)
+			}
+		}
 	}
+	switch len(ids) {
+	case 0:
+		return "", fmt.Errorf("role with name %q was not found", name)
+	case 1:
+		return strconv.FormatInt(ids[0], 10), nil
+	default:
+		return "", fmt.Errorf("%d roles have the name %q; name the role by backendRef.id", len(ids), name)
+	}
+}
 
-	return sc.Status.ID, nil
+// LookupScopeName resolves the display name of a scope of the team. A name that two scopes share is
+// an error.
+func LookupScopeName(ctx context.Context, clientSet *cxsdk.ClientSet, name string) (string, error) {
+	response, httpResponse, err := clientSet.Scopes().ScopesServiceGetTeamScopes(ctx).Execute()
+	if err != nil {
+		return "", fmt.Errorf("list scopes: %w", cxsdk.NewAPIError(httpResponse, err))
+	}
+	var ids []string
+	if response != nil {
+		for _, scope := range response.Scopes {
+			if scope.DisplayName == name {
+				ids = append(ids, scope.Id)
+			}
+		}
+	}
+	switch len(ids) {
+	case 0:
+		return "", fmt.Errorf("scope with name %q was not found", name)
+	case 1:
+		return ids[0], nil
+	default:
+		return "", fmt.Errorf("%d scopes have the name %q; name the scope by backendRef.id", len(ids), name)
+	}
 }
