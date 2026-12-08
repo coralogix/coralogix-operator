@@ -32,6 +32,7 @@ import (
 	coralogixv1alpha1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1alpha1"
 	"github.com/coralogix/coralogix-operator/v2/internal/config"
 	coralogixreconciler "github.com/coralogix/coralogix-operator/v2/internal/controller/coralogix/coralogix-reconciler"
+	"github.com/coralogix/coralogix-operator/v2/internal/validateonly"
 )
 
 // ThingTagsReconciler reconciles a ThingTags object.
@@ -108,4 +109,40 @@ func (r *ThingTagsReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		For(&coralogixv1alpha1.ThingTags{}).
 		WithEventFilter(config.GetConfig().Selector.Predicate()).
 		Complete(r)
+}
+
+// CheckWrite sends the write that the next reconcile of the ThingTags would send, with
+// validate_only=true (AIP-163): the API runs every check of the real call and stores nothing. The
+// validation webhook calls it before Kubernetes stores the ThingTags (internal/validateonly). The
+// hooks run on the checked body, with a context for which validateonly.PlanCheck is true. It
+// returns the validateonly.Answer of the API, nil when it sends nothing, and another error when it
+// cannot build the write: the reconcile reports that one.
+func (r *ThingTagsReconciler) CheckWrite(ctx context.Context, log logr.Logger, obj client.Object) error {
+	ctx = validateonly.WithPlanCheck(ctx)
+	cr := obj.(*coralogixv1alpha1.ThingTags)
+	return r.checkUpdate(ctx, log, cr)
+}
+
+// checkUpdate builds the Update body as HandleUpdate does, and sends it with validate_only=true.
+func (r *ThingTagsReconciler) checkUpdate(ctx context.Context, log logr.Logger, cr *coralogixv1alpha1.ThingTags) error {
+	body, err := cr.UpdateRequest(ctx)
+	if err != nil {
+		return fmt.Errorf("error on building the request of ThingTags: %w", err)
+	}
+	current, httpResp, err := r.Client.ThingTagsServiceGetThingTags(ctx).Execute()
+	if err != nil {
+		return fmt.Errorf("error on reading remote ThingTags: %w", cxsdk.NewAPIError(httpResp, err))
+	}
+	if current == nil {
+		return fmt.Errorf("the API returned no ThingTags to update")
+	}
+	if len(body.TagUpdates) > len(current.Tags) {
+		return fmt.Errorf("the spec of ThingTags has %d items, but the API has %d and cannot add one", len(body.TagUpdates), len(current.Tags))
+	}
+	for i := range body.TagUpdates {
+		body.TagUpdates[i].Id = current.Tags[i].Id
+	}
+	log.V(1).Info("Checking the overwrite of remote ThingTags with validate_only")
+	_, httpResp, err = r.Client.ThingTagsServiceUpdateThingTags(ctx).UpdateThingTagsRequest(*body).ValidateOnly(true).Execute()
+	return validateonly.Answer(httpResp, err)
 }

@@ -18,9 +18,11 @@ import (
 	"context"
 	"fmt"
 
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/coralogix/coralogix-operator/v2/internal/config"
+	"github.com/coralogix/coralogix-operator/v2/internal/utils"
 )
 
 // The handwritten parts of the generated Dashboard kind: the folder reference that the
@@ -63,10 +65,14 @@ func GetFolderIdFromFolderCR(ctx context.Context, namespace string, parentRef Re
 		namespace = *parentRef.Namespace
 	}
 	if err := config.GetClient().Get(ctx, client.ObjectKey{Name: parentRef.Name, Namespace: namespace}, df); err != nil {
-		return nil, fmt.Errorf("failed to get DashboardsFolder: %w", err)
+		err = fmt.Errorf("failed to get DashboardsFolder: %w", err)
+		if apierrors.IsNotFound(err) {
+			return nil, utils.NewReferenceNotReady("DashboardsFolder", parentRef.Name, true, err)
+		}
+		return nil, err
 	}
 	if df.Status.ID == nil || *df.Status.ID == "" {
-		return nil, fmt.Errorf("failed to get DashboardsFolder ID")
+		return nil, utils.NewReferenceNotReady("DashboardsFolder", parentRef.Name, false, fmt.Errorf("failed to get DashboardsFolder ID"))
 	}
 	return df.Status.ID, nil
 }

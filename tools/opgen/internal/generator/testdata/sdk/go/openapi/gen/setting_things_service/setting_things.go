@@ -70,8 +70,9 @@ func (r ApiSettingThingsServiceGetSettingThingRequest) Execute() (*GetSettingThi
 }
 
 type ApiSettingThingsServiceSetSettingThingRequest struct {
-	ctx  context.Context
-	body *SetSettingThingRequest
+	ctx          context.Context
+	body         *SetSettingThingRequest
+	validateOnly *bool
 }
 
 func (a *SettingThingsServiceAPIService) SettingThingsServiceSetSettingThing(ctx context.Context) ApiSettingThingsServiceSetSettingThingRequest {
@@ -80,6 +81,11 @@ func (a *SettingThingsServiceAPIService) SettingThingsServiceSetSettingThing(ctx
 
 func (r ApiSettingThingsServiceSetSettingThingRequest) SetSettingThingRequest(setSettingThingRequest SetSettingThingRequest) ApiSettingThingsServiceSetSettingThingRequest {
 	r.body = &setSettingThingRequest
+	return r
+}
+
+func (r ApiSettingThingsServiceSetSettingThingRequest) ValidateOnly(validateOnly bool) ApiSettingThingsServiceSetSettingThingRequest {
+	r.validateOnly = &validateOnly
 	return r
 }
 

@@ -1,0 +1,7 @@
+# ValidateThing: Create and Update take validate_only, so the validation webhook checks both writes.
+# The hooks run in the check too, with validateonly.PlanCheck true.
+resource: ValidateThing
+mode: existing
+validators:
+  inferred: true
+hooks: [validate, beforeCreate, beforeUpdate]

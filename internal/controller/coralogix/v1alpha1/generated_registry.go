@@ -26,6 +26,7 @@ import (
 	"github.com/coralogix/coralogix-management-sdk/go/openapi/cxsdk"
 
 	"github.com/coralogix/coralogix-operator/v2/internal/utils"
+	"github.com/coralogix/coralogix-operator/v2/internal/validateonly"
 )
 
 // SetupGeneratedControllers sets up the controller of every generated kind. The interval of a
@@ -273,5 +274,13 @@ func SetupGeneratedControllers(mgr ctrl.Manager, clientSet *cxsdk.ClientSet, int
 	}).SetupWithManager(mgr); err != nil {
 		return fmt.Errorf("unable to create the controller of %s: %w", utils.ViewFolderKind, err)
 	}
+	return nil
+}
+
+// GeneratedValidateOnlyKinds returns the generated kinds whose API takes validate_only, each with the
+// check that the validation webhook runs (internal/validateonly). The reconciler of a check has the
+// clients of the one of SetupGeneratedControllers, and no event recorder: an event is a Kubernetes
+// write, and the check writes nothing for a spec that Kubernetes may never admit.
+func GeneratedValidateOnlyKinds(clientSet *cxsdk.ClientSet) []validateonly.Kind {
 	return nil
 }

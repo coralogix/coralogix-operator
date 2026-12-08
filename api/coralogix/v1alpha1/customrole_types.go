@@ -34,7 +34,6 @@ type CustomRoleSpec struct {
 	ParentRoleName string `json:"parentRoleName"`
 
 	// List of permissions. The get operation returns the permissions that the role owns, in the case that they were written in. The list operation returns them together with the permissions of the parent role.
-	// +kubebuilder:validation:MinItems=1
 	Permissions []string `json:"permissions"`
 }
 
