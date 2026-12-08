@@ -336,7 +336,10 @@ type enumMap struct {
 	// enum, 0 for the integer of integerNames.
 	Zero   string
 	Values []enumValue
-	schema string // the contract component of the enum
+	// Released are CR spellings that a released CRD accepts and the API no longer has. The CR enum
+	// lists them after Values; the conversion has no entry for them, so it rejects them.
+	Released []string
+	schema   string // the contract component of the enum
 }
 
 type enumValue struct {
@@ -438,20 +441,23 @@ type requestValueData struct {
 // Names returns the value list of the Enum marker. controller-gen reads a bare value that starts
 // with a digit, such as 5m, as a number, so a list with such a value is written as quoted strings.
 func (e *enumMap) Names() string {
-	names := make([]string, len(e.Values))
-	quoted := make([]string, len(e.Values))
+	all := make([]string, 0, len(e.Values)+len(e.Released))
+	for _, v := range e.Values {
+		all = append(all, v.Name)
+	}
+	all = append(all, e.Released...)
+	quoted := make([]string, len(all))
 	quote := false
-	for i, v := range e.Values {
-		names[i] = v.Name
-		quoted[i] = strconv.Quote(v.Name)
-		if !bareMarkerString(v.Name) {
+	for i, name := range all {
+		quoted[i] = strconv.Quote(name)
+		if !bareMarkerString(name) {
 			quote = true
 		}
 	}
 	if quote {
 		return "{" + strings.Join(quoted, ",") + "}"
 	}
-	return strings.Join(names, ";")
+	return strings.Join(all, ";")
 }
 
 // pairs lists each name with its API value, such as "Sunday=1, Monday=2".

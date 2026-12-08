@@ -40,10 +40,6 @@ validators:
     # product type is not probed, and the API reports it.
     spec:
       add: ['+kubebuilder:validation:XValidation:rule="!(has(self.productType) && self.productType == ''apm'') || has(self.sliDefinition) || (has(self.sliType) && has(self.sliType.apmSli))",message="productType ''apm'' requires sliType.apmSli"']
-    # The released CRD accepts 90d. The API no longer has it, so the conversion rejects it.
-    spec.window.timeFrame:
-      remove: ['+kubebuilder:validation:Enum={"unspecified","1Day","7d","14d","21d","28d","30Days"}']
-      add: ['+kubebuilder:validation:Enum={"unspecified","1Day","7d","14d","21d","28d","30Days","90d"}']
 api:
   operations:
     create: SlosService_CreateSlo
@@ -113,6 +109,8 @@ enums:
     rejected:
       - {value: SLO_TIME_FRAME_CALENDAR_MONTH, reason: the released CRD never accepted this value; adding it needs a live test}
     names: {SLO_TIME_FRAME_7_DAYS: 7d, SLO_TIME_FRAME_14_DAYS: 14d, SLO_TIME_FRAME_21_DAYS: 21d, SLO_TIME_FRAME_28_DAYS: 28d}
+    released:
+      - {value: 90d, reason: the released CRD accepts it and the API no longer has it; the conversion rejects it}
   WindowSloWindow:
     zero: unspecified
     rejectZero: true   # the API answers 500 for WINDOW_SLO_WINDOW_UNSPECIFIED

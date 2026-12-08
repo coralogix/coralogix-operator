@@ -687,12 +687,22 @@ type Enum struct {
 	// this order, then the accepted values that the line does not list, in contract order.
 	Order    []string        `yaml:"order"`
 	Rejected []RejectedValue `yaml:"rejected"`
+	// Released lists CR spellings that a released CRD accepts and the API no longer has. The CR enum
+	// keeps them after the accepted values, so stored objects stay valid, and the conversion
+	// rejects them. A new contract value still reaches the CR enum with no edit of the line.
+	Released []ReleasedValue `yaml:"released"`
 	// Values is the removed list of accepted values. The key is read only to tell the user to delete it.
 	Values []string `yaml:"values"`
 }
 
 // RejectedValue is an API value that the operator does not accept, with the reason.
 type RejectedValue struct {
+	Value  string `yaml:"value"`
+	Reason string `yaml:"reason"`
+}
+
+// ReleasedValue is a CR spelling that a released CRD accepts and the API no longer has, with the reason.
+type ReleasedValue struct {
 	Value  string `yaml:"value"`
 	Reason string `yaml:"reason"`
 }
@@ -1473,6 +1483,16 @@ func (e Enum) check(name string) error {
 		if e.IsRejected(value) || !validEnumValue(cr) {
 			return fmt.Errorf("enums.%s.names.%s: name an accepted API value and a nonempty CR value", name, value)
 		}
+	}
+	released := map[string]bool{}
+	for _, r := range e.Released {
+		if !validEnumValue(r.Value) || released[r.Value] {
+			return fmt.Errorf("enums.%s.released: value %q is empty, not one CR enum value, or listed twice", name, r.Value)
+		}
+		if strings.TrimSpace(r.Reason) == "" {
+			return fmt.Errorf("enums.%s.released: value %q needs a reason", name, r.Value)
+		}
+		released[r.Value] = true
 	}
 	for alias, target := range e.Aliases {
 		if !validEnumValue(alias) || !validEnumValue(target) {
