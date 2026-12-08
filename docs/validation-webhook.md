@@ -35,7 +35,24 @@ The webhook does not check:
 - a delete;
 - an update that does not change the `spec` (a label, an annotation, or a status change);
 - a resource that is being deleted;
-- a resource whose request cannot be built yet, such as a reference to a resource that has no id yet, or a missing Secret. The reconcile reports these.
+- a resource whose request cannot be built yet, such as a missing Secret. The reconcile reports these.
+- a resource that refers to a resource that does not exist yet, or that has no id yet. The webhook allows it with a warning, and the reconcile reports any error.
+
+A reference is not ready when both resources are applied together: Kubernetes admits the second resource before the operator creates the first one in Coralogix. Kubernetes admits a resource only once, so the second resource is never checked:
+
+```console
+$ kubectl apply -f router.yaml
+Warning: the Coralogix API did not check this GlobalRouter: Connector "slack" has no id yet; the operator reports any error in the status of the resource
+globalrouter.coralogix.com/main created
+```
+
+To check it, apply the referenced resource first, and wait until it has its id:
+
+```bash
+kubectl apply -f connector.yaml
+kubectl wait --for=condition=RemoteSynced -f connector.yaml --timeout=60s
+kubectl apply -f router.yaml
+```
 
 ## What it answers
 

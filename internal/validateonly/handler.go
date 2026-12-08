@@ -33,6 +33,7 @@ import (
 	cxsdk "github.com/coralogix/coralogix-management-sdk/go/openapi/cxsdk"
 
 	coralogixreconciler "github.com/coralogix/coralogix-operator/v2/internal/controller/coralogix/coralogix-reconciler"
+	"github.com/coralogix/coralogix-operator/v2/internal/utils"
 )
 
 // Path is the URL path of the webhook. The ValidatingWebhookConfiguration of the chart names it.
@@ -126,7 +127,12 @@ func (h *Handler) decide(log logr.Logger, kind string, err error) admission.Resp
 			// The time ran out before the write was sent, such as in a lookup of a reference.
 			return h.allowUnchecked(log, kind, 0)
 		}
-		// A reference without an id, a missing Secret, a failed hook: the reconcile reports it.
+		if ref := utils.AsReferenceNotReady(err); ref != nil {
+			// The referenced resource is created in the same apply, or later. Kubernetes admits this
+			// resource only once, so it is never checked: the warning says so.
+			return h.allowReferenceNotReady(log, kind, ref)
+		}
+		// A missing Secret, a failed hook: the reconcile reports it.
 		log.V(1).Info("Skipped the validate-only check: the write cannot be built")
 		return admission.Allowed("")
 	}
@@ -153,6 +159,18 @@ func (h *Handler) allowUnchecked(log logr.Logger, kind string, code int) admissi
 	log.Info("Allowed a write that the API could not check", "status", code)
 	return admission.Allowed("").WithWarnings(fmt.Sprintf(
 		"the Coralogix API could not check this %s (%s); the operator reports any error in the status of the resource", kind, status))
+}
+
+// allowReferenceNotReady allows a write whose reference has no remote id yet, with a warning that
+// names the reference. The names are of the user's own resources: the warning holds no API answer.
+func (h *Handler) allowReferenceNotReady(log logr.Logger, kind string, ref *utils.ReferenceNotReadyError) admission.Response {
+	state := "has no id yet"
+	if ref.Missing {
+		state = "does not exist yet"
+	}
+	log.Info("Allowed a write that the API could not check: a reference is not ready", "reference", ref.Kind)
+	return admission.Allowed("").WithWarnings(fmt.Sprintf(
+		"the Coralogix API did not check this %s: %s %q %s; the operator reports any error in the status of the resource", kind, ref.Kind, ref.Name, state))
 }
 
 // sameSpec reports whether two objects have the same spec. An object that cannot be read counts as

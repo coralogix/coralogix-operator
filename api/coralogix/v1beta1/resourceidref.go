@@ -18,11 +18,13 @@ import (
 	"context"
 	"fmt"
 
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/coralogix/coralogix-operator/v2/internal/config"
+	"github.com/coralogix/coralogix-operator/v2/internal/utils"
 )
 
 // ResourceIDRef refers to another Coralogix resource: by its id, or by the custom resource that
@@ -70,6 +72,9 @@ func ResolveStatusField(ctx context.Context, namespace string, ref *ResourceRef,
 	obj := &unstructured.Unstructured{}
 	obj.SetGroupVersionKind(schema.GroupVersionKind{Group: GroupVersion.Group, Version: version, Kind: kind})
 	if err := config.GetClient().Get(ctx, client.ObjectKey{Name: ref.Name, Namespace: namespace}, obj); err != nil {
+		if apierrors.IsNotFound(err) {
+			return "", utils.NewReferenceNotReady(kind, ref.Name, true, err)
+		}
 		return "", err
 	}
 	if !config.GetConfig().Selector.Matches(obj.GetLabels(), obj.GetNamespace()) {
@@ -78,9 +83,9 @@ func ResolveStatusField(ctx context.Context, namespace string, ref *ResourceRef,
 	value, _, err := unstructured.NestedString(obj.Object, "status", field)
 	if err != nil || value == "" {
 		if field == "id" {
-			return "", fmt.Errorf("ID is not populated for %s %s", kind, obj.GetName())
+			return "", utils.NewReferenceNotReady(kind, obj.GetName(), false, fmt.Errorf("ID is not populated for %s %s", kind, obj.GetName()))
 		}
-		return "", fmt.Errorf("status.%s is not populated for %s %s", field, kind, obj.GetName())
+		return "", utils.NewReferenceNotReady(kind, obj.GetName(), false, fmt.Errorf("status.%s is not populated for %s %s", field, kind, obj.GetName()))
 	}
 	return value, nil
 }
