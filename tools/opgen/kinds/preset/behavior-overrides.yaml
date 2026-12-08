@@ -58,7 +58,6 @@ enums:
       PAGERDUTY: pagerDuty
       PAGERDUTY_INCIDENTS: pagerDutyIncidents
       MICROSOFT_TEAMS: microsoftTeams
-      SERVICE_NOW: serviceNow
       EVENTBRIDGE: eventBridge
       INCIDENT_IO: incidentIo
   notification_center.EntityType:
