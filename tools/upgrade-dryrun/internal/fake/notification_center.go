@@ -2,9 +2,8 @@ package fake
 
 import "net/http"
 
-// Notification center APIs (connectors_service, presets_service, global_routers_service). An Alert
-// reads the id of a connector, a preset, or a Global Router from the status of its CR, or takes a
-// backend id as it is.
+// Notification center APIs (connectors_service, presets_service). An Alert reads the id of a
+// connector or a preset from the status of its CR, or takes a backend id as it is.
 //
 //	POST   /notifications/notification-center/v1/connectors             {connector} -> {connector}
 //	PUT    /notifications/notification-center/v1/connectors             {connector} -> {connector}
@@ -15,25 +14,18 @@ import "net/http"
 //	PUT    /notifications/notification-center/v1/presets:replaceCustom  {preset}    -> {preset}
 //	GET    /notifications/notification-center/v1/presets/{id}                       -> {preset}
 //	DELETE /notifications/notification-center/v1/presets/custom/{id}                -> {}
-//	POST   /notifications/notification-center/v1/routers                {router}    -> {router}
-//	PUT    /notifications/notification-center/v1/routers                {router}    -> {router}
-//	GET    /notifications/notification-center/v1/routers/{id}                       -> {router}
-//	DELETE /notifications/notification-center/v1/routers/{id}                       -> {}
-//	GET    /notifications/notification-center/v1/routers                            -> {routers}
 //
 // Older SDKs (operator v2.3.1 and before) create and replace a preset on /presets/custom, with the
 // same bodies. Both paths write one store.
 const (
 	connectorKind = "connector"
 	presetKind    = "preset"
-	routerKind    = "router"
 	ncBase        = "/notifications/notification-center/v1"
 )
 
 func notificationCenterRoutes(s *Server) []route {
 	connectors := wrapped{server: s, kind: connectorKind, wrapper: "connector"}
 	presets := wrapped{server: s, kind: presetKind, wrapper: "preset"}
-	routers := wrapped{server: s, kind: routerKind, wrapper: "router"}
 	return []route{
 		{http.MethodPost, ncBase + "/connectors", connectors.create},
 		{http.MethodPut, ncBase + "/connectors", connectors.replace},
@@ -46,11 +38,6 @@ func notificationCenterRoutes(s *Server) []route {
 		{http.MethodPut, ncBase + "/presets/custom", presets.replace},
 		{http.MethodGet, ncBase + "/presets/{id}", presets.read},
 		{http.MethodDelete, ncBase + "/presets/custom/{id}", presets.remove},
-		{http.MethodPost, ncBase + "/routers", routers.create},
-		{http.MethodPut, ncBase + "/routers", routers.replace},
-		{http.MethodGet, ncBase + "/routers/{id}", routers.read},
-		{http.MethodDelete, ncBase + "/routers/{id}", routers.remove},
-		{http.MethodGet, ncBase + "/routers", routers.listAs("routers")},
 	}
 }
 

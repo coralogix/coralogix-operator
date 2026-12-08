@@ -57,14 +57,14 @@ jobs:
             ^cmd/main\.go$
             ^api/coralogix/[^/]+\.go$
             ^api/coralogix/v1beta1/
-            ^api/coralogix/v1alpha1/(outboundwebhook|connector|preset|slo|globalrouter)_
+            ^api/coralogix/v1alpha1/(outboundwebhook|connector|preset|slo)_
             ^api/coralogix/v1alpha1/secret(key)?ref\.go$
             ^internal/controller/coralogix/v1beta1/
             ^internal/controller/coralogix/coralogix-reconciler/
-            ^internal/controller/coralogix/v1alpha1/(outboundwebhook|connector|preset|slo|globalrouter)_
+            ^internal/controller/coralogix/v1alpha1/(outboundwebhook|connector|preset|slo)_
             ^internal/controller/coralogix/v1alpha1/(secret_watch|generated_registry)\.go$
             ^internal/(config|utils|requestid|monitoring)/
-            ^config/crd/bases/coralogix\.com_(alerts|outboundwebhooks|connectors|presets|slos|globalrouters)\.yaml$
+            ^config/crd/bases/coralogix\.com_(alerts|outboundwebhooks|connectors|presets|slos)\.yaml$
             ^charts/coralogix-operator/templates/cluster_role\.yaml$
           TOOL_PATHS: |
             ^tools/upgrade-dryrun/

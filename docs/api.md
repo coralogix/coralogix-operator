@@ -8756,8 +8756,6 @@ Primary notification group for alert events
         <td>object</td>
         <td>
           The router for notifications.  (Notification Center feature)<br/>
-          <br/>
-            <i>Validations</i>:<li>!(has(self.globalRouter) && has(self.mode)): At most one of globalRouter or mode can be set.</li>
         </td>
         <td>false</td>
       </tr><tr>
@@ -9336,118 +9334,19 @@ The router for notifications.  (Notification Center feature)
         </td>
         <td>true</td>
       </tr><tr>
-        <td><b><a href="#alertsetspecalertsindexspecnotificationgrouprouterglobalrouter">globalRouter</a></b></td>
-        <td>object</td>
+        <td><b>id</b></td>
+        <td>string</td>
         <td>
-          The ID of the notification router
-It refers to a GlobalRouter: by backendRef.id, or by resourceRef, a GlobalRouter custom resource.<br/>
-          <br/>
-            <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
+          The ID of the notification router<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>mode</b></td>
         <td>enum</td>
         <td>
-          How the router is chosen when globalRouter is not set. The beforeCreate and beforeUpdate hooks turn it into the router id of the request: default is router_default, and routingLabels leaves the id empty.<br/>
+          How the router is chosen when id is not set; the validate hook rejects both. The beforeCreate and beforeUpdate hooks turn it into the router id of the request: default is router_default, and routingLabels leaves the id empty.<br/>
           <br/>
             <i>Enum</i>: default, routingLabels<br/>
-        </td>
-        <td>false</td>
-      </tr></tbody>
-</table>
-
-
-### AlertSet.spec.alerts[index].spec.notificationGroup.router.globalRouter
-<sup><sup>[↩ Parent](#alertsetspecalertsindexspecnotificationgrouprouter)</sup></sup>
-
-
-
-The ID of the notification router
-It refers to a GlobalRouter: by backendRef.id, or by resourceRef, a GlobalRouter custom resource.
-
-<table>
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Type</th>
-            <th>Description</th>
-            <th>Required</th>
-        </tr>
-    </thead>
-    <tbody><tr>
-        <td><b><a href="#alertsetspecalertsindexspecnotificationgrouprouterglobalrouterbackendref">backendRef</a></b></td>
-        <td>object</td>
-        <td>
-          BackendRef is a reference to a backend resource.<br/>
-        </td>
-        <td>false</td>
-      </tr><tr>
-        <td><b><a href="#alertsetspecalertsindexspecnotificationgrouprouterglobalrouterresourceref">resourceRef</a></b></td>
-        <td>object</td>
-        <td>
-          ResourceRef is a reference to a Kubernetes resource.<br/>
-        </td>
-        <td>false</td>
-      </tr></tbody>
-</table>
-
-
-### AlertSet.spec.alerts[index].spec.notificationGroup.router.globalRouter.backendRef
-<sup><sup>[↩ Parent](#alertsetspecalertsindexspecnotificationgrouprouterglobalrouter)</sup></sup>
-
-
-
-BackendRef is a reference to a backend resource.
-
-<table>
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Type</th>
-            <th>Description</th>
-            <th>Required</th>
-        </tr>
-    </thead>
-    <tbody><tr>
-        <td><b>id</b></td>
-        <td>string</td>
-        <td>
-          <br/>
-        </td>
-        <td>true</td>
-      </tr></tbody>
-</table>
-
-
-### AlertSet.spec.alerts[index].spec.notificationGroup.router.globalRouter.resourceRef
-<sup><sup>[↩ Parent](#alertsetspecalertsindexspecnotificationgrouprouterglobalrouter)</sup></sup>
-
-
-
-ResourceRef is a reference to a Kubernetes resource.
-
-<table>
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Type</th>
-            <th>Description</th>
-            <th>Required</th>
-        </tr>
-    </thead>
-    <tbody><tr>
-        <td><b>name</b></td>
-        <td>string</td>
-        <td>
-          Name of the resource (not id).<br/>
-        </td>
-        <td>true</td>
-      </tr><tr>
-        <td><b>namespace</b></td>
-        <td>string</td>
-        <td>
-          Kubernetes namespace.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -9708,8 +9607,6 @@ AlertDefNotificationGroup is the AlertDefNotificationGroup object of the API.
         <td>object</td>
         <td>
           The router for notifications.  (Notification Center feature)<br/>
-          <br/>
-            <i>Validations</i>:<li>!(has(self.globalRouter) && has(self.mode)): At most one of globalRouter or mode can be set.</li>
         </td>
         <td>false</td>
       </tr><tr>
@@ -10288,118 +10185,19 @@ The router for notifications.  (Notification Center feature)
         </td>
         <td>true</td>
       </tr><tr>
-        <td><b><a href="#alertsetspecalertsindexspecnotificationgroupexcessindexrouterglobalrouter">globalRouter</a></b></td>
-        <td>object</td>
+        <td><b>id</b></td>
+        <td>string</td>
         <td>
-          The ID of the notification router
-It refers to a GlobalRouter: by backendRef.id, or by resourceRef, a GlobalRouter custom resource.<br/>
-          <br/>
-            <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
+          The ID of the notification router<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>mode</b></td>
         <td>enum</td>
         <td>
-          How the router is chosen when globalRouter is not set. The beforeCreate and beforeUpdate hooks turn it into the router id of the request: default is router_default, and routingLabels leaves the id empty.<br/>
+          How the router is chosen when id is not set; the validate hook rejects both. The beforeCreate and beforeUpdate hooks turn it into the router id of the request: default is router_default, and routingLabels leaves the id empty.<br/>
           <br/>
             <i>Enum</i>: default, routingLabels<br/>
-        </td>
-        <td>false</td>
-      </tr></tbody>
-</table>
-
-
-### AlertSet.spec.alerts[index].spec.notificationGroupExcess[index].router.globalRouter
-<sup><sup>[↩ Parent](#alertsetspecalertsindexspecnotificationgroupexcessindexrouter)</sup></sup>
-
-
-
-The ID of the notification router
-It refers to a GlobalRouter: by backendRef.id, or by resourceRef, a GlobalRouter custom resource.
-
-<table>
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Type</th>
-            <th>Description</th>
-            <th>Required</th>
-        </tr>
-    </thead>
-    <tbody><tr>
-        <td><b><a href="#alertsetspecalertsindexspecnotificationgroupexcessindexrouterglobalrouterbackendref">backendRef</a></b></td>
-        <td>object</td>
-        <td>
-          BackendRef is a reference to a backend resource.<br/>
-        </td>
-        <td>false</td>
-      </tr><tr>
-        <td><b><a href="#alertsetspecalertsindexspecnotificationgroupexcessindexrouterglobalrouterresourceref">resourceRef</a></b></td>
-        <td>object</td>
-        <td>
-          ResourceRef is a reference to a Kubernetes resource.<br/>
-        </td>
-        <td>false</td>
-      </tr></tbody>
-</table>
-
-
-### AlertSet.spec.alerts[index].spec.notificationGroupExcess[index].router.globalRouter.backendRef
-<sup><sup>[↩ Parent](#alertsetspecalertsindexspecnotificationgroupexcessindexrouterglobalrouter)</sup></sup>
-
-
-
-BackendRef is a reference to a backend resource.
-
-<table>
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Type</th>
-            <th>Description</th>
-            <th>Required</th>
-        </tr>
-    </thead>
-    <tbody><tr>
-        <td><b>id</b></td>
-        <td>string</td>
-        <td>
-          <br/>
-        </td>
-        <td>true</td>
-      </tr></tbody>
-</table>
-
-
-### AlertSet.spec.alerts[index].spec.notificationGroupExcess[index].router.globalRouter.resourceRef
-<sup><sup>[↩ Parent](#alertsetspecalertsindexspecnotificationgroupexcessindexrouterglobalrouter)</sup></sup>
-
-
-
-ResourceRef is a reference to a Kubernetes resource.
-
-<table>
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Type</th>
-            <th>Description</th>
-            <th>Required</th>
-        </tr>
-    </thead>
-    <tbody><tr>
-        <td><b>name</b></td>
-        <td>string</td>
-        <td>
-          Name of the resource (not id).<br/>
-        </td>
-        <td>true</td>
-      </tr><tr>
-        <td><b>namespace</b></td>
-        <td>string</td>
-        <td>
-          Kubernetes namespace.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -35026,8 +34824,6 @@ Primary notification group for alert events
         <td>object</td>
         <td>
           The router for notifications.  (Notification Center feature)<br/>
-          <br/>
-            <i>Validations</i>:<li>!(has(self.globalRouter) && has(self.mode)): At most one of globalRouter or mode can be set.</li>
         </td>
         <td>false</td>
       </tr><tr>
@@ -35606,118 +35402,19 @@ The router for notifications.  (Notification Center feature)
         </td>
         <td>true</td>
       </tr><tr>
-        <td><b><a href="#alertspecnotificationgrouprouterglobalrouter">globalRouter</a></b></td>
-        <td>object</td>
+        <td><b>id</b></td>
+        <td>string</td>
         <td>
-          The ID of the notification router
-It refers to a GlobalRouter: by backendRef.id, or by resourceRef, a GlobalRouter custom resource.<br/>
-          <br/>
-            <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
+          The ID of the notification router<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>mode</b></td>
         <td>enum</td>
         <td>
-          How the router is chosen when globalRouter is not set. The beforeCreate and beforeUpdate hooks turn it into the router id of the request: default is router_default, and routingLabels leaves the id empty.<br/>
+          How the router is chosen when id is not set; the validate hook rejects both. The beforeCreate and beforeUpdate hooks turn it into the router id of the request: default is router_default, and routingLabels leaves the id empty.<br/>
           <br/>
             <i>Enum</i>: default, routingLabels<br/>
-        </td>
-        <td>false</td>
-      </tr></tbody>
-</table>
-
-
-### Alert.spec.notificationGroup.router.globalRouter
-<sup><sup>[↩ Parent](#alertspecnotificationgrouprouter)</sup></sup>
-
-
-
-The ID of the notification router
-It refers to a GlobalRouter: by backendRef.id, or by resourceRef, a GlobalRouter custom resource.
-
-<table>
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Type</th>
-            <th>Description</th>
-            <th>Required</th>
-        </tr>
-    </thead>
-    <tbody><tr>
-        <td><b><a href="#alertspecnotificationgrouprouterglobalrouterbackendref">backendRef</a></b></td>
-        <td>object</td>
-        <td>
-          BackendRef is a reference to a backend resource.<br/>
-        </td>
-        <td>false</td>
-      </tr><tr>
-        <td><b><a href="#alertspecnotificationgrouprouterglobalrouterresourceref">resourceRef</a></b></td>
-        <td>object</td>
-        <td>
-          ResourceRef is a reference to a Kubernetes resource.<br/>
-        </td>
-        <td>false</td>
-      </tr></tbody>
-</table>
-
-
-### Alert.spec.notificationGroup.router.globalRouter.backendRef
-<sup><sup>[↩ Parent](#alertspecnotificationgrouprouterglobalrouter)</sup></sup>
-
-
-
-BackendRef is a reference to a backend resource.
-
-<table>
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Type</th>
-            <th>Description</th>
-            <th>Required</th>
-        </tr>
-    </thead>
-    <tbody><tr>
-        <td><b>id</b></td>
-        <td>string</td>
-        <td>
-          <br/>
-        </td>
-        <td>true</td>
-      </tr></tbody>
-</table>
-
-
-### Alert.spec.notificationGroup.router.globalRouter.resourceRef
-<sup><sup>[↩ Parent](#alertspecnotificationgrouprouterglobalrouter)</sup></sup>
-
-
-
-ResourceRef is a reference to a Kubernetes resource.
-
-<table>
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Type</th>
-            <th>Description</th>
-            <th>Required</th>
-        </tr>
-    </thead>
-    <tbody><tr>
-        <td><b>name</b></td>
-        <td>string</td>
-        <td>
-          Name of the resource (not id).<br/>
-        </td>
-        <td>true</td>
-      </tr><tr>
-        <td><b>namespace</b></td>
-        <td>string</td>
-        <td>
-          Kubernetes namespace.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -35978,8 +35675,6 @@ AlertDefNotificationGroup is the AlertDefNotificationGroup object of the API.
         <td>object</td>
         <td>
           The router for notifications.  (Notification Center feature)<br/>
-          <br/>
-            <i>Validations</i>:<li>!(has(self.globalRouter) && has(self.mode)): At most one of globalRouter or mode can be set.</li>
         </td>
         <td>false</td>
       </tr><tr>
@@ -36558,118 +36253,19 @@ The router for notifications.  (Notification Center feature)
         </td>
         <td>true</td>
       </tr><tr>
-        <td><b><a href="#alertspecnotificationgroupexcessindexrouterglobalrouter">globalRouter</a></b></td>
-        <td>object</td>
+        <td><b>id</b></td>
+        <td>string</td>
         <td>
-          The ID of the notification router
-It refers to a GlobalRouter: by backendRef.id, or by resourceRef, a GlobalRouter custom resource.<br/>
-          <br/>
-            <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
+          The ID of the notification router<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>mode</b></td>
         <td>enum</td>
         <td>
-          How the router is chosen when globalRouter is not set. The beforeCreate and beforeUpdate hooks turn it into the router id of the request: default is router_default, and routingLabels leaves the id empty.<br/>
+          How the router is chosen when id is not set; the validate hook rejects both. The beforeCreate and beforeUpdate hooks turn it into the router id of the request: default is router_default, and routingLabels leaves the id empty.<br/>
           <br/>
             <i>Enum</i>: default, routingLabels<br/>
-        </td>
-        <td>false</td>
-      </tr></tbody>
-</table>
-
-
-### Alert.spec.notificationGroupExcess[index].router.globalRouter
-<sup><sup>[↩ Parent](#alertspecnotificationgroupexcessindexrouter)</sup></sup>
-
-
-
-The ID of the notification router
-It refers to a GlobalRouter: by backendRef.id, or by resourceRef, a GlobalRouter custom resource.
-
-<table>
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Type</th>
-            <th>Description</th>
-            <th>Required</th>
-        </tr>
-    </thead>
-    <tbody><tr>
-        <td><b><a href="#alertspecnotificationgroupexcessindexrouterglobalrouterbackendref">backendRef</a></b></td>
-        <td>object</td>
-        <td>
-          BackendRef is a reference to a backend resource.<br/>
-        </td>
-        <td>false</td>
-      </tr><tr>
-        <td><b><a href="#alertspecnotificationgroupexcessindexrouterglobalrouterresourceref">resourceRef</a></b></td>
-        <td>object</td>
-        <td>
-          ResourceRef is a reference to a Kubernetes resource.<br/>
-        </td>
-        <td>false</td>
-      </tr></tbody>
-</table>
-
-
-### Alert.spec.notificationGroupExcess[index].router.globalRouter.backendRef
-<sup><sup>[↩ Parent](#alertspecnotificationgroupexcessindexrouterglobalrouter)</sup></sup>
-
-
-
-BackendRef is a reference to a backend resource.
-
-<table>
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Type</th>
-            <th>Description</th>
-            <th>Required</th>
-        </tr>
-    </thead>
-    <tbody><tr>
-        <td><b>id</b></td>
-        <td>string</td>
-        <td>
-          <br/>
-        </td>
-        <td>true</td>
-      </tr></tbody>
-</table>
-
-
-### Alert.spec.notificationGroupExcess[index].router.globalRouter.resourceRef
-<sup><sup>[↩ Parent](#alertspecnotificationgroupexcessindexrouterglobalrouter)</sup></sup>
-
-
-
-ResourceRef is a reference to a Kubernetes resource.
-
-<table>
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Type</th>
-            <th>Description</th>
-            <th>Required</th>
-        </tr>
-    </thead>
-    <tbody><tr>
-        <td><b>name</b></td>
-        <td>string</td>
-        <td>
-          Name of the resource (not id).<br/>
-        </td>
-        <td>true</td>
-      </tr><tr>
-        <td><b>namespace</b></td>
-        <td>string</td>
-        <td>
-          Kubernetes namespace.<br/>
         </td>
         <td>false</td>
       </tr></tbody>

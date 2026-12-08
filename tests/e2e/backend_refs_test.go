@@ -136,27 +136,12 @@ var _ = Describe("Alert routed to a chosen Global Router", Ordered, Serial, func
 		}, time.Minute, time.Second).Should(Succeed())
 	}
 
-	It("Should send the id of a GlobalRouter custom resource", func(ctx context.Context) {
-		alert := newBackendRefTestAlert(uniqueName("e2e-alert-router-cr"))
-		alert.Spec.NotificationGroup = &coralogixv1beta1.AlertDefNotificationGroup{
-			Router: &coralogixv1beta1.AlertNotificationRouter{
-				NotifyOn:     "triggeredOnly",
-				GlobalRouter: &coralogixv1beta1.NCRef{ResourceRef: &coralogixv1beta1.ResourceRef{Name: router.Name}},
-			},
-		}
-		Expect(crClient.Create(ctx, alert)).To(Succeed())
-		DeferCleanup(func(ctx context.Context) {
-			Expect(client.IgnoreNotFound(crClient.Delete(ctx, alert))).To(Succeed())
-		})
-		expectRemoteRouter(ctx, alert, routerID)
-	})
-
 	It("Should send a router id as it is, as for a router made in the UI", func(ctx context.Context) {
 		alert := newBackendRefTestAlert(uniqueName("e2e-alert-router-id"))
 		alert.Spec.NotificationGroup = &coralogixv1beta1.AlertDefNotificationGroup{
 			Router: &coralogixv1beta1.AlertNotificationRouter{
-				NotifyOn:     "triggeredOnly",
-				GlobalRouter: &coralogixv1beta1.NCRef{BackendRef: &coralogixv1beta1.NCBackendRef{ID: routerID}},
+				NotifyOn: "triggeredOnly",
+				Id:       ptr.To(routerID),
 			},
 		}
 		Expect(crClient.Create(ctx, alert)).To(Succeed())
@@ -164,20 +149,6 @@ var _ = Describe("Alert routed to a chosen Global Router", Ordered, Serial, func
 			Expect(client.IgnoreNotFound(crClient.Delete(ctx, alert))).To(Succeed())
 		})
 		expectRemoteRouter(ctx, alert, routerID)
-	})
-
-	It("Should reject a router that sets both globalRouter and mode", func(ctx context.Context) {
-		alert := newBackendRefTestAlert(uniqueName("e2e-alert-router-both"))
-		alert.Spec.NotificationGroup = &coralogixv1beta1.AlertDefNotificationGroup{
-			Router: &coralogixv1beta1.AlertNotificationRouter{
-				NotifyOn:     "triggeredOnly",
-				Mode:         "default",
-				GlobalRouter: &coralogixv1beta1.NCRef{BackendRef: &coralogixv1beta1.NCBackendRef{ID: routerID}},
-			},
-		}
-		err := crClient.Create(ctx, alert)
-		Expect(err).To(HaveOccurred())
-		Expect(err.Error()).To(ContainSubstring("At most one of globalRouter or mode can be set."))
 	})
 })
 

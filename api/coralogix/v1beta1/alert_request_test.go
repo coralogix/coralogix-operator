@@ -77,8 +77,8 @@ func TestSetAlertDefPropertiesNeverSendsUseRowsAsPermutations(t *testing.T) {
 	require.Nil(t, props.AnalyticsThreshold.UseRowsAsPermutations) //nolint:staticcheck // deprecated on purpose: the request never sends it
 }
 
-// A router sends the default router, the routing labels (an empty id), or the one Global Router
-// that globalRouter names, whose id the generated conversion already set.
+// A router sends the default router, the routing labels (an empty id), or the router id of the
+// spec, which the generated conversion already set.
 func TestSetRouterID(t *testing.T) {
 	for name, tc := range map[string]struct {
 		router *AlertNotificationRouter
@@ -87,8 +87,8 @@ func TestSetRouterID(t *testing.T) {
 	}{
 		"default":        {router: &AlertNotificationRouter{}, want: "router_default"},
 		"routing labels": {router: &AlertNotificationRouter{Mode: "routingLabels"}, want: ""},
-		"global router": {
-			router: &AlertNotificationRouter{GlobalRouter: &NCRef{BackendRef: &NCBackendRef{ID: "router-ui"}}},
+		"router id": {
+			router: &AlertNotificationRouter{Id: ptr.To("router-ui")},
 			id:     ptr.To("router-ui"),
 			want:   "router-ui",
 		},
@@ -100,4 +100,14 @@ func TestSetRouterID(t *testing.T) {
 			require.Equal(t, tc.want, ptr.Deref(out.Router.Id, "<nil>"))
 		})
 	}
+}
+
+// A router with both an id and a mode is rejected, in the notification group and in an excess group.
+func TestRouterConflict(t *testing.T) {
+	both := AlertDefNotificationGroup{Router: &AlertNotificationRouter{Id: ptr.To("router-ui"), Mode: "default"}}
+	require.ErrorContains(t, RouterConflict(&AlertSpec{NotificationGroup: &both}), "both id and mode")
+	require.ErrorContains(t, RouterConflict(&AlertSpec{NotificationGroupExcess: []AlertDefNotificationGroup{both}}), "both id and mode")
+	one := AlertDefNotificationGroup{Router: &AlertNotificationRouter{Id: ptr.To("router-ui")}}
+	require.NoError(t, RouterConflict(&AlertSpec{NotificationGroup: &one}))
+	require.NoError(t, RouterConflict(&AlertSpec{}))
 }

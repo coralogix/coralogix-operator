@@ -1349,18 +1349,12 @@ func (in *AlertNotificationDestination) toNotificationDestination(ctx context.Co
 // toNotificationRouter converts the AlertNotificationRouter to the API type NotificationRouter.
 func (in *AlertNotificationRouter) toNotificationRouter(ctx context.Context, namespace string, lookup *NameLookupContext) (*alertdefinitionsservice.NotificationRouter, error) {
 	out := &alertdefinitionsservice.NotificationRouter{}
-	if in.GlobalRouter != nil {
-		v238, err := ResolveResourceID(ctx, namespace, ResourceIDRef(*in.GlobalRouter), "GlobalRouter")
-		if err != nil {
-			return nil, fmt.Errorf("spec.notificationGroup.router.globalRouter: %w", err)
-		}
-		out.Id = &v238
-	}
-	v239, err := alertNotifyOnToAPI(in.NotifyOn)
+	out.Id = in.Id
+	v238, err := alertNotifyOnToAPI(in.NotifyOn)
 	if err != nil {
 		return nil, fmt.Errorf("spec.notificationGroup.router.notifyOn: %w", err)
 	}
-	out.NotifyOn = &v239
+	out.NotifyOn = &v238
 	return out, nil
 }
 
@@ -1368,26 +1362,26 @@ func (in *AlertNotificationRouter) toNotificationRouter(ctx context.Context, nam
 func (in *AlertV3IntegrationType) toV3IntegrationType(ctx context.Context, namespace string, lookup *NameLookupContext) (*alertdefinitionsservice.V3IntegrationType, error) {
 	out := &alertdefinitionsservice.V3IntegrationType{}
 	if in.IntegrationRef != nil {
-		var backend244 *int64
-		var name245 *string
+		var backend243 *int64
+		var name244 *string
 		if (*in.IntegrationRef).BackendRef != nil {
-			name245 = (*in.IntegrationRef).BackendRef.Name
+			name244 = (*in.IntegrationRef).BackendRef.Name
 			if (*in.IntegrationRef).BackendRef.ID != nil {
 				id := int64(*(*in.IntegrationRef).BackendRef.ID)
-				backend244 = &id
+				backend243 = &id
 			}
 		}
-		v243, err := ResolveNamedNumericResourceIDField(ctx, namespace, backend244, name245, (*in.IntegrationRef).ResourceRef, "OutboundWebhook", "", "LookupWebhookName", lookup, LookupWebhookName, 64, "externalId")
+		v242, err := ResolveNamedNumericResourceIDField(ctx, namespace, backend243, name244, (*in.IntegrationRef).ResourceRef, "OutboundWebhook", "", "LookupWebhookName", lookup, LookupWebhookName, 64, "externalId")
 		if err != nil {
 			return nil, fmt.Errorf("spec.notificationGroup.webhooks[].integration.integrationRef: %w", err)
 		}
-		v246 := int64(v243)
-		out.IntegrationId = &v246
+		v245 := int64(v242)
+		out.IntegrationId = &v245
 	}
 	if len(in.Recipients) != 0 {
-		w249 := alertdefinitionsservice.Recipients{}
-		w249.Emails = in.Recipients
-		out.Recipients = &w249
+		w248 := alertdefinitionsservice.Recipients{}
+		w248.Emails = in.Recipients
+		out.Recipients = &w248
 	}
 	return out, nil
 }
@@ -1395,17 +1389,17 @@ func (in *AlertV3IntegrationType) toV3IntegrationType(ctx context.Context, names
 // toAlertDefWebhooksSettings converts the AlertDefWebhooksSettings to the API type AlertDefWebhooksSettings.
 func (in *AlertDefWebhooksSettings) toAlertDefWebhooksSettings(ctx context.Context, namespace string, lookup *NameLookupContext) (*alertdefinitionsservice.AlertDefWebhooksSettings, error) {
 	out := &alertdefinitionsservice.AlertDefWebhooksSettings{}
-	v250, err := in.Integration.toV3IntegrationType(ctx, namespace, lookup)
+	v249, err := in.Integration.toV3IntegrationType(ctx, namespace, lookup)
 	if err != nil {
 		return nil, err
 	}
-	out.Integration = v250
+	out.Integration = v249
 	out.Minutes = in.RetriggeringPeriod.Minutes
-	v251, err := alertNotifyOnToAPI(in.NotifyOn)
+	v250, err := alertNotifyOnToAPI(in.NotifyOn)
 	if err != nil {
 		return nil, fmt.Errorf("spec.notificationGroup.webhooks[].notifyOn: %w", err)
 	}
-	out.NotifyOn = &v251
+	out.NotifyOn = &v250
 	return out, nil
 }
 
@@ -1427,22 +1421,22 @@ func (in *AlertDefNotificationGroup) toAlertDefNotificationGroup(ctx context.Con
 		out.GroupByKeys = in.GroupByKeys
 	}
 	if in.Router != nil {
-		v240, err := in.Router.toNotificationRouter(ctx, namespace, lookup)
+		v239, err := in.Router.toNotificationRouter(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		out.Router = v240
+		out.Router = v239
 	}
 	if len(in.Webhooks) != 0 {
-		v241 := make([]alertdefinitionsservice.AlertDefWebhooksSettings, 0, len(in.Webhooks))
-		for _, e242 := range in.Webhooks {
-			v252, err := e242.toAlertDefWebhooksSettings(ctx, namespace, lookup)
+		v240 := make([]alertdefinitionsservice.AlertDefWebhooksSettings, 0, len(in.Webhooks))
+		for _, e241 := range in.Webhooks {
+			v251, err := e241.toAlertDefWebhooksSettings(ctx, namespace, lookup)
 			if err != nil {
 				return nil, err
 			}
-			v241 = append(v241, *v252)
+			v240 = append(v240, *v251)
 		}
-		out.Webhooks = v241
+		out.Webhooks = v240
 	} else {
 		out.Webhooks = []alertdefinitionsservice.AlertDefWebhooksSettings{}
 	}
@@ -1452,49 +1446,49 @@ func (in *AlertDefNotificationGroup) toAlertDefNotificationGroup(ctx context.Con
 // toTimeDuration converts the AlertTimeDuration to the API type TimeDuration.
 func (in *AlertTimeDuration) toTimeDuration(ctx context.Context, namespace string, lookup *NameLookupContext) (*alertdefinitionsservice.TimeDuration, error) {
 	out := &alertdefinitionsservice.TimeDuration{}
-	v258 := strconv.FormatInt(in.Duration, 10)
-	out.Duration = &v258
-	v259, err := alertDurationUnitToAPI(in.Unit)
+	v257 := strconv.FormatInt(in.Duration, 10)
+	out.Duration = &v257
+	v258, err := alertDurationUnitToAPI(in.Unit)
 	if err != nil {
 		return nil, fmt.Errorf("spec.sloThreshold.burnRate.dual.timeDuration.unit: %w", err)
 	}
-	out.Unit = &v259
+	out.Unit = &v258
 	return out, nil
 }
 
 // toBurnRateTypeDual converts the AlertBurnRateTypeDual to the API type BurnRateTypeDual.
 func (in *AlertBurnRateTypeDual) toBurnRateTypeDual(ctx context.Context, namespace string, lookup *NameLookupContext) (*alertdefinitionsservice.BurnRateTypeDual, error) {
 	out := &alertdefinitionsservice.BurnRateTypeDual{}
-	v260, err := in.TimeDuration.toTimeDuration(ctx, namespace, lookup)
+	v259, err := in.TimeDuration.toTimeDuration(ctx, namespace, lookup)
 	if err != nil {
 		return nil, err
 	}
-	out.TimeDuration = v260
+	out.TimeDuration = v259
 	return out, nil
 }
 
 // toSloThresholdCondition converts the AlertSloThresholdCondition to the API type SloThresholdCondition.
 func (in *AlertSloThresholdCondition) toSloThresholdCondition(ctx context.Context, namespace string, lookup *NameLookupContext) (*alertdefinitionsservice.SloThresholdCondition, error) {
 	out := &alertdefinitionsservice.SloThresholdCondition{}
-	v264 := in.Threshold.AsApproximateFloat64()
-	out.Threshold = &v264
+	v263 := in.Threshold.AsApproximateFloat64()
+	out.Threshold = &v263
 	return out, nil
 }
 
 // toSloThresholdRule converts the AlertSloThresholdRule to the API type SloThresholdRule.
 func (in *AlertSloThresholdRule) toSloThresholdRule(ctx context.Context, namespace string, lookup *NameLookupContext) (*alertdefinitionsservice.SloThresholdRule, error) {
 	out := &alertdefinitionsservice.SloThresholdRule{}
-	v265, err := in.Condition.toSloThresholdCondition(ctx, namespace, lookup)
+	v264, err := in.Condition.toSloThresholdCondition(ctx, namespace, lookup)
 	if err != nil {
 		return nil, err
 	}
-	out.Condition = v265
+	out.Condition = v264
 	if in.Override != nil {
-		v266, err := in.Override.toAlertDefOverride(ctx, namespace, lookup)
+		v265, err := in.Override.toAlertDefOverride(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		out.Override = v266
+		out.Override = v265
 	}
 	return out, nil
 }
@@ -1502,11 +1496,11 @@ func (in *AlertSloThresholdRule) toSloThresholdRule(ctx context.Context, namespa
 // toBurnRateTypeSingle converts the AlertBurnRateTypeSingle to the API type BurnRateTypeSingle.
 func (in *AlertBurnRateTypeSingle) toBurnRateTypeSingle(ctx context.Context, namespace string, lookup *NameLookupContext) (*alertdefinitionsservice.BurnRateTypeSingle, error) {
 	out := &alertdefinitionsservice.BurnRateTypeSingle{}
-	v268, err := in.TimeDuration.toTimeDuration(ctx, namespace, lookup)
+	v267, err := in.TimeDuration.toTimeDuration(ctx, namespace, lookup)
 	if err != nil {
 		return nil, err
 	}
-	out.TimeDuration = v268
+	out.TimeDuration = v267
 	return out, nil
 }
 
@@ -1514,27 +1508,27 @@ func (in *AlertBurnRateTypeSingle) toBurnRateTypeSingle(ctx context.Context, nam
 func (in *AlertBurnRateThreshold) toBurnRateThreshold(ctx context.Context, namespace string, lookup *NameLookupContext) (*alertdefinitionsservice.BurnRateThreshold, error) {
 	out := &alertdefinitionsservice.BurnRateThreshold{}
 	if in.Type.Dual != nil {
-		v261, err := in.Type.Dual.toBurnRateTypeDual(ctx, namespace, lookup)
+		v260, err := in.Type.Dual.toBurnRateTypeDual(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		out.Dual = v261
+		out.Dual = v260
 	}
-	v262 := make([]alertdefinitionsservice.SloThresholdRule, 0, len(in.Rules))
-	for _, e263 := range in.Rules {
-		v267, err := e263.toSloThresholdRule(ctx, namespace, lookup)
+	v261 := make([]alertdefinitionsservice.SloThresholdRule, 0, len(in.Rules))
+	for _, e262 := range in.Rules {
+		v266, err := e262.toSloThresholdRule(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		v262 = append(v262, *v267)
+		v261 = append(v261, *v266)
 	}
-	out.Rules = v262
+	out.Rules = v261
 	if in.Type.Single != nil {
-		v269, err := in.Type.Single.toBurnRateTypeSingle(ctx, namespace, lookup)
+		v268, err := in.Type.Single.toBurnRateTypeSingle(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		out.Single = v269
+		out.Single = v268
 	}
 	return out, nil
 }
@@ -1542,26 +1536,26 @@ func (in *AlertBurnRateThreshold) toBurnRateThreshold(ctx context.Context, names
 // toErrorBudgetThreshold converts the AlertErrorBudgetThreshold to the API type ErrorBudgetThreshold.
 func (in *AlertErrorBudgetThreshold) toErrorBudgetThreshold(ctx context.Context, namespace string, lookup *NameLookupContext) (*alertdefinitionsservice.ErrorBudgetThreshold, error) {
 	out := &alertdefinitionsservice.ErrorBudgetThreshold{}
-	v271 := make([]alertdefinitionsservice.SloThresholdRule, 0, len(in.Rules))
-	for _, e272 := range in.Rules {
-		v273, err := e272.toSloThresholdRule(ctx, namespace, lookup)
+	v270 := make([]alertdefinitionsservice.SloThresholdRule, 0, len(in.Rules))
+	for _, e271 := range in.Rules {
+		v272, err := e271.toSloThresholdRule(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		v271 = append(v271, *v273)
+		v270 = append(v270, *v272)
 	}
-	out.Rules = v271
+	out.Rules = v270
 	return out, nil
 }
 
 // toV3SloDefinition converts the AlertV3SloDefinition to the API type V3SloDefinition.
 func (in *AlertV3SloDefinition) toV3SloDefinition(ctx context.Context, namespace string, lookup *NameLookupContext) (*alertdefinitionsservice.V3SloDefinition, error) {
 	out := &alertdefinitionsservice.V3SloDefinition{}
-	v275, err := ResolveNamedResourceID(ctx, namespace, in.SloRef, "SLO", "", "LookupSLOName", lookup, LookupSLOName)
+	v274, err := ResolveNamedResourceID(ctx, namespace, in.SloRef, "SLO", "", "LookupSLOName", lookup, LookupSLOName)
 	if err != nil {
 		return nil, fmt.Errorf("spec.sloThreshold.sloDefinition.sloRef: %w", err)
 	}
-	out.SloId = &v275
+	out.SloId = &v274
 	return out, nil
 }
 
@@ -1569,35 +1563,35 @@ func (in *AlertV3SloDefinition) toV3SloDefinition(ctx context.Context, namespace
 func (in *AlertSloThresholdType) toSloThresholdType(ctx context.Context, namespace string, lookup *NameLookupContext) (*alertdefinitionsservice.SloThresholdType, error) {
 	out := &alertdefinitionsservice.SloThresholdType{}
 	if in.BurnRate != nil {
-		v270, err := in.BurnRate.toBurnRateThreshold(ctx, namespace, lookup)
+		v269, err := in.BurnRate.toBurnRateThreshold(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		out.BurnRate = v270
+		out.BurnRate = v269
 	}
 	if in.ErrorBudget != nil {
-		v274, err := in.ErrorBudget.toErrorBudgetThreshold(ctx, namespace, lookup)
+		v273, err := in.ErrorBudget.toErrorBudgetThreshold(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		out.ErrorBudget = v274
+		out.ErrorBudget = v273
 	}
-	v276, err := in.SloDefinition.toV3SloDefinition(ctx, namespace, lookup)
+	v275, err := in.SloDefinition.toV3SloDefinition(ctx, namespace, lookup)
 	if err != nil {
 		return nil, err
 	}
-	out.SloDefinition = v276
+	out.SloDefinition = v275
 	return out, nil
 }
 
 // toTracingFilterType converts the AlertTracingFilterType to the API type TracingFilterType.
 func (in *AlertTracingFilterType) toTracingFilterType(ctx context.Context, namespace string, lookup *NameLookupContext) (*alertdefinitionsservice.TracingFilterType, error) {
 	out := &alertdefinitionsservice.TracingFilterType{}
-	v283, err := alertTracingFilterOperationTypeToAPI(in.Operation)
+	v282, err := alertTracingFilterOperationTypeToAPI(in.Operation)
 	if err != nil {
 		return nil, fmt.Errorf("spec.tracingImmediate.tracingFilter.simple.tracingLabelFilters.applicationName[].operation: %w", err)
 	}
-	out.Operation = &v283
+	out.Operation = &v282
 	out.Values = in.Values
 	return out, nil
 }
@@ -1605,13 +1599,13 @@ func (in *AlertTracingFilterType) toTracingFilterType(ctx context.Context, names
 // toTracingSpanFieldsFilterType converts the AlertTracingSpanFieldsFilterType to the API type TracingSpanFieldsFilterType.
 func (in *AlertTracingSpanFieldsFilterType) toTracingSpanFieldsFilterType(ctx context.Context, namespace string, lookup *NameLookupContext) (*alertdefinitionsservice.TracingSpanFieldsFilterType, error) {
 	out := &alertdefinitionsservice.TracingSpanFieldsFilterType{}
-	v295, err := in.FilterType.toTracingFilterType(ctx, namespace, lookup)
+	v294, err := in.FilterType.toTracingFilterType(ctx, namespace, lookup)
 	if err != nil {
 		return nil, err
 	}
-	out.FilterType = v295
-	v296 := in.Key
-	out.Key = &v296
+	out.FilterType = v294
+	v295 := in.Key
+	out.Key = &v295
 	return out, nil
 }
 
@@ -1619,67 +1613,67 @@ func (in *AlertTracingSpanFieldsFilterType) toTracingSpanFieldsFilterType(ctx co
 func (in *AlertTracingLabelFilters) toTracingLabelFilters(ctx context.Context, namespace string, lookup *NameLookupContext) (*alertdefinitionsservice.TracingLabelFilters, error) {
 	out := &alertdefinitionsservice.TracingLabelFilters{}
 	if len(in.ApplicationName) != 0 {
-		v281 := make([]alertdefinitionsservice.TracingFilterType, 0, len(in.ApplicationName))
-		for _, e282 := range in.ApplicationName {
-			v286, err := e282.toTracingFilterType(ctx, namespace, lookup)
+		v280 := make([]alertdefinitionsservice.TracingFilterType, 0, len(in.ApplicationName))
+		for _, e281 := range in.ApplicationName {
+			v285, err := e281.toTracingFilterType(ctx, namespace, lookup)
 			if err != nil {
 				return nil, err
 			}
-			v281 = append(v281, *v286)
+			v280 = append(v280, *v285)
 		}
-		out.ApplicationName = v281
+		out.ApplicationName = v280
 	} else {
 		out.ApplicationName = []alertdefinitionsservice.TracingFilterType{}
 	}
 	if len(in.OperationName) != 0 {
-		v287 := make([]alertdefinitionsservice.TracingFilterType, 0, len(in.OperationName))
-		for _, e288 := range in.OperationName {
-			v289, err := e288.toTracingFilterType(ctx, namespace, lookup)
+		v286 := make([]alertdefinitionsservice.TracingFilterType, 0, len(in.OperationName))
+		for _, e287 := range in.OperationName {
+			v288, err := e287.toTracingFilterType(ctx, namespace, lookup)
 			if err != nil {
 				return nil, err
 			}
-			v287 = append(v287, *v289)
+			v286 = append(v286, *v288)
 		}
-		out.OperationName = v287
+		out.OperationName = v286
 	} else {
 		out.OperationName = []alertdefinitionsservice.TracingFilterType{}
 	}
 	if len(in.ServiceName) != 0 {
-		v290 := make([]alertdefinitionsservice.TracingFilterType, 0, len(in.ServiceName))
-		for _, e291 := range in.ServiceName {
-			v292, err := e291.toTracingFilterType(ctx, namespace, lookup)
+		v289 := make([]alertdefinitionsservice.TracingFilterType, 0, len(in.ServiceName))
+		for _, e290 := range in.ServiceName {
+			v291, err := e290.toTracingFilterType(ctx, namespace, lookup)
 			if err != nil {
 				return nil, err
 			}
-			v290 = append(v290, *v292)
+			v289 = append(v289, *v291)
 		}
-		out.ServiceName = v290
+		out.ServiceName = v289
 	} else {
 		out.ServiceName = []alertdefinitionsservice.TracingFilterType{}
 	}
 	if len(in.SpanFields) != 0 {
-		v293 := make([]alertdefinitionsservice.TracingSpanFieldsFilterType, 0, len(in.SpanFields))
-		for _, e294 := range in.SpanFields {
-			v297, err := e294.toTracingSpanFieldsFilterType(ctx, namespace, lookup)
+		v292 := make([]alertdefinitionsservice.TracingSpanFieldsFilterType, 0, len(in.SpanFields))
+		for _, e293 := range in.SpanFields {
+			v296, err := e293.toTracingSpanFieldsFilterType(ctx, namespace, lookup)
 			if err != nil {
 				return nil, err
 			}
-			v293 = append(v293, *v297)
+			v292 = append(v292, *v296)
 		}
-		out.SpanFields = v293
+		out.SpanFields = v292
 	} else {
 		out.SpanFields = []alertdefinitionsservice.TracingSpanFieldsFilterType{}
 	}
 	if len(in.SubsystemName) != 0 {
-		v298 := make([]alertdefinitionsservice.TracingFilterType, 0, len(in.SubsystemName))
-		for _, e299 := range in.SubsystemName {
-			v300, err := e299.toTracingFilterType(ctx, namespace, lookup)
+		v297 := make([]alertdefinitionsservice.TracingFilterType, 0, len(in.SubsystemName))
+		for _, e298 := range in.SubsystemName {
+			v299, err := e298.toTracingFilterType(ctx, namespace, lookup)
 			if err != nil {
 				return nil, err
 			}
-			v298 = append(v298, *v300)
+			v297 = append(v297, *v299)
 		}
-		out.SubsystemName = v298
+		out.SubsystemName = v297
 	} else {
 		out.SubsystemName = []alertdefinitionsservice.TracingFilterType{}
 	}
@@ -1690,15 +1684,15 @@ func (in *AlertTracingLabelFilters) toTracingLabelFilters(ctx context.Context, n
 func (in *AlertTracingSimpleFilter) toTracingSimpleFilter(ctx context.Context, namespace string, lookup *NameLookupContext) (*alertdefinitionsservice.TracingSimpleFilter, error) {
 	out := &alertdefinitionsservice.TracingSimpleFilter{}
 	if in.LatencyThresholdMs != nil {
-		v280 := strconv.FormatInt(*in.LatencyThresholdMs, 10)
-		out.LatencyThresholdMs = &v280
+		v279 := strconv.FormatInt(*in.LatencyThresholdMs, 10)
+		out.LatencyThresholdMs = &v279
 	}
 	if in.TracingLabelFilters != nil {
-		v301, err := in.TracingLabelFilters.toTracingLabelFilters(ctx, namespace, lookup)
+		v300, err := in.TracingLabelFilters.toTracingLabelFilters(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		out.TracingLabelFilters = v301
+		out.TracingLabelFilters = v300
 	}
 	return out, nil
 }
@@ -1707,11 +1701,11 @@ func (in *AlertTracingSimpleFilter) toTracingSimpleFilter(ctx context.Context, n
 func (in *AlertTracingFilter) toTracingFilter(ctx context.Context, namespace string, lookup *NameLookupContext) (*alertdefinitionsservice.TracingFilter, error) {
 	out := &alertdefinitionsservice.TracingFilter{}
 	if in.Simple != nil {
-		v302, err := in.Simple.toTracingSimpleFilter(ctx, namespace, lookup)
+		v301, err := in.Simple.toTracingSimpleFilter(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		out.SimpleFilter = v302
+		out.SimpleFilter = v301
 	}
 	return out, nil
 }
@@ -1723,11 +1717,11 @@ func (in *AlertTracingImmediateType) toTracingImmediateType(ctx context.Context,
 		out.NotificationPayloadFilter = in.NotificationPayloadFilter
 	}
 	if in.TracingFilter != nil {
-		v303, err := in.TracingFilter.toTracingFilter(ctx, namespace, lookup)
+		v302, err := in.TracingFilter.toTracingFilter(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		out.TracingFilter = v303
+		out.TracingFilter = v302
 	}
 	return out, nil
 }
@@ -1736,11 +1730,11 @@ func (in *AlertTracingImmediateType) toTracingImmediateType(ctx context.Context,
 func (in *AlertTracingTimeWindow) toTracingTimeWindow(ctx context.Context, namespace string, lookup *NameLookupContext) (*alertdefinitionsservice.TracingTimeWindow, error) {
 	out := &alertdefinitionsservice.TracingTimeWindow{}
 	if in.SpecificValue != nil {
-		v311, err := alertTracingTimeWindowValueToAPI(*in.SpecificValue)
+		v310, err := alertTracingTimeWindowValueToAPI(*in.SpecificValue)
 		if err != nil {
 			return nil, fmt.Errorf("spec.tracingThreshold.rules[].condition.timeWindow.specificValue: %w", err)
 		}
-		out.TracingTimeWindowValue = &v311
+		out.TracingTimeWindowValue = &v310
 	}
 	return out, nil
 }
@@ -1749,30 +1743,30 @@ func (in *AlertTracingTimeWindow) toTracingTimeWindow(ctx context.Context, names
 func (in *AlertTracingThresholdCondition) toTracingThresholdCondition(ctx context.Context, namespace string, lookup *NameLookupContext) (*alertdefinitionsservice.TracingThresholdCondition, error) {
 	out := &alertdefinitionsservice.TracingThresholdCondition{}
 	if in.ConditionType != nil {
-		v309, err := alertTracingThresholdConditionTypeToAPI(*in.ConditionType)
+		v308, err := alertTracingThresholdConditionTypeToAPI(*in.ConditionType)
 		if err != nil {
 			return nil, fmt.Errorf("spec.tracingThreshold.rules[].condition.conditionType: %w", err)
 		}
-		out.ConditionType = &v309
+		out.ConditionType = &v308
 	}
-	v310 := in.SpanAmount.AsApproximateFloat64()
-	out.SpanAmount = &v310
-	v312, err := in.TimeWindow.toTracingTimeWindow(ctx, namespace, lookup)
+	v309 := in.SpanAmount.AsApproximateFloat64()
+	out.SpanAmount = &v309
+	v311, err := in.TimeWindow.toTracingTimeWindow(ctx, namespace, lookup)
 	if err != nil {
 		return nil, err
 	}
-	out.TimeWindow = v312
+	out.TimeWindow = v311
 	return out, nil
 }
 
 // toTracingThresholdRule converts the AlertTracingThresholdRule to the API type TracingThresholdRule.
 func (in *AlertTracingThresholdRule) toTracingThresholdRule(ctx context.Context, namespace string, lookup *NameLookupContext) (*alertdefinitionsservice.TracingThresholdRule, error) {
 	out := &alertdefinitionsservice.TracingThresholdRule{}
-	v313, err := in.Condition.toTracingThresholdCondition(ctx, namespace, lookup)
+	v312, err := in.Condition.toTracingThresholdCondition(ctx, namespace, lookup)
 	if err != nil {
 		return nil, err
 	}
-	out.Condition = v313
+	out.Condition = v312
 	return out, nil
 }
 
@@ -1782,21 +1776,21 @@ func (in *AlertTracingThresholdType) toTracingThresholdType(ctx context.Context,
 	if len(in.NotificationPayloadFilter) != 0 {
 		out.NotificationPayloadFilter = in.NotificationPayloadFilter
 	}
-	v307 := make([]alertdefinitionsservice.TracingThresholdRule, 0, len(in.Rules))
-	for _, e308 := range in.Rules {
-		v314, err := e308.toTracingThresholdRule(ctx, namespace, lookup)
+	v306 := make([]alertdefinitionsservice.TracingThresholdRule, 0, len(in.Rules))
+	for _, e307 := range in.Rules {
+		v313, err := e307.toTracingThresholdRule(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		v307 = append(v307, *v314)
+		v306 = append(v306, *v313)
 	}
-	out.Rules = v307
+	out.Rules = v306
 	if in.TracingFilter != nil {
-		v315, err := in.TracingFilter.toTracingFilter(ctx, namespace, lookup)
+		v314, err := in.TracingFilter.toTracingFilter(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		out.TracingFilter = v315
+		out.TracingFilter = v314
 	}
 	return out, nil
 }
@@ -1930,51 +1924,51 @@ func (in *AlertSpec) toCreateAlertDefinitionRequest(ctx context.Context, namespa
 	v217 := in.Name
 	obj1.Name = &v217
 	if in.NotificationGroup != nil {
-		v253, err := in.NotificationGroup.toAlertDefNotificationGroup(ctx, namespace, lookup)
+		v252, err := in.NotificationGroup.toAlertDefNotificationGroup(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		obj1.NotificationGroup = v253
+		obj1.NotificationGroup = v252
 	}
 	if len(in.NotificationGroupExcess) != 0 {
-		v254 := make([]alertdefinitionsservice.AlertDefNotificationGroup, 0, len(in.NotificationGroupExcess))
-		for _, e255 := range in.NotificationGroupExcess {
-			v256, err := e255.toAlertDefNotificationGroup(ctx, namespace, lookup)
+		v253 := make([]alertdefinitionsservice.AlertDefNotificationGroup, 0, len(in.NotificationGroupExcess))
+		for _, e254 := range in.NotificationGroupExcess {
+			v255, err := e254.toAlertDefNotificationGroup(ctx, namespace, lookup)
 			if err != nil {
 				return nil, err
 			}
-			v254 = append(v254, *v256)
+			v253 = append(v253, *v255)
 		}
-		obj1.NotificationGroupExcess = v254
+		obj1.NotificationGroupExcess = v253
 	} else {
 		obj1.NotificationGroupExcess = []alertdefinitionsservice.AlertDefNotificationGroup{}
 	}
 	obj1.PhantomMode = in.PhantomMode
-	v257, err := alertDefPriorityToAPI(in.Priority)
+	v256, err := alertDefPriorityToAPI(in.Priority)
 	if err != nil {
 		return nil, fmt.Errorf("spec.priority: %w", err)
 	}
-	obj1.Priority = &v257
+	obj1.Priority = &v256
 	if in.AlertType.SloThreshold != nil {
-		v277, err := in.AlertType.SloThreshold.toSloThresholdType(ctx, namespace, lookup)
+		v276, err := in.AlertType.SloThreshold.toSloThresholdType(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		obj1.SloThreshold = v277
+		obj1.SloThreshold = v276
 	}
 	if in.AlertType.TracingImmediate != nil {
-		v304, err := in.AlertType.TracingImmediate.toTracingImmediateType(ctx, namespace, lookup)
+		v303, err := in.AlertType.TracingImmediate.toTracingImmediateType(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		obj1.TracingImmediate = v304
+		obj1.TracingImmediate = v303
 	}
 	if in.AlertType.TracingThreshold != nil {
-		v316, err := in.AlertType.TracingThreshold.toTracingThresholdType(ctx, namespace, lookup)
+		v315, err := in.AlertType.TracingThreshold.toTracingThresholdType(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		obj1.TracingThreshold = v316
+		obj1.TracingThreshold = v315
 	}
 	out.AlertDefProperties = obj1
 	return out, nil
@@ -1983,179 +1977,179 @@ func (in *AlertSpec) toCreateAlertDefinitionRequest(ctx context.Context, namespa
 // toReplaceAlertDefinitionRequest converts the AlertSpec to the API type ReplaceAlertDefinitionRequest.
 func (in *AlertSpec) toReplaceAlertDefinitionRequest(ctx context.Context, namespace string, lookup *NameLookupContext) (*alertdefinitionsservice.ReplaceAlertDefinitionRequest, error) {
 	out := &alertdefinitionsservice.ReplaceAlertDefinitionRequest{}
-	obj317 := &alertdefinitionsservice.AlertDefProperties{}
+	obj316 := &alertdefinitionsservice.AlertDefProperties{}
 	if in.AlertType.AnalyticsResultCount != nil {
-		v318, err := in.AlertType.AnalyticsResultCount.toAnalyticsResultCountType(ctx, namespace, lookup)
+		v317, err := in.AlertType.AnalyticsResultCount.toAnalyticsResultCountType(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		obj317.AnalyticsResultCount = v318
+		obj316.AnalyticsResultCount = v317
 	}
 	if in.AlertType.AnalyticsThreshold != nil {
-		v319, err := in.AlertType.AnalyticsThreshold.toAnalyticsThresholdType(ctx, namespace, lookup)
+		v318, err := in.AlertType.AnalyticsThreshold.toAnalyticsThresholdType(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		obj317.AnalyticsThreshold = v319
+		obj316.AnalyticsThreshold = v318
 	}
 	if in.CaseSettings != nil {
-		v320, err := in.CaseSettings.toAlertDefCaseSettings(ctx, namespace, lookup)
+		v319, err := in.CaseSettings.toAlertDefCaseSettings(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		obj317.CaseSettings = v320
+		obj316.CaseSettings = v319
 	}
 	if len(in.DataSources) != 0 {
-		v321 := make([]alertdefinitionsservice.AlertDefDataSource, 0, len(in.DataSources))
-		for _, e322 := range in.DataSources {
-			v323, err := e322.toAlertDefDataSource(ctx, namespace, lookup)
+		v320 := make([]alertdefinitionsservice.AlertDefDataSource, 0, len(in.DataSources))
+		for _, e321 := range in.DataSources {
+			v322, err := e321.toAlertDefDataSource(ctx, namespace, lookup)
 			if err != nil {
 				return nil, err
 			}
-			v321 = append(v321, *v323)
+			v320 = append(v320, *v322)
 		}
-		obj317.DataSources = v321
+		obj316.DataSources = v320
 	}
 	if in.Description != nil {
-		obj317.Description = in.Description
+		obj316.Description = in.Description
 	} else {
-		v324 := ""
-		obj317.Description = &v324
+		v323 := ""
+		obj316.Description = &v323
 	}
-	obj317.Enabled = in.Enabled
+	obj316.Enabled = in.Enabled
 	if len(in.EntityLabels) != 0 {
-		obj317.EntityLabels = in.EntityLabels
+		obj316.EntityLabels = in.EntityLabels
 	}
 	if in.AlertType.Flow != nil {
-		v328, err := in.AlertType.Flow.toFlowType(ctx, namespace, lookup)
+		v327, err := in.AlertType.Flow.toFlowType(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		obj317.Flow = v328
+		obj316.Flow = v327
 	}
 	if len(in.GroupByKeys) != 0 {
-		obj317.GroupByKeys = in.GroupByKeys
+		obj316.GroupByKeys = in.GroupByKeys
 	}
 	if in.IncidentsSettings != nil {
-		v331, err := in.IncidentsSettings.toAlertDefIncidentSettings(ctx, namespace, lookup)
+		v330, err := in.IncidentsSettings.toAlertDefIncidentSettings(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		obj317.IncidentsSettings = v331
+		obj316.IncidentsSettings = v330
 	}
 	if in.AlertType.LogsAnomaly != nil {
-		v332, err := in.AlertType.LogsAnomaly.toLogsAnomalyType(ctx, namespace, lookup)
+		v331, err := in.AlertType.LogsAnomaly.toLogsAnomalyType(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		obj317.LogsAnomaly = v332
+		obj316.LogsAnomaly = v331
 	}
 	if in.AlertType.LogsImmediate != nil {
-		v333, err := in.AlertType.LogsImmediate.toLogsImmediateType(ctx, namespace, lookup)
+		v332, err := in.AlertType.LogsImmediate.toLogsImmediateType(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		obj317.LogsImmediate = v333
+		obj316.LogsImmediate = v332
 	}
 	if in.AlertType.LogsNewValue != nil {
-		v334, err := in.AlertType.LogsNewValue.toLogsNewValueType(ctx, namespace, lookup)
+		v333, err := in.AlertType.LogsNewValue.toLogsNewValueType(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		obj317.LogsNewValue = v334
+		obj316.LogsNewValue = v333
 	}
 	if in.AlertType.LogsRatioThreshold != nil {
-		v335, err := in.AlertType.LogsRatioThreshold.toLogsRatioThresholdType(ctx, namespace, lookup)
+		v334, err := in.AlertType.LogsRatioThreshold.toLogsRatioThresholdType(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		obj317.LogsRatioThreshold = v335
+		obj316.LogsRatioThreshold = v334
 	}
 	if in.AlertType.LogsThreshold != nil {
-		v336, err := in.AlertType.LogsThreshold.toLogsThresholdType(ctx, namespace, lookup)
+		v335, err := in.AlertType.LogsThreshold.toLogsThresholdType(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		obj317.LogsThreshold = v336
+		obj316.LogsThreshold = v335
 	}
 	if in.AlertType.LogsTimeRelativeThreshold != nil {
-		v337, err := in.AlertType.LogsTimeRelativeThreshold.toLogsTimeRelativeThresholdType(ctx, namespace, lookup)
+		v336, err := in.AlertType.LogsTimeRelativeThreshold.toLogsTimeRelativeThresholdType(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		obj317.LogsTimeRelativeThreshold = v337
+		obj316.LogsTimeRelativeThreshold = v336
 	}
 	if in.AlertType.LogsUniqueCount != nil {
-		v338, err := in.AlertType.LogsUniqueCount.toLogsUniqueCountType(ctx, namespace, lookup)
+		v337, err := in.AlertType.LogsUniqueCount.toLogsUniqueCountType(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		obj317.LogsUniqueCount = v338
+		obj316.LogsUniqueCount = v337
 	}
 	if in.AlertType.MetricAnomaly != nil {
-		v339, err := in.AlertType.MetricAnomaly.toMetricAnomalyType(ctx, namespace, lookup)
+		v338, err := in.AlertType.MetricAnomaly.toMetricAnomalyType(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		obj317.MetricAnomaly = v339
+		obj316.MetricAnomaly = v338
 	}
 	if in.AlertType.MetricThreshold != nil {
-		v340, err := in.AlertType.MetricThreshold.toMetricThresholdType(ctx, namespace, lookup)
+		v339, err := in.AlertType.MetricThreshold.toMetricThresholdType(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		obj317.MetricThreshold = v340
+		obj316.MetricThreshold = v339
 	}
-	v341 := in.Name
-	obj317.Name = &v341
+	v340 := in.Name
+	obj316.Name = &v340
 	if in.NotificationGroup != nil {
-		v342, err := in.NotificationGroup.toAlertDefNotificationGroup(ctx, namespace, lookup)
+		v341, err := in.NotificationGroup.toAlertDefNotificationGroup(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		obj317.NotificationGroup = v342
+		obj316.NotificationGroup = v341
 	}
 	if len(in.NotificationGroupExcess) != 0 {
-		v343 := make([]alertdefinitionsservice.AlertDefNotificationGroup, 0, len(in.NotificationGroupExcess))
-		for _, e344 := range in.NotificationGroupExcess {
-			v345, err := e344.toAlertDefNotificationGroup(ctx, namespace, lookup)
+		v342 := make([]alertdefinitionsservice.AlertDefNotificationGroup, 0, len(in.NotificationGroupExcess))
+		for _, e343 := range in.NotificationGroupExcess {
+			v344, err := e343.toAlertDefNotificationGroup(ctx, namespace, lookup)
 			if err != nil {
 				return nil, err
 			}
-			v343 = append(v343, *v345)
+			v342 = append(v342, *v344)
 		}
-		obj317.NotificationGroupExcess = v343
+		obj316.NotificationGroupExcess = v342
 	} else {
-		obj317.NotificationGroupExcess = []alertdefinitionsservice.AlertDefNotificationGroup{}
+		obj316.NotificationGroupExcess = []alertdefinitionsservice.AlertDefNotificationGroup{}
 	}
-	obj317.PhantomMode = in.PhantomMode
-	v346, err := alertDefPriorityToAPI(in.Priority)
+	obj316.PhantomMode = in.PhantomMode
+	v345, err := alertDefPriorityToAPI(in.Priority)
 	if err != nil {
 		return nil, fmt.Errorf("spec.priority: %w", err)
 	}
-	obj317.Priority = &v346
+	obj316.Priority = &v345
 	if in.AlertType.SloThreshold != nil {
-		v347, err := in.AlertType.SloThreshold.toSloThresholdType(ctx, namespace, lookup)
+		v346, err := in.AlertType.SloThreshold.toSloThresholdType(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		obj317.SloThreshold = v347
+		obj316.SloThreshold = v346
 	}
 	if in.AlertType.TracingImmediate != nil {
-		v348, err := in.AlertType.TracingImmediate.toTracingImmediateType(ctx, namespace, lookup)
+		v347, err := in.AlertType.TracingImmediate.toTracingImmediateType(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		obj317.TracingImmediate = v348
+		obj316.TracingImmediate = v347
 	}
 	if in.AlertType.TracingThreshold != nil {
-		v349, err := in.AlertType.TracingThreshold.toTracingThresholdType(ctx, namespace, lookup)
+		v348, err := in.AlertType.TracingThreshold.toTracingThresholdType(ctx, namespace, lookup)
 		if err != nil {
 			return nil, err
 		}
-		obj317.TracingThreshold = v349
+		obj316.TracingThreshold = v348
 	}
-	out.AlertDefProperties = obj317
+	out.AlertDefProperties = obj316
 	return out, nil
 }
 
