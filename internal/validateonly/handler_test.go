@@ -42,6 +42,7 @@ import (
 	cxsdk "github.com/coralogix/coralogix-management-sdk/go/openapi/cxsdk"
 
 	coralogixv1alpha1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1alpha1"
+	"github.com/coralogix/coralogix-operator/v2/internal/utils"
 )
 
 // The generator tests run the generated checks against a fake API through this handler
@@ -152,6 +153,8 @@ func TestHandlerAnswers(t *testing.T) {
 		{"404 warns", apiAnswer(http.StatusNotFound, `{"message":"Not Found"}`), true, "", "the Coralogix API could not check this Scope (HTTP 404); the operator reports any error in the status of the resource"},
 		{"no answer warns", Answer(nil, context.DeadlineExceeded), true, "", "the Coralogix API could not check this Scope (no answer); the operator reports any error in the status of the resource"},
 		{"a write that cannot be built is skipped", errors.New("a reference has no id: secret detail"), true, "", ""},
+		{"a reference with no id yet warns", fmt.Errorf("spec.connector: %w", utils.NewReferenceNotReady("Connector", "slack", false, errors.New("ID is not populated for Connector slack"))), true, "", `the Coralogix API did not check this Scope: Connector "slack" has no id yet; the operator reports any error in the status of the resource`},
+		{"a reference that does not exist yet warns", fmt.Errorf("spec.connector: %w", utils.NewReferenceNotReady("Connector", "slack", true, errors.New("connectors.coralogix.com \"slack\" not found"))), true, "", `the Coralogix API did not check this Scope: Connector "slack" does not exist yet; the operator reports any error in the status of the resource`},
 		{"a wrapped answer still counts", errors.Join(errors.New("context"), apiAnswer(http.StatusBadRequest, `{"message":"x"}`)), false, "the Coralogix API rejected this Scope (HTTP 400): x", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

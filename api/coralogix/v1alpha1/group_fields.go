@@ -19,9 +19,11 @@ import (
 	"fmt"
 	"strconv"
 
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/coralogix/coralogix-operator/v2/internal/config"
+	"github.com/coralogix/coralogix-operator/v2/internal/utils"
 )
 
 // The handwritten parts of the generated Group kind: the spec fields that name members, a custom
@@ -108,6 +110,9 @@ func (g *Group) ExtractRoleId(ctx context.Context) (*int64, error) {
 
 	cr := &CustomRole{}
 	if err := config.GetClient().Get(ctx, client.ObjectKey{Name: ref.ResourceRef.Name, Namespace: namespace}, cr); err != nil {
+		if apierrors.IsNotFound(err) {
+			return nil, utils.NewReferenceNotReady("CustomRole", ref.ResourceRef.Name, true, err)
+		}
 		return nil, err
 	}
 
@@ -116,7 +121,7 @@ func (g *Group) ExtractRoleId(ctx context.Context) (*int64, error) {
 	}
 
 	if cr.Status.ID == nil {
-		return nil, fmt.Errorf("ID is not populated for CustomRole %s", ref.ResourceRef.Name)
+		return nil, utils.NewReferenceNotReady("CustomRole", ref.ResourceRef.Name, false, fmt.Errorf("ID is not populated for CustomRole %s", ref.ResourceRef.Name))
 	}
 
 	roleID, err := strconv.ParseInt(*cr.Status.ID, 10, 64)
@@ -143,6 +148,9 @@ func (g *Group) ExtractScopeId(ctx context.Context) (*string, error) {
 
 	sc := &Scope{}
 	if err := config.GetClient().Get(ctx, client.ObjectKey{Name: g.Spec.Scope.ResourceRef.Name, Namespace: namespace}, sc); err != nil {
+		if apierrors.IsNotFound(err) {
+			return nil, utils.NewReferenceNotReady("Scope", g.Spec.Scope.ResourceRef.Name, true, err)
+		}
 		return nil, err
 	}
 
@@ -151,7 +159,7 @@ func (g *Group) ExtractScopeId(ctx context.Context) (*string, error) {
 	}
 
 	if sc.Status.ID == nil {
-		return nil, fmt.Errorf("ID is not populated for Scope %s", g.Spec.Scope.ResourceRef.Name)
+		return nil, utils.NewReferenceNotReady("Scope", g.Spec.Scope.ResourceRef.Name, false, fmt.Errorf("ID is not populated for Scope %s", g.Spec.Scope.ResourceRef.Name))
 	}
 
 	return sc.Status.ID, nil

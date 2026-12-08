@@ -16,6 +16,7 @@ package v1alpha1
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -30,6 +31,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	"github.com/coralogix/coralogix-operator/v2/internal/config"
+	"github.com/coralogix/coralogix-operator/v2/internal/utils"
 )
 
 func TestResolveResourceID(t *testing.T) {
@@ -155,5 +157,53 @@ func TestResolveNamedNumericResourceID(t *testing.T) {
 	tooLarge := int64(2147483648)
 	if _, err := ResolveNamedNumericResourceID(context.Background(), "team", &tooLarge, nil, nil, "View", "", "LookupViewName", lookup, byName, 32); err == nil {
 		t.Fatal("an int32 reference accepted an out-of-range id")
+	}
+}
+
+// A reference to a resource that does not exist yet, or that has no id yet, is not ready. Its text
+// stays the text of the reconcile. Any other failure is not a not-ready reference.
+func TestResolveResourceIDNotReady(t *testing.T) {
+	scheme := runtime.NewScheme()
+	if err := AddToScheme(scheme); err != nil {
+		t.Fatal(err)
+	}
+	originalClient, originalSelector := config.GetClient(), config.GetConfig().Selector
+	t.Cleanup(func() {
+		config.InitClient(originalClient)
+		config.GetConfig().Selector = originalSelector
+	})
+	config.InitClient(fake.NewClientBuilder().WithScheme(scheme).WithObjects(
+		&ViewFolder{ObjectMeta: metav1.ObjectMeta{Name: "pending", Namespace: "team"}},
+		&ViewFolder{ObjectMeta: metav1.ObjectMeta{Name: "foreign", Namespace: "team", Labels: map[string]string{"team": "b"}}},
+	).Build())
+	config.GetConfig().Selector = config.Selector{LabelSelector: labels.SelectorFromSet(labels.Set{"team": "a"})}
+
+	for _, tc := range []struct {
+		name, ref string
+		want      *utils.ReferenceNotReadyError
+		text      string
+	}{
+		{"no id yet", "pending", &utils.ReferenceNotReadyError{Kind: "ViewFolder", Name: "pending"}, "ID is not populated for ViewFolder pending"},
+		{"does not exist yet", "missing", &utils.ReferenceNotReadyError{Kind: "ViewFolder", Name: "missing", Missing: true}, `viewfolders.coralogix.com "missing" not found`},
+		{"selector mismatch", "foreign", nil, "ViewFolder foreign does not match selector"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.ref == "foreign" {
+				config.GetConfig().Selector = config.Selector{LabelSelector: labels.SelectorFromSet(labels.Set{"team": "a"})}
+			} else {
+				config.GetConfig().Selector = config.Selector{}
+			}
+			_, err := ResolveResourceID(context.Background(), "team", ResourceIDRef{ResourceRef: &ResourceRef{Name: tc.ref}}, "ViewFolder")
+			if err == nil || err.Error() != tc.text {
+				t.Fatalf("got %v, want the error %q", err, tc.text)
+			}
+			got := utils.AsReferenceNotReady(fmt.Errorf("spec.folder: %w", err))
+			switch {
+			case tc.want == nil && got != nil:
+				t.Fatalf("got a not-ready reference %+v", got)
+			case tc.want != nil && (got == nil || got.Kind != tc.want.Kind || got.Name != tc.want.Name || got.Missing != tc.want.Missing):
+				t.Fatalf("got %+v, want %+v", got, tc.want)
+			}
+		})
 	}
 }
