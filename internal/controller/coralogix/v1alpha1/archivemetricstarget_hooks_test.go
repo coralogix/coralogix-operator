@@ -71,7 +71,7 @@ func archiveMetricsTestCR(days *int64) *coralogixv1alpha1.ArchiveMetricsTarget {
 func TestArchiveMetricsTargetCreateRequestSendsEveryTarget(t *testing.T) {
 	ctx := context.Background()
 	gcs := &coralogixv1alpha1.ArchiveMetricsTarget{Spec: coralogixv1alpha1.ArchiveMetricsTargetSpec{
-		GcsTarget: &coralogixv1alpha1.ArchiveMetricsTargetGcsConfig{BucketName: ptr.To("bucket")},
+		Gcs: &coralogixv1alpha1.ArchiveMetricsTargetGcsConfig{Bucket: ptr.To("bucket")},
 	}}
 	body, err := gcs.CreateRequest(ctx)
 	require.NoError(t, err)
@@ -80,7 +80,7 @@ func TestArchiveMetricsTargetCreateRequestSendsEveryTarget(t *testing.T) {
 	require.JSONEq(t, `{"gcs":{"bucket":"bucket"}}`, string(raw))
 
 	ibm := &coralogixv1alpha1.ArchiveMetricsTarget{Spec: coralogixv1alpha1.ArchiveMetricsTargetSpec{
-		IbmTarget: &coralogixv1alpha1.ArchiveMetricsTargetIbmConfigV2{Crn: ptr.To("crn"), Endpoint: ptr.To("endpoint"), ServiceCrn: ptr.To("service")},
+		Ibm: &coralogixv1alpha1.ArchiveMetricsTargetIbmConfigV2{Crn: ptr.To("crn"), Endpoint: ptr.To("endpoint"), ServiceCrn: ptr.To("service")},
 	}}
 	update, err := ibm.UpdateRequest(ctx)
 	require.NoError(t, err)

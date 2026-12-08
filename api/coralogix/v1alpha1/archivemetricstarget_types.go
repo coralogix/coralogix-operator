@@ -23,15 +23,15 @@ import (
 
 // ArchiveMetricsTargetSpec defines the desired state of a ArchiveMetricsTarget.
 // +kubebuilder:validation:XValidation:rule="has(self.resolutionPolicy) == has(oldSelf.resolutionPolicy)",message="spec.resolutionPolicy is immutable"
-// +kubebuilder:validation:XValidation:rule="(has(self.ibmTarget) ? 1 : 0) + (has(self.s3Target) ? 1 : 0) + (has(self.gcsTarget) ? 1 : 0) <= 1",message="At most one of ibmTarget, s3Target, gcsTarget can be set"
+// +kubebuilder:validation:XValidation:rule="(has(self.ibm) ? 1 : 0) + (has(self.s3Target) ? 1 : 0) + (has(self.gcs) ? 1 : 0) <= 1",message="At most one of ibm, s3Target, gcs can be set"
 type ArchiveMetricsTargetSpec struct {
 	// Google Cloud Storage configuration.
 	// +optional
-	GcsTarget *ArchiveMetricsTargetGcsConfig `json:"gcsTarget,omitempty"`
+	Gcs *ArchiveMetricsTargetGcsConfig `json:"gcs,omitempty"`
 
 	// IBM Cloud Object Storage configuration.
 	// +optional
-	IbmTarget *ArchiveMetricsTargetIbmConfigV2 `json:"ibmTarget,omitempty"`
+	Ibm *ArchiveMetricsTargetIbmConfigV2 `json:"ibm,omitempty"`
 
 	// This data structure is used to set the retention policy for a tenant.
 	// +optional
@@ -52,7 +52,7 @@ type ArchiveMetricsTargetGcsConfig struct {
 	// Bucket name.
 	// +optional
 	// +kubebuilder:default=``
-	BucketName *string `json:"bucketName,omitempty"`
+	Bucket *string `json:"bucket,omitempty"`
 }
 
 // ArchiveMetricsTargetIbmConfigV2 is the IbmConfigV2 object of the API.

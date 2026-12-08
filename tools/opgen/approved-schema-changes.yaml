@@ -76,8 +76,8 @@ changes:
   - kind: ArchiveMetricsTarget
     path: spec.versions.v1alpha1.schema.openAPIV3Schema.properties.spec
     before: a2c799262a3ce3c1
-    after: 9ea6360e8db701bc
+    after: 69344e712bf25155
     reason: >-
       Adds the contract rule that the resolution policy is neither added nor removed after
-      Create, for the same reason, and "at most one of ibmTarget, s3Target, gcsTarget" for the new
+      Create, for the same reason, and "at most one of ibm, s3Target, gcs" for the new
       IBM COS and GCS targets. A released object sets only s3Target.

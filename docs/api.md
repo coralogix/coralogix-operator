@@ -11539,7 +11539,7 @@ ArchiveMetricsTarget is the Schema for the archivemetricstargets API.
         <td>
           ArchiveMetricsTargetSpec defines the desired state of a ArchiveMetricsTarget.<br/>
           <br/>
-            <i>Validations</i>:<li>has(self.resolutionPolicy) == has(oldSelf.resolutionPolicy): spec.resolutionPolicy is immutable</li><li>(has(self.ibmTarget) ? 1 : 0) + (has(self.s3Target) ? 1 : 0) + (has(self.gcsTarget) ? 1 : 0) <= 1: At most one of ibmTarget, s3Target, gcsTarget can be set</li>
+            <i>Validations</i>:<li>has(self.resolutionPolicy) == has(oldSelf.resolutionPolicy): spec.resolutionPolicy is immutable</li><li>(has(self.ibm) ? 1 : 0) + (has(self.s3Target) ? 1 : 0) + (has(self.gcs) ? 1 : 0) <= 1: At most one of ibm, s3Target, gcs can be set</li>
         </td>
         <td>false</td>
       </tr><tr>
@@ -11570,14 +11570,14 @@ ArchiveMetricsTargetSpec defines the desired state of a ArchiveMetricsTarget.
         </tr>
     </thead>
     <tbody><tr>
-        <td><b><a href="#archivemetricstargetspecgcstarget">gcsTarget</a></b></td>
+        <td><b><a href="#archivemetricstargetspecgcs">gcs</a></b></td>
         <td>object</td>
         <td>
           Google Cloud Storage configuration.<br/>
         </td>
         <td>false</td>
       </tr><tr>
-        <td><b><a href="#archivemetricstargetspecibmtarget">ibmTarget</a></b></td>
+        <td><b><a href="#archivemetricstargetspecibm">ibm</a></b></td>
         <td>object</td>
         <td>
           IBM Cloud Object Storage configuration.<br/>
@@ -11612,7 +11612,7 @@ ArchiveMetricsTargetSpec defines the desired state of a ArchiveMetricsTarget.
 </table>
 
 
-### ArchiveMetricsTarget.spec.gcsTarget
+### ArchiveMetricsTarget.spec.gcs
 <sup><sup>[↩ Parent](#archivemetricstargetspec)</sup></sup>
 
 
@@ -11629,7 +11629,7 @@ Google Cloud Storage configuration.
         </tr>
     </thead>
     <tbody><tr>
-        <td><b>bucketName</b></td>
+        <td><b>bucket</b></td>
         <td>string</td>
         <td>
           Bucket name.<br/>
@@ -11641,7 +11641,7 @@ Google Cloud Storage configuration.
 </table>
 
 
-### ArchiveMetricsTarget.spec.ibmTarget
+### ArchiveMetricsTarget.spec.ibm
 <sup><sup>[↩ Parent](#archivemetricstargetspec)</sup></sup>
 
 

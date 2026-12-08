@@ -37,7 +37,7 @@ func (in *ArchiveMetricsTarget) UpdateRequest(ctx context.Context) (*metricsdata
 // toGcsConfig converts the ArchiveMetricsTargetGcsConfig to the API type GcsConfig.
 func (in *ArchiveMetricsTargetGcsConfig) toGcsConfig(ctx context.Context, namespace string) (*metricsdataarchiveservice.GcsConfig, error) {
 	out := &metricsdataarchiveservice.GcsConfig{}
-	out.Bucket = in.BucketName
+	out.Bucket = in.Bucket
 	return out, nil
 }
 
@@ -70,15 +70,15 @@ func (in *ArchiveMetricsTargetS3Config) toS3Config(ctx context.Context, namespac
 // toConfigureTenantRequest converts the ArchiveMetricsTargetSpec to the API type ConfigureTenantRequest.
 func (in *ArchiveMetricsTargetSpec) toConfigureTenantRequest(ctx context.Context, namespace string) (*metricsdataarchiveservice.ConfigureTenantRequest, error) {
 	out := &metricsdataarchiveservice.ConfigureTenantRequest{}
-	if in.GcsTarget != nil {
-		v1, err := in.GcsTarget.toGcsConfig(ctx, namespace)
+	if in.Gcs != nil {
+		v1, err := in.Gcs.toGcsConfig(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
 		out.Gcs = v1
 	}
-	if in.IbmTarget != nil {
-		v2, err := in.IbmTarget.toIbmConfigV2(ctx, namespace)
+	if in.Ibm != nil {
+		v2, err := in.Ibm.toIbmConfigV2(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
@@ -104,15 +104,15 @@ func (in *ArchiveMetricsTargetSpec) toConfigureTenantRequest(ctx context.Context
 // toUpdateTenantRequest converts the ArchiveMetricsTargetSpec to the API type UpdateTenantRequest.
 func (in *ArchiveMetricsTargetSpec) toUpdateTenantRequest(ctx context.Context, namespace string) (*metricsdataarchiveservice.UpdateTenantRequest, error) {
 	out := &metricsdataarchiveservice.UpdateTenantRequest{}
-	if in.GcsTarget != nil {
-		v5, err := in.GcsTarget.toGcsConfig(ctx, namespace)
+	if in.Gcs != nil {
+		v5, err := in.Gcs.toGcsConfig(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
 		out.Gcs = v5
 	}
-	if in.IbmTarget != nil {
-		v6, err := in.IbmTarget.toIbmConfigV2(ctx, namespace)
+	if in.Ibm != nil {
+		v6, err := in.Ibm.toIbmConfigV2(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}

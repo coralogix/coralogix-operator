@@ -40,14 +40,9 @@ types:
   TenantConfigV2:
     fields:
       s3: {name: s3Target}
-      ibm: {name: ibmTarget}
-      gcs: {name: gcsTarget}
       retentionPolicy: {name: resolutionPolicy}
       # Update only: beforeUpdate sets it from spec.retentionDays.
       retentionDays: {skip: true}
   S3Config:
-    fields:
-      bucket: {name: bucketName}
-  GcsConfig:
     fields:
       bucket: {name: bucketName}

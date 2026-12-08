@@ -38,7 +38,7 @@ var _ = Describe("ArchiveMetricsTarget targets that the live tests skip", func()
 	}{
 		{
 			name: "IBM COS",
-			spec: coralogixv1alpha1.ArchiveMetricsTargetSpec{IbmTarget: &coralogixv1alpha1.ArchiveMetricsTargetIbmConfigV2{
+			spec: coralogixv1alpha1.ArchiveMetricsTargetSpec{Ibm: &coralogixv1alpha1.ArchiveMetricsTargetIbmConfigV2{
 				Crn: ptr.To("crn:v1:bluemix:public:cloud-object-storage:global:a/0:0:bucket:example"), Endpoint: ptr.To("https://s3.example.cloud-object-storage.appdomain.cloud"),
 				ServiceCrn: ptr.To("crn:v1:bluemix:public:cloud-object-storage:global:a/0:0::"),
 			}},
@@ -46,7 +46,7 @@ var _ = Describe("ArchiveMetricsTarget targets that the live tests skip", func()
 		},
 		{
 			name:   "GCS",
-			spec:   coralogixv1alpha1.ArchiveMetricsTargetSpec{GcsTarget: &coralogixv1alpha1.ArchiveMetricsTargetGcsConfig{BucketName: ptr.To("example-bucket")}},
+			spec:   coralogixv1alpha1.ArchiveMetricsTargetSpec{Gcs: &coralogixv1alpha1.ArchiveMetricsTargetGcsConfig{Bucket: ptr.To("example-bucket")}},
 			expect: `"gcs":`,
 		},
 	} {
@@ -65,12 +65,12 @@ var _ = Describe("ArchiveMetricsTarget targets that the live tests skip", func()
 		cr := &coralogixv1alpha1.ArchiveMetricsTarget{
 			ObjectMeta: metav1.ObjectMeta{Name: "targets-archivemetricstarget", Namespace: "default"},
 			Spec: coralogixv1alpha1.ArchiveMetricsTargetSpec{
-				GcsTarget: &coralogixv1alpha1.ArchiveMetricsTargetGcsConfig{BucketName: ptr.To("example-bucket")},
+				Gcs: &coralogixv1alpha1.ArchiveMetricsTargetGcsConfig{Bucket: ptr.To("example-bucket")},
 				S3Target:  &coralogixv1alpha1.ArchiveMetricsTargetS3Config{BucketName: ptr.To("example-bucket"), Region: ptr.To("eu-west-1")},
 			},
 		}
 		err := k8sClient.Create(ctx, cr, client.DryRunAll)
 		Expect(err).To(HaveOccurred())
-		Expect(err.Error()).To(ContainSubstring("At most one of ibmTarget, s3Target, gcsTarget can be set"))
+		Expect(err.Error()).To(ContainSubstring("At most one of ibm, s3Target, gcs can be set"))
 	})
 })
