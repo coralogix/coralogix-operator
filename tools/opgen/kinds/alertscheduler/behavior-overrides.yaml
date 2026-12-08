@@ -36,9 +36,6 @@ validators:
       add: ['+kubebuilder:validation:Pattern=`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}$`']
     spec.schedule.oneTime.endTime:
       add: ['+kubebuilder:validation:Pattern=`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}$`']
-    spec.schedule.oneTime.timezone:
-      inferred: false
-      add: ['+kubebuilder:validation:Pattern=`^UTC[+-]\d{1,2}$`']
     spec.schedule.recurring.dynamic.timeFrame#type:
       remove: ['+kubebuilder:validation:XValidation:rule="(has(self.endTime) ? 1 : 0) + (has(self.duration) ? 1 : 0) == 1",message="Exactly one of endTime, duration must be set"']
       add: ['+kubebuilder:validation:XValidation:rule="has(self.endTime) != has(self.duration)",message="Exactly one of endTime or duration must be set"']
@@ -46,9 +43,6 @@ validators:
       add: ['+kubebuilder:validation:Pattern=`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}$`']
     spec.schedule.recurring.dynamic.timeFrame.endTime:
       add: ['+kubebuilder:validation:Pattern=`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}$`']
-    spec.schedule.recurring.dynamic.timeFrame.timezone:
-      inferred: false
-      add: ['+kubebuilder:validation:Pattern=`^UTC[+-]\d{1,2}$`']
     spec.schedule.recurring.dynamic.terminationDate:
       add: ['+kubebuilder:validation:Pattern=`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}$`']
 api:

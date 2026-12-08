@@ -2,10 +2,52 @@
 # PR base commit and fails on a change that is not listed here with its exact hashes. An entry is
 # for one PR: remove it after the PR merges, because the base then already has the change.
 changes:
-  - kind: CustomRole
-    path: spec.versions.v1alpha1.schema.openAPIV3Schema.properties.spec.properties.permissions
-    before: 4376b2eff65b5f2e
-    after: 6a7f71a05a1d45ad
+  - kind: AlertScheduler
+    path: spec.versions.v1alpha1.schema.openAPIV3Schema.properties.spec.properties.schedule.properties.oneTime.properties.timezone
+    before: 3e4c4ffdfa07bca2
+    after: 9ac136edb99a2063
     reason: >-
-      the remote API accepts an empty permissions list so a CustomRole can be a pure wrapper of its
-      parent role
+      Looser only. The pattern ^UTC[+-]\d{1,2}$ gives way to the contract limit minLength 1, so
+      plain UTC and IANA names such as Europe/Berlin pass, as the API and the UI accept. Every
+      value that the pattern accepted is still accepted.
+  - kind: AlertScheduler
+    path: spec.versions.v1alpha1.schema.openAPIV3Schema.properties.spec.properties.schedule.properties.recurring.properties.dynamic.properties.timeFrame.properties.timezone
+    before: 3e4c4ffdfa07bca2
+    after: 9ac136edb99a2063
+    reason: >-
+      Looser only, as for schedule.oneTime.timezone.
+  - kind: CustomRole
+    path: spec.versions.v1alpha1.schema.openAPIV3Schema.properties.spec.properties.parentRoleName
+    before: 00404e686415370f
+    after: b39f3d02ec378805
+    reason: >-
+      Adds the transition rule self == oldSelf. Update never sends the parent role, so a changed
+      parentRoleName was accepted and never applied. The rule checks only a change: a stored
+      object whose parentRoleName stays the same still validates and reconciles as before.
+  - kind: OutboundWebhook
+    path: spec.versions.v1alpha1.schema.openAPIV3Schema.properties.spec.properties.outboundWebhookType.properties.sendLog.properties.url
+    before: 00404e686415370f
+    after: missing
+    reason: >-
+      Send Log has no URL. The released CRD required one, and the API rejects every Send Log URL,
+      so no released Send Log webhook ever synced. A stored url is pruned on read.
+  - kind: OutboundWebhook
+    path: spec.versions.v1alpha1.schema.openAPIV3Schema.properties.spec.properties.outboundWebhookType.properties.sendLog.properties.urlSecretKeyRef
+    before: 98c0659b4b162f45
+    after: missing
+    reason: >-
+      Removed with sendLog.url, for the same reason.
+  - kind: OutboundWebhook
+    path: spec.versions.v1alpha1.schema.openAPIV3Schema.properties.spec.properties.outboundWebhookType.properties.sendLog
+    before: f34fc80b3aad88b4
+    after: d5df3aabbd162329
+    reason: >-
+      The rule "exactly one of url or urlSecretKeyRef" goes with the two fields.
+  - kind: View
+    path: spec.versions.v1alpha1.schema.openAPIV3Schema.properties.spec
+    before: a429989800b0239a
+    after: bae707837bc53dc2
+    reason: >-
+      Looser only. spec.filters is no longer required, so a view without filters can be created,
+      as in the UI. The API contract marks filters optional in Create, Replace, and the View
+      response. A released object with filters is unchanged.

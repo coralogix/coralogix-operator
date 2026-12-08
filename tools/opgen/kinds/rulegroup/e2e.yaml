@@ -31,6 +31,7 @@ values:
         - {name: method, jsonExtract: {jsonKey: k, destinationField: METHODNAME}}
         - {name: thread, jsonExtract: {jsonKey: k, destinationField: THREADID}}
         - {name: severity, jsonExtract: {jsonKey: k, destinationField: SEVERITY}}
+        - {name: text, jsonExtract: {jsonKey: k, destinationField: destinationFieldText, destinationFieldText: text.k}}
     - rules:
         - {name: ts-strftime, extractTimestamp: {sourceField: text, fieldFormatStandard: Strftime, timeFormat: '%Y'}}
         - {name: ts-java, extractTimestamp: {sourceField: text, fieldFormatStandard: JavaSDF, timeFormat: yyyy}}

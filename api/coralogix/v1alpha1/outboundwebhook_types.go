@@ -214,7 +214,6 @@ type OutboundWebhookPagerDutyConfig struct {
 }
 
 // OutboundWebhookSendLogConfig is the SendLogConfig object of the API.
-// +kubebuilder:validation:XValidation:rule="has(self.url) != has(self.urlSecretKeyRef)",message="Exactly one of url or urlSecretKeyRef must be set"
 type OutboundWebhookSendLogConfig struct {
 	// Raw payload data.
 	Payload string `json:"payload"`
@@ -222,15 +221,6 @@ type OutboundWebhookSendLogConfig struct {
 	// UUID. Required on Create and Update.
 	// +optional
 	Uuid *string `json:"uuid,omitempty"`
-
-	// URL.
-	// Use urlSecretKeyRef when the value is a credential.
-	// +optional
-	Url *string `json:"url,omitempty"`
-
-	// UrlSecretKeyRef reads url from a key of a Secret in the namespace of the custom resource.
-	// +optional
-	UrlSecretKeyRef *corev1.SecretKeySelector `json:"urlSecretKeyRef,omitempty"`
 }
 
 // OutboundWebhookSlackConfig is the SlackConfig object of the API.

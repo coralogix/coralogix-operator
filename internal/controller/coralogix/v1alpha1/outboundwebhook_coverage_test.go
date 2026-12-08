@@ -142,6 +142,21 @@ var outboundWebhookCoverageSpecs = []outboundWebhookCoverageSpec{
 		spec: `{
   "name": "outbound-webhook-sample",
   "outboundWebhookType": {
+    "sendLog": {
+      "payload": "sample-payload",
+      "uuid": "00000000-0000-4000-8000-000000000003"
+    }
+  }
+}`,
+		expect: []string{
+			"\"sendLog\":",
+		},
+	},
+	{
+		name: "step 1 copy 4",
+		spec: `{
+  "name": "outbound-webhook-sample",
+  "outboundWebhookType": {
     "emailGroup": {
       "emailAddresses": [
         "user@example.com"
@@ -154,7 +169,7 @@ var outboundWebhookCoverageSpecs = []outboundWebhookCoverageSpec{
 		},
 	},
 	{
-		name: "step 1 copy 4",
+		name: "step 1 copy 5",
 		spec: `{
   "name": "outbound-webhook-sample",
   "outboundWebhookType": {
@@ -171,7 +186,7 @@ var outboundWebhookCoverageSpecs = []outboundWebhookCoverageSpec{
 		},
 	},
 	{
-		name: "step 1 copy 5",
+		name: "step 1 copy 6",
 		spec: `{
   "name": "outbound-webhook-sample",
   "outboundWebhookType": {
@@ -185,7 +200,7 @@ var outboundWebhookCoverageSpecs = []outboundWebhookCoverageSpec{
 		},
 	},
 	{
-		name: "step 1 copy 6",
+		name: "step 1 copy 7",
 		spec: `{
   "name": "outbound-webhook-sample",
   "outboundWebhookType": {
@@ -201,7 +216,7 @@ var outboundWebhookCoverageSpecs = []outboundWebhookCoverageSpec{
 		},
 	},
 	{
-		name: "step 1 copy 7",
+		name: "step 1 copy 8",
 		spec: `{
   "name": "outbound-webhook-sample",
   "outboundWebhookType": {
@@ -219,7 +234,7 @@ var outboundWebhookCoverageSpecs = []outboundWebhookCoverageSpec{
 		},
 	},
 	{
-		name: "step 1 copy 8",
+		name: "step 1 copy 9",
 		spec: `{
   "name": "outbound-webhook-sample",
   "outboundWebhookType": {
@@ -233,7 +248,7 @@ var outboundWebhookCoverageSpecs = []outboundWebhookCoverageSpec{
 		},
 	},
 	{
-		name: "step 1 copy 9",
+		name: "step 1 copy 10",
 		spec: `{
   "name": "outbound-webhook-sample",
   "outboundWebhookType": {
@@ -254,7 +269,7 @@ var outboundWebhookCoverageSpecs = []outboundWebhookCoverageSpec{
 		},
 	},
 	{
-		name: "step 1 copy 10",
+		name: "step 2 copy 1",
 		spec: `{
   "name": "outbound-webhook-sample",
   "outboundWebhookType": {
@@ -306,6 +321,7 @@ var _ = Describe("OutboundWebhook coverage specs (generated)", func() {
 func newOutboundWebhookCoverageCR(name, spec string) *coralogixv1alpha1.OutboundWebhook {
 	cr := &coralogixv1alpha1.OutboundWebhook{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "default"}}
 	spec = strings.ReplaceAll(spec, "00000000-0000-4000-8000-000000000002", strings.ReplaceAll(strings.ReplaceAll("@{uuid}", "@{run}", name), "@{uuid}", uuid.NewString()))
+	spec = strings.ReplaceAll(spec, "00000000-0000-4000-8000-000000000003", strings.ReplaceAll(strings.ReplaceAll("@{uuid}", "@{run}", name), "@{uuid}", uuid.NewString()))
 	spec = strings.ReplaceAll(spec, "outbound-webhook-sample", strings.ReplaceAll("@{run}", "@{run}", name))
 	decoder := json.NewDecoder(strings.NewReader(spec))
 	decoder.DisallowUnknownFields()

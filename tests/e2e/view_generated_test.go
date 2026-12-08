@@ -71,16 +71,6 @@ const (
   "viewType": "logs"
 }`
 	viewMinimalSpec = `{
-  "filters": {
-    "filters": [
-      {
-        "name": "severity",
-        "selectedValues": {
-          "ERROR": true
-        }
-      }
-    ]
-  },
   "name": "sample-name",
   "timeSelection": {
     "customSelection": {

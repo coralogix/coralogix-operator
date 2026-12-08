@@ -157,6 +157,14 @@ var ruleGroupCoverageSpecs = []ruleGroupCoverageSpec{
             "jsonKey": "k"
           },
           "name": "severity"
+        },
+        {
+          "jsonExtract": {
+            "destinationField": "destinationFieldText",
+            "destinationFieldText": "text.k",
+            "jsonKey": "k"
+          },
+          "name": "text"
         }
       ]
     },
@@ -256,6 +264,7 @@ var ruleGroupCoverageSpecs = []ruleGroupCoverageSpec{
 			"\"DESTINATION_FIELD_METHODNAME\"",
 			"\"DESTINATION_FIELD_THREADID\"",
 			"\"DESTINATION_FIELD_SEVERITY\"",
+			"\"DESTINATION_FIELD_TEXT\"",
 		},
 	},
 	{

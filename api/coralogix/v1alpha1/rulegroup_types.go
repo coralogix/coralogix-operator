@@ -190,8 +190,12 @@ type RuleGroupExtractTimestampParameters struct {
 
 // RuleGroupJsonExtractParameters is the JsonExtractParameters object of the API.
 type RuleGroupJsonExtractParameters struct {
+	// The destination path in the log text. Required when `destinationFieldType` is `DESTINATION_FIELD_TEXT`: it must be `text` or start with `text.`.
+	// +optional
+	DestinationFieldText *string `json:"destinationFieldText,omitempty"`
+
 	// Destination field. The zero value `DESTINATION_FIELD_CATEGORY_OR_UNSPECIFIED` means the category field.
-	// +kubebuilder:validation:Enum=Category;CLASSNAME;METHODNAME;THREADID;SEVERITY
+	// +kubebuilder:validation:Enum=Category;CLASSNAME;METHODNAME;THREADID;SEVERITY;destinationFieldText
 	DestinationField string `json:"destinationField"`
 
 	// The JSON key whose value is copied. Must not be empty.

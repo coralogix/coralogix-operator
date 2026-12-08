@@ -305,8 +305,8 @@ func (in *OutboundWebhookSpec) toOutgoingWebhookInputDataCreate(ctx context.Cont
 			out.Url = secret29
 		}
 	}
-	if in.OutboundWebhookType.SendLog != nil {
-		secret30, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.sendLog.url", in.OutboundWebhookType.SendLog.Url, in.OutboundWebhookType.SendLog.UrlSecretKeyRef)
+	if in.OutboundWebhookType.MicrosoftTeams != nil {
+		secret30, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.microsoftTeams.url", in.OutboundWebhookType.MicrosoftTeams.Url, in.OutboundWebhookType.MicrosoftTeams.UrlSecretKeyRef)
 		if err != nil {
 			return nil, err
 		}
@@ -314,8 +314,8 @@ func (in *OutboundWebhookSpec) toOutgoingWebhookInputDataCreate(ctx context.Cont
 			out.Url = secret30
 		}
 	}
-	if in.OutboundWebhookType.MicrosoftTeams != nil {
-		secret31, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.microsoftTeams.url", in.OutboundWebhookType.MicrosoftTeams.Url, in.OutboundWebhookType.MicrosoftTeams.UrlSecretKeyRef)
+	if in.OutboundWebhookType.Jira != nil {
+		secret31, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.jira.url", in.OutboundWebhookType.Jira.Url, in.OutboundWebhookType.Jira.UrlSecretKeyRef)
 		if err != nil {
 			return nil, err
 		}
@@ -323,8 +323,8 @@ func (in *OutboundWebhookSpec) toOutgoingWebhookInputDataCreate(ctx context.Cont
 			out.Url = secret31
 		}
 	}
-	if in.OutboundWebhookType.Jira != nil {
-		secret32, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.jira.url", in.OutboundWebhookType.Jira.Url, in.OutboundWebhookType.Jira.UrlSecretKeyRef)
+	if in.OutboundWebhookType.Opsgenie != nil {
+		secret32, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.opsgenie.url", in.OutboundWebhookType.Opsgenie.Url, in.OutboundWebhookType.Opsgenie.UrlSecretKeyRef)
 		if err != nil {
 			return nil, err
 		}
@@ -332,8 +332,8 @@ func (in *OutboundWebhookSpec) toOutgoingWebhookInputDataCreate(ctx context.Cont
 			out.Url = secret32
 		}
 	}
-	if in.OutboundWebhookType.Opsgenie != nil {
-		secret33, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.opsgenie.url", in.OutboundWebhookType.Opsgenie.Url, in.OutboundWebhookType.Opsgenie.UrlSecretKeyRef)
+	if in.OutboundWebhookType.Demisto != nil {
+		secret33, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.demisto.url", in.OutboundWebhookType.Demisto.Url, in.OutboundWebhookType.Demisto.UrlSecretKeyRef)
 		if err != nil {
 			return nil, err
 		}
@@ -341,22 +341,13 @@ func (in *OutboundWebhookSpec) toOutgoingWebhookInputDataCreate(ctx context.Cont
 			out.Url = secret33
 		}
 	}
-	if in.OutboundWebhookType.Demisto != nil {
-		secret34, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.demisto.url", in.OutboundWebhookType.Demisto.Url, in.OutboundWebhookType.Demisto.UrlSecretKeyRef)
+	if in.OutboundWebhookType.MsTeamsWorkflow != nil {
+		secret34, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.msTeamsWorkflow.url", in.OutboundWebhookType.MsTeamsWorkflow.Url, in.OutboundWebhookType.MsTeamsWorkflow.UrlSecretKeyRef)
 		if err != nil {
 			return nil, err
 		}
 		if secret34 != nil {
 			out.Url = secret34
-		}
-	}
-	if in.OutboundWebhookType.MsTeamsWorkflow != nil {
-		secret35, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.msTeamsWorkflow.url", in.OutboundWebhookType.MsTeamsWorkflow.Url, in.OutboundWebhookType.MsTeamsWorkflow.UrlSecretKeyRef)
-		if err != nil {
-			return nil, err
-		}
-		if secret35 != nil {
-			out.Url = secret35
 		}
 	}
 	return out, nil
@@ -377,8 +368,8 @@ func (in *OutboundWebhookAwsEventBridgeConfig) toAwsEventBridgeConfigUpdate(ctx 
 func (in *OutboundWebhookDemistoConfig) toDemistoConfigUpdate(ctx context.Context, namespace string) (*outgoingwebhooksservice.DemistoConfig, error) {
 	out := &outgoingwebhooksservice.DemistoConfig{}
 	out.Payload = in.Payload
-	v37 := in.Uuid
-	out.Uuid = &v37
+	v36 := in.Uuid
+	out.Uuid = &v36
 	return out, nil
 }
 
@@ -392,18 +383,18 @@ func (in *OutboundWebhookEmailGroupConfig) toEmailGroupConfigUpdate(ctx context.
 // toGenericWebhookConfigUpdate converts the OutboundWebhookGenericWebhookConfig to the API type GenericWebhookConfig.
 func (in *OutboundWebhookGenericWebhookConfig) toGenericWebhookConfigUpdate(ctx context.Context, namespace string) (*outgoingwebhooksservice.GenericWebhookConfig, error) {
 	out := &outgoingwebhooksservice.GenericWebhookConfig{}
-	secret42, err := ResolveSecretValues(ctx, namespace, "spec.genericWebhook.headers", in.Headers, in.HeadersFromSecret)
+	secret41, err := ResolveSecretValues(ctx, namespace, "spec.genericWebhook.headers", in.Headers, in.HeadersFromSecret)
 	if err != nil {
 		return nil, err
 	}
-	if len(secret42) != 0 {
-		out.Headers = secret42
+	if len(secret41) != 0 {
+		out.Headers = secret41
 	}
-	v43, err := outboundWebhookMethodTypeToAPI(in.Method)
+	v42, err := outboundWebhookMethodTypeToAPI(in.Method)
 	if err != nil {
 		return nil, fmt.Errorf("spec.genericWebhook.method: %w", err)
 	}
-	out.Method = v43
+	out.Method = v42
 	out.Payload = in.Payload
 	out.Uuid = in.Uuid
 	return out, nil
@@ -413,11 +404,11 @@ func (in *OutboundWebhookGenericWebhookConfig) toGenericWebhookConfigUpdate(ctx 
 func (in *OutboundWebhookIbmEventNotificationsConfig) toIbmEventNotificationsConfigUpdate(ctx context.Context, namespace string) (*outgoingwebhooksservice.IbmEventNotificationsConfig, error) {
 	out := &outgoingwebhooksservice.IbmEventNotificationsConfig{}
 	if in.EndpointType != nil {
-		v45, err := outboundWebhookEndpointTypeToAPI(*in.EndpointType)
+		v44, err := outboundWebhookEndpointTypeToAPI(*in.EndpointType)
 		if err != nil {
 			return nil, fmt.Errorf("spec.ibmEventNotifications.endpointType: %w", err)
 		}
-		out.EndpointType = &v45
+		out.EndpointType = &v44
 	}
 	out.EventNotificationsInstanceId = in.EventNotificationsInstanceId
 	out.RegionId = in.RegionId
@@ -429,12 +420,12 @@ func (in *OutboundWebhookIbmEventNotificationsConfig) toIbmEventNotificationsCon
 // toJiraConfigUpdate converts the OutboundWebhookJiraConfig to the API type JiraConfig.
 func (in *OutboundWebhookJiraConfig) toJiraConfigUpdate(ctx context.Context, namespace string) (*outgoingwebhooksservice.JiraConfig, error) {
 	out := &outgoingwebhooksservice.JiraConfig{}
-	secret47, err := ResolveSecretValue(ctx, namespace, "spec.jira.apiToken", in.ApiToken, in.ApiTokenSecretKeyRef)
+	secret46, err := ResolveSecretValue(ctx, namespace, "spec.jira.apiToken", in.ApiToken, in.ApiTokenSecretKeyRef)
 	if err != nil {
 		return nil, err
 	}
-	if secret47 != nil {
-		out.ApiToken = *secret47
+	if secret46 != nil {
+		out.ApiToken = *secret46
 	}
 	out.Email = in.Email
 	out.ProjectKey = in.ProjectKey
@@ -444,12 +435,12 @@ func (in *OutboundWebhookJiraConfig) toJiraConfigUpdate(ctx context.Context, nam
 // toPagerDutyConfigUpdate converts the OutboundWebhookPagerDutyConfig to the API type PagerDutyConfig.
 func (in *OutboundWebhookPagerDutyConfig) toPagerDutyConfigUpdate(ctx context.Context, namespace string) (*outgoingwebhooksservice.PagerDutyConfig, error) {
 	out := &outgoingwebhooksservice.PagerDutyConfig{}
-	secret49, err := ResolveSecretValue(ctx, namespace, "spec.pagerDuty.serviceKey", in.ServiceKey, in.ServiceKeySecretKeyRef)
+	secret48, err := ResolveSecretValue(ctx, namespace, "spec.pagerDuty.serviceKey", in.ServiceKey, in.ServiceKeySecretKeyRef)
 	if err != nil {
 		return nil, err
 	}
-	if secret49 != nil {
-		out.ServiceKey = *secret49
+	if secret48 != nil {
+		out.ServiceKey = *secret48
 	}
 	return out, nil
 }
@@ -465,26 +456,26 @@ func (in *OutboundWebhookSendLogConfig) toSendLogConfigUpdate(ctx context.Contex
 // toAttachmentUpdate converts the OutboundWebhookAttachment to the API type Attachment.
 func (in *OutboundWebhookAttachment) toAttachmentUpdate(ctx context.Context, namespace string) (*outgoingwebhooksservice.Attachment, error) {
 	out := &outgoingwebhooksservice.Attachment{}
-	v54 := in.IsActive
-	out.IsActive = &v54
-	v55, err := outboundWebhookAttachmentTypeToAPI(in.Type)
+	v53 := in.IsActive
+	out.IsActive = &v53
+	v54, err := outboundWebhookAttachmentTypeToAPI(in.Type)
 	if err != nil {
 		return nil, fmt.Errorf("spec.slack.attachments[].type: %w", err)
 	}
-	out.Type = v55
+	out.Type = v54
 	return out, nil
 }
 
 // toDigestUpdate converts the OutboundWebhookDigest to the API type Digest.
 func (in *OutboundWebhookDigest) toDigestUpdate(ctx context.Context, namespace string) (*outgoingwebhooksservice.Digest, error) {
 	out := &outgoingwebhooksservice.Digest{}
-	v59 := in.IsActive
-	out.IsActive = &v59
-	v60, err := outboundWebhookDigestTypeToAPI(in.Type)
+	v58 := in.IsActive
+	out.IsActive = &v58
+	v59, err := outboundWebhookDigestTypeToAPI(in.Type)
 	if err != nil {
 		return nil, fmt.Errorf("spec.slack.digests[].type: %w", err)
 	}
-	out.Type = v60
+	out.Type = v59
 	return out, nil
 }
 
@@ -492,28 +483,28 @@ func (in *OutboundWebhookDigest) toDigestUpdate(ctx context.Context, namespace s
 func (in *OutboundWebhookSlackConfig) toSlackConfigUpdate(ctx context.Context, namespace string) (*outgoingwebhooksservice.SlackConfig, error) {
 	out := &outgoingwebhooksservice.SlackConfig{}
 	if len(in.Attachments) != 0 {
-		v52 := make([]outgoingwebhooksservice.Attachment, 0, len(in.Attachments))
-		for _, e53 := range in.Attachments {
-			v56, err := e53.toAttachmentUpdate(ctx, namespace)
+		v51 := make([]outgoingwebhooksservice.Attachment, 0, len(in.Attachments))
+		for _, e52 := range in.Attachments {
+			v55, err := e52.toAttachmentUpdate(ctx, namespace)
 			if err != nil {
 				return nil, err
 			}
-			v52 = append(v52, *v56)
+			v51 = append(v51, *v55)
 		}
-		out.Attachments = v52
+		out.Attachments = v51
 	} else {
 		out.Attachments = []outgoingwebhooksservice.Attachment{}
 	}
 	if len(in.Digests) != 0 {
-		v57 := make([]outgoingwebhooksservice.Digest, 0, len(in.Digests))
-		for _, e58 := range in.Digests {
-			v61, err := e58.toDigestUpdate(ctx, namespace)
+		v56 := make([]outgoingwebhooksservice.Digest, 0, len(in.Digests))
+		for _, e57 := range in.Digests {
+			v60, err := e57.toDigestUpdate(ctx, namespace)
 			if err != nil {
 				return nil, err
 			}
-			v57 = append(v57, *v61)
+			v56 = append(v56, *v60)
 		}
-		out.Digests = v57
+		out.Digests = v56
 	} else {
 		out.Digests = []outgoingwebhooksservice.Digest{}
 	}
@@ -524,46 +515,46 @@ func (in *OutboundWebhookSlackConfig) toSlackConfigUpdate(ctx context.Context, n
 func (in *OutboundWebhookSpec) toOutgoingWebhookInputDataUpdate(ctx context.Context, namespace string) (*outgoingwebhooksservice.OutgoingWebhookInputData, error) {
 	out := &outgoingwebhooksservice.OutgoingWebhookInputData{}
 	if in.OutboundWebhookType.AwsEventBridge != nil {
-		v36, err := in.OutboundWebhookType.AwsEventBridge.toAwsEventBridgeConfigUpdate(ctx, namespace)
+		v35, err := in.OutboundWebhookType.AwsEventBridge.toAwsEventBridgeConfigUpdate(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.AwsEventBridge = v36
+		out.AwsEventBridge = v35
 	}
 	if in.OutboundWebhookType.Demisto != nil {
-		v38, err := in.OutboundWebhookType.Demisto.toDemistoConfigUpdate(ctx, namespace)
+		v37, err := in.OutboundWebhookType.Demisto.toDemistoConfigUpdate(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.Demisto = v38
+		out.Demisto = v37
 	}
 	if in.OutboundWebhookType.EmailGroup != nil {
-		v41, err := in.OutboundWebhookType.EmailGroup.toEmailGroupConfigUpdate(ctx, namespace)
+		v40, err := in.OutboundWebhookType.EmailGroup.toEmailGroupConfigUpdate(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.EmailGroup = v41
+		out.EmailGroup = v40
 	}
 	if in.OutboundWebhookType.GenericWebhook != nil {
-		v44, err := in.OutboundWebhookType.GenericWebhook.toGenericWebhookConfigUpdate(ctx, namespace)
+		v43, err := in.OutboundWebhookType.GenericWebhook.toGenericWebhookConfigUpdate(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.GenericWebhook = v44
+		out.GenericWebhook = v43
 	}
 	if in.OutboundWebhookType.IbmEventNotifications != nil {
-		v46, err := in.OutboundWebhookType.IbmEventNotifications.toIbmEventNotificationsConfigUpdate(ctx, namespace)
+		v45, err := in.OutboundWebhookType.IbmEventNotifications.toIbmEventNotificationsConfigUpdate(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.IbmEventNotifications = v46
+		out.IbmEventNotifications = v45
 	}
 	if in.OutboundWebhookType.Jira != nil {
-		v48, err := in.OutboundWebhookType.Jira.toJiraConfigUpdate(ctx, namespace)
+		v47, err := in.OutboundWebhookType.Jira.toJiraConfigUpdate(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.Jira = v48
+		out.Jira = v47
 	}
 	if in.OutboundWebhookType.MicrosoftTeams != nil {
 		out.MicrosoftTeams = map[string]interface{}{}
@@ -576,28 +567,37 @@ func (in *OutboundWebhookSpec) toOutgoingWebhookInputDataUpdate(ctx context.Cont
 		out.Opsgenie = map[string]interface{}{}
 	}
 	if in.OutboundWebhookType.PagerDuty != nil {
-		v50, err := in.OutboundWebhookType.PagerDuty.toPagerDutyConfigUpdate(ctx, namespace)
+		v49, err := in.OutboundWebhookType.PagerDuty.toPagerDutyConfigUpdate(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.PagerDuty = v50
+		out.PagerDuty = v49
 	}
 	if in.OutboundWebhookType.SendLog != nil {
-		v51, err := in.OutboundWebhookType.SendLog.toSendLogConfigUpdate(ctx, namespace)
+		v50, err := in.OutboundWebhookType.SendLog.toSendLogConfigUpdate(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.SendLog = v51
+		out.SendLog = v50
 	}
 	if in.OutboundWebhookType.Slack != nil {
-		v62, err := in.OutboundWebhookType.Slack.toSlackConfigUpdate(ctx, namespace)
+		v61, err := in.OutboundWebhookType.Slack.toSlackConfigUpdate(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.Slack = v62
+		out.Slack = v61
 	}
 	if in.OutboundWebhookType.GenericWebhook != nil {
-		secret63, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.genericWebhook.url", in.OutboundWebhookType.GenericWebhook.Url, in.OutboundWebhookType.GenericWebhook.UrlSecretKeyRef)
+		secret62, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.genericWebhook.url", in.OutboundWebhookType.GenericWebhook.Url, in.OutboundWebhookType.GenericWebhook.UrlSecretKeyRef)
+		if err != nil {
+			return nil, err
+		}
+		if secret62 != nil {
+			out.Url = secret62
+		}
+	}
+	if in.OutboundWebhookType.Slack != nil {
+		secret63, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.slack.url", in.OutboundWebhookType.Slack.Url, in.OutboundWebhookType.Slack.UrlSecretKeyRef)
 		if err != nil {
 			return nil, err
 		}
@@ -605,8 +605,8 @@ func (in *OutboundWebhookSpec) toOutgoingWebhookInputDataUpdate(ctx context.Cont
 			out.Url = secret63
 		}
 	}
-	if in.OutboundWebhookType.Slack != nil {
-		secret64, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.slack.url", in.OutboundWebhookType.Slack.Url, in.OutboundWebhookType.Slack.UrlSecretKeyRef)
+	if in.OutboundWebhookType.MicrosoftTeams != nil {
+		secret64, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.microsoftTeams.url", in.OutboundWebhookType.MicrosoftTeams.Url, in.OutboundWebhookType.MicrosoftTeams.UrlSecretKeyRef)
 		if err != nil {
 			return nil, err
 		}
@@ -614,8 +614,8 @@ func (in *OutboundWebhookSpec) toOutgoingWebhookInputDataUpdate(ctx context.Cont
 			out.Url = secret64
 		}
 	}
-	if in.OutboundWebhookType.SendLog != nil {
-		secret65, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.sendLog.url", in.OutboundWebhookType.SendLog.Url, in.OutboundWebhookType.SendLog.UrlSecretKeyRef)
+	if in.OutboundWebhookType.Jira != nil {
+		secret65, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.jira.url", in.OutboundWebhookType.Jira.Url, in.OutboundWebhookType.Jira.UrlSecretKeyRef)
 		if err != nil {
 			return nil, err
 		}
@@ -623,8 +623,8 @@ func (in *OutboundWebhookSpec) toOutgoingWebhookInputDataUpdate(ctx context.Cont
 			out.Url = secret65
 		}
 	}
-	if in.OutboundWebhookType.MicrosoftTeams != nil {
-		secret66, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.microsoftTeams.url", in.OutboundWebhookType.MicrosoftTeams.Url, in.OutboundWebhookType.MicrosoftTeams.UrlSecretKeyRef)
+	if in.OutboundWebhookType.Opsgenie != nil {
+		secret66, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.opsgenie.url", in.OutboundWebhookType.Opsgenie.Url, in.OutboundWebhookType.Opsgenie.UrlSecretKeyRef)
 		if err != nil {
 			return nil, err
 		}
@@ -632,8 +632,8 @@ func (in *OutboundWebhookSpec) toOutgoingWebhookInputDataUpdate(ctx context.Cont
 			out.Url = secret66
 		}
 	}
-	if in.OutboundWebhookType.Jira != nil {
-		secret67, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.jira.url", in.OutboundWebhookType.Jira.Url, in.OutboundWebhookType.Jira.UrlSecretKeyRef)
+	if in.OutboundWebhookType.Demisto != nil {
+		secret67, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.demisto.url", in.OutboundWebhookType.Demisto.Url, in.OutboundWebhookType.Demisto.UrlSecretKeyRef)
 		if err != nil {
 			return nil, err
 		}
@@ -641,31 +641,13 @@ func (in *OutboundWebhookSpec) toOutgoingWebhookInputDataUpdate(ctx context.Cont
 			out.Url = secret67
 		}
 	}
-	if in.OutboundWebhookType.Opsgenie != nil {
-		secret68, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.opsgenie.url", in.OutboundWebhookType.Opsgenie.Url, in.OutboundWebhookType.Opsgenie.UrlSecretKeyRef)
+	if in.OutboundWebhookType.MsTeamsWorkflow != nil {
+		secret68, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.msTeamsWorkflow.url", in.OutboundWebhookType.MsTeamsWorkflow.Url, in.OutboundWebhookType.MsTeamsWorkflow.UrlSecretKeyRef)
 		if err != nil {
 			return nil, err
 		}
 		if secret68 != nil {
 			out.Url = secret68
-		}
-	}
-	if in.OutboundWebhookType.Demisto != nil {
-		secret69, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.demisto.url", in.OutboundWebhookType.Demisto.Url, in.OutboundWebhookType.Demisto.UrlSecretKeyRef)
-		if err != nil {
-			return nil, err
-		}
-		if secret69 != nil {
-			out.Url = secret69
-		}
-	}
-	if in.OutboundWebhookType.MsTeamsWorkflow != nil {
-		secret70, err := ResolveSecretValue(ctx, namespace, "spec.outboundWebhookType.msTeamsWorkflow.url", in.OutboundWebhookType.MsTeamsWorkflow.Url, in.OutboundWebhookType.MsTeamsWorkflow.UrlSecretKeyRef)
-		if err != nil {
-			return nil, err
-		}
-		if secret70 != nil {
-			out.Url = secret70
 		}
 	}
 	return out, nil
@@ -693,9 +675,6 @@ func (in *OutboundWebhookSpecOutboundWebhookType) addSecretNames(names map[strin
 	}
 	if in.PagerDuty != nil {
 		in.PagerDuty.addSecretNames(names)
-	}
-	if in.SendLog != nil {
-		in.SendLog.addSecretNames(names)
 	}
 	if in.MicrosoftTeams != nil {
 		in.MicrosoftTeams.addSecretNames(names)
@@ -735,13 +714,6 @@ func (in *OutboundWebhookSlackConfig) addSecretNames(names map[string]bool) {
 func (in *OutboundWebhookPagerDutyConfig) addSecretNames(names map[string]bool) {
 	if in.ServiceKeySecretKeyRef != nil {
 		names[in.ServiceKeySecretKeyRef.Name] = true
-	}
-}
-
-// addSecretNames adds the names of the Secrets that the OutboundWebhookSendLogConfig reads.
-func (in *OutboundWebhookSendLogConfig) addSecretNames(names map[string]bool) {
-	if in.UrlSecretKeyRef != nil {
-		names[in.UrlSecretKeyRef.Name] = true
 	}
 }
 

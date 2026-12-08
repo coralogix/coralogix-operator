@@ -2,9 +2,6 @@ resource: CustomRole
 mode: existing
 validators:
   inferred: true
-  fields:
-    spec.parentRoleName:
-      remove: ['+kubebuilder:validation:XValidation:rule="self == oldSelf",message="spec.parentRoleName is immutable"']
 api:
   operations:
     create: RoleManagementService_CreateRole

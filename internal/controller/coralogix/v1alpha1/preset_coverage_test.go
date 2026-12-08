@@ -40,6 +40,8 @@ type presetCoverageSpec struct {
 	expect []string
 }
 
+// No spec sends these values: the contract marks them untestable (valueRequires).
+//   - the value SERVICE_NOW of connectorType (component notification_center.ConnectorType): no system parent preset is known for a test
 var presetCoverageSpecs = []presetCoverageSpec{
 	{
 		name: "full spec",

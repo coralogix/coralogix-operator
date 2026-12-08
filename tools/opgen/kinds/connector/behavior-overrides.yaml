@@ -75,5 +75,5 @@ enums:
     zero: unspecified
     rejectZero: true
     rejected:
-      - {value: TEST_NOTIFICATIONS, reason: the released CRD never accepted this value}
+      - {value: TEST_NOTIFICATIONS, reason: the API answers 400 to a config override for test notifications}
       - {value: OLLY_SCHEDULED_TASKS, reason: the released CRD never accepted this value}

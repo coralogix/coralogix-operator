@@ -25,4 +25,4 @@ spec:
       totalEvents:
         query: sum(rate(coralogix_e2e_events_total[1m]))
   window:
-    timeFrame: 7d
+    timeFrame: 1Day

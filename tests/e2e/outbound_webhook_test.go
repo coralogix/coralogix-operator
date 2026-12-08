@@ -110,7 +110,6 @@ var _ = Describe("OutboundWebhook", Ordered, func() {
 	It("should deny creation of OutboundWebhook with two types", func(ctx context.Context) {
 		outBoundWebhook.Spec.OutboundWebhookType.SendLog = &coralogixv1alpha1.OutboundWebhookSendLogConfig{
 			Payload: `{"key1": "value1", "key2": "value2"}`,
-			Url:     ptr.To("https://example.com"),
 		}
 		err := crClient.Create(ctx, outBoundWebhook)
 		Expect(err.Error()).To(ContainSubstring("Exactly one of genericWebhook, slack, pagerDuty, sendLog, emailGroup, microsoftTeams, jira, opsgenie, demisto, awsEventBridge, ibmEventNotifications, msTeamsWorkflow must be set"))

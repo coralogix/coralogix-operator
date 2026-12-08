@@ -105,7 +105,7 @@ type AlertSchedulerTimeframe struct {
 	StartTime string `json:"startTime"`
 
 	// Timezone.
-	// +kubebuilder:validation:Pattern=`^UTC[+-]\d{1,2}$`
+	// +kubebuilder:validation:MinLength=1
 	Timezone string `json:"timezone"`
 }
 

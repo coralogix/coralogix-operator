@@ -14,7 +14,7 @@
     {"path":"configOverrides[].messageConfig.fields[].fieldName","target":"configOverrides[].messageConfig.fields[].fieldName"},
     {"path":"configOverrides[].messageConfig.fields[].template","target":"configOverrides[].messageConfig.fields[].template","absent":"zero"},
     {"path":"configOverrides[].payloadType","target":"configOverrides[].payloadType"},
-    {"path":"connectorType","target":"connectorType","enum":{"CONNECTOR_TYPE_UNSPECIFIED":null,"EMAIL":"email","EVENTBRIDGE":"eventBridge","GENERIC_HTTPS":"genericHttps","INCIDENT_IO":"incidentIo","MICROSOFT_TEAMS":"microsoftTeams","PAGERDUTY":"pagerDuty","PAGERDUTY_INCIDENTS":"pagerDutyIncidents","SLACK":"slack","ZENDESK":"zendesk"},"enumRefused":{"IBM_EVENT_NOTIFICATIONS":"the released CRD never accepted this value","SERVICE_NOW":"the released CRD never accepted this value"}},
+    {"path":"connectorType","target":"connectorType","enum":{"CONNECTOR_TYPE_UNSPECIFIED":null,"EMAIL":"email","EVENTBRIDGE":"eventBridge","GENERIC_HTTPS":"genericHttps","INCIDENT_IO":"incidentIo","MICROSOFT_TEAMS":"microsoftTeams","PAGERDUTY":"pagerDuty","PAGERDUTY_INCIDENTS":"pagerDutyIncidents","SERVICE_NOW":"serviceNow","SLACK":"slack","ZENDESK":"zendesk"},"enumRefused":{"IBM_EVENT_NOTIFICATIONS":"the released CRD never accepted this value"}},
     {"path":"createTime","omit":"computed"},
     {"path":"description","target":"description","absent":"zero"},
     {"path":"entityType","target":"entityType","enum":{"ALERTS":"alerts","CASES":"cases","ENTITY_TYPE_UNSPECIFIED":null},"enumRefused":{"OLLY_SCHEDULED_TASKS":"the released CRD never accepted this value","TEST_NOTIFICATIONS":"the released CRD never accepted this value"}},

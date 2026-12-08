@@ -1583,7 +1583,14 @@ func (b *builder) enum(t *model.Type, path string) (*enumMap, error) {
 				}
 			}
 		}
-		if len(values) != len(t.Values) || len(line.Aliases) != 0 {
+		// A released value that the contract accepts again is an accepted value, so a contract
+		// change never stops the run here.
+		for _, r := range line.Released {
+			if _, ok := seen[r.Value]; !ok {
+				e.Released = append(e.Released, r.Value)
+			}
+		}
+		if len(values) != len(t.Values) || len(line.Aliases) != 0 || len(e.Released) != 0 {
 			b.usedEnums[t.Schema] = true
 		} else {
 			for i, v := range t.Values {

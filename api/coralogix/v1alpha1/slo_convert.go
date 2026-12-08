@@ -627,10 +627,12 @@ func sLOMissingDataStrategyToAPI(value string) (slosservice.MissingDataStrategy,
 // sLOSloTimeFrameValues maps each value of the spec to the API value.
 var sLOSloTimeFrameValues = map[string]slosservice.SloTimeFrame{
 	"unspecified": slosservice.SLOTIMEFRAME_SLO_TIME_FRAME_UNSPECIFIED,
+	"1Day":        slosservice.SLOTIMEFRAME_SLO_TIME_FRAME_1_DAY,
 	"7d":          slosservice.SLOTIMEFRAME_SLO_TIME_FRAME_7_DAYS,
 	"14d":         slosservice.SLOTIMEFRAME_SLO_TIME_FRAME_14_DAYS,
 	"21d":         slosservice.SLOTIMEFRAME_SLO_TIME_FRAME_21_DAYS,
 	"28d":         slosservice.SLOTIMEFRAME_SLO_TIME_FRAME_28_DAYS,
+	"30Days":      slosservice.SLOTIMEFRAME_SLO_TIME_FRAME_30_DAYS,
 }
 
 // sLOSloTimeFrameToAPI returns the API value of a spec value.

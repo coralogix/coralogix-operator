@@ -306,8 +306,9 @@ func (in *GlobalRouterSpec) toGlobalRouterUpdate(ctx context.Context, namespace 
 
 // globalRouterNotificationCenterEntityTypeValues maps each value of the spec to the API value.
 var globalRouterNotificationCenterEntityTypeValues = map[string]globalroutersservice.NotificationCenterEntityType{
-	"alerts": globalroutersservice.NOTIFICATIONCENTERENTITYTYPE_ALERTS,
-	"cases":  globalroutersservice.NOTIFICATIONCENTERENTITYTYPE_CASES,
+	"alerts":            globalroutersservice.NOTIFICATIONCENTERENTITYTYPE_ALERTS,
+	"testNotifications": globalroutersservice.NOTIFICATIONCENTERENTITYTYPE_TEST_NOTIFICATIONS,
+	"cases":             globalroutersservice.NOTIFICATIONCENTERENTITYTYPE_CASES,
 }
 
 // globalRouterNotificationCenterEntityTypeToAPI returns the API value of a spec value.

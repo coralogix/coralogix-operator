@@ -122,6 +122,19 @@ var globalRouterCoverageSpecs = []globalRouterCoverageSpec{
   },
   "fallbackTargets": [
     {
+      "entityType": "testNotifications",
+      "target": {
+        "connector": {
+          "resourceRef": {
+            "name": "connector-sample"
+          }
+        },
+        "customDetails": {
+          "key": "sample-custom-details"
+        }
+      }
+    },
+    {
       "entityType": "cases",
       "target": {
         "connector": {
@@ -171,6 +184,7 @@ var globalRouterCoverageSpecs = []globalRouterCoverageSpec{
 }`,
 		expect: []string{
 			"\"ALERTS\"",
+			"\"TEST_NOTIFICATIONS\"",
 			"\"CASES\"",
 		},
 	},

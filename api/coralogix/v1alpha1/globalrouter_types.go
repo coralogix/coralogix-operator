@@ -77,7 +77,7 @@ type GlobalRouterRoutingTarget struct {
 // GlobalRouterFallbackTarget is the FallbackTarget object of the API.
 type GlobalRouterFallbackTarget struct {
 	// Entity type.
-	// +kubebuilder:validation:Enum=alerts;cases
+	// +kubebuilder:validation:Enum=alerts;testNotifications;cases
 	EntityType string `json:"entityType"`
 
 	// Defines routing target for notifications
@@ -109,7 +109,7 @@ type GlobalRouterRoutingRule struct {
 	CustomDetails map[string]string `json:"customDetails,omitempty"`
 
 	// +optional
-	// +kubebuilder:validation:Enum=alerts;cases
+	// +kubebuilder:validation:Enum=alerts;testNotifications;cases
 	EntityType *string `json:"entityType,omitempty"`
 
 	// Display name.

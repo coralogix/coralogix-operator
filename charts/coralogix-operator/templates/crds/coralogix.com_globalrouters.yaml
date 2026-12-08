@@ -150,6 +150,7 @@ spec:
                       description: Entity type.
                       enum:
                       - alerts
+                      - testNotifications
                       - cases
                       type: string
                     target:
@@ -271,6 +272,7 @@ spec:
                     entityType:
                       enum:
                       - alerts
+                      - testNotifications
                       - cases
                       type: string
                     name:

@@ -154,6 +154,14 @@ const (
             "jsonKey": "k"
           },
           "name": "severity"
+        },
+        {
+          "jsonExtract": {
+            "destinationField": "destinationFieldText",
+            "destinationFieldText": "text.k",
+            "jsonKey": "k"
+          },
+          "name": "text"
         }
       ]
     },

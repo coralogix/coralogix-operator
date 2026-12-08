@@ -112,8 +112,6 @@ types:
     fields:
       destinationFieldType: {name: destinationField, required: true}
       rule: {name: jsonKey}
-      # The released CRD never had it, and the CR rejects the value that needs it.
-      destinationFieldText: {skip: true}
   ExtractTimestampParameters:
     fields:
       standard: {name: fieldFormatStandard, required: true}
@@ -146,5 +144,3 @@ enums:
   DestinationField:
     zero: Category
     names: {DESTINATION_FIELD_CLASSNAME: CLASSNAME, DESTINATION_FIELD_METHODNAME: METHODNAME, DESTINATION_FIELD_THREADID: THREADID, DESTINATION_FIELD_SEVERITY: SEVERITY}
-    rejected:
-      - {value: DESTINATION_FIELD_TEXT, reason: the released CRD never accepted this value}

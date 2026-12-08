@@ -163,7 +163,7 @@ func getSampleView(name, folderName, namespace string) *coralogixv1alpha1.View {
 					Seconds: 900,
 				},
 			},
-			Filters: coralogixv1alpha1.ViewSelectedFilters{
+			Filters: &coralogixv1alpha1.ViewSelectedFilters{
 				Filters: []coralogixv1alpha1.ViewsV1Filter{
 					{Name: "applicationName", SelectedValues: map[string]bool{
 						"sample-app": true,
