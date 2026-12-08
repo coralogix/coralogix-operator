@@ -45,6 +45,9 @@ type coverage struct {
 	label    map[coverageKey]string
 	covered  map[coverageKey]bool
 	skipped  map[coverageKey]bool
+	// fileSkipped holds the skips of e2e.yaml (skipValues, skipChoices). The live tests never send
+	// them; the offline coverage test does (offlineSweep).
+	fileSkipped map[coverageKey]bool
 	// untestable holds the reason of each value that the untestable knob of the contract skips.
 	untestable map[coverageKey]string
 	// whenNamed holds the keys that a when entry of e2e.yaml names.
@@ -68,7 +71,7 @@ type coverage struct {
 }
 
 func newCoverage(d *kindData, file *e2eFile) (*coverage, error) {
-	c := &coverage{coupled: map[string]bool{}, coupledKeys: map[coverageKey]bool{}, label: map[coverageKey]string{}, covered: map[coverageKey]bool{}, skipped: map[coverageKey]bool{}, owner: map[*crType]string{}, crOnly: map[coverageKey]bool{}}
+	c := &coverage{coupled: map[string]bool{}, coupledKeys: map[coverageKey]bool{}, label: map[coverageKey]string{}, covered: map[coverageKey]bool{}, skipped: map[coverageKey]bool{}, fileSkipped: map[coverageKey]bool{}, owner: map[*crType]string{}, crOnly: map[coverageKey]bool{}}
 	c.pinned = pinnedByFile(file)
 	c.walk(d.Spec, d.Kind, "", map[*crType]bool{})
 	if err := c.readSkips(file); err != nil {
@@ -210,6 +213,7 @@ func (c *coverage) readSkips(file *e2eFile) error {
 				return &shapeError{code: codeE2ESkipUnused, path: e2eFileName + ":skipValues." + component, msg: fmt.Sprintf("the spec has no enum %s with the accepted value %s", component, value)}
 			}
 			c.skipped[key] = true
+			c.fileSkipped[key] = true
 		}
 	}
 	for _, component := range sortedKeys(file.SkipChoices) {
@@ -219,9 +223,41 @@ func (c *coverage) readSkips(file *e2eFile) error {
 				return &shapeError{code: codeE2ESkipUnused, path: e2eFileName + ":skipChoices." + component, msg: fmt.Sprintf("the spec has no oneOf in %s with the arm %s", component, arm)}
 			}
 			c.skipped[key] = true
+			c.fileSkipped[key] = true
 		}
 	}
 	return nil
+}
+
+// offlineSweep builds the specs that only the offline coverage test checks: copies that send the
+// values and arms that e2e.yaml skips, and the values below a skipped arm. A skip says that the live
+// API cannot take the value in the test account; CRD admission and the Create request need no
+// account, so the offline test still checks them. The values that the untestable knob of the
+// contract skips stay skipped. It returns the copies, and the labels of the skipped values that no
+// copy could send, such as a coupled value without a when entry. It gives back the state of the
+// coverage when it ends, so the checks of the live specs read the skips as before.
+func (c *coverage) offlineSweep(v *sampleValues, d *kindData) ([]sweepCopy, []string, error) {
+	if len(c.fileSkipped) == 0 {
+		return nil, nil, nil
+	}
+	skipped, live, covered := maps.Clone(c.skipped), c.live, maps.Clone(c.covered)
+	defer func() { c.skipped, c.live, c.covered = skipped, live, covered }()
+	for key := range c.fileSkipped {
+		delete(c.skipped, key)
+	}
+	c.live = map[coverageKey]bool{}
+	c.markLive(d.Spec, map[*crType]bool{})
+	v.record, v.sweeping = true, true
+	steps, err := c.sweep(v, d)
+	v.record, v.sweeping = false, false
+	if err != nil {
+		return nil, nil, err
+	}
+	var copies []sweepCopy
+	for _, step := range steps {
+		copies = append(copies, step...)
+	}
+	return copies, c.missing(), nil
 }
 
 // mark records that a test sends the key.
