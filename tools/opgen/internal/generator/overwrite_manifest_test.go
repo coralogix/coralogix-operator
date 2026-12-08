@@ -37,6 +37,9 @@ func TestOverwriteKindManifestSaysHowTheCRShowsTheAPI(t *testing.T) {
 	if got := entryOf(t, m, "policies[].tags"); got.Target != "policies[].tags" || got.JoinedBy != "," || got.Collection != manifest.CollectionList {
 		t.Errorf("a string that the CR shows as a list: %+v", got)
 	}
+	if got := entryOf(t, m, "policies[].level"); !slices.Equal(got.AbsentWhenSet, []string{"policies[].enabled", "policies[].tags"}) {
+		t.Errorf("a field that the service fills when a sibling holds a value: %+v", got)
+	}
 	if got := entryOf(t, m, "policies[].rules"); !got.Inline || got.Target != "" || got.Omit != "" {
 		t.Errorf("an object that has no place in the CR: %+v", got)
 	}
@@ -100,6 +103,9 @@ func TestOverwriteKindManifestTakesNewFieldsWithoutOverrides(t *testing.T) {
 		t.Errorf("a new field of the owner: %+v", got)
 	}
 	level := entryOf(t, m, "policies[].level")
+	if len(level.AbsentWhenSet) != 2 {
+		t.Errorf("the line of the field stays: %+v", level)
+	}
 	if got := level.Enum["THING_POLICY_LEVEL_MEDIUM"]; got == nil || *got != "medium" {
 		t.Errorf("a new enum value has a spelling: %v", level.Enum)
 	}

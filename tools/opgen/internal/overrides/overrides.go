@@ -664,6 +664,13 @@ type Field struct {
 	// the operator refuses. It changes only the manifest, which a tool that renders configuration
 	// reads. The line can set no other key.
 	DropItemWhen any `yaml:"dropItemWhen"`
+	// AbsentWhenSet lists API properties of sibling fields in the same object. It states that a
+	// renderer must treat this field as missing when the API holds a value for any of them: the
+	// service fills the field itself, so a read of it is not what a user wrote. An enum zero value is
+	// no value, and a present object is one. It changes only the manifest, which a tool that renders
+	// configuration reads. The CR keeps the field, and no request changes. Mode existing only. The
+	// line can set no other key.
+	AbsentWhenSet []string `yaml:"absentWhenSet"`
 }
 
 // IntegerName is one CR spelling of an integer API value.
@@ -908,7 +915,7 @@ func (f *File) check() error {
 	}
 	for _, line := range f.Lines() {
 		field := f.Types[line.Component].Fields[line.Field]
-		if !field.Skip && !field.ReleasedLimits && !field.SendNullAsEmpty && len(field.CreateAs) == 0 && field.Ref == nil && !field.ReadOnly && !field.Required && !field.Optional && !field.OmitEmptyInRequest && field.Name == "" && !field.RequireOne && field.Unwrap == nil && len(field.RequestValueBy) == 0 && field.Collection == "" && field.ListMapKey == "" && field.EmptyObject == "" && field.RequestAs == "" && field.UpdateAs == "" && field.UpdateDefault == "" && field.ItemName == "" && !field.Inline && field.JoinedBy == "" && field.Description == "" && !field.Immutable && len(field.IntegerNames) == 0 && !field.SetByHook && !field.ServerOwned && !field.SecretRef && len(field.InArms) == 0 && field.ValueFrom == nil && !field.NumericString && field.DropItemWhen == nil && !field.ResponseMap && !field.Negate {
+		if !field.Skip && !field.ReleasedLimits && !field.SendNullAsEmpty && len(field.CreateAs) == 0 && field.Ref == nil && !field.ReadOnly && !field.Required && !field.Optional && !field.OmitEmptyInRequest && field.Name == "" && !field.RequireOne && field.Unwrap == nil && len(field.RequestValueBy) == 0 && field.Collection == "" && field.ListMapKey == "" && field.EmptyObject == "" && field.RequestAs == "" && field.UpdateAs == "" && field.UpdateDefault == "" && field.ItemName == "" && !field.Inline && field.JoinedBy == "" && field.Description == "" && !field.Immutable && len(field.IntegerNames) == 0 && !field.SetByHook && !field.ServerOwned && !field.SecretRef && len(field.InArms) == 0 && field.ValueFrom == nil && !field.NumericString && field.DropItemWhen == nil && len(field.AbsentWhenSet) == 0 && !field.ResponseMap && !field.Negate {
 			return fmt.Errorf("%s: the line sets no key", line)
 		}
 		if field.DropItemWhen != nil {
@@ -919,6 +926,26 @@ func (f *File) check() error {
 			}
 			if !reflect.DeepEqual(field, Field{DropItemWhen: field.DropItemWhen}) {
 				return fmt.Errorf("%s.dropItemWhen: the line cannot set another key", line)
+			}
+		}
+		if len(field.AbsentWhenSet) != 0 {
+			switch {
+			case f.Mode != ModeExisting:
+				return fmt.Errorf("%s.absentWhenSet: a new kind follows the contract", line)
+			case !reflect.DeepEqual(field, Field{AbsentWhenSet: field.AbsentWhenSet}):
+				return fmt.Errorf("%s.absentWhenSet: the line cannot set another key", line)
+			}
+			seen := map[string]bool{}
+			for _, name := range field.AbsentWhenSet {
+				switch {
+				case name == "" || strings.Contains(name, "."):
+					return fmt.Errorf("%s.absentWhenSet: %q must be the API property of a sibling field", line, name)
+				case name == line.Field:
+					return fmt.Errorf("%s.absentWhenSet: the field cannot name itself", line)
+				case seen[name]:
+					return fmt.Errorf("%s.absentWhenSet: %q is listed twice", line, name)
+				}
+				seen[name] = true
 			}
 		}
 		if field.Skip && (field.ReleasedLimits || field.SendNullAsEmpty || len(field.CreateAs) != 0 || field.Ref != nil || field.ReadOnly || field.Required || field.Optional || field.OmitEmptyInRequest || field.Name != "" || field.RequireOne || field.Unwrap != nil || len(field.RequestValueBy) != 0 || field.Collection != "" || field.ListMapKey != "" || field.EmptyObject != "" || field.RequestAs != "" || field.UpdateAs != "" || field.UpdateDefault != "" || field.ItemName != "" || field.Inline || field.JoinedBy != "" || field.Description != "" || field.Immutable || len(field.IntegerNames) != 0 || field.SetByHook || field.ServerOwned || field.SecretRef || len(field.InArms) != 0 || field.ValueFrom != nil || field.NumericString || field.ResponseMap || field.Negate) {
