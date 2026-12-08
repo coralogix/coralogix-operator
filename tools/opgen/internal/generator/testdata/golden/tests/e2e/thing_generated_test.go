@@ -222,7 +222,7 @@ var thingCoverageSteps = [][]string{
   "name": "sample-name",
   "enabled": true,
   "kind": "advanced",
-  "priority": "pagerDutyIncidents",
+  "priority": "low",
   "quota": 5,
   "ratio": 1,
   "buckets": [
@@ -230,8 +230,8 @@ var thingCoverageSteps = [][]string{
     2
   ],
   "config": {
-    "queue": {
-      "topic": "sample-topic"
+    "http": {
+      "endpoint": "sample-endpoint"
     }
   },
   "settings": {

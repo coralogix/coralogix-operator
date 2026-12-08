@@ -31,7 +31,8 @@ import (
 	coralogixv1beta1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1beta1"
 )
 
-// The specs that the generated e2e test sends to the API, one for each step of the coverage sweep.
+// The specs that the generated e2e test sends to the API, one for each step of the coverage sweep,
+// and the offline copies that send the values and arms that e2e.yaml skips in the live tests.
 // Each spec must pass the admission of the CRD. The Create request of each spec must hold every
 // enum value and every oneOf arm that the sweep counts for it.
 type alertCoverageSpec struct {
@@ -40,6 +41,12 @@ type alertCoverageSpec struct {
 	expect []string
 }
 
+// e2e.yaml skips these values in the live tests, and no offline copy can send them either.
+//   - the value LOGS_THRESHOLD_CONDITION_TYPE_EQUALS of alertType.logsThreshold.rules.condition.logsThresholdConditionType (component LogsThresholdConditionType)
+//   - the value LOGS_THRESHOLD_CONDITION_TYPE_NOT_EQUALS of alertType.logsThreshold.rules.condition.logsThresholdConditionType (component LogsThresholdConditionType)
+//   - the value METRIC_THRESHOLD_CONDITION_TYPE_MORE_THAN_OR_EQUALS of alertType.metricThreshold.rules.condition.conditionType (component MetricThresholdConditionType)
+//   - the value METRIC_THRESHOLD_CONDITION_TYPE_EQUALS of alertType.metricThreshold.rules.condition.conditionType (component MetricThresholdConditionType)
+//   - the value METRIC_THRESHOLD_CONDITION_TYPE_NOT_EQUALS of alertType.metricThreshold.rules.condition.conditionType (component MetricThresholdConditionType)
 var alertCoverageSpecs = []alertCoverageSpec{
 	{
 		name: "full spec",

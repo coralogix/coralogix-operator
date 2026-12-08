@@ -116,7 +116,7 @@ cd tools/opgen && go run ./cmd/opgen check \
   - The generator counts them from the CR type tree. A sweep builds extra specs until each one is sent. Step 0 is the full spec. Each later step has one or more copies of the spec. A field with no open value gets the first business value; it gets an accepted zero value only when it has no other.
   - A fixed value of `values:` counts only for what it sends. It never hides the other values of its field. An `omit` path hides nothing either.
   - A value or arm that no test sends stops the run with `E2E_COVERAGE_MISSING`. The message names each one. The fix is a `when` entry or a skip.
-  - `skipValues` and `skipChoices` in `e2e.yaml` mean "not tested". Both need a `reason` that a live probe proved. A skip that names nothing fails with `E2E_SKIP_UNUSED`. A skip is not `rejected`: a skipped value stays in the CRD.
+  - `skipValues` and `skipChoices` in `e2e.yaml` mean "not tested against the live API". Both need a `reason` that a live probe proved. A skip that names nothing fails with `E2E_SKIP_UNUSED`. A skip is not `rejected`: a skipped value stays in the CRD. The offline coverage test still sends it: after the live sweep, a second sweep with the skips lifted adds `offline copy` specs that only the offline test checks, the values below a skipped arm included. The values of the `untestable` knob stay out. A skipped value that no offline copy can send (a coupled value without a `when` entry, a value that a `distinct` or `sameGroup` plan leaves out) is listed in a comment of the generated test, and the run does not fail.
 
     ```yaml
     skipValues:
@@ -173,7 +173,7 @@ cd tools/opgen && go run ./cmd/opgen check \
         - [1h, 2h, 4h]
     ```
 - Each generated kind gets two kinds of coverage test.
-  - An offline test, `internal/controller/coralogix/v1alpha1/<kind>_coverage_test.go`. It runs in `make unit-tests` with no key. It sends each spec through CRD admission in envtest, then builds the Create request and checks that each counted value and arm is in it.
+  - An offline test, `internal/controller/coralogix/v1alpha1/<kind>_coverage_test.go`. It runs in `make unit-tests` with no key. It sends each spec through CRD admission in envtest, then builds the Create request and checks that each counted value and arm is in it. Its specs are the live specs and the offline copies of the skipped values.
     - `make unit-tests` uses envtest 1.30.3, but the live CI cluster is older (Kind with Kubernetes 1.25). An empty-object oneOf arm passes on 1.30.3 and fails on 1.25. To check an older version, run the test with `KUBEBUILDER_ASSETS` set to the 1.28.3 assets of `bin/k8s`, which fail the same way.
   - A live test, the `<Kind> (coverage)` Describe of `tests/e2e/<kind>_generated_test.go`. It has the label `coverage` and one label `coverage-<kind>-<step>` for each step. `make e2e-tests` skips it (`!coverage`).
 - `tests/e2e/coverage-shards.yaml` is generated. It packs the steps into shards of about 4 minutes. All steps of a `serial` kind stay in one shard. The last shard, `coverage-rest`, runs every coverage spec that no label names.
