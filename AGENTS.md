@@ -93,7 +93,7 @@ cd tools/opgen && go run ./cmd/opgen check \
   - A kind that ends in `Settings` keeps its name as the resource plural.
   - A list that the API owns, whose items only a write by id can rename, such as a list of tags: a GET lists the items, one POST updates them by id, and the API has no Create and no Delete. Use the overwrite shape with a `serverOwned` line for the id (see `serverOwned` below). A new kind may state `api.overwrite`, `api.operations`, and `requestAs` on the list for it, and no other `api` key.
 - An idempotency key of Create (AIP-155) needs no key in the kind's files. The shared model finds it: an optional plain string `requestId` (or `request_id`) at the top level of the Create body, that Update and the resource do not have. It is no CR field. The generated `CreateRequest` sets it to a UUIDv5 of the CR UID (`internal/requestid`), so every Create attempt of one CR sends the same key, and a Create whose id the operator lost finds the remote object again. A collection kind gets one key per item: a `RequestId` `*string` of the create item that the replace item does not have, set from the CR UID and the item key. Never change the UUID namespace of `internal/requestid`: every CR would get a new key. The generated live test of such a kind clears `status.id` (of one item, for a collection) and checks that the operator writes back the same id. A `requestValues` line on the key stops the run (`OVERRIDE_INVALID`).
-- An API field that Create does not have but Update does (`OPERATOR_UPDATE_ONLY_FIELD`) stops the run. The renderer cannot send a field in only one request, and it must not drop one without a word. Add `skip: true` for the field to keep it out of the CR and the requests, or extend the renderer.
+- An API field that Create does not have but Update does (`OPERATOR_UPDATE_ONLY_FIELD`) stops the run. The renderer cannot send a field in only one request, and it must not drop one without a word. The API breaks its `update-only-field` rule here. For a new field or a new kind, the API fixes it: Create accepts the field too, or the field becomes `OUTPUT_ONLY`. Only a released kind whose API cannot change without a break keeps the field out of the CR with `skip: true`.
 - A handwritten entry of a generated kind in `PROJECT`, `config/crd/kustomization.yaml`, or the Helm `cluster_role.yaml` stops the run (`OPERATOR_DUPLICATE_ENTRY`). Remove the handwritten entry when a kind moves to generated code.
 - `tools/opgen/kinds/<kind>/e2e.yaml` holds only the e2e values that the contract cannot state.
   - The contract states test facts in `x-coralogix-iac`. The e2e specs read them in one pass, as the Terraform generator does (`iacknobs.go`, `iacrules.go`). There is no search: a spec that the knobs cannot make needs a line in `e2e.yaml`.
@@ -437,6 +437,14 @@ Deep-copy status values that contain slices or maps before change detection. A s
 - A problem of the old version alone is not an upgrade finding: an Alert that the old version fails on and the new version syncs is "fixed", and a spec that the old version rewrote before the upgrade is listed apart. Clusters that run the old version have it already, and the upgrade does not change it. A problem in the bridge phase or later, or of the new version, stays a finding.
 - CI (`.github/workflows/upgrade-dryrun.yaml`) runs each job only for its own files. The upgrade check from the latest release runs when a pull request changes a file of the Alert path (`OPERATOR_PATHS`). When the Alert path gains a file, such as a kind that an Alert refers to or a helper that the Alert controller imports, add it there. CI runs only the Alert tests of the tool (T4 and the API server test), to keep the job under 7 minutes. Run `make upgrade-dryrun-run-tests` locally for a change of the tool that the other tests cover.
 
+## API Gap Fixes
+
+A gap fix makes a change of the management API reach a kind. Use the `fix-api-pr-iac-gap` skill to write one and to review one. Two rules are hard. A gap fix that breaks one of them is wrong, even when every test passes:
+
+- **The API goes first.** When a new API does not generate, check the contract before the generator. A shape that an opgen check refuses on purpose, that an API rule names, or that needs a fact only the backend knows is fixed in the API. The operator takes such a shape only when the API fix would break a stable API.
+- **One fix for the shape.** Key the generator on the contract shape, never on a kind, component, or field name. Cover every placement of the shape (top level, nested object, list item, map value, oneOf arm). Test it with the synthetic contract and generic names. A gap fix adds no `behavior-overrides.yaml` line, no override key, and no hook.
+- Keys that absorb an API shape (`createResponseOnlyIDProperty`, `unwrap`, `gone`, `idInQuery`, `updateIDInBody`, `keepItemIDs`) state released behavior. Do not use them for new surface. A new case goes through step 2 of the skill.
+
 ## Review Checklist
 
 - Check CRD compatibility: field names, JSON tags, enum strings, defaulting, validation markers, required/optional behavior, and status shape.
@@ -449,6 +457,7 @@ Deep-copy status values that contain slices or maps before change detection. A s
 - Check null, empty, pointer, wrapper, and zero-value drift between Kubernetes objects, Go structs, SDK models, protobufs, and remote API defaults.
 - Check finalizer/status ordering for partial failures, retries, conflicts, remote not-found responses, and selector mismatch cleanup.
 - Confirm generated artifacts are in sync after API changes: DeepCopy, CRDs, docs, Helm chart CRDs, and samples.
+- For a gap-fix PR, apply "Review a gap-fix PR" of the `fix-api-pr-iac-gap` skill before the other items.
 - Prefer regression tests for create, second reconcile, update, remove optional fields, delete when remote is already gone, and status-missing recovery.
 
 ## Runtime Configuration
