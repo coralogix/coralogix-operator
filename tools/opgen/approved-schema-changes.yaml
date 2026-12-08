@@ -1,4 +1,11 @@
 # Reviewed changes to rules on released CRD fields. opgen check-schema compares each kind with the
 # PR base commit and fails on a change that is not listed here with its exact hashes. An entry is
 # for one PR: remove it after the PR merges, because the base then already has the change.
-changes: []
+changes:
+  - kind: CustomRole
+    path: spec.versions.v1alpha1.schema.openAPIV3Schema.properties.spec.properties.permissions
+    before: 4376b2eff65b5f2e
+    after: 6a7f71a05a1d45ad
+    reason: >-
+      the remote API accepts an empty permissions list so a CustomRole can be a pure wrapper of its
+      parent role
