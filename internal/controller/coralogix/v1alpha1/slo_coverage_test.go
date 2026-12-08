@@ -74,7 +74,7 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
     }
   },
   "window": {
-    "timeFrame": "1d"
+    "timeFrame": "1Day"
   }
 }`,
 		expect: []string{
@@ -320,7 +320,7 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
     }
   },
   "window": {
-    "timeFrame": "30d"
+    "timeFrame": "30Days"
   }
 }`,
 		expect: []string{

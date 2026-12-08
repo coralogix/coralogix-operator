@@ -52,7 +52,7 @@ func TestRuleGroupJsonExtractToText(t *testing.T) {
 			Name: "to-text",
 			JsonExtract: &coralogixv1alpha1.RuleGroupJsonExtractParameters{
 				JsonKey:              "worker",
-				DestinationField:     "TEXT",
+				DestinationField:     "destinationFieldText",
 				DestinationFieldText: ptr.To("text.worker"),
 			},
 		}}}},

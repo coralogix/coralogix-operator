@@ -72,7 +72,7 @@ const (
     }
   },
   "window": {
-    "timeFrame": "1d"
+    "timeFrame": "1Day"
   }
 }`
 	sLOMinimalSpec = `{
@@ -397,7 +397,7 @@ var sLOCoverageSteps = [][]string{
     }
   },
   "window": {
-    "timeFrame": "30d"
+    "timeFrame": "30Days"
   }
 }`,
 	},

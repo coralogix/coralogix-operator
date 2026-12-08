@@ -157,7 +157,7 @@ const (
         },
         {
           "jsonExtract": {
-            "destinationField": "TEXT",
+            "destinationField": "destinationFieldText",
             "destinationFieldText": "text.k",
             "jsonKey": "k"
           },

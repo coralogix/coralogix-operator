@@ -238,7 +238,7 @@ spec:
                                 - METHODNAME
                                 - THREADID
                                 - SEVERITY
-                                - TEXT
+                                - destinationFieldText
                                 type: string
                               destinationFieldText:
                                 description: 'The destination path in the log text.

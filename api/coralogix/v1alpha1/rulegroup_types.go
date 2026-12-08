@@ -195,7 +195,7 @@ type RuleGroupJsonExtractParameters struct {
 	DestinationFieldText *string `json:"destinationFieldText,omitempty"`
 
 	// Destination field. The zero value `DESTINATION_FIELD_CATEGORY_OR_UNSPECIFIED` means the category field.
-	// +kubebuilder:validation:Enum=Category;CLASSNAME;METHODNAME;THREADID;SEVERITY;TEXT
+	// +kubebuilder:validation:Enum=Category;CLASSNAME;METHODNAME;THREADID;SEVERITY;destinationFieldText
 	DestinationField string `json:"destinationField"`
 
 	// The JSON key whose value is copied. Must not be empty.

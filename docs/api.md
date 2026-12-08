@@ -20112,7 +20112,7 @@ Json extract parameters. Copies the value of a JSON key into a log field.
         <td>
           Destination field. The zero value `DESTINATION_FIELD_CATEGORY_OR_UNSPECIFIED` means the category field.<br/>
           <br/>
-            <i>Enum</i>: Category, CLASSNAME, METHODNAME, THREADID, SEVERITY, TEXT<br/>
+            <i>Enum</i>: Category, CLASSNAME, METHODNAME, THREADID, SEVERITY, destinationFieldText<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -23522,7 +23522,7 @@ SLOSpecWindow holds the window fields of the released CR.
         <td>
           Rolling evaluation window (fixed-duration lookback).<br/>
           <br/>
-            <i>Enum</i>: unspecified, 1d, 7d, 14d, 21d, 28d, 30d, 90d<br/>
+            <i>Enum</i>: unspecified, 1Day, 7d, 14d, 21d, 28d, 30Days, 90d<br/>
         </td>
         <td>false</td>
       </tr></tbody>

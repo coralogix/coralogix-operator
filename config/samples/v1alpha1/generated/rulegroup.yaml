@@ -76,7 +76,7 @@ spec:
             jsonKey: k
           name: severity
         - jsonExtract:
-            destinationField: TEXT
+            destinationField: destinationFieldText
             destinationFieldText: text.k
             jsonKey: k
           name: text

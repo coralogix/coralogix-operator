@@ -160,7 +160,7 @@ var ruleGroupCoverageSpecs = []ruleGroupCoverageSpec{
         },
         {
           "jsonExtract": {
-            "destinationField": "TEXT",
+            "destinationField": "destinationFieldText",
             "destinationFieldText": "text.k",
             "jsonKey": "k"
           },
