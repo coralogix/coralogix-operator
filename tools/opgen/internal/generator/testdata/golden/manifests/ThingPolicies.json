@@ -1,0 +1,18 @@
+{
+  "formatVersion": 2,
+  "component": "GetThingPoliciesResponse",
+  "target": {"type":"object","apiVersion":"coralogix.com/v1alpha1","kind":"ThingPolicies"},
+  "api": {"operations":{"create":"ThingPoliciesService_OverwriteThingPolicies","get":"ThingPoliciesService_GetThingPolicies","update":"ThingPoliciesService_OverwriteThingPolicies","delete":"ThingPoliciesService_OverwriteThingPolicies"},"overwrite":{},"requestWrappers":{"ThingPolicy":"item"},"requestNames":{"ThingPolicy.enabled":"disabled"},"requestNegated":["ThingPolicy.enabled"]},
+  "fields": [
+    {"path":"policies","target":"policies","collection":"list","absent":"zero"},
+    {"path":"policies[].enabled","target":"policies[].disabled","default":false,"negate":true},
+    {"path":"policies[].id","omit":"computed"},
+    {"path":"policies[].level","target":"policies[].level","enum":{"THING_POLICY_LEVEL_HIGH":"high","THING_POLICY_LEVEL_LOW":"low","THING_POLICY_LEVEL_UNSPECIFIED":null}},
+    {"path":"policies[].name","target":"policies[].name"},
+    {"path":"policies[].otherRules","omit":"computed"},
+    {"path":"policies[].rules","inline":true},
+    {"path":"policies[].rules.levels","target":"policies[].levels","collection":"list"},
+    {"path":"policies[].rules.pattern","target":"policies[].pattern"},
+    {"path":"policies[].tags","target":"policies[].tags","collection":"list","joinedBy":","}
+  ]
+}

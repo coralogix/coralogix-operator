@@ -588,6 +588,11 @@ type Field struct {
 	// The CR keeps the name of the field. It applies to a field of the resource in an existing kind,
 	// and, with one segment, to a field of a nested component.
 	RequestAs string `yaml:"requestAs"`
+	// Negate states that the request sends the opposite of this boolean field, under the name that
+	// requestAs gives: the CR holds the request value (disabled) where a read has the opposite
+	// (enabled). A renderer that writes the CR from a read negates the value. Create and Update send
+	// the CR value as it is. Mode existing only.
+	Negate bool `yaml:"negate"`
 	// UpdateAs names the Update-body field when it differs from Create and Get.
 	UpdateAs string `yaml:"updateAs"`
 	// UpdateDefault is the value that a new resource has in a field that only Update and Get have:
@@ -889,7 +894,7 @@ func (f *File) check() error {
 	}
 	for _, line := range f.Lines() {
 		field := f.Types[line.Component].Fields[line.Field]
-		if !field.Skip && !field.ReleasedLimits && !field.SendNullAsEmpty && len(field.CreateAs) == 0 && field.Ref == nil && !field.ReadOnly && !field.Required && !field.Optional && !field.OmitEmptyInRequest && field.Name == "" && !field.RequireOne && field.Unwrap == nil && len(field.RequestValueBy) == 0 && field.Collection == "" && field.ListMapKey == "" && field.EmptyObject == "" && field.RequestAs == "" && field.UpdateAs == "" && field.UpdateDefault == "" && field.ItemName == "" && !field.Inline && field.JoinedBy == "" && field.Description == "" && !field.Immutable && len(field.IntegerNames) == 0 && !field.SetByHook && !field.ServerOwned && !field.SecretRef && len(field.InArms) == 0 && field.ValueFrom == nil && !field.NumericString && field.DropItemWhen == nil && !field.ResponseMap {
+		if !field.Skip && !field.ReleasedLimits && !field.SendNullAsEmpty && len(field.CreateAs) == 0 && field.Ref == nil && !field.ReadOnly && !field.Required && !field.Optional && !field.OmitEmptyInRequest && field.Name == "" && !field.RequireOne && field.Unwrap == nil && len(field.RequestValueBy) == 0 && field.Collection == "" && field.ListMapKey == "" && field.EmptyObject == "" && field.RequestAs == "" && field.UpdateAs == "" && field.UpdateDefault == "" && field.ItemName == "" && !field.Inline && field.JoinedBy == "" && field.Description == "" && !field.Immutable && len(field.IntegerNames) == 0 && !field.SetByHook && !field.ServerOwned && !field.SecretRef && len(field.InArms) == 0 && field.ValueFrom == nil && !field.NumericString && field.DropItemWhen == nil && !field.ResponseMap && !field.Negate {
 			return fmt.Errorf("%s: the line sets no key", line)
 		}
 		if field.DropItemWhen != nil {
@@ -902,7 +907,7 @@ func (f *File) check() error {
 				return fmt.Errorf("%s.dropItemWhen: the line cannot set another key", line)
 			}
 		}
-		if field.Skip && (field.ReleasedLimits || field.SendNullAsEmpty || len(field.CreateAs) != 0 || field.Ref != nil || field.ReadOnly || field.Required || field.Optional || field.OmitEmptyInRequest || field.Name != "" || field.RequireOne || field.Unwrap != nil || len(field.RequestValueBy) != 0 || field.Collection != "" || field.ListMapKey != "" || field.EmptyObject != "" || field.RequestAs != "" || field.UpdateAs != "" || field.UpdateDefault != "" || field.ItemName != "" || field.Inline || field.JoinedBy != "" || field.Description != "" || field.Immutable || len(field.IntegerNames) != 0 || field.SetByHook || field.ServerOwned || field.SecretRef || len(field.InArms) != 0 || field.ValueFrom != nil || field.NumericString || field.ResponseMap) {
+		if field.Skip && (field.ReleasedLimits || field.SendNullAsEmpty || len(field.CreateAs) != 0 || field.Ref != nil || field.ReadOnly || field.Required || field.Optional || field.OmitEmptyInRequest || field.Name != "" || field.RequireOne || field.Unwrap != nil || len(field.RequestValueBy) != 0 || field.Collection != "" || field.ListMapKey != "" || field.EmptyObject != "" || field.RequestAs != "" || field.UpdateAs != "" || field.UpdateDefault != "" || field.ItemName != "" || field.Inline || field.JoinedBy != "" || field.Description != "" || field.Immutable || len(field.IntegerNames) != 0 || field.SetByHook || field.ServerOwned || field.SecretRef || len(field.InArms) != 0 || field.ValueFrom != nil || field.NumericString || field.ResponseMap || field.Negate) {
 			return fmt.Errorf("%s.skip: skip cannot change another property of the CR field", line)
 		}
 		if field.ServerOwned {
@@ -967,6 +972,16 @@ func (f *File) check() error {
 			}
 			if field.Ref != nil || field.ReadOnly || len(field.RequestValueBy) != 0 || field.Unwrap != nil {
 				return fmt.Errorf("%s.requestAs: the line cannot set ref, readOnly, requestValueBy, or unwrap", line)
+			}
+		}
+		if field.Negate {
+			switch {
+			case f.Mode != ModeExisting:
+				return fmt.Errorf("%s.negate: a new kind follows the contract", line)
+			case field.RequestAs == "":
+				return fmt.Errorf("%s.negate: name the request field with requestAs, the opposite of this one", line)
+			case field.Skip || field.Ref != nil || field.ReadOnly || field.Unwrap != nil || len(field.RequestValueBy) != 0 || len(field.CreateAs) != 0 || field.JoinedBy != "" || field.Inline || field.SendNullAsEmpty || field.Collection != "":
+				return fmt.Errorf("%s.negate: the line cannot set skip, ref, readOnly, unwrap, requestValueBy, createAs, joinedBy, inline, sendNullAsEmpty, or collection", line)
 			}
 		}
 		if field.UpdateAs != "" {
@@ -1646,13 +1661,13 @@ func (f *File) Policy() model.Policy {
 		if f.RequestAsFlattened(line.Component, line.Field) {
 			field.RequestAs = ""
 		}
-		if !field.Skip && !field.ReadOnly && !field.Optional && !field.ReleasedLimits && field.Unwrap == nil && len(field.CreateAs) == 0 && field.RequestAs == "" && field.UpdateAs == "" && field.UpdateDefault == "" && field.ItemName == "" {
+		if !field.Skip && !field.ReadOnly && !field.Optional && !field.ReleasedLimits && field.Unwrap == nil && len(field.CreateAs) == 0 && field.RequestAs == "" && field.UpdateAs == "" && field.UpdateDefault == "" && field.ItemName == "" && !field.Negate {
 			continue
 		}
 		if exceptions.Fields[line.Component] == nil {
 			exceptions.Fields[line.Component] = map[string]iacoverrides.Field{}
 		}
-		exceptions.Fields[line.Component][line.Field] = iacoverrides.Field{Skip: field.Skip, ReadOnly: field.ReadOnly, Optional: field.Optional, ReleasedLimits: field.ReleasedLimits, Unwrap: field.Unwrap, CreateAs: field.CreateAs, RequestAs: field.RequestAs, UpdateAs: field.UpdateAs, UpdateDefault: field.UpdateDefault, ItemName: field.ItemName}
+		exceptions.Fields[line.Component][line.Field] = iacoverrides.Field{Skip: field.Skip, ReadOnly: field.ReadOnly, Optional: field.Optional, ReleasedLimits: field.ReleasedLimits, Unwrap: field.Unwrap, CreateAs: field.CreateAs, RequestAs: field.RequestAs, UpdateAs: field.UpdateAs, UpdateDefault: field.UpdateDefault, ItemName: field.ItemName, Negate: field.Negate}
 	}
 	p := exceptions.Policy()
 	if f.HasServerOwned() {

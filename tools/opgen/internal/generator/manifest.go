@@ -81,12 +81,23 @@ func buildManifest(r *model.Resource, d *kindData, file *overrides.File) (*manif
 				msg: "the field is not a field of the API that the CR leaves out, inside a list item or a map value"}
 		}
 	}
-	return &manifest.Manifest{
+	m := &manifest.Manifest{
 		FormatVersion: manifest.FormatVersion,
 		Component:     r.Name,
 		Target:        manifest.Target{Type: manifest.TargetObject, APIVersion: "coralogix.com/" + d.APIVersion(), Kind: d.Kind},
 		Fields:        b.entries,
-	}, nil
+	}
+	if r.Policy.Overwrite {
+		// The contract does not say that one write replaces every item, which operations it is,
+		// or how a request item is wrapped and named. A renderer needs them to build the model
+		// of the resource, so the manifest carries them. A resource that the contract alone
+		// describes has no block: its manifest stays readable by a reader of format version 1.
+		m.API = manifest.APIOf(r.Policy)
+	}
+	// A manifest has the lowest format version that holds it, so one that needs no new fact stays
+	// readable by a reader of version 1, byte for byte.
+	m.FormatVersion = manifest.RequiredVersion(m)
+	return m, nil
 }
 
 // renderManifest returns the file of the manifest of a kind. When the format cannot hold the
@@ -167,10 +178,56 @@ func crFieldOf(t *crType, name string) *crField {
 		return nil
 	}
 	for _, f := range t.Fields {
-		if f.API == name && !f.synthetic && f.secretOf == nil {
+		if f.API == name && !f.synthetic && f.secretOf == nil && f.inlineParent == "" {
 			return f
 		}
 	}
+	return nil
+}
+
+// inlined reports whether the CR shows the fields of the API object name beside the fields of the
+// object that holds it (an inline line).
+func inlined(t *crType, name string) bool {
+	return t != nil && slices.ContainsFunc(t.Fields, func(f *crField) bool { return f.inlineParent == name })
+}
+
+// inlineFieldOf returns the CR field that holds a field of the inlined object parent, or nil.
+func inlineFieldOf(t *crType, parent, name string) *crField {
+	for _, f := range t.Fields {
+		if f.inlineParent == parent && f.API == name && !f.synthetic && f.secretOf == nil {
+			return f
+		}
+	}
+	return nil
+}
+
+// inlineObject adds the entries of an API object whose fields the CR shows beside the fields of its
+// owner. The object has an entry of its own, which says that it has no place in the CR. Each field
+// below it has its own entry, with the target path in the owner. The fields that the CR does not
+// hold are omitted as in any other object.
+func (b *manifestBuilder) inlineObject(apiPrefix, targetPrefix, name string, t *model.Type, owner *crType) error {
+	path := joinAPIPath(apiPrefix, name)
+	if t.Kind != model.Object || t.WrapperPath() != "" {
+		return cannotShow(path, "the CR shows the fields of a %s beside its owner", t.Kind)
+	}
+	b.entries = append(b.entries, manifest.Field{Path: path, Inline: true})
+	have := make([]string, 0, len(t.Fields))
+	arms := armSet(t.Groups)
+	for _, child := range t.Fields {
+		have = append(have, child.Name)
+		childPath := joinAPIPath(path, child.Name)
+		cr := inlineFieldOf(owner, name, child.Name)
+		if cr == nil {
+			if err := b.omitChild(t, child, childPath); err != nil {
+				return err
+			}
+			continue
+		}
+		if err := b.shown(path, targetPrefix, child.Name, child.Type, cr, arms[child.Name], child.Negated); err != nil {
+			return err
+		}
+	}
+	b.skipped(t.Schema, path, have)
 	return nil
 }
 
@@ -180,6 +237,9 @@ func (b *manifestBuilder) resourceField(f *model.ResourceField, spec *crType, ar
 		return cannotShow(f.Name, "createAs folds this field into a flat CR field")
 	}
 	cr := crFieldOf(spec, f.Name)
+	if cr == nil && inlined(spec, f.Name) {
+		return b.inlineObject("", "", f.Name, f.Type, spec)
+	}
 	if cr == nil {
 		reason, err := b.omission(b.r.Name, f.Name, f.Name, f.Behavior == model.Computed, b.file.Field(b.r.Name, f.Name))
 		if err != nil {
@@ -188,7 +248,7 @@ func (b *manifestBuilder) resourceField(f *model.ResourceField, spec *crType, ar
 		b.entries = append(b.entries, manifest.Field{Path: f.Name, Omit: reason})
 		return nil
 	}
-	return b.shown("", "", f.Name, f.Type, cr, arm)
+	return b.shown("", "", f.Name, f.Type, cr, arm, false)
 }
 
 // omission is the reason that the CR has no field for an API field, or an error when the format
@@ -248,7 +308,7 @@ func (b *manifestBuilder) groupHolds(component, name string) bool {
 }
 
 // shown adds the entries of a field that the CR holds, and of the fields below it.
-func (b *manifestBuilder) shown(apiPrefix, targetPrefix, name string, t *model.Type, cr *crField, arm bool) error {
+func (b *manifestBuilder) shown(apiPrefix, targetPrefix, name string, t *model.Type, cr *crField, arm, negated bool) error {
 	path := joinAPIPath(apiPrefix, name)
 	if wrapper := t.WrapperPath(); wrapper != "" {
 		path += "." + wrapper
@@ -257,7 +317,11 @@ func (b *manifestBuilder) shown(apiPrefix, targetPrefix, name string, t *model.T
 	if err := checkShape(path, t, cr); err != nil {
 		return err
 	}
-	entry, err := b.facts(path, target, t, cr, arm)
+	if cr.refForm == refNamedBackendOnly {
+		// The CR holds the id in backendRef.id, beside a name that a read never writes.
+		target += ".backendRef.id"
+	}
+	entry, err := b.facts(path, target, t, cr, arm, negated)
 	if err != nil {
 		return err
 	}
@@ -312,7 +376,13 @@ func (b *manifestBuilder) children(apiPrefix, targetPrefix string, t *model.Type
 		path := joinAPIPath(apiPrefix, f.Name)
 		cr := crFieldOf(obj, f.Name)
 		if cr != nil {
-			if err := b.shown(apiPrefix, targetPrefix, f.Name, f.Type, cr, t.Kind == model.OneOf || arms[f.Name]); err != nil {
+			if err := b.shown(apiPrefix, targetPrefix, f.Name, f.Type, cr, t.Kind == model.OneOf || arms[f.Name], f.Negated); err != nil {
+				return err
+			}
+			continue
+		}
+		if inlined(obj, f.Name) {
+			if err := b.inlineObject(apiPrefix, targetPrefix, f.Name, f.Type, obj); err != nil {
 				return err
 			}
 			continue
@@ -375,13 +445,13 @@ func (b *manifestBuilder) skipped(component, prefix string, have []string) {
 // checkShape rejects the shapes of a CR field that the format has no key for.
 func checkShape(path string, t *model.Type, cr *crField) error {
 	switch {
-	case cr.ref != "":
+	case cr.ref != "" && !backendOnlyID(t, cr):
 		return cannotShow(path, "the CR holds the API id as a reference")
-	case cr.joinedBy != "":
-		return cannotShow(path, "the CR shows one API string as a list (joinedBy)")
+	case cr.joinedBy != "" && !joinsString(t):
+		return cannotShow(path, "the CR shows an API %s as a list (joinedBy)", t.Kind)
 	case cr.intNames != nil:
 		return cannotShow(path, "the CR shows an integer as a name (integerNames)")
-	case cr.inlineParent != "" || cr.group || cr.fold != nil || cr.armOf != "":
+	case cr.group || cr.fold != nil || cr.armOf != "":
 		return cannotShow(path, "the CR moves the field to another place than the API")
 	case cr.numericString:
 		return cannotShow(path, "the CR shows an API string as an integer (numericString)")
@@ -403,6 +473,23 @@ func checkShape(path string, t *model.Type, cr *crField) error {
 	return nil
 }
 
+// joinsString reports whether a field is a plain string that a CR can show as the list of its pieces.
+func joinsString(t *model.Type) bool {
+	return t.Kind == model.String && t.Format != "date-time" && len(t.Wrappers) == 0
+}
+
+// refNamedBackendOnly is the ref form whose CR object holds the backend id or name of the target and
+// has no arm for a custom resource.
+const refNamedBackendOnly = "namedBackendOnly"
+
+// backendOnlyID reports whether a reference is one string id that the CR holds in backendRef.id. The
+// id is a plain value of the API at the path of the field, so the manifest says where it goes and
+// needs no fact: a renderer never writes the name or a custom resource, which this form has none of.
+// A list of ids, an integer id, and the forms with a custom resource arm stay refused.
+func backendOnlyID(t *model.Type, cr *crField) bool {
+	return cr.refForm == refNamedBackendOnly && t.Kind == model.String && cr.refIDType == "" && !strings.HasPrefix(cr.GoType, "[]")
+}
+
 func isScalarKind(k model.Kind) bool {
 	return slices.Contains([]model.Kind{model.String, model.Bool, model.Number, model.Integer, model.Enum}, k)
 }
@@ -417,7 +504,7 @@ func valueType(t *model.Type) *model.Type {
 }
 
 // facts is the entry of a shown field.
-func (b *manifestBuilder) facts(path, target string, t *model.Type, cr *crField, arm bool) (manifest.Field, error) {
+func (b *manifestBuilder) facts(path, target string, t *model.Type, cr *crField, arm, negated bool) (manifest.Field, error) {
 	entry := manifest.Field{Path: path, Target: target}
 	v := valueType(t)
 
@@ -426,6 +513,28 @@ func (b *manifestBuilder) facts(path, target string, t *model.Type, cr *crField,
 		if t.Kind == model.Set && slices.Contains(cr.Markers, "+listType=set") {
 			entry.Collection = manifest.CollectionSet
 		}
+	}
+	if cr.joinedBy != "" {
+		// One API string that the CR holds as the list of its pieces. The renderer splits at the
+		// separator, so the CR list, which Create and Update join, reads back as it was written.
+		entry.JoinedBy = cr.joinedBy
+		entry.Collection = manifest.CollectionList
+		if slices.Contains(cr.Markers, "+listType=set") {
+			entry.Collection = manifest.CollectionSet
+		}
+		if slices.ContainsFunc(cr.Markers, func(m string) bool { return strings.HasPrefix(m, defaultMarker) }) {
+			return entry, cannotShow(path, "a default on a joined string")
+		}
+		if secretSourceName(cr) != "" {
+			return entry, cannotShow(path, "a secret source on a joined string")
+		}
+		return entry, nil
+	}
+	if negated {
+		if v.Kind != model.Bool {
+			return entry, cannotShow(path, "a negation on a %s", v.Kind)
+		}
+		entry.Negate = true
 	}
 	switch v.Kind {
 	case model.Integer:
