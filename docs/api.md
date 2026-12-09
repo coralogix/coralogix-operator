@@ -1116,7 +1116,7 @@ Configuration for the PII evaluation.
         <td>
           PII categories to detect.<br/>
           <br/>
-            <i>Enum</i>: PHONE_NUMBER, EMAIL_ADDRESS, CREDIT_CARD, IBAN_CODE, US_SSN<br/>
+            <i>Enum</i>: PHONE_NUMBER, EMAIL_ADDRESS, CREDIT_CARD, IBAN_CODE, US_SSN, IN_AADHAAR, IN_PAN, IN_VOTER, IN_PASSPORT<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -20531,7 +20531,7 @@ SavedFunnelSpec defines the desired state of a SavedFunnel.
         <td><b>appName</b></td>
         <td>string</td>
         <td>
-          RUM application the funnel belongs to.<br/>
+          Name of the RUM application the funnel belongs to, as it appears in Coralogix.<br/>
           <br/>
             <i>Validations</i>:<li>self == oldSelf: spec.appName is immutable</li>
         </td>
@@ -20540,21 +20540,21 @@ SavedFunnelSpec defines the desired state of a SavedFunnel.
         <td><b><a href="#savedfunnelspecdefinition">definition</a></b></td>
         <td>object</td>
         <td>
-          Mode, conversion window, and steps of the funnel.<br/>
+          Funnel mode, conversion window, and steps.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Display name of the funnel. Does not have to be unique.<br/>
+          Funnel display name.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#savedfunnelspectimerange">timeRange</a></b></td>
         <td>object</td>
         <td>
-          Time range of the funnel.<br/>
+          Funnel time range.<br/>
           <br/>
             <i>Validations</i>:<li>(has(self.calendar) ? 1 : 0) + (has(self.fixed) ? 1 : 0) + (has(self.relativeMinutes) ? 1 : 0) == 1: Exactly one of calendar, fixed, relativeMinutes must be set</li>
         </td>
@@ -20563,14 +20563,14 @@ SavedFunnelSpec defines the desired state of a SavedFunnel.
         <td><b><a href="#savedfunnelspecbreakdown">breakdown</a></b></td>
         <td>object</td>
         <td>
-          Breakdown of the funnel by a session dimension. Absent when not set.<br/>
+          Funnel breakdown by session dimension. When omitted, the funnel has no breakdown.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#savedfunnelspecfiltersindex">filters</a></b></td>
         <td>[]object</td>
         <td>
-          Session filters applied to every step. Empty when not set.<br/>
+          Session filters, with an AND relationship between them. When empty, no session filtering applies.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -20582,7 +20582,7 @@ SavedFunnelSpec defines the desired state of a SavedFunnel.
 
 
 
-Mode, conversion window, and steps of the funnel.
+Funnel mode, conversion window, and steps.
 
 <table>
     <thead>
@@ -20597,7 +20597,7 @@ Mode, conversion window, and steps of the funnel.
         <td><b>mode</b></td>
         <td>enum</td>
         <td>
-          What the funnel counts: users, sessions, or accounts. FUNNEL_MODE_UNSPECIFIED returns 400.<br/>
+          What the funnel counts: users, sessions, or accounts.<br/>
           <br/>
             <i>Enum</i>: users, sessions, accounts<br/>
         </td>
@@ -20606,14 +20606,18 @@ Mode, conversion window, and steps of the funnel.
         <td><b><a href="#savedfunnelspecdefinitionstepsindex">steps</a></b></td>
         <td>[]object</td>
         <td>
-          Steps of the funnel, in funnel order. Steps must happen in this order, and other views and actions may happen in between. The same view or action may appear in two steps. At least one is required.<br/>
+          Funnel steps, in funnel order. This can't be empty.
+
+Steps must happen in this order, and other page views and actions may happen in between. The same page view or action may appear in two steps.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>conversionWindow</b></td>
         <td>string</td>
         <td>
-          Maximum time from the first step to the last step, in whole seconds, such as "3600s". A fraction of a second returns 400. Absent means no window.<br/>
+          Maximum time from the first step to the last step, in whole seconds, such as `3600s`.
+
+When omitted, a session is considered converted regardless of how long it takes.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -20640,21 +20644,23 @@ SavedFunnelFunnelStep is the FunnelStep object of the API.
         <td><b><a href="#savedfunnelspecdefinitionstepsindexconditionsindex">conditions</a></b></td>
         <td>[]object</td>
         <td>
-          Conditions of the step, combined with OR. Their order has no meaning. At least one is required.<br/>
+          Step conditions, with an OR relationship between them. This can't be empty.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>stepId</b></td>
         <td>string</td>
         <td>
-          ID of the step, unique within the funnel. A duplicate returns 400. Steps saved in the Coralogix UI read as s1, s2, and so on, by position.<br/>
+          Unique step ID as specified in the request.
+
+Steps saved in Coralogix read as `s1`, `s2`, and so on, by position.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>label</b></td>
         <td>string</td>
         <td>
-          Display label of the step. Empty when not set.<br/>
+          Step display label. When empty, the step has no label.<br/>
           <br/>
             <i>Default</i>: <br/>
         </td>
@@ -20683,14 +20689,14 @@ SavedFunnelStepCondition is the StepCondition object of the API.
         <td><b><a href="#savedfunnelspecdefinitionstepsindexconditionsindexaction">action</a></b></td>
         <td>object</td>
         <td>
-          Matches a user action on an element.<br/>
+          User action on an element.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#savedfunnelspecdefinitionstepsindexconditionsindexview">view</a></b></td>
         <td>object</td>
         <td>
-          Matches a visit to a page.<br/>
+          Page visit.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -20702,7 +20708,7 @@ SavedFunnelStepCondition is the StepCondition object of the API.
 
 
 
-Matches a user action on an element.
+User action on an element.
 
 <table>
     <thead>
@@ -20717,21 +20723,23 @@ Matches a user action on an element.
         <td><b><a href="#savedfunnelspecdefinitionstepsindexconditionsindexactionelement">element</a></b></td>
         <td>object</td>
         <td>
-          Condition on the target element. Requires event: element without event returns 400.<br/>
+          Condition on the element the user interacted with.
+
+Requires `event`.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#savedfunnelspecdefinitionstepsindexconditionsindexactionevent">event</a></b></td>
         <td>object</td>
         <td>
-          Condition on the event name. Absent matches any event.<br/>
+          Condition on the event name. When omitted, matches any event.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#savedfunnelspecdefinitionstepsindexconditionsindexactionfiltersindex">filters</a></b></td>
         <td>[]object</td>
         <td>
-          Filters that narrow this action condition only. Empty when not set.<br/>
+          Filters that narrow this action condition only, with an AND relationship between them. When empty, no additional filtering applies.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -20743,7 +20751,9 @@ Matches a user action on an element.
 
 
 
-Condition on the target element. Requires event: element without event returns 400.
+Condition on the element the user interacted with.
+
+Requires `event`.
 
 <table>
     <thead>
@@ -20758,7 +20768,7 @@ Condition on the target element. Requires event: element without event returns 4
         <td><b>operator</b></td>
         <td>enum</td>
         <td>
-          Matching operator. STRING_CONDITION_OPERATOR_UNSPECIFIED is rejected.<br/>
+          Matching operator.<br/>
           <br/>
             <i>Enum</i>: equal, notEqual, contains, notContains, startWith, notStartWith, endWith, notEndWith<br/>
         </td>
@@ -20767,7 +20777,7 @@ Condition on the target element. Requires event: element without event returns 4
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          Values to match. At least one is required.<br/>
+          Values to match. This can't be empty.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -20779,7 +20789,7 @@ Condition on the target element. Requires event: element without event returns 4
 
 
 
-Condition on the event name. Absent matches any event.
+Condition on the event name. When omitted, matches any event.
 
 <table>
     <thead>
@@ -20794,7 +20804,7 @@ Condition on the event name. Absent matches any event.
         <td><b>operator</b></td>
         <td>enum</td>
         <td>
-          Matching operator. STRING_CONDITION_OPERATOR_UNSPECIFIED is rejected.<br/>
+          Matching operator.<br/>
           <br/>
             <i>Enum</i>: equal, notEqual, contains, notContains, startWith, notStartWith, endWith, notEndWith<br/>
         </td>
@@ -20803,7 +20813,7 @@ Condition on the event name. Absent matches any event.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          Values to match. At least one is required.<br/>
+          Values to match. This can't be empty.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -20830,21 +20840,21 @@ SavedFunnelActionFilter is the ActionFilter object of the API.
         <td><b><a href="#savedfunnelspecdefinitionstepsindexconditionsindexactionfiltersindexboolfilter">boolFilter</a></b></td>
         <td>object</td>
         <td>
-          A boolean field with the value the action must have.<br/>
+          Boolean field with the value the action must have.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#savedfunnelspecdefinitionstepsindexconditionsindexactionfiltersindexnumericfilter">numericFilter</a></b></td>
         <td>object</td>
         <td>
-          A numeric field with the condition the action must match.<br/>
+          Numeric field with the condition the action must match.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#savedfunnelspecdefinitionstepsindexconditionsindexactionfiltersindexstringfilter">stringFilter</a></b></td>
         <td>object</td>
         <td>
-          A string field with the condition the action must match.<br/>
+          String field with the condition the action must match.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -20856,7 +20866,7 @@ SavedFunnelActionFilter is the ActionFilter object of the API.
 
 
 
-A boolean field with the value the action must have.
+Boolean field with the value the action must have.
 
 <table>
     <thead>
@@ -20871,7 +20881,7 @@ A boolean field with the value the action must have.
         <td><b>field</b></td>
         <td>enum</td>
         <td>
-          Boolean field to filter on. BOOL_FILTER_FIELD_UNSPECIFIED is rejected.<br/>
+          Boolean field to filter on.<br/>
           <br/>
             <i>Enum</i>: hasSessionReplay, hasScreenshot, isRageClick, isDeadClick<br/>
         </td>
@@ -20880,7 +20890,7 @@ A boolean field with the value the action must have.
         <td><b>value</b></td>
         <td>boolean</td>
         <td>
-          Value the field must have.<br/>
+          Value of `field` by which to filter.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -20892,7 +20902,7 @@ A boolean field with the value the action must have.
 
 
 
-A numeric field with the condition the action must match.
+Numeric field with the condition the action must match.
 
 <table>
     <thead>
@@ -20916,7 +20926,7 @@ A numeric field with the condition the action must match.
         <td><b>field</b></td>
         <td>enum</td>
         <td>
-          Numeric field to filter on. ACTION_NUMERIC_FILTER_FIELD_UNSPECIFIED is rejected.<br/>
+          Numeric field to filter on.<br/>
           <br/>
             <i>Enum</i>: errorCount, longTaskCount, crashCount, resourceCount, rageClickCount, deadClickCount<br/>
         </td>
@@ -20945,21 +20955,21 @@ Condition the numeric field must match.
         <td><b>max</b></td>
         <td>string</td>
         <td>
-          Matches values less than or equal to max.<br/>
+          Matches values less than or equal to `max`.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>min</b></td>
         <td>string</td>
         <td>
-          Matches values greater than or equal to min.<br/>
+          Matches values greater than or equal to `min`.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#savedfunnelspecdefinitionstepsindexconditionsindexactionfiltersindexnumericfilterconditionrange">range</a></b></td>
         <td>object</td>
         <td>
-          Matches values from lower to upper, both included.<br/>
+          Matches a range of values.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -20971,7 +20981,7 @@ Condition the numeric field must match.
 
 
 
-Matches values from lower to upper, both included.
+Matches a range of values.
 
 <table>
     <thead>
@@ -20986,14 +20996,14 @@ Matches values from lower to upper, both included.
         <td><b>lower</b></td>
         <td>string</td>
         <td>
-          Lowest matching value, included. Must not be greater than upper.<br/>
+          Lowest value in the range. Values at or above this value match. Must not be greater than `upper`.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>upper</b></td>
         <td>string</td>
         <td>
-          Highest matching value, included.<br/>
+          Highest value in the range. Values at or below this value match.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -21005,7 +21015,7 @@ Matches values from lower to upper, both included.
 
 
 
-A string field with the condition the action must match.
+String field with the condition the action must match.
 
 <table>
     <thead>
@@ -21027,7 +21037,7 @@ A string field with the condition the action must match.
         <td><b>field</b></td>
         <td>enum</td>
         <td>
-          String field to filter on. STRING_FILTER_FIELD_UNSPECIFIED is rejected.<br/>
+          String field to filter on.<br/>
           <br/>
             <i>Enum</i>: urlSchema, urlSubdomain, urlDomain, urlHost, urlPath, urlTemplate, referrerSchema, referrerSubdomain, referrerDomain, referrerHost, referrerPath, referrerUrl, sessionId, userId, userEmail, userName, cxUserId, accountId, accountName, viewId, platform, environment, appVersion, cxSdkVersion, browserName, browserVersion, browserMajorVersion, os, osMajorVersion, osVersion, deviceType, deviceName, deviceBrand, deviceModel, deviceArchitecture, countryName, cityName, continentName, ip, userAgent, appName, clicksElementFingerprint<br/>
         </td>
@@ -21056,7 +21066,7 @@ Condition the field must match.
         <td><b>operator</b></td>
         <td>enum</td>
         <td>
-          Matching operator. STRING_CONDITION_OPERATOR_UNSPECIFIED is rejected.<br/>
+          Matching operator.<br/>
           <br/>
             <i>Enum</i>: equal, notEqual, contains, notContains, startWith, notStartWith, endWith, notEndWith<br/>
         </td>
@@ -21065,7 +21075,7 @@ Condition the field must match.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          Values to match. At least one is required.<br/>
+          Values to match. This can't be empty.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -21077,7 +21087,7 @@ Condition the field must match.
 
 
 
-Matches a visit to a page.
+Page visit.
 
 <table>
     <thead>
@@ -21092,14 +21102,14 @@ Matches a visit to a page.
         <td><b><a href="#savedfunnelspecdefinitionstepsindexconditionsindexviewfiltersindex">filters</a></b></td>
         <td>[]object</td>
         <td>
-          Filters that narrow this page view condition only. Empty when not set.<br/>
+          Filters that narrow this page view condition only, with an AND relationship between them. When empty, no additional filtering applies.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#savedfunnelspecdefinitionstepsindexconditionsindexviewname">name</a></b></td>
         <td>object</td>
         <td>
-          Condition on the page name. Absent matches any page view.<br/>
+          Condition on the page name. When omitted, matches any page view.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -21126,21 +21136,21 @@ SavedFunnelViewFilter is the ViewFilter object of the API.
         <td><b><a href="#savedfunnelspecdefinitionstepsindexconditionsindexviewfiltersindexboolfilter">boolFilter</a></b></td>
         <td>object</td>
         <td>
-          A boolean field with the value it must have.<br/>
+          Boolean field with the value it must have.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#savedfunnelspecdefinitionstepsindexconditionsindexviewfiltersindexnumericfilter">numericFilter</a></b></td>
         <td>object</td>
         <td>
-          A numeric field with the condition it must match.<br/>
+          Numeric field with the condition it must match.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#savedfunnelspecdefinitionstepsindexconditionsindexviewfiltersindexstringfilter">stringFilter</a></b></td>
         <td>object</td>
         <td>
-          A string field with the condition it must match.<br/>
+          String field with the condition it must match.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -21152,7 +21162,7 @@ SavedFunnelViewFilter is the ViewFilter object of the API.
 
 
 
-A boolean field with the value it must have.
+Boolean field with the value it must have.
 
 <table>
     <thead>
@@ -21167,7 +21177,7 @@ A boolean field with the value it must have.
         <td><b>field</b></td>
         <td>enum</td>
         <td>
-          Boolean field to filter on. BOOL_FILTER_FIELD_UNSPECIFIED is rejected.<br/>
+          Boolean field to filter on.<br/>
           <br/>
             <i>Enum</i>: hasSessionReplay, hasScreenshot, isRageClick, isDeadClick<br/>
         </td>
@@ -21176,7 +21186,7 @@ A boolean field with the value it must have.
         <td><b>value</b></td>
         <td>boolean</td>
         <td>
-          Value the field must have.<br/>
+          Value of `field` by which to filter.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -21188,7 +21198,7 @@ A boolean field with the value it must have.
 
 
 
-A numeric field with the condition it must match.
+Numeric field with the condition it must match.
 
 <table>
     <thead>
@@ -21212,7 +21222,7 @@ A numeric field with the condition it must match.
         <td><b>field</b></td>
         <td>enum</td>
         <td>
-          Numeric field to filter on. NUMERIC_FILTER_FIELD_UNSPECIFIED is rejected.<br/>
+          Numeric field to filter on.<br/>
           <br/>
             <i>Enum</i>: errorCount, actionCount, longTaskCount, crashCount, resourceCount, scrollDepthPercentage, viewportWidth, viewportHeight, rageClickCount, deadClickCount<br/>
         </td>
@@ -21241,21 +21251,21 @@ Condition the field must match.
         <td><b>max</b></td>
         <td>string</td>
         <td>
-          Matches values less than or equal to max.<br/>
+          Matches values less than or equal to `max`.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>min</b></td>
         <td>string</td>
         <td>
-          Matches values greater than or equal to min.<br/>
+          Matches values greater than or equal to `min`.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#savedfunnelspecdefinitionstepsindexconditionsindexviewfiltersindexnumericfilterconditionrange">range</a></b></td>
         <td>object</td>
         <td>
-          Matches values from lower to upper, both included.<br/>
+          Matches a range of values.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -21267,7 +21277,7 @@ Condition the field must match.
 
 
 
-Matches values from lower to upper, both included.
+Matches a range of values.
 
 <table>
     <thead>
@@ -21282,14 +21292,14 @@ Matches values from lower to upper, both included.
         <td><b>lower</b></td>
         <td>string</td>
         <td>
-          Lowest matching value, included. Must not be greater than upper.<br/>
+          Lowest value in the range. Values at or above this value match. Must not be greater than `upper`.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>upper</b></td>
         <td>string</td>
         <td>
-          Highest matching value, included.<br/>
+          Highest value in the range. Values at or below this value match.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -21301,7 +21311,7 @@ Matches values from lower to upper, both included.
 
 
 
-A string field with the condition it must match.
+String field with the condition it must match.
 
 <table>
     <thead>
@@ -21323,7 +21333,7 @@ A string field with the condition it must match.
         <td><b>field</b></td>
         <td>enum</td>
         <td>
-          String field to filter on. STRING_FILTER_FIELD_UNSPECIFIED is rejected.<br/>
+          String field to filter on.<br/>
           <br/>
             <i>Enum</i>: urlSchema, urlSubdomain, urlDomain, urlHost, urlPath, urlTemplate, referrerSchema, referrerSubdomain, referrerDomain, referrerHost, referrerPath, referrerUrl, sessionId, userId, userEmail, userName, cxUserId, accountId, accountName, viewId, platform, environment, appVersion, cxSdkVersion, browserName, browserVersion, browserMajorVersion, os, osMajorVersion, osVersion, deviceType, deviceName, deviceBrand, deviceModel, deviceArchitecture, countryName, cityName, continentName, ip, userAgent, appName, clicksElementFingerprint<br/>
         </td>
@@ -21352,7 +21362,7 @@ Condition the field must match.
         <td><b>operator</b></td>
         <td>enum</td>
         <td>
-          Matching operator. STRING_CONDITION_OPERATOR_UNSPECIFIED is rejected.<br/>
+          Matching operator.<br/>
           <br/>
             <i>Enum</i>: equal, notEqual, contains, notContains, startWith, notStartWith, endWith, notEndWith<br/>
         </td>
@@ -21361,7 +21371,7 @@ Condition the field must match.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          Values to match. At least one is required.<br/>
+          Values to match. This can't be empty.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -21373,7 +21383,7 @@ Condition the field must match.
 
 
 
-Condition on the page name. Absent matches any page view.
+Condition on the page name. When omitted, matches any page view.
 
 <table>
     <thead>
@@ -21388,7 +21398,7 @@ Condition on the page name. Absent matches any page view.
         <td><b>operator</b></td>
         <td>enum</td>
         <td>
-          Matching operator. STRING_CONDITION_OPERATOR_UNSPECIFIED is rejected.<br/>
+          Matching operator.<br/>
           <br/>
             <i>Enum</i>: equal, notEqual, contains, notContains, startWith, notStartWith, endWith, notEndWith<br/>
         </td>
@@ -21397,7 +21407,7 @@ Condition on the page name. Absent matches any page view.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          Values to match. At least one is required.<br/>
+          Values to match. This can't be empty.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -21409,7 +21419,7 @@ Condition on the page name. Absent matches any page view.
 
 
 
-Time range of the funnel.
+Funnel time range.
 
 <table>
     <thead>
@@ -21424,7 +21434,7 @@ Time range of the funnel.
         <td><b>calendar</b></td>
         <td>enum</td>
         <td>
-          Named calendar window, resolved in the viewer's timezone. CALENDAR_WINDOW_UNSPECIFIED is rejected.<br/>
+          Named calendar window.<br/>
           <br/>
             <i>Enum</i>: today, yesterday<br/>
         </td>
@@ -21467,14 +21477,14 @@ Absolute time range between two timestamps.
         <td><b>fromTimestampMs</b></td>
         <td>string</td>
         <td>
-          Start of the range, in Unix milliseconds. Inclusive: events at exactly this time are in the range.<br/>
+          Start of the range, in Unix milliseconds. Events that occurred at or after this time are in range.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>toTimestampMs</b></td>
         <td>string</td>
         <td>
-          End of the range, in Unix milliseconds. Exclusive: events at exactly this time are not in the range, so consecutive ranges can share a boundary.<br/>
+          End of the range, in Unix milliseconds. Events at exactly this time or later are not in range.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -21486,7 +21496,7 @@ Absolute time range between two timestamps.
 
 
 
-Breakdown of the funnel by a session dimension. Absent when not set.
+Funnel breakdown by session dimension. When omitted, the funnel has no breakdown.
 
 <table>
     <thead>
@@ -21501,7 +21511,7 @@ Breakdown of the funnel by a session dimension. Absent when not set.
         <td><b>field</b></td>
         <td>enum</td>
         <td>
-          Session dimension to split by. BREAKDOWN_FIELD_UNSPECIFIED is rejected.<br/>
+          Session dimension to split by.<br/>
           <br/>
             <i>Enum</i>: accountId, accountName, platform, environment, appVersion, cxSdkVersion, browserName, os, osVersion, deviceType, countryName, cityName, continentName<br/>
         </td>
@@ -21510,7 +21520,7 @@ Breakdown of the funnel by a session dimension. Absent when not set.
         <td><b>limit</b></td>
         <td>integer</td>
         <td>
-          Maximum number of groups to return, top groups by first step count.<br/>
+          Maximum number of groups to return, ordered by first step count.<br/>
           <br/>
             <i>Format</i>: int64<br/>
             <i>Minimum</i>: 1<br/>
@@ -21541,21 +21551,21 @@ SavedFunnelViewFilter is the ViewFilter object of the API.
         <td><b><a href="#savedfunnelspecfiltersindexboolfilter">boolFilter</a></b></td>
         <td>object</td>
         <td>
-          A boolean field with the value it must have.<br/>
+          Boolean field with the value it must have.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#savedfunnelspecfiltersindexnumericfilter">numericFilter</a></b></td>
         <td>object</td>
         <td>
-          A numeric field with the condition it must match.<br/>
+          Numeric field with the condition it must match.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#savedfunnelspecfiltersindexstringfilter">stringFilter</a></b></td>
         <td>object</td>
         <td>
-          A string field with the condition it must match.<br/>
+          String field with the condition it must match.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -21567,7 +21577,7 @@ SavedFunnelViewFilter is the ViewFilter object of the API.
 
 
 
-A boolean field with the value it must have.
+Boolean field with the value it must have.
 
 <table>
     <thead>
@@ -21582,7 +21592,7 @@ A boolean field with the value it must have.
         <td><b>field</b></td>
         <td>enum</td>
         <td>
-          Boolean field to filter on. BOOL_FILTER_FIELD_UNSPECIFIED is rejected.<br/>
+          Boolean field to filter on.<br/>
           <br/>
             <i>Enum</i>: hasSessionReplay, hasScreenshot, isRageClick, isDeadClick<br/>
         </td>
@@ -21591,7 +21601,7 @@ A boolean field with the value it must have.
         <td><b>value</b></td>
         <td>boolean</td>
         <td>
-          Value the field must have.<br/>
+          Value of `field` by which to filter.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -21603,7 +21613,7 @@ A boolean field with the value it must have.
 
 
 
-A numeric field with the condition it must match.
+Numeric field with the condition it must match.
 
 <table>
     <thead>
@@ -21627,7 +21637,7 @@ A numeric field with the condition it must match.
         <td><b>field</b></td>
         <td>enum</td>
         <td>
-          Numeric field to filter on. NUMERIC_FILTER_FIELD_UNSPECIFIED is rejected.<br/>
+          Numeric field to filter on.<br/>
           <br/>
             <i>Enum</i>: errorCount, actionCount, longTaskCount, crashCount, resourceCount, scrollDepthPercentage, viewportWidth, viewportHeight, rageClickCount, deadClickCount<br/>
         </td>
@@ -21656,21 +21666,21 @@ Condition the field must match.
         <td><b>max</b></td>
         <td>string</td>
         <td>
-          Matches values less than or equal to max.<br/>
+          Matches values less than or equal to `max`.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>min</b></td>
         <td>string</td>
         <td>
-          Matches values greater than or equal to min.<br/>
+          Matches values greater than or equal to `min`.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#savedfunnelspecfiltersindexnumericfilterconditionrange">range</a></b></td>
         <td>object</td>
         <td>
-          Matches values from lower to upper, both included.<br/>
+          Matches a range of values.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -21682,7 +21692,7 @@ Condition the field must match.
 
 
 
-Matches values from lower to upper, both included.
+Matches a range of values.
 
 <table>
     <thead>
@@ -21697,14 +21707,14 @@ Matches values from lower to upper, both included.
         <td><b>lower</b></td>
         <td>string</td>
         <td>
-          Lowest matching value, included. Must not be greater than upper.<br/>
+          Lowest value in the range. Values at or above this value match. Must not be greater than `upper`.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>upper</b></td>
         <td>string</td>
         <td>
-          Highest matching value, included.<br/>
+          Highest value in the range. Values at or below this value match.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -21716,7 +21726,7 @@ Matches values from lower to upper, both included.
 
 
 
-A string field with the condition it must match.
+String field with the condition it must match.
 
 <table>
     <thead>
@@ -21738,7 +21748,7 @@ A string field with the condition it must match.
         <td><b>field</b></td>
         <td>enum</td>
         <td>
-          String field to filter on. STRING_FILTER_FIELD_UNSPECIFIED is rejected.<br/>
+          String field to filter on.<br/>
           <br/>
             <i>Enum</i>: urlSchema, urlSubdomain, urlDomain, urlHost, urlPath, urlTemplate, referrerSchema, referrerSubdomain, referrerDomain, referrerHost, referrerPath, referrerUrl, sessionId, userId, userEmail, userName, cxUserId, accountId, accountName, viewId, platform, environment, appVersion, cxSdkVersion, browserName, browserVersion, browserMajorVersion, os, osMajorVersion, osVersion, deviceType, deviceName, deviceBrand, deviceModel, deviceArchitecture, countryName, cityName, continentName, ip, userAgent, appName, clicksElementFingerprint<br/>
         </td>
@@ -21767,7 +21777,7 @@ Condition the field must match.
         <td><b>operator</b></td>
         <td>enum</td>
         <td>
-          Matching operator. STRING_CONDITION_OPERATOR_UNSPECIFIED is rejected.<br/>
+          Matching operator.<br/>
           <br/>
             <i>Enum</i>: equal, notEqual, contains, notContains, startWith, notStartWith, endWith, notEndWith<br/>
         </td>
@@ -21776,7 +21786,7 @@ Condition the field must match.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          Values to match. At least one is required.<br/>
+          Values to match. This can't be empty.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -21974,7 +21984,7 @@ SavedHeatmapSpec defines the desired state of a SavedHeatmap.
         <td><b>appName</b></td>
         <td>string</td>
         <td>
-          RUM application the heatmap belongs to.<br/>
+          Name of the RUM application the heatmap belongs to, as it appears in Coralogix.<br/>
           <br/>
             <i>Validations</i>:<li>self == oldSelf: spec.appName is immutable</li>
         </td>
@@ -21983,7 +21993,7 @@ SavedHeatmapSpec defines the desired state of a SavedHeatmap.
         <td><b>mode</b></td>
         <td>enum</td>
         <td>
-          Kind of heatmap visualization shown for the page view.<br/>
+          Kind of heatmap visualization for the page.<br/>
           <br/>
             <i>Enum</i>: topElements, clickMap, scrollMap<br/>
         </td>
@@ -21992,14 +22002,14 @@ SavedHeatmapSpec defines the desired state of a SavedHeatmap.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Display name of the heatmap. Does not have to be unique.<br/>
+          Heatmap display name.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#savedheatmapspectimerange">timeRange</a></b></td>
         <td>object</td>
         <td>
-          Time range of the heatmap.<br/>
+          Heatmap time range.<br/>
           <br/>
             <i>Validations</i>:<li>(has(self.calendar) ? 1 : 0) + (has(self.fixed) ? 1 : 0) + (has(self.relativeMinutes) ? 1 : 0) == 1: Exactly one of calendar, fixed, relativeMinutes must be set</li>
         </td>
@@ -22008,14 +22018,14 @@ SavedHeatmapSpec defines the desired state of a SavedHeatmap.
         <td><b>viewName</b></td>
         <td>string</td>
         <td>
-          Name of the page view the heatmap covers.<br/>
+          Page the heatmap illustrates, specified by its path, such as `/cart`.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>actionNameFilter</b></td>
         <td>enum</td>
         <td>
-          Which clicks the heatmap includes.<br/>
+          Which clicks the heatmap includes. The default is `ACTION_NAME_FILTER_ALL_CLICKS`.<br/>
           <br/>
             <i>Enum</i>: allClicks, namedOnly, unnamedOnly<br/>
             <i>Default</i>: allClicks<br/>
@@ -22025,14 +22035,14 @@ SavedHeatmapSpec defines the desired state of a SavedHeatmap.
         <td><b><a href="#savedheatmapspecfiltersindex">filters</a></b></td>
         <td>[]object</td>
         <td>
-          Session filters of the heatmap. Empty when not set.<br/>
+          Session filters, with an AND relationship between them. When empty, no session filtering applies.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>snapshotId</b></td>
         <td>string</td>
         <td>
-          ID of the page snapshot the heatmap is drawn on. Absent when the heatmap has no snapshot.<br/>
+          ID of the page snapshot the heatmap illustrates, as set in Coralogix. When omitted, the heatmap has no snapshot.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -22044,7 +22054,7 @@ SavedHeatmapSpec defines the desired state of a SavedHeatmap.
 
 
 
-Time range of the heatmap.
+Heatmap time range.
 
 <table>
     <thead>
@@ -22059,7 +22069,7 @@ Time range of the heatmap.
         <td><b>calendar</b></td>
         <td>enum</td>
         <td>
-          Named calendar window, resolved in the viewer's timezone. CALENDAR_WINDOW_UNSPECIFIED is rejected.<br/>
+          Named calendar window.<br/>
           <br/>
             <i>Enum</i>: today, yesterday<br/>
         </td>
@@ -22102,14 +22112,14 @@ Absolute time range between two timestamps.
         <td><b>fromTimestampMs</b></td>
         <td>string</td>
         <td>
-          Start of the range, in Unix milliseconds. Inclusive: events at exactly this time are in the range.<br/>
+          Start of the range, in Unix milliseconds. Events that occurred at or after this time are in range.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>toTimestampMs</b></td>
         <td>string</td>
         <td>
-          End of the range, in Unix milliseconds. Exclusive: events at exactly this time are not in the range, so consecutive ranges can share a boundary.<br/>
+          End of the range, in Unix milliseconds. Events at exactly this time or later are not in range.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -22136,21 +22146,21 @@ SavedHeatmapViewFilter is the ViewFilter object of the API.
         <td><b><a href="#savedheatmapspecfiltersindexboolfilter">boolFilter</a></b></td>
         <td>object</td>
         <td>
-          A boolean field with the value it must have.<br/>
+          Boolean field with the value it must have.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#savedheatmapspecfiltersindexnumericfilter">numericFilter</a></b></td>
         <td>object</td>
         <td>
-          A numeric field with the condition it must match.<br/>
+          Numeric field with the condition it must match.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#savedheatmapspecfiltersindexstringfilter">stringFilter</a></b></td>
         <td>object</td>
         <td>
-          A string field with the condition it must match.<br/>
+          String field with the condition it must match.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -22162,7 +22172,7 @@ SavedHeatmapViewFilter is the ViewFilter object of the API.
 
 
 
-A boolean field with the value it must have.
+Boolean field with the value it must have.
 
 <table>
     <thead>
@@ -22177,7 +22187,7 @@ A boolean field with the value it must have.
         <td><b>field</b></td>
         <td>enum</td>
         <td>
-          Boolean field to filter on. BOOL_FILTER_FIELD_UNSPECIFIED is rejected.<br/>
+          Boolean field to filter on.<br/>
           <br/>
             <i>Enum</i>: hasSessionReplay, hasScreenshot, isRageClick, isDeadClick<br/>
         </td>
@@ -22186,7 +22196,7 @@ A boolean field with the value it must have.
         <td><b>value</b></td>
         <td>boolean</td>
         <td>
-          Value the field must have.<br/>
+          Value of `field` by which to filter.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -22198,7 +22208,7 @@ A boolean field with the value it must have.
 
 
 
-A numeric field with the condition it must match.
+Numeric field with the condition it must match.
 
 <table>
     <thead>
@@ -22222,7 +22232,7 @@ A numeric field with the condition it must match.
         <td><b>field</b></td>
         <td>enum</td>
         <td>
-          Numeric field to filter on. NUMERIC_FILTER_FIELD_UNSPECIFIED is rejected.<br/>
+          Numeric field to filter on.<br/>
           <br/>
             <i>Enum</i>: errorCount, actionCount, longTaskCount, crashCount, resourceCount, scrollDepthPercentage, viewportWidth, viewportHeight, rageClickCount, deadClickCount<br/>
         </td>
@@ -22251,21 +22261,21 @@ Condition the field must match.
         <td><b>max</b></td>
         <td>string</td>
         <td>
-          Matches values less than or equal to max.<br/>
+          Matches values less than or equal to `max`.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>min</b></td>
         <td>string</td>
         <td>
-          Matches values greater than or equal to min.<br/>
+          Matches values greater than or equal to `min`.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#savedheatmapspecfiltersindexnumericfilterconditionrange">range</a></b></td>
         <td>object</td>
         <td>
-          Matches values from lower to upper, both included.<br/>
+          Matches a range of values.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -22277,7 +22287,7 @@ Condition the field must match.
 
 
 
-Matches values from lower to upper, both included.
+Matches a range of values.
 
 <table>
     <thead>
@@ -22292,14 +22302,14 @@ Matches values from lower to upper, both included.
         <td><b>lower</b></td>
         <td>string</td>
         <td>
-          Lowest matching value, included. Must not be greater than upper.<br/>
+          Lowest value in the range. Values at or above this value match. Must not be greater than `upper`.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>upper</b></td>
         <td>string</td>
         <td>
-          Highest matching value, included.<br/>
+          Highest value in the range. Values at or below this value match.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -22311,7 +22321,7 @@ Matches values from lower to upper, both included.
 
 
 
-A string field with the condition it must match.
+String field with the condition it must match.
 
 <table>
     <thead>
@@ -22333,7 +22343,7 @@ A string field with the condition it must match.
         <td><b>field</b></td>
         <td>enum</td>
         <td>
-          String field to filter on. STRING_FILTER_FIELD_UNSPECIFIED is rejected.<br/>
+          String field to filter on.<br/>
           <br/>
             <i>Enum</i>: urlSchema, urlSubdomain, urlDomain, urlHost, urlPath, urlTemplate, referrerSchema, referrerSubdomain, referrerDomain, referrerHost, referrerPath, referrerUrl, sessionId, userId, userEmail, userName, cxUserId, accountId, accountName, viewId, platform, environment, appVersion, cxSdkVersion, browserName, browserVersion, browserMajorVersion, os, osMajorVersion, osVersion, deviceType, deviceName, deviceBrand, deviceModel, deviceArchitecture, countryName, cityName, continentName, ip, userAgent, appName, clicksElementFingerprint<br/>
         </td>
@@ -22362,7 +22372,7 @@ Condition the field must match.
         <td><b>operator</b></td>
         <td>enum</td>
         <td>
-          Matching operator. STRING_CONDITION_OPERATOR_UNSPECIFIED is rejected.<br/>
+          Matching operator.<br/>
           <br/>
             <i>Enum</i>: equal, notEqual, contains, notContains, startWith, notStartWith, endWith, notEndWith<br/>
         </td>
@@ -22371,7 +22381,7 @@ Condition the field must match.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          Values to match. At least one is required.<br/>
+          Values to match. This can't be empty.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -22569,7 +22579,7 @@ SavedPathwaySpec defines the desired state of a SavedPathway.
         <td><b>appName</b></td>
         <td>string</td>
         <td>
-          RUM application the pathway belongs to.<br/>
+          Name of the RUM application the pathway belongs to, as it appears in Coralogix.<br/>
           <br/>
             <i>Validations</i>:<li>self == oldSelf: spec.appName is immutable</li>
         </td>
@@ -22578,14 +22588,14 @@ SavedPathwaySpec defines the desired state of a SavedPathway.
         <td><b>name</b></td>
         <td>string</td>
         <td>
-          Display name of the pathway. Does not have to be unique.<br/>
+          Pathway display name.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b><a href="#savedpathwayspectimerange">timeRange</a></b></td>
         <td>object</td>
         <td>
-          Time range of the pathway.<br/>
+          Pathway time range.<br/>
           <br/>
             <i>Validations</i>:<li>(has(self.calendar) ? 1 : 0) + (has(self.fixed) ? 1 : 0) + (has(self.relativeMinutes) ? 1 : 0) == 1: Exactly one of calendar, fixed, relativeMinutes must be set</li>
         </td>
@@ -22594,14 +22604,14 @@ SavedPathwaySpec defines the desired state of a SavedPathway.
         <td><b>view</b></td>
         <td>string</td>
         <td>
-          View (page) the paths are traced from.<br/>
+          Page the paths are traced from, specified by its path, such as `/cart`.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>direction</b></td>
         <td>enum</td>
         <td>
-          Whether the paths show the pages after or before view.<br/>
+          Whether the paths show the pages after or before `view`. The default is `PATHWAY_DIRECTION_AFTER`.<br/>
           <br/>
             <i>Enum</i>: after, before<br/>
             <i>Default</i>: after<br/>
@@ -22611,14 +22621,14 @@ SavedPathwaySpec defines the desired state of a SavedPathway.
         <td><b><a href="#savedpathwayspecfiltersindex">filters</a></b></td>
         <td>[]object</td>
         <td>
-          Session filters of the pathway. Empty when not set.<br/>
+          Session filters, with an AND relationship between them. When empty, no session filtering applies.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>pagesCount</b></td>
         <td>integer</td>
         <td>
-          Number of pages after or before view in each path.<br/>
+          Number of pages after or before `view` in each path. The default is 5.<br/>
           <br/>
             <i>Format</i>: int32<br/>
             <i>Default</i>: 5<br/>
@@ -22630,7 +22640,7 @@ SavedPathwaySpec defines the desired state of a SavedPathway.
         <td><b>topN</b></td>
         <td>integer</td>
         <td>
-          Number of paths shown, most common first.<br/>
+          Number of paths shown, most common first. The default is 20.<br/>
           <br/>
             <i>Format</i>: int32<br/>
             <i>Default</i>: 20<br/>
@@ -22647,7 +22657,7 @@ SavedPathwaySpec defines the desired state of a SavedPathway.
 
 
 
-Time range of the pathway.
+Pathway time range.
 
 <table>
     <thead>
@@ -22662,7 +22672,7 @@ Time range of the pathway.
         <td><b>calendar</b></td>
         <td>enum</td>
         <td>
-          Named calendar window, resolved in the viewer's timezone. CALENDAR_WINDOW_UNSPECIFIED is rejected.<br/>
+          Named calendar window.<br/>
           <br/>
             <i>Enum</i>: today, yesterday<br/>
         </td>
@@ -22705,14 +22715,14 @@ Absolute time range between two timestamps.
         <td><b>fromTimestampMs</b></td>
         <td>string</td>
         <td>
-          Start of the range, in Unix milliseconds. Inclusive: events at exactly this time are in the range.<br/>
+          Start of the range, in Unix milliseconds. Events that occurred at or after this time are in range.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>toTimestampMs</b></td>
         <td>string</td>
         <td>
-          End of the range, in Unix milliseconds. Exclusive: events at exactly this time are not in the range, so consecutive ranges can share a boundary.<br/>
+          End of the range, in Unix milliseconds. Events at exactly this time or later are not in range.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -22739,21 +22749,21 @@ SavedPathwayViewFilter is the ViewFilter object of the API.
         <td><b><a href="#savedpathwayspecfiltersindexboolfilter">boolFilter</a></b></td>
         <td>object</td>
         <td>
-          A boolean field with the value it must have.<br/>
+          Boolean field with the value it must have.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#savedpathwayspecfiltersindexnumericfilter">numericFilter</a></b></td>
         <td>object</td>
         <td>
-          A numeric field with the condition it must match.<br/>
+          Numeric field with the condition it must match.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#savedpathwayspecfiltersindexstringfilter">stringFilter</a></b></td>
         <td>object</td>
         <td>
-          A string field with the condition it must match.<br/>
+          String field with the condition it must match.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -22765,7 +22775,7 @@ SavedPathwayViewFilter is the ViewFilter object of the API.
 
 
 
-A boolean field with the value it must have.
+Boolean field with the value it must have.
 
 <table>
     <thead>
@@ -22780,7 +22790,7 @@ A boolean field with the value it must have.
         <td><b>field</b></td>
         <td>enum</td>
         <td>
-          Boolean field to filter on. BOOL_FILTER_FIELD_UNSPECIFIED is rejected.<br/>
+          Boolean field to filter on.<br/>
           <br/>
             <i>Enum</i>: hasSessionReplay, hasScreenshot, isRageClick, isDeadClick<br/>
         </td>
@@ -22789,7 +22799,7 @@ A boolean field with the value it must have.
         <td><b>value</b></td>
         <td>boolean</td>
         <td>
-          Value the field must have.<br/>
+          Value of `field` by which to filter.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -22801,7 +22811,7 @@ A boolean field with the value it must have.
 
 
 
-A numeric field with the condition it must match.
+Numeric field with the condition it must match.
 
 <table>
     <thead>
@@ -22825,7 +22835,7 @@ A numeric field with the condition it must match.
         <td><b>field</b></td>
         <td>enum</td>
         <td>
-          Numeric field to filter on. NUMERIC_FILTER_FIELD_UNSPECIFIED is rejected.<br/>
+          Numeric field to filter on.<br/>
           <br/>
             <i>Enum</i>: errorCount, actionCount, longTaskCount, crashCount, resourceCount, scrollDepthPercentage, viewportWidth, viewportHeight, rageClickCount, deadClickCount<br/>
         </td>
@@ -22854,21 +22864,21 @@ Condition the field must match.
         <td><b>max</b></td>
         <td>string</td>
         <td>
-          Matches values less than or equal to max.<br/>
+          Matches values less than or equal to `max`.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>min</b></td>
         <td>string</td>
         <td>
-          Matches values greater than or equal to min.<br/>
+          Matches values greater than or equal to `min`.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#savedpathwayspecfiltersindexnumericfilterconditionrange">range</a></b></td>
         <td>object</td>
         <td>
-          Matches values from lower to upper, both included.<br/>
+          Matches a range of values.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -22880,7 +22890,7 @@ Condition the field must match.
 
 
 
-Matches values from lower to upper, both included.
+Matches a range of values.
 
 <table>
     <thead>
@@ -22895,14 +22905,14 @@ Matches values from lower to upper, both included.
         <td><b>lower</b></td>
         <td>string</td>
         <td>
-          Lowest matching value, included. Must not be greater than upper.<br/>
+          Lowest value in the range. Values at or above this value match. Must not be greater than `upper`.<br/>
         </td>
         <td>true</td>
       </tr><tr>
         <td><b>upper</b></td>
         <td>string</td>
         <td>
-          Highest matching value, included.<br/>
+          Highest value in the range. Values at or below this value match.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -22914,7 +22924,7 @@ Matches values from lower to upper, both included.
 
 
 
-A string field with the condition it must match.
+String field with the condition it must match.
 
 <table>
     <thead>
@@ -22936,7 +22946,7 @@ A string field with the condition it must match.
         <td><b>field</b></td>
         <td>enum</td>
         <td>
-          String field to filter on. STRING_FILTER_FIELD_UNSPECIFIED is rejected.<br/>
+          String field to filter on.<br/>
           <br/>
             <i>Enum</i>: urlSchema, urlSubdomain, urlDomain, urlHost, urlPath, urlTemplate, referrerSchema, referrerSubdomain, referrerDomain, referrerHost, referrerPath, referrerUrl, sessionId, userId, userEmail, userName, cxUserId, accountId, accountName, viewId, platform, environment, appVersion, cxSdkVersion, browserName, browserVersion, browserMajorVersion, os, osMajorVersion, osVersion, deviceType, deviceName, deviceBrand, deviceModel, deviceArchitecture, countryName, cityName, continentName, ip, userAgent, appName, clicksElementFingerprint<br/>
         </td>
@@ -22965,7 +22975,7 @@ Condition the field must match.
         <td><b>operator</b></td>
         <td>enum</td>
         <td>
-          Matching operator. STRING_CONDITION_OPERATOR_UNSPECIFIED is rejected.<br/>
+          Matching operator.<br/>
           <br/>
             <i>Enum</i>: equal, notEqual, contains, notContains, startWith, notStartWith, endWith, notEndWith<br/>
         </td>
@@ -22974,7 +22984,7 @@ Condition the field must match.
         <td><b>values</b></td>
         <td>[]string</td>
         <td>
-          Values to match. At least one is required.<br/>
+          Values to match. This can't be empty.<br/>
         </td>
         <td>true</td>
       </tr></tbody>

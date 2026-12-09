@@ -23,40 +23,40 @@ import (
 
 // SavedFunnelSpec defines the desired state of a SavedFunnel.
 type SavedFunnelSpec struct {
-	// RUM application the funnel belongs to.
+	// Name of the RUM application the funnel belongs to, as it appears in Coralogix.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=1024
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="spec.appName is immutable"
 	AppName string `json:"appName"`
 
-	// Breakdown of the funnel by a session dimension. Absent when not set.
+	// Funnel breakdown by session dimension. When omitted, the funnel has no breakdown.
 	// +optional
 	Breakdown *SavedFunnelFunnelBreakdown `json:"breakdown,omitempty"`
 
-	// Mode, conversion window, and steps of the funnel.
+	// Funnel mode, conversion window, and steps.
 	Definition SavedFunnelFunnelDefinition `json:"definition"`
 
-	// Session filters applied to every step. Empty when not set.
+	// Session filters, with an AND relationship between them. When empty, no session filtering applies.
 	// +optional
 	// +kubebuilder:validation:MaxItems=100
 	Filters []SavedFunnelViewFilter `json:"filters,omitempty"`
 
-	// Display name of the funnel. Does not have to be unique.
+	// Funnel display name.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=1024
 	Name string `json:"name"`
 
-	// Time range of the funnel.
+	// Funnel time range.
 	TimeRange SavedFunnelViewTimeRange `json:"timeRange"`
 }
 
 // SavedFunnelFunnelBreakdown is the FunnelBreakdown object of the API.
 type SavedFunnelFunnelBreakdown struct {
-	// Session dimension to split by. BREAKDOWN_FIELD_UNSPECIFIED is rejected.
+	// Session dimension to split by.
 	// +kubebuilder:validation:Enum=accountId;accountName;platform;environment;appVersion;cxSdkVersion;browserName;os;osVersion;deviceType;countryName;cityName;continentName
 	Field string `json:"field"`
 
-	// Maximum number of groups to return, top groups by first step count.
+	// Maximum number of groups to return, ordered by first step count.
 	// +kubebuilder:validation:Minimum=1
 	// +kubebuilder:validation:Maximum=1000
 	Limit int64 `json:"limit"`
@@ -64,18 +64,22 @@ type SavedFunnelFunnelBreakdown struct {
 
 // SavedFunnelFunnelDefinition is the FunnelDefinition object of the API.
 type SavedFunnelFunnelDefinition struct {
-	// Maximum time from the first step to the last step, in whole seconds, such as "3600s". A fraction of a second returns 400. Absent means no window.
+	// Maximum time from the first step to the last step, in whole seconds, such as `3600s`.
+	//
+	// When omitted, a session is considered converted regardless of how long it takes.
 	// +optional
 	// +kubebuilder:validation:MinLength=2
 	// +kubebuilder:validation:MaxLength=13
 	// +kubebuilder:validation:Pattern=`^[1-9][0-9]{0,11}s$`
 	ConversionWindow *string `json:"conversionWindow,omitempty"`
 
-	// What the funnel counts: users, sessions, or accounts. FUNNEL_MODE_UNSPECIFIED returns 400.
+	// What the funnel counts: users, sessions, or accounts.
 	// +kubebuilder:validation:Enum=users;sessions;accounts
 	Mode string `json:"mode"`
 
-	// Steps of the funnel, in funnel order. Steps must happen in this order, and other views and actions may happen in between. The same view or action may appear in two steps. At least one is required.
+	// Funnel steps, in funnel order. This can't be empty.
+	//
+	// Steps must happen in this order, and other page views and actions may happen in between. The same page view or action may appear in two steps.
 	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:MaxItems=100
 	Steps []SavedFunnelFunnelStep `json:"steps"`
@@ -83,18 +87,20 @@ type SavedFunnelFunnelDefinition struct {
 
 // SavedFunnelFunnelStep is the FunnelStep object of the API.
 type SavedFunnelFunnelStep struct {
-	// Conditions of the step, combined with OR. Their order has no meaning. At least one is required.
+	// Step conditions, with an OR relationship between them. This can't be empty.
 	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:MaxItems=100
 	Conditions []SavedFunnelStepCondition `json:"conditions"`
 
-	// Display label of the step. Empty when not set.
+	// Step display label. When empty, the step has no label.
 	// +optional
 	// +kubebuilder:validation:MaxLength=1024
 	// +kubebuilder:default=``
 	Label *string `json:"label,omitempty"`
 
-	// ID of the step, unique within the funnel. A duplicate returns 400. Steps saved in the Coralogix UI read as s1, s2, and so on, by position.
+	// Unique step ID as specified in the request.
+	//
+	// Steps saved in Coralogix read as `s1`, `s2`, and so on, by position.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=1024
 	// +kubebuilder:validation:Pattern=`^[\s\S]*\S[\s\S]*$`
@@ -104,26 +110,28 @@ type SavedFunnelFunnelStep struct {
 // SavedFunnelStepCondition is the StepCondition object of the API.
 // +kubebuilder:validation:XValidation:rule="(has(self.action) ? 1 : 0) + (has(self.view) ? 1 : 0) == 1",message="Exactly one of action, view must be set"
 type SavedFunnelStepCondition struct {
-	// Matches a user action on an element.
+	// User action on an element.
 	// +optional
 	Action *SavedFunnelActionCondition `json:"action,omitempty"`
 
-	// Matches a visit to a page.
+	// Page visit.
 	// +optional
 	View *SavedFunnelViewCondition `json:"view,omitempty"`
 }
 
 // SavedFunnelActionCondition is the ActionCondition object of the API.
 type SavedFunnelActionCondition struct {
-	// Condition on the target element. Requires event: element without event returns 400.
+	// Condition on the element the user interacted with.
+	//
+	// Requires `event`.
 	// +optional
 	Element *SavedFunnelStringCondition `json:"element,omitempty"`
 
-	// Condition on the event name. Absent matches any event.
+	// Condition on the event name. When omitted, matches any event.
 	// +optional
 	Event *SavedFunnelStringCondition `json:"event,omitempty"`
 
-	// Filters that narrow this action condition only. Empty when not set.
+	// Filters that narrow this action condition only, with an AND relationship between them. When empty, no additional filtering applies.
 	// +optional
 	// +kubebuilder:validation:MaxItems=100
 	Filters []SavedFunnelActionFilter `json:"filters,omitempty"`
@@ -131,11 +139,11 @@ type SavedFunnelActionCondition struct {
 
 // SavedFunnelStringCondition is the StringCondition object of the API.
 type SavedFunnelStringCondition struct {
-	// Matching operator. STRING_CONDITION_OPERATOR_UNSPECIFIED is rejected.
+	// Matching operator.
 	// +kubebuilder:validation:Enum=equal;notEqual;contains;notContains;startWith;notStartWith;endWith;notEndWith
 	Operator string `json:"operator"`
 
-	// Values to match. At least one is required.
+	// Values to match. This can't be empty.
 	// +listType=set
 	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:MaxItems=100
@@ -147,26 +155,26 @@ type SavedFunnelStringCondition struct {
 // SavedFunnelActionFilter is the ActionFilter object of the API.
 // +kubebuilder:validation:XValidation:rule="(has(self.boolFilter) ? 1 : 0) + (has(self.numericFilter) ? 1 : 0) + (has(self.stringFilter) ? 1 : 0) == 1",message="Exactly one of boolFilter, numericFilter, stringFilter must be set"
 type SavedFunnelActionFilter struct {
-	// A boolean field with the value the action must have.
+	// Boolean field with the value the action must have.
 	// +optional
 	BoolFilter *SavedFunnelBoolFilter `json:"boolFilter,omitempty"`
 
-	// A numeric field with the condition the action must match.
+	// Numeric field with the condition the action must match.
 	// +optional
 	NumericFilter *SavedFunnelActionNumericFilter `json:"numericFilter,omitempty"`
 
-	// A string field with the condition the action must match.
+	// String field with the condition the action must match.
 	// +optional
 	StringFilter *SavedFunnelStringFilter `json:"stringFilter,omitempty"`
 }
 
 // SavedFunnelBoolFilter is the BoolFilter object of the API.
 type SavedFunnelBoolFilter struct {
-	// Boolean field to filter on. BOOL_FILTER_FIELD_UNSPECIFIED is rejected.
+	// Boolean field to filter on.
 	// +kubebuilder:validation:Enum=hasSessionReplay;hasScreenshot;isRageClick;isDeadClick
 	Field string `json:"field"`
 
-	// Value the field must have.
+	// Value of `field` by which to filter.
 	Value bool `json:"value"`
 }
 
@@ -175,7 +183,7 @@ type SavedFunnelActionNumericFilter struct {
 	// Condition the numeric field must match.
 	Condition SavedFunnelNumericCondition `json:"condition"`
 
-	// Numeric field to filter on. ACTION_NUMERIC_FILTER_FIELD_UNSPECIFIED is rejected.
+	// Numeric field to filter on.
 	// +kubebuilder:validation:Enum=errorCount;longTaskCount;crashCount;resourceCount;rageClickCount;deadClickCount
 	Field string `json:"field"`
 }
@@ -183,34 +191,34 @@ type SavedFunnelActionNumericFilter struct {
 // SavedFunnelNumericCondition is the NumericCondition object of the API.
 // +kubebuilder:validation:XValidation:rule="(has(self.max) ? 1 : 0) + (has(self.min) ? 1 : 0) + (has(self.range) ? 1 : 0) == 1",message="Exactly one of max, min, range must be set"
 type SavedFunnelNumericCondition struct {
-	// Matches values less than or equal to max.
+	// Matches values less than or equal to `max`.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=20
 	// +kubebuilder:validation:Pattern=`^-?[0-9]+$`
 	Max *string `json:"max,omitempty"`
 
-	// Matches values greater than or equal to min.
+	// Matches values greater than or equal to `min`.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=20
 	// +kubebuilder:validation:Pattern=`^-?[0-9]+$`
 	Min *string `json:"min,omitempty"`
 
-	// Matches values from lower to upper, both included.
+	// Matches a range of values.
 	// +optional
 	Range *SavedFunnelNumericRange `json:"range,omitempty"`
 }
 
 // SavedFunnelNumericRange is the NumericRange object of the API.
 type SavedFunnelNumericRange struct {
-	// Lowest matching value, included. Must not be greater than upper.
+	// Lowest value in the range. Values at or above this value match. Must not be greater than `upper`.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=20
 	// +kubebuilder:validation:Pattern=`^-?[0-9]+$`
 	Lower string `json:"lower"`
 
-	// Highest matching value, included.
+	// Highest value in the range. Values at or below this value match.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=20
 	// +kubebuilder:validation:Pattern=`^-?[0-9]+$`
@@ -222,19 +230,19 @@ type SavedFunnelStringFilter struct {
 	// Condition the field must match.
 	Condition SavedFunnelStringCondition `json:"condition"`
 
-	// String field to filter on. STRING_FILTER_FIELD_UNSPECIFIED is rejected.
+	// String field to filter on.
 	// +kubebuilder:validation:Enum=urlSchema;urlSubdomain;urlDomain;urlHost;urlPath;urlTemplate;referrerSchema;referrerSubdomain;referrerDomain;referrerHost;referrerPath;referrerUrl;sessionId;userId;userEmail;userName;cxUserId;accountId;accountName;viewId;platform;environment;appVersion;cxSdkVersion;browserName;browserVersion;browserMajorVersion;os;osMajorVersion;osVersion;deviceType;deviceName;deviceBrand;deviceModel;deviceArchitecture;countryName;cityName;continentName;ip;userAgent;appName;clicksElementFingerprint
 	Field string `json:"field"`
 }
 
 // SavedFunnelViewCondition is the ViewCondition object of the API.
 type SavedFunnelViewCondition struct {
-	// Filters that narrow this page view condition only. Empty when not set.
+	// Filters that narrow this page view condition only, with an AND relationship between them. When empty, no additional filtering applies.
 	// +optional
 	// +kubebuilder:validation:MaxItems=100
 	Filters []SavedFunnelViewFilter `json:"filters,omitempty"`
 
-	// Condition on the page name. Absent matches any page view.
+	// Condition on the page name. When omitted, matches any page view.
 	// +optional
 	Name *SavedFunnelStringCondition `json:"name,omitempty"`
 }
@@ -242,15 +250,15 @@ type SavedFunnelViewCondition struct {
 // SavedFunnelViewFilter is the ViewFilter object of the API.
 // +kubebuilder:validation:XValidation:rule="(has(self.boolFilter) ? 1 : 0) + (has(self.numericFilter) ? 1 : 0) + (has(self.stringFilter) ? 1 : 0) == 1",message="Exactly one of boolFilter, numericFilter, stringFilter must be set"
 type SavedFunnelViewFilter struct {
-	// A boolean field with the value it must have.
+	// Boolean field with the value it must have.
 	// +optional
 	BoolFilter *SavedFunnelBoolFilter `json:"boolFilter,omitempty"`
 
-	// A numeric field with the condition it must match.
+	// Numeric field with the condition it must match.
 	// +optional
 	NumericFilter *SavedFunnelNumericFilter `json:"numericFilter,omitempty"`
 
-	// A string field with the condition it must match.
+	// String field with the condition it must match.
 	// +optional
 	StringFilter *SavedFunnelStringFilter `json:"stringFilter,omitempty"`
 }
@@ -260,7 +268,7 @@ type SavedFunnelNumericFilter struct {
 	// Condition the field must match.
 	Condition SavedFunnelNumericCondition `json:"condition"`
 
-	// Numeric field to filter on. NUMERIC_FILTER_FIELD_UNSPECIFIED is rejected.
+	// Numeric field to filter on.
 	// +kubebuilder:validation:Enum=errorCount;actionCount;longTaskCount;crashCount;resourceCount;scrollDepthPercentage;viewportWidth;viewportHeight;rageClickCount;deadClickCount
 	Field string `json:"field"`
 }
@@ -268,7 +276,7 @@ type SavedFunnelNumericFilter struct {
 // SavedFunnelViewTimeRange is the ViewTimeRange object of the API.
 // +kubebuilder:validation:XValidation:rule="(has(self.calendar) ? 1 : 0) + (has(self.fixed) ? 1 : 0) + (has(self.relativeMinutes) ? 1 : 0) == 1",message="Exactly one of calendar, fixed, relativeMinutes must be set"
 type SavedFunnelViewTimeRange struct {
-	// Named calendar window, resolved in the viewer's timezone. CALENDAR_WINDOW_UNSPECIFIED is rejected.
+	// Named calendar window.
 	// +optional
 	// +kubebuilder:validation:Enum=today;yesterday
 	Calendar *string `json:"calendar,omitempty"`
@@ -287,13 +295,13 @@ type SavedFunnelViewTimeRange struct {
 
 // SavedFunnelFixedTimeRange is the FixedTimeRange object of the API.
 type SavedFunnelFixedTimeRange struct {
-	// Start of the range, in Unix milliseconds. Inclusive: events at exactly this time are in the range.
+	// Start of the range, in Unix milliseconds. Events that occurred at or after this time are in range.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=20
 	// +kubebuilder:validation:Pattern=`^[1-9][0-9]{0,18}$`
 	FromTimestampMs string `json:"fromTimestampMs"`
 
-	// End of the range, in Unix milliseconds. Exclusive: events at exactly this time are not in the range, so consecutive ranges can share a boundary.
+	// End of the range, in Unix milliseconds. Events at exactly this time or later are not in range.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=20
 	// +kubebuilder:validation:Pattern=`^[1-9][0-9]{0,18}$`

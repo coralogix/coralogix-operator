@@ -163,7 +163,7 @@ type AIEvaluationPiiConfig struct {
 	// +listType=set
 	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:MaxItems=1024
-	// +kubebuilder:validation:items:Enum=PHONE_NUMBER;EMAIL_ADDRESS;CREDIT_CARD;IBAN_CODE;US_SSN
+	// +kubebuilder:validation:items:Enum=PHONE_NUMBER;EMAIL_ADDRESS;CREDIT_CARD;IBAN_CODE;US_SSN;IN_AADHAAR;IN_PAN;IN_VOTER;IN_PASSPORT
 	Categories []string `json:"categories"`
 }
 

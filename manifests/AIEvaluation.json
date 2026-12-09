@@ -17,7 +17,7 @@
     {"path":"config.hallucinationTaskAdherence","target":"config.hallucinationTaskAdherence"},
     {"path":"config.languageMismatch","target":"config.languageMismatch"},
     {"path":"config.pii","target":"config.pii"},
-    {"path":"config.pii.categories","target":"config.pii.categories","collection":"set","enum":{"CREDIT_CARD":"CREDIT_CARD","EMAIL_ADDRESS":"EMAIL_ADDRESS","IBAN_CODE":"IBAN_CODE","PHONE_NUMBER":"PHONE_NUMBER","US_SSN":"US_SSN"}},
+    {"path":"config.pii.categories","target":"config.pii.categories","collection":"set","enum":{"CREDIT_CARD":"CREDIT_CARD","EMAIL_ADDRESS":"EMAIL_ADDRESS","IBAN_CODE":"IBAN_CODE","IN_AADHAAR":"IN_AADHAAR","IN_PAN":"IN_PAN","IN_PASSPORT":"IN_PASSPORT","IN_VOTER":"IN_VOTER","PHONE_NUMBER":"PHONE_NUMBER","US_SSN":"US_SSN"}},
     {"path":"config.promptInjection","target":"config.promptInjection"},
     {"path":"config.promptInjection.additionalContext","target":"config.promptInjection.additionalContext","default":""},
     {"path":"config.restrictedTopics","target":"config.restrictedTopics"},

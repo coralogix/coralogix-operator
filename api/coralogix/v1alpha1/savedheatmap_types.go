@@ -23,42 +23,42 @@ import (
 
 // SavedHeatmapSpec defines the desired state of a SavedHeatmap.
 type SavedHeatmapSpec struct {
-	// Which clicks the heatmap includes.
+	// Which clicks the heatmap includes. The default is `ACTION_NAME_FILTER_ALL_CLICKS`.
 	// +optional
 	// +kubebuilder:validation:Enum=allClicks;namedOnly;unnamedOnly
 	// +kubebuilder:default=`allClicks`
 	ActionNameFilter *string `json:"actionNameFilter,omitempty"`
 
-	// RUM application the heatmap belongs to.
+	// Name of the RUM application the heatmap belongs to, as it appears in Coralogix.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=1024
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="spec.appName is immutable"
 	AppName string `json:"appName"`
 
-	// Session filters of the heatmap. Empty when not set.
+	// Session filters, with an AND relationship between them. When empty, no session filtering applies.
 	// +optional
 	// +kubebuilder:validation:MaxItems=100
 	Filters []SavedHeatmapViewFilter `json:"filters,omitempty"`
 
-	// Kind of heatmap visualization shown for the page view.
+	// Kind of heatmap visualization for the page.
 	// +kubebuilder:validation:Enum=topElements;clickMap;scrollMap
 	Mode string `json:"mode"`
 
-	// Display name of the heatmap. Does not have to be unique.
+	// Heatmap display name.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=1024
 	Name string `json:"name"`
 
-	// ID of the page snapshot the heatmap is drawn on. Absent when the heatmap has no snapshot.
+	// ID of the page snapshot the heatmap illustrates, as set in Coralogix. When omitted, the heatmap has no snapshot.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=256
 	SnapshotId *string `json:"snapshotId,omitempty"`
 
-	// Time range of the heatmap.
+	// Heatmap time range.
 	TimeRange SavedHeatmapViewTimeRange `json:"timeRange"`
 
-	// Name of the page view the heatmap covers.
+	// Page the heatmap illustrates, specified by its path, such as `/cart`.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=1024
 	ViewName string `json:"viewName"`
@@ -67,26 +67,26 @@ type SavedHeatmapSpec struct {
 // SavedHeatmapViewFilter is the ViewFilter object of the API.
 // +kubebuilder:validation:XValidation:rule="(has(self.boolFilter) ? 1 : 0) + (has(self.numericFilter) ? 1 : 0) + (has(self.stringFilter) ? 1 : 0) == 1",message="Exactly one of boolFilter, numericFilter, stringFilter must be set"
 type SavedHeatmapViewFilter struct {
-	// A boolean field with the value it must have.
+	// Boolean field with the value it must have.
 	// +optional
 	BoolFilter *SavedHeatmapBoolFilter `json:"boolFilter,omitempty"`
 
-	// A numeric field with the condition it must match.
+	// Numeric field with the condition it must match.
 	// +optional
 	NumericFilter *SavedHeatmapNumericFilter `json:"numericFilter,omitempty"`
 
-	// A string field with the condition it must match.
+	// String field with the condition it must match.
 	// +optional
 	StringFilter *SavedHeatmapStringFilter `json:"stringFilter,omitempty"`
 }
 
 // SavedHeatmapBoolFilter is the BoolFilter object of the API.
 type SavedHeatmapBoolFilter struct {
-	// Boolean field to filter on. BOOL_FILTER_FIELD_UNSPECIFIED is rejected.
+	// Boolean field to filter on.
 	// +kubebuilder:validation:Enum=hasSessionReplay;hasScreenshot;isRageClick;isDeadClick
 	Field string `json:"field"`
 
-	// Value the field must have.
+	// Value of `field` by which to filter.
 	Value bool `json:"value"`
 }
 
@@ -95,7 +95,7 @@ type SavedHeatmapNumericFilter struct {
 	// Condition the field must match.
 	Condition SavedHeatmapNumericCondition `json:"condition"`
 
-	// Numeric field to filter on. NUMERIC_FILTER_FIELD_UNSPECIFIED is rejected.
+	// Numeric field to filter on.
 	// +kubebuilder:validation:Enum=errorCount;actionCount;longTaskCount;crashCount;resourceCount;scrollDepthPercentage;viewportWidth;viewportHeight;rageClickCount;deadClickCount
 	Field string `json:"field"`
 }
@@ -103,34 +103,34 @@ type SavedHeatmapNumericFilter struct {
 // SavedHeatmapNumericCondition is the NumericCondition object of the API.
 // +kubebuilder:validation:XValidation:rule="(has(self.max) ? 1 : 0) + (has(self.min) ? 1 : 0) + (has(self.range) ? 1 : 0) == 1",message="Exactly one of max, min, range must be set"
 type SavedHeatmapNumericCondition struct {
-	// Matches values less than or equal to max.
+	// Matches values less than or equal to `max`.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=20
 	// +kubebuilder:validation:Pattern=`^-?[0-9]+$`
 	Max *string `json:"max,omitempty"`
 
-	// Matches values greater than or equal to min.
+	// Matches values greater than or equal to `min`.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=20
 	// +kubebuilder:validation:Pattern=`^-?[0-9]+$`
 	Min *string `json:"min,omitempty"`
 
-	// Matches values from lower to upper, both included.
+	// Matches a range of values.
 	// +optional
 	Range *SavedHeatmapNumericRange `json:"range,omitempty"`
 }
 
 // SavedHeatmapNumericRange is the NumericRange object of the API.
 type SavedHeatmapNumericRange struct {
-	// Lowest matching value, included. Must not be greater than upper.
+	// Lowest value in the range. Values at or above this value match. Must not be greater than `upper`.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=20
 	// +kubebuilder:validation:Pattern=`^-?[0-9]+$`
 	Lower string `json:"lower"`
 
-	// Highest matching value, included.
+	// Highest value in the range. Values at or below this value match.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=20
 	// +kubebuilder:validation:Pattern=`^-?[0-9]+$`
@@ -142,18 +142,18 @@ type SavedHeatmapStringFilter struct {
 	// Condition the field must match.
 	Condition SavedHeatmapStringCondition `json:"condition"`
 
-	// String field to filter on. STRING_FILTER_FIELD_UNSPECIFIED is rejected.
+	// String field to filter on.
 	// +kubebuilder:validation:Enum=urlSchema;urlSubdomain;urlDomain;urlHost;urlPath;urlTemplate;referrerSchema;referrerSubdomain;referrerDomain;referrerHost;referrerPath;referrerUrl;sessionId;userId;userEmail;userName;cxUserId;accountId;accountName;viewId;platform;environment;appVersion;cxSdkVersion;browserName;browserVersion;browserMajorVersion;os;osMajorVersion;osVersion;deviceType;deviceName;deviceBrand;deviceModel;deviceArchitecture;countryName;cityName;continentName;ip;userAgent;appName;clicksElementFingerprint
 	Field string `json:"field"`
 }
 
 // SavedHeatmapStringCondition is the StringCondition object of the API.
 type SavedHeatmapStringCondition struct {
-	// Matching operator. STRING_CONDITION_OPERATOR_UNSPECIFIED is rejected.
+	// Matching operator.
 	// +kubebuilder:validation:Enum=equal;notEqual;contains;notContains;startWith;notStartWith;endWith;notEndWith
 	Operator string `json:"operator"`
 
-	// Values to match. At least one is required.
+	// Values to match. This can't be empty.
 	// +listType=set
 	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:MaxItems=100
@@ -165,7 +165,7 @@ type SavedHeatmapStringCondition struct {
 // SavedHeatmapViewTimeRange is the ViewTimeRange object of the API.
 // +kubebuilder:validation:XValidation:rule="(has(self.calendar) ? 1 : 0) + (has(self.fixed) ? 1 : 0) + (has(self.relativeMinutes) ? 1 : 0) == 1",message="Exactly one of calendar, fixed, relativeMinutes must be set"
 type SavedHeatmapViewTimeRange struct {
-	// Named calendar window, resolved in the viewer's timezone. CALENDAR_WINDOW_UNSPECIFIED is rejected.
+	// Named calendar window.
 	// +optional
 	// +kubebuilder:validation:Enum=today;yesterday
 	Calendar *string `json:"calendar,omitempty"`
@@ -184,13 +184,13 @@ type SavedHeatmapViewTimeRange struct {
 
 // SavedHeatmapFixedTimeRange is the FixedTimeRange object of the API.
 type SavedHeatmapFixedTimeRange struct {
-	// Start of the range, in Unix milliseconds. Inclusive: events at exactly this time are in the range.
+	// Start of the range, in Unix milliseconds. Events that occurred at or after this time are in range.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=20
 	// +kubebuilder:validation:Pattern=`^[1-9][0-9]{0,18}$`
 	FromTimestampMs string `json:"fromTimestampMs"`
 
-	// End of the range, in Unix milliseconds. Exclusive: events at exactly this time are not in the range, so consecutive ranges can share a boundary.
+	// End of the range, in Unix milliseconds. Events at exactly this time or later are not in range.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=20
 	// +kubebuilder:validation:Pattern=`^[1-9][0-9]{0,18}$`

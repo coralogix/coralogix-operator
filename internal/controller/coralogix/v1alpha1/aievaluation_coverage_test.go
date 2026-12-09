@@ -89,7 +89,11 @@ var aIEvaluationCoverageSpecs = []aIEvaluationCoverageSpec{
         "EMAIL_ADDRESS",
         "CREDIT_CARD",
         "IBAN_CODE",
-        "US_SSN"
+        "US_SSN",
+        "IN_AADHAAR",
+        "IN_PAN",
+        "IN_VOTER",
+        "IN_PASSPORT"
       ]
     }
   },
@@ -105,6 +109,10 @@ var aIEvaluationCoverageSpecs = []aIEvaluationCoverageSpec{
 			"\"CREDIT_CARD\"",
 			"\"IBAN_CODE\"",
 			"\"US_SSN\"",
+			"\"IN_AADHAAR\"",
+			"\"IN_PAN\"",
+			"\"IN_VOTER\"",
+			"\"IN_PASSPORT\"",
 			"\"RESPONSE\"",
 		},
 	},

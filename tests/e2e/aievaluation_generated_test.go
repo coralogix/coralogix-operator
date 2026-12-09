@@ -236,7 +236,11 @@ var aIEvaluationCoverageSteps = [][]string{
         "EMAIL_ADDRESS",
         "CREDIT_CARD",
         "IBAN_CODE",
-        "US_SSN"
+        "US_SSN",
+        "IN_AADHAAR",
+        "IN_PAN",
+        "IN_VOTER",
+        "IN_PASSPORT"
       ]
     }
   },
