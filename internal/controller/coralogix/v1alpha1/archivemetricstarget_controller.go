@@ -64,13 +64,6 @@ func (r *ArchiveMetricsTargetReconciler) FinalizerName() string {
 // created. The next run takes the Update path, and afterUpdate repairs what afterCreate missed.
 func (r *ArchiveMetricsTargetReconciler) HandleCreationWithFollowUp(ctx context.Context, log logr.Logger, obj client.Object) (func(context.Context) error, error) {
 	cr := obj.(*coralogixv1alpha1.ArchiveMetricsTarget)
-	// validate runs before any API call. An error stops the Create with reason ValidationFailed.
-	// A hook can run many times: it must be safe to repeat. Make a state true (get, then create or
-	// update); do not add or create blindly. Do not append to a field that the generated code
-	// filled. See AGENTS.md "Hooks".
-	if err := r.validate(ctx, log, cr); err != nil {
-		return nil, coralogixreconciler.NewValidationError(fmt.Errorf("validation of ArchiveMetricsTarget failed: %w", err))
-	}
 	body, err := cr.CreateRequest(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("error on building the create request of ArchiveMetricsTarget: %w", err)
@@ -112,13 +105,6 @@ func (r *ArchiveMetricsTargetReconciler) HandleCreation(ctx context.Context, log
 
 func (r *ArchiveMetricsTargetReconciler) HandleUpdate(ctx context.Context, log logr.Logger, obj client.Object) error {
 	cr := obj.(*coralogixv1alpha1.ArchiveMetricsTarget)
-	// validate runs before any API call. An error stops the Update with reason ValidationFailed.
-	// A hook can run many times: it must be safe to repeat. Make a state true (get, then create or
-	// update); do not add or create blindly. Do not append to a field that the generated code
-	// filled. See AGENTS.md "Hooks".
-	if err := r.validate(ctx, log, cr); err != nil {
-		return coralogixreconciler.NewValidationError(fmt.Errorf("validation of ArchiveMetricsTarget failed: %w", err))
-	}
 	id := ptr.Deref(cr.Status.ID, "")
 	body, err := cr.UpdateRequest(ctx)
 	if err != nil {

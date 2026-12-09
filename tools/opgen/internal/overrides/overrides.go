@@ -750,7 +750,8 @@ func (e Enum) Ordered(accepted []string) []string {
 type Ref struct {
 	// Kind is the kind of the custom resource that resourceRef names. Its status id is sent.
 	Kind string `yaml:"kind"`
-	// Form keeps a released reference with only resourceRef. The default also accepts backendRef.
+	// Form selects a reference shape other than the default backendRef or resourceRef: split,
+	// named, or namedBackendOnly.
 	Form string `yaml:"form"`
 	// ResourceField is the second CR field of a split reference.
 	ResourceField string `yaml:"resourceField"`
@@ -1135,11 +1136,13 @@ func (f *File) check() error {
 			if field.Ref.BackendIDType != "" && field.Ref.BackendIDType != "int32" && field.Ref.BackendIDType != "int64" && field.Ref.BackendIDType != "uint32" {
 				return fmt.Errorf("%s.ref.backendIdType: use int32, int64, or uint32", line)
 			}
-			if field.Ref.Form == "resourceRefOnly" && field.Ref.BackendIDType != "" {
-				return fmt.Errorf("%s.ref.backendIdType: resourceRefOnly has no backend id", line)
+			if field.Ref.Form == "resourceRefOnly" {
+				// A released CR-only reference takes the default form: backendRef is a new optional
+				// arm, and every stored object that sets resourceRef stays valid.
+				return fmt.Errorf("%s.ref.form: resourceRefOnly is gone; omit form, so the field takes backendRef or resourceRef", line)
 			}
-			if field.Ref.Form != "" && field.Ref.Form != "resourceRefOnly" && field.Ref.Form != "split" && field.Ref.Form != "named" && field.Ref.Form != "namedBackendOnly" {
-				return fmt.Errorf("%s.ref.form: use resourceRefOnly, split, named, namedBackendOnly, or omit form", line)
+			if field.Ref.Form != "" && field.Ref.Form != "split" && field.Ref.Form != "named" && field.Ref.Form != "namedBackendOnly" {
+				return fmt.Errorf("%s.ref.form: use split, named, namedBackendOnly, or omit form", line)
 			}
 			if (field.Ref.Form == "named" || field.Ref.Form == "namedBackendOnly") && (!token.IsIdentifier(field.Ref.Lookup) || !token.IsExported(field.Ref.Lookup)) {
 				return fmt.Errorf("%s.ref.lookup: a named reference needs an exported lookup function", line)

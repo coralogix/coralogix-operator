@@ -671,8 +671,12 @@ func (b *builder) requestValues(r *model.Resource, d *kindData) error {
 				if !pointer {
 					expr = "ptr.To(" + expr + ")"
 				}
+			case "*bool":
+				if source.Source != "field" {
+					return unsupported(location, "only a field source can set a boolean sibling")
+				}
 			default:
-				return unsupported(location, "the sibling field must be a string")
+				return unsupported(location, "the sibling field must be a string, or a boolean of a field source")
 			}
 			*request.values = append(*request.values, requestValueData{Field: ref.Name, Expr: expr})
 		}
@@ -723,7 +727,11 @@ func (b *builder) requestValueExpression(source overrides.RequestValue, d *kindD
 		name = strings.TrimPrefix(name, "api.requestValues.update.")
 	}
 	for _, field := range d.Spec.Fields {
-		if field.JSON == name && field.typ != nil && field.typ.Kind == model.String {
+		if field.JSON != name || field.typ == nil {
+			continue
+		}
+		// A field source may also be a boolean: the field and the request take it as a pointer.
+		if field.typ.Kind == model.String || (source.Source == "field" && field.typ.Kind == model.Bool) {
 			return "in.Spec." + field.GoName, field.Optional, nil
 		}
 	}
@@ -1547,9 +1555,7 @@ func (b *builder) referenceValue(f *crField, src, path string) (string, string) 
 		backend := b.temp("backend")
 		resource := src + ".ResourceRef"
 		statements := "var " + backend + " *int64\n"
-		if f.refForm != "resourceRefOnly" {
-			statements += fmt.Sprintf("if %s.BackendRef != nil {\nid := int64(%s.BackendRef.ID)\n%s = &id\n}\n", src, src, backend)
-		}
+		statements += fmt.Sprintf("if %s.BackendRef != nil {\nid := int64(%s.BackendRef.ID)\n%s = &id\n}\n", src, src, backend)
 		bits := 64
 		if f.refIDType == "int32" {
 			bits = 32
@@ -1558,9 +1564,7 @@ func (b *builder) referenceValue(f *crField, src, path string) (string, string) 
 		return statements, f.refIDType + "(" + v + ")"
 	}
 	value := arg(src)
-	if f.refForm == "resourceRefOnly" {
-		value = "ResourceIDRef{ResourceRef: " + src + ".ResourceRef}"
-	} else if f.refType != "" {
+	if f.refType != "" {
 		value = "ResourceIDRef(" + value + ")"
 	}
 	call := fmt.Sprintf("ResolveResourceID(ctx, namespace, %s, %q)", value, f.ref)

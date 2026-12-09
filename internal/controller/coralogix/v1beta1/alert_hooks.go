@@ -28,11 +28,12 @@ import (
 // The hooks of the Alert cover what the API contract cannot state. The functions are in the API
 // package, because AlertSet converts its items with them too. Each hook sets the same value each time.
 
-// validate records a Warning event for a setting that the API accepts and that can miss data. It
-// never rejects the alert.
-//
-//nolint:unparam // the generated lifecycle fixes the signature of a hook
+// validate rejects a notification router that sets both id and mode, and records a Warning event
+// for a setting that the API accepts and that can miss data.
 func (r *AlertReconciler) validate(ctx context.Context, _ logr.Logger, cr *coralogixv1beta1.Alert) error {
+	if err := coralogixv1beta1.RouterConflict(&cr.Spec); err != nil {
+		return err
+	}
 	if validateonly.PlanCheck(ctx) {
 		// An event is a Kubernetes write: the check of a spec that Kubernetes may never admit
 		// records none. The reconcile records it.

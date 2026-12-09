@@ -1048,12 +1048,16 @@ type AlertV3MessageConfigField struct {
 
 // AlertNotificationRouter is the NotificationRouter object of the API.
 type AlertNotificationRouter struct {
+	// The ID of the notification router
+	// +optional
+	Id *string `json:"id,omitempty"`
+
 	// The condition under which the notification should be sent
 	// +kubebuilder:validation:Enum=triggeredOnly;triggeredAndResolved
 	// +kubebuilder:default=triggeredOnly
 	NotifyOn string `json:"notifyOn"`
 
-	// How the router is chosen. The beforeCreate and beforeUpdate hooks turn it into the router id of the request: default is router_default, and routingLabels leaves the id empty.
+	// How the router is chosen when id is not set; the validate hook rejects both. The beforeCreate and beforeUpdate hooks turn it into the router id of the request: default is router_default, and routingLabels leaves the id empty.
 	// +optional
 	// +kubebuilder:validation:Enum=default;routingLabels
 	Mode string `json:"mode,omitempty"`

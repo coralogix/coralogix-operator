@@ -1349,6 +1349,7 @@ func (in *AlertNotificationDestination) toNotificationDestination(ctx context.Co
 // toNotificationRouter converts the AlertNotificationRouter to the API type NotificationRouter.
 func (in *AlertNotificationRouter) toNotificationRouter(ctx context.Context, namespace string, lookup *NameLookupContext) (*alertdefinitionsservice.NotificationRouter, error) {
 	out := &alertdefinitionsservice.NotificationRouter{}
+	out.Id = in.Id
 	v238, err := alertNotifyOnToAPI(in.NotifyOn)
 	if err != nil {
 		return nil, fmt.Errorf("spec.notificationGroup.router.notifyOn: %w", err)

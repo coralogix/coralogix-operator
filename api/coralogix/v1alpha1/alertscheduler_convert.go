@@ -79,7 +79,7 @@ func (in *AlertSchedulerRuleProtobufV1Filter) toAlertSchedulerRuleProtobufV1Filt
 	if len(in.Alerts) != 0 {
 		v6 := make([]string, 0, len(in.Alerts))
 		for _, e7 := range in.Alerts {
-			v8, err := ResolveResourceIDVersion(ctx, namespace, ResourceIDRef{ResourceRef: e7.ResourceRef}, "Alert", "v1beta1")
+			v8, err := ResolveResourceIDVersion(ctx, namespace, ResourceIDRef(e7), "Alert", "v1beta1")
 			if err != nil {
 				return nil, fmt.Errorf("spec.filter.alerts[]: %w", err)
 			}
@@ -277,7 +277,7 @@ func (in *AlertSchedulerRuleProtobufV1Filter) toAlertSchedulerRuleProtobufV1Filt
 	if len(in.Alerts) != 0 {
 		v38 := make([]string, 0, len(in.Alerts))
 		for _, e39 := range in.Alerts {
-			v40, err := ResolveResourceIDVersion(ctx, namespace, ResourceIDRef{ResourceRef: e39.ResourceRef}, "Alert", "v1beta1")
+			v40, err := ResolveResourceIDVersion(ctx, namespace, ResourceIDRef(e39), "Alert", "v1beta1")
 			if err != nil {
 				return nil, fmt.Errorf("spec.filter.alerts[]: %w", err)
 			}

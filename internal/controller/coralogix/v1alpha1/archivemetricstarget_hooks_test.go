@@ -16,6 +16,7 @@ package v1alpha1
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -66,11 +67,26 @@ func archiveMetricsTestCR(days *int64) *coralogixv1alpha1.ArchiveMetricsTarget {
 	return cr
 }
 
-// validate rejects a CR without an S3 target, and accepts one with it.
-func TestArchiveMetricsTargetValidate(t *testing.T) {
-	r := &ArchiveMetricsTargetReconciler{}
-	require.NoError(t, r.validate(context.Background(), logr.Discard(), archiveMetricsTestCR(nil)))
-	require.ErrorContains(t, r.validate(context.Background(), logr.Discard(), &coralogixv1alpha1.ArchiveMetricsTarget{}), "does not have a S3Target")
+// The Configure request carries the IBM COS and GCS targets of the CR.
+func TestArchiveMetricsTargetCreateRequestSendsEveryTarget(t *testing.T) {
+	ctx := context.Background()
+	gcs := &coralogixv1alpha1.ArchiveMetricsTarget{Spec: coralogixv1alpha1.ArchiveMetricsTargetSpec{
+		Gcs: &coralogixv1alpha1.ArchiveMetricsTargetGcsConfig{Bucket: ptr.To("bucket")},
+	}}
+	body, err := gcs.CreateRequest(ctx)
+	require.NoError(t, err)
+	raw, err := json.Marshal(body)
+	require.NoError(t, err)
+	require.JSONEq(t, `{"gcs":{"bucket":"bucket"}}`, string(raw))
+
+	ibm := &coralogixv1alpha1.ArchiveMetricsTarget{Spec: coralogixv1alpha1.ArchiveMetricsTargetSpec{
+		Ibm: &coralogixv1alpha1.ArchiveMetricsTargetIbmConfigV2{Crn: ptr.To("crn"), Endpoint: ptr.To("endpoint"), ServiceCrn: ptr.To("service")},
+	}}
+	update, err := ibm.UpdateRequest(ctx)
+	require.NoError(t, err)
+	raw, err = json.Marshal(update)
+	require.NoError(t, err)
+	require.JSONEq(t, `{"ibm":{"crn":"crn","endpoint":"endpoint","serviceCrn":"service"}}`, string(raw))
 }
 
 // beforeUpdate sets the whole field: a second run, and a body that already has a value, give the

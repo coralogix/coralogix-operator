@@ -13,12 +13,6 @@ validators:
     spec.resolutionPolicy.rawResolution: {inferred: false}
     spec.resolutionPolicy.fiveMinutesResolution: {inferred: false}
     spec.resolutionPolicy.oneHourResolution: {inferred: false}
-    # Only Create sends the resolution policy, so the contract makes it immutable. The released CRD
-    # lets a CR change it, and the operator ignores the change.
-    spec:
-      remove: ['+kubebuilder:validation:XValidation:rule="has(self.resolutionPolicy) == has(oldSelf.resolutionPolicy)",message="spec.resolutionPolicy is immutable"']
-    spec.resolutionPolicy:
-      remove: ['+kubebuilder:validation:XValidation:rule="self == oldSelf",message="spec.resolutionPolicy is immutable"']
 # The team has one metrics archive and the API has no id. The released objects hold this id.
 singletonID: {fixed: archiveMetricsTarget}
 finalizer: archivemetricstarget.coralogix.com/finalizer
@@ -33,11 +27,13 @@ api:
     delete: MetricsConfiguratorPublicService_DisableArchive
 # The released spec has retentionDays. Only Update sends it, as a number of days for every
 # resolution, and Get returns the resolutions, so the generated conversions do not model it.
-# validate: the API takes only an S3 target here, and the released kind failed a CR without one
-# before any call. beforeUpdate sets the retention days in the Update body. afterCreate sends the Update that the released Create
+# Only Create (Configure) sends the resolution policy; Update has no field for it. The contract
+# makes it immutable, so the CRD rejects a change instead of the operator ignoring it.
+# A CR without a storage target fails with the 400 of the API: the CRD allows at most one, and a
+# check of the hook would reject a target that the API adds. beforeUpdate sets the retention days in the Update body. afterCreate sends the Update that the released Create
 # sent after the Configure, because the Configure cannot carry it. afterUpdate has nothing to
 # repair: every Update sends it.
-hooks: [validate, beforeUpdate, afterCreate, afterUpdate]
+hooks: [beforeUpdate, afterCreate, afterUpdate]
 spec:
   retentionDays: {type: ArchiveMetricsRetentionDays, description: The retention days for the metrics.}
 types:
@@ -47,9 +43,6 @@ types:
       retentionPolicy: {name: resolutionPolicy}
       # Update only: beforeUpdate sets it from spec.retentionDays.
       retentionDays: {skip: true}
-    unsupportedArms:
-      - {arm: ibm, reason: the released CR never had an IBM target}
-      - {arm: gcs, reason: the released CR never had a GCS target}
   S3Config:
     fields:
       bucket: {name: bucketName}

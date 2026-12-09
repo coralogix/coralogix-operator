@@ -948,9 +948,6 @@ func (b *builder) refField(f *crField, component string, ref *overrides.Ref, pat
 			}
 		}
 	}
-	if ref.Form == "resourceRefOnly" {
-		f.GoType = "ResourceOnlyRef"
-	}
 	if ref.Type != "" {
 		f.GoType, f.refType = ref.Type, ref.Type
 	}
@@ -964,8 +961,6 @@ func (b *builder) refField(f *crField, component string, ref *overrides.Ref, pat
 		f.GoType = "*" + f.GoType
 	}
 	switch ref.Form {
-	case "resourceRefOnly":
-		f.Doc = append(f.Doc, fmt.Sprintf("It refers to a %s custom resource through resourceRef.", ref.Kind))
 	case "named", "namedBackendOnly":
 		f.Doc = append(f.Doc, fmt.Sprintf("It refers to a %s by backend id, backend name, or custom resource.", ref.Kind))
 	default:

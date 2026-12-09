@@ -47,11 +47,12 @@ func (r *GroupReconciler) beforeCreate(ctx context.Context, _ logr.Logger, cr *c
 			return err
 		}
 	}
-	roleID, err := cr.ExtractRoleId(ctx)
+	lookup := coralogixv1alpha1.NewNameLookupContext(r.ClientSet)
+	roleID, err := cr.ExtractRoleId(ctx, lookup)
 	if err != nil {
 		return err
 	}
-	scopeID, err := cr.ExtractScopeId(ctx)
+	scopeID, err := cr.ExtractScopeId(ctx, lookup)
 	if err != nil {
 		return err
 	}
@@ -76,11 +77,12 @@ func (r *GroupReconciler) beforeUpdate(ctx context.Context, _ logr.Logger, cr *c
 			},
 		}
 	}
-	roleID, err := cr.ExtractRoleId(ctx)
+	lookup := coralogixv1alpha1.NewNameLookupContext(r.ClientSet)
+	roleID, err := cr.ExtractRoleId(ctx, lookup)
 	if err != nil {
 		return err
 	}
-	scopeID, err := cr.ExtractScopeId(ctx)
+	scopeID, err := cr.ExtractScopeId(ctx, lookup)
 	if err != nil {
 		return err
 	}

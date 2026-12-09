@@ -31,7 +31,8 @@ import (
 	coralogixv1alpha1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1alpha1"
 )
 
-// The specs that the generated e2e test sends to the API, one for each step of the coverage sweep.
+// The specs that the generated e2e test sends to the API, one for each step of the coverage sweep,
+// and the offline copies that send the values and arms that e2e.yaml skips in the live tests.
 // Each spec must pass the admission of the CRD. The Create request of each spec must hold every
 // enum value and every oneOf arm that the sweep counts for it.
 type apiKeyCoverageSpec struct {
@@ -72,6 +73,26 @@ var apiKeyCoverageSpecs = []apiKeyCoverageSpec{
     "APM"
   ]
 }`,
+	},
+	{
+		name: "offline copy 1",
+		spec: `{
+  "accessPolicy": "{\"version\":\"2025-01-01\",\"default\":{\"permissions\":{\"team-custom-api-keys:ReadConfig\":\"grant\",\"team-custom-api-keys:Manage\":\"deny\",\"team-custom-api-keys:ReadAccessPolicy\":\"grant\",\"team-custom-api-keys:UpdateAccessPolicy\":\"deny\"}},\"rules\":[]}",
+  "active": true,
+  "permissions": [
+    "livetail:Read"
+  ],
+  "presets": [
+    "APM"
+  ],
+  "name": "sample-name",
+  "owner": {
+    "userId": "sample-user-id"
+  }
+}`,
+		expect: []string{
+			"\"userId\":",
+		},
 	},
 }
 

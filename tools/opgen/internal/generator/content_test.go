@@ -107,7 +107,7 @@ func TestContentKindChecksTheRequestValueLines(t *testing.T) {
 		{
 			name: "a field source in create only",
 			edit: func(s string) string {
-				return strings.Replace(s, "      policy: {source: field}\n      locked: {source: omit}\ntypes:", "      locked: {source: omit}\ntypes:", 1)
+				return strings.Replace(s, "      policy: {source: field}\n      locked: {source: field}\ntypes:", "      locked: {source: field}\ntypes:", 1)
 			},
 			code: "RENDERER_SHAPE_UNSUPPORTED",
 		},
@@ -158,12 +158,30 @@ func TestContentKindCreateReadsTheIDAndKeepsImported(t *testing.T) {
 		}
 	}
 	convert := readKindFile(t, root, "contentthing", "convert")
-	for _, want := range []string{"out.Policy = in.Spec.Policy", "contentdecode.Unmarshal(text, out)"} {
+	for _, want := range []string{"out.Policy = in.Spec.Policy", "out.Locked = in.Spec.Locked", "contentdecode.Unmarshal(text, out)"} {
 		if !strings.Contains(convert, want) {
 			t.Errorf("the conversion has no %s", want)
 		}
 	}
-	if strings.Contains(convert, "Locked") {
-		t.Error("the conversion sends the omitted field locked")
+	if types := readKindFile(t, root, "contentthing", "types"); !strings.Contains(types, "Locked *bool `json:\"locked,omitempty\"`") {
+		t.Error("the spec has no optional bool locked")
+	}
+}
+
+// A boolean beside the request wrapper can be a field source, like a string, and an omit source
+// keeps it out of the CR and the requests.
+func TestContentKindOmitsABooleanRequestValue(t *testing.T) {
+	t.Parallel()
+	root, input := syntheticRoot(t)
+	editContentThing(t, root, func(s string) string {
+		return strings.ReplaceAll(s, "locked: {source: field}", "locked: {source: omit}")
+	})
+	if err := generateFromInput(input, root, root); err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range []string{"convert", "types"} {
+		if strings.Contains(readKindFile(t, root, "contentthing", file), "Locked") {
+			t.Errorf("the %s file holds the omitted field locked", file)
+		}
 	}
 }

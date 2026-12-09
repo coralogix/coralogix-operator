@@ -19,6 +19,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/go-logr/logr"
@@ -52,8 +53,8 @@ func groupWithReferences(t *testing.T) *coralogixv1alpha1.Group {
 		ObjectMeta: metav1.ObjectMeta{Name: "group", Namespace: "default"},
 		Spec: coralogixv1alpha1.GroupSpec{
 			Name:       "group",
-			CustomRole: &coralogixv1alpha1.GroupCustomRole{ResourceRef: coralogixv1alpha1.ResourceRef{Name: "role"}},
-			Scope:      &coralogixv1alpha1.GroupScope{ResourceRef: coralogixv1alpha1.ResourceRef{Name: "scope"}},
+			CustomRole: &coralogixv1alpha1.GroupCustomRole{ResourceRef: &coralogixv1alpha1.ResourceRef{Name: "role"}},
+			Scope:      &coralogixv1alpha1.GroupScope{ResourceRef: &coralogixv1alpha1.ResourceRef{Name: "scope"}},
 			Members:    coralogixv1alpha1.GroupMembers{{UserName: "Alice@Example.com"}},
 		},
 	}
@@ -184,4 +185,58 @@ func TestGroupMembersPolicyValidation(t *testing.T) {
 		Members: members, MembersPolicy: ptr.To(coralogixv1alpha1.GroupMembersUnmanaged)}}
 	require.True(t, unmanaged.MembersUnmanaged())
 	require.Error(t, r.validate(ctx, logr.Discard(), unmanaged))
+}
+
+// A Group can name a role or a scope that exists only in Coralogix: by backend id, sent as it is,
+// or by name. A role name matches a system role or a custom role, and a scope name the display
+// name of a scope. A name that is missing, or that two roles share, fails the hook.
+func TestGroupHooksResolveBackendReferences(t *testing.T) {
+	config.InitClient(fake.NewClientBuilder().WithScheme(runtime.NewScheme()).Build())
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/aaa/system-roles/v1"):
+			_, _ = w.Write([]byte(`{"roles":[{"roleId":1,"name":"Standard User"},{"roleId":2,"name":"Twin"}]}`))
+		case strings.HasSuffix(r.URL.Path, "/aaa/custom-roles/v1"):
+			_, _ = w.Write([]byte(`{"roles":[{"roleId":3,"name":"Twin","teamId":1,"description":"d","permissions":[]}]}`))
+		case strings.HasSuffix(r.URL.Path, "/aaa/team-scopes/v1/all/list"):
+			_, _ = w.Write([]byte(`{"scopes":[{"id":"scope-ui","displayName":"UI scope","defaultExpression":"<v1>true","filters":[],"teamId":1}]}`))
+		default:
+			writeSearchUsers(t, w, 0, userJSON("id-1", "alice@example.com"))
+		}
+	}))
+	t.Cleanup(server.Close)
+	r := &GroupReconciler{ClientSet: openapicxsdk.NewClientSet(openapicxsdk.NewConfigBuilder().WithURL(server.URL).WithAPIKey("test").Build())}
+	ctx := context.Background()
+
+	byName := &coralogixv1alpha1.Group{Spec: coralogixv1alpha1.GroupSpec{
+		Name:       "group",
+		CustomRole: &coralogixv1alpha1.GroupCustomRole{BackendRef: &coralogixv1alpha1.NamedInt64BackendRef{Name: ptr.To("Standard User")}},
+		Scope:      &coralogixv1alpha1.GroupScope{BackendRef: &coralogixv1alpha1.NamedBackendRef{Name: ptr.To("UI scope")}},
+	}}
+	create, err := byName.CreateRequest(ctx)
+	require.NoError(t, err)
+	require.NoError(t, r.beforeCreate(ctx, logr.Discard(), byName, create))
+	require.JSONEq(t, `{"name":"group","roleId":1,"scope":{"scopeId":"scope-ui"}}`, marshalGroupBody(t, create))
+
+	byID := &coralogixv1alpha1.Group{Spec: coralogixv1alpha1.GroupSpec{
+		Name:       "group",
+		CustomRole: &coralogixv1alpha1.GroupCustomRole{BackendRef: &coralogixv1alpha1.NamedInt64BackendRef{ID: ptr.To(int64(42))}},
+		Scope:      &coralogixv1alpha1.GroupScope{BackendRef: &coralogixv1alpha1.NamedBackendRef{ID: ptr.To("scope-id")}},
+	}}
+	update, err := byID.UpdateRequest(ctx)
+	require.NoError(t, err)
+	require.NoError(t, r.beforeUpdate(ctx, logr.Discard(), byID, update))
+	require.JSONEq(t, `{"name":"group",`+
+		`"roleUpdate":{"action":{"actionType":"set_role_id","setRoleId":{"value":42}}},`+
+		`"scopeUpdate":{"action":{"actionType":"set_scope_id","setScopeId":{"value":"scope-id"}}},`+
+		`"userUpdates":{"operation":{"operationType":"set","set":{}}}}`, marshalGroupBody(t, update))
+
+	for _, name := range []string{"Twin", "Missing"} {
+		group := byName.DeepCopy()
+		group.Spec.CustomRole.BackendRef.Name = ptr.To(name)
+		create, err := group.CreateRequest(ctx)
+		require.NoError(t, err)
+		require.Error(t, r.beforeCreate(ctx, logr.Discard(), group, create), name)
+	}
 }

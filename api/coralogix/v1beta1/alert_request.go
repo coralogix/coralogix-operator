@@ -15,6 +15,7 @@
 package v1beta1
 
 import (
+	"errors"
 	"context"
 
 	"github.com/go-logr/logr"
@@ -134,11 +135,16 @@ func (in *AlertSpec) ExtractAlertDefProperties(properties *GetResourceRefPropert
 // routerModeRoutingLabels is the router mode that matches Global Routers by routing labels.
 const routerModeRoutingLabels = "routingLabels"
 
-// setRouterID sets the id of the router of a notification group. `default` sends notifications to
-// the default router. `routingLabels` sends an empty id, which tells the API to match the Global
-// Routers by the routing labels of the alert. The id is sent only for a router, not for destinations.
+// setRouterID sets the id of the router of a notification group. A router id of the spec is sent as
+// the generated conversion set it: notifications go to that one Global Router. Without it, `default`
+// sends notifications to the default router, and `routingLabels` sends an empty id, which tells the
+// API to match the Global Routers by the routing labels of the alert. The id is sent only for a
+// router, not for destinations.
 func setRouterID(group *AlertDefNotificationGroup, out *alerts.AlertDefNotificationGroup) {
 	if group == nil || out == nil || group.Destinations != nil || group.Router == nil || out.Router == nil {
+		return
+	}
+	if group.Router.Id != nil {
 		return
 	}
 	id := "router_default"
@@ -146,6 +152,21 @@ func setRouterID(group *AlertDefNotificationGroup, out *alerts.AlertDefNotificat
 		id = ""
 	}
 	out.Router.Id = ptr.To(id)
+}
+
+// RouterConflict rejects a router that sets both id and mode: the two choose the router in
+// different ways, and the request can send only one id.
+func RouterConflict(spec *AlertSpec) error {
+	groups := spec.NotificationGroupExcess
+	if spec.NotificationGroup != nil {
+		groups = append([]AlertDefNotificationGroup{*spec.NotificationGroup}, groups...)
+	}
+	for _, group := range groups {
+		if router := group.Router; router != nil && router.Id != nil && router.Mode != "" {
+			return errors.New("a notification router sets both id and mode: set only one")
+		}
+	}
+	return nil
 }
 
 // alertDefType returns the API type of the alert type that the spec sets.

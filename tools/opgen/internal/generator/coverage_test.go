@@ -419,3 +419,47 @@ func TestDroppedTrialItemLeavesNoKeysBehind(t *testing.T) {
 		}
 	}
 }
+
+// A value or an arm that e2e.yaml skips stays out of the live tests, and an offline copy of the
+// coverage test still sends it: CRD admission and the Create request need no account.
+func TestOfflineCoverageSendsWhatE2ESkips(t *testing.T) {
+	t.Parallel()
+	root, input := syntheticRoot(t)
+	if err := generateFromInput(input, root, root); err != nil {
+		t.Fatal(err)
+	}
+	coverage := readGenerated(t, root, controllerDir+"/thing_coverage_test.go")
+	offline := coverage[strings.Index(coverage, `name: "offline copy 1"`):]
+	for _, want := range []string{`"priority": "pagerDutyIncidents"`, `"queue": {`, `"\"THING_PRIORITY_PAGER_DUTY_INCIDENTS\"",`, `"\"queue\":",`} {
+		if !strings.Contains(offline, want) {
+			t.Errorf("the offline copy has no %s", want)
+		}
+	}
+	live := readGenerated(t, root, "tests/e2e/thing_generated_test.go")
+	for _, skipped := range []string{"pagerDutyIncidents", `"queue"`, "offline copy"} {
+		if strings.Contains(live, skipped) {
+			t.Errorf("the live test sends %s, which e2e.yaml skips", skipped)
+		}
+	}
+}
+
+// A kind without a skip gets no offline copy.
+func TestOfflineCoverageNeedsASkip(t *testing.T) {
+	t.Parallel()
+	root, input := syntheticRoot(t)
+	path := filepath.Join(root, kindsDir, "thing", e2eFileName)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	if err := os.WriteFile(path, []byte(text[:strings.Index(text, "# A skip leaves")]), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := generateFromInput(input, root, root); err != nil {
+		t.Fatal(err)
+	}
+	if coverage := readGenerated(t, root, controllerDir+"/thing_coverage_test.go"); strings.Contains(coverage, "offline copy") {
+		t.Error("a kind without a skip has an offline copy")
+	}
+}

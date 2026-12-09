@@ -260,7 +260,7 @@ func validate(doc docType, entry kindEntry, sdkModule, module string, e2e *e2eFi
 	}
 	outside := updateIDOutsideWrapper(doc, r)
 	flat := createWithoutWrapper(doc, r)
-	refs, err := resolveSDKNames(r, tag, sdkModule, outside, file)
+	refs, err := resolveSDKNames(r, tag, sdkModule, outside, file, fields)
 	if err != nil {
 		return nil, asEligibility(entry, &shapeError{code: "SDK_SHAPE_UNSUPPORTED", path: "resource", msg: err.Error()})
 	}

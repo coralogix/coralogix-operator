@@ -4,3 +4,12 @@ values:
 # The API keeps a tag unique across the account, so each CR of a test run gets a new one.
 substitutions:
   sample-tags: '@{uuid}'
+# A skip leaves the value or arm out of the live tests. The offline coverage test still sends it.
+skipValues:
+  ThingPriority:
+    values: [THING_PRIORITY_PAGER_DUTY_INCIDENTS]
+    reason: the test account has no PagerDuty integration
+skipChoices:
+  ThingConfig:
+    choices: [queue]
+    reason: the test account has no queue

@@ -20,11 +20,11 @@ api:
     create:
       requestId: {source: uuid, value: "cx-operator-create-"}
       accessPolicy: {source: field}
-      isLocked: {source: omit}   # the released CR never sent it
+      isLocked: {source: field}
     update:
       requestId: {source: uuid, value: "cx-operator-replace-"}
       accessPolicy: {source: field}
-      isLocked: {source: omit}
+      isLocked: {source: field}
       dashboardId: {source: omit}   # Replace reads dashboard.id
 types:
   Dashboard:

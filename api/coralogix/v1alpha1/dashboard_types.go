@@ -29,6 +29,10 @@ type DashboardSpec struct {
 	// +optional
 	AccessPolicy *string `json:"accessPolicy,omitempty"`
 
+	// The is locked.
+	// +optional
+	IsLocked *bool `json:"isLocked,omitempty"`
+
 	// Json is the Dashboard as JSON text. It wins over gzipJson and configMapRef.
 	// +optional
 	Json *string `json:"json,omitempty"`

@@ -45,7 +45,14 @@ var _ = Describe("View", Ordered, func() {
 
 		viewName       = uniqueName("e2e-view")
 		viewFolderName = uniqueName("e2e-view-folder")
+		otherFolder    *coralogixv1alpha1.ViewFolder
 	)
+
+	AfterAll(func(ctx context.Context) {
+		if otherFolder != nil {
+			Expect(client.IgnoreNotFound(k8sClient.Delete(ctx, otherFolder))).To(Succeed())
+		}
+	})
 
 	BeforeEach(func() {
 		k8sClient = ClientsInstance.GetControllerRuntimeClient()
@@ -105,6 +112,33 @@ var _ = Describe("View", Ordered, func() {
 			Expect(err).To(Succeed())
 			return fetched.View.Name.GetValue()
 		}, time.Minute, time.Second).Should(Equal(newViewName))
+	})
+
+	It("Should move the View into a folder that it names by backend id", func(ctx context.Context) {
+		By("Creating a folder whose id the View names, as for a folder made in the UI")
+		otherFolder = getSampleViewFolder(uniqueName("e2e-view-folder-by-id"), testNamespace)
+		Expect(k8sClient.Create(ctx, otherFolder)).To(Succeed())
+		var folderID string
+		Eventually(func(g Gomega) {
+			fetched := &coralogixv1alpha1.ViewFolder{}
+			g.Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(otherFolder), fetched)).To(Succeed())
+			g.Expect(fetched.Status.ID).NotTo(BeNil())
+			folderID = *fetched.Status.ID
+		}, time.Minute, time.Second).Should(Succeed())
+
+		By("Naming the folder by backendRef.id")
+		current := &coralogixv1alpha1.View{}
+		Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(view), current)).To(Succeed())
+		modified := current.DeepCopy()
+		modified.Spec.Folder = &coralogixv1alpha1.ResourceIDRef{BackendRef: &coralogixv1alpha1.NCBackendRef{ID: folderID}}
+		Expect(k8sClient.Patch(ctx, modified, client.MergeFrom(current))).To(Succeed())
+
+		By("Verifying the View is in that folder in the backend")
+		Eventually(func(g Gomega) string {
+			fetched, err := viewsClient.Get(ctx, &cxsdk.GetViewRequest{Id: wrapperspb.Int32(viewID)})
+			g.Expect(err).To(Succeed())
+			return fetched.View.GetFolderId().GetValue()
+		}, time.Minute, time.Second).Should(Equal(folderID))
 	})
 
 	It("Should delete the View successfully", func(ctx context.Context) {
@@ -177,7 +211,7 @@ func getSampleView(name, folderName, namespace string) *coralogixv1alpha1.View {
 					}},
 				},
 			},
-			Folder: &coralogixv1alpha1.ResourceOnlyRef{
+			Folder: &coralogixv1alpha1.ResourceIDRef{
 				ResourceRef: &coralogixv1alpha1.ResourceRef{
 					Name: folderName,
 				},

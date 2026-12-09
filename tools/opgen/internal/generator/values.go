@@ -237,6 +237,8 @@ type e2eData struct {
 	CoverageSpecs []coverageSpecData
 	// Untestable lists the values that the untestable knob of the contract skips, with the reason.
 	Untestable []string
+	// OfflineMissing lists the values and arms that e2e.yaml skips and no offline spec sends.
+	OfflineMissing []string
 	// StepJSON are the specs of each coverage step as Go string literals, for the live coverage suite.
 	StepJSON [][]string
 	// Steps are the coverage steps after the full spec: the copies of the spec that each step creates.
@@ -419,6 +421,19 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 	}
 	e2e = &e2eData{FullJSON: goString(full.json()), MinimalJSON: goString(minimal.json()), Serial: file.Serial, Omit: file.Omit, Steps: steps, FullKeys: v.fullKeys}
 	e2e.CoverageSpecs = v.coverageSpecs(full, minimal, steps)
+	// The values that e2e.yaml skips get specs of their own, for the offline test only. The sweep
+	// runs after the checks of e2e.yaml lines, so a line that only an offline spec uses is still
+	// reported unused.
+	offline, offlineMissing, err := v.cov.offlineSweep(v, d)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	for i, c := range offline {
+		e2e.CoverageSpecs = append(e2e.CoverageSpecs, coverageSpecData{
+			Name: fmt.Sprintf("offline copy %d", i+1), JSON: goString(c.spec.json()), Expect: v.cov.expectations(c.keys),
+		})
+	}
+	e2e.OfflineMissing = offlineMissing
 	e2e.Untestable = v.cov.untestableReport()
 	for _, step := range steps {
 		var specs []string

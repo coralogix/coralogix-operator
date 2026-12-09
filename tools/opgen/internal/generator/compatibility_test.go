@@ -598,3 +598,27 @@ func TestEnumMarkerDelimitersAreRejected(t *testing.T) {
 		})
 	}
 }
+
+// A released reference that took only resourceRef takes the default form: backendRef.id beside
+// resourceRef, so it can name an object made in the UI. The old form stops the run with the fix.
+func TestResourceRefOnlyFormIsGone(t *testing.T) {
+	t.Parallel()
+	_, err := overrides.Parse([]byte("resource: BodyIDThing\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  BodyIDThing:\n    fields:\n      folderId: {ref: {kind: ThingFolder, form: resourceRefOnly}}\n"))
+	if err == nil || !strings.Contains(err.Error(), "omit form") {
+		t.Fatalf("resourceRefOnly must be rejected with the fix, got %v", err)
+	}
+	file, err := overrides.Parse([]byte("resource: BodyIDThing\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  BodyIDThing:\n    fields:\n      folderId: {name: folder, ref: {kind: ThingFolder}}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := &builder{file: file, used: map[overrides.Line]bool{}}
+	f := &crField{API: "folderId", JSON: "folder", Optional: true, typ: &model.Type{Kind: model.String}}
+	got, err := b.refField(f, "BodyIDThing", file.Ref("BodyIDThing", "folderId"), "spec.folder")
+	if err != nil || got.GoType != "*ResourceIDRef" {
+		t.Fatalf("default reference: %v, %+v", err, got)
+	}
+	code, _ := b.referenceValue(got, "(*in.Folder)", "spec.folder")
+	if !strings.Contains(code, `ResolveResourceID(ctx, namespace, *in.Folder, "ThingFolder")`) {
+		t.Errorf("the default form must pass backendRef and resourceRef through: %s", code)
+	}
+}

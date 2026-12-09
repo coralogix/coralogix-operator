@@ -26,6 +26,9 @@ import (
 	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	openapicxsdk "github.com/coralogix/coralogix-management-sdk/go/openapi/cxsdk"
+	groups "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/team_groups_management_service"
+
 	coralogixv1alpha1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1alpha1"
 	"github.com/coralogix/coralogix-operator/v2/internal/utils"
 )
@@ -66,12 +69,12 @@ var _ = Describe("Group", Ordered, func() {
 					{UserName: groupFixtureUserB},
 				},
 				Scope: &coralogixv1alpha1.GroupScope{
-					ResourceRef: coralogixv1alpha1.ResourceRef{
+					ResourceRef: &coralogixv1alpha1.ResourceRef{
 						Name: scopeName,
 					},
 				},
 				CustomRole: &coralogixv1alpha1.GroupCustomRole{
-					ResourceRef: coralogixv1alpha1.ResourceRef{
+					ResourceRef: &coralogixv1alpha1.ResourceRef{
 						Name: customRoleName,
 					},
 				},
@@ -125,6 +128,37 @@ var _ = Describe("Group", Ordered, func() {
 		expectGroupMembers(ctx, groupID, groupFixtureUserA, groupFixtureUserB)
 	})
 
+	It("Should take a role and a scope that exist in Coralogix, by name or backend id", func(ctx context.Context) {
+		fetchedScope := &coralogixv1alpha1.Scope{}
+		Expect(crClient.Get(ctx, types.NamespacedName{Name: scopeName, Namespace: testNamespace}, fetchedScope)).To(Succeed())
+		fetchedRole := &coralogixv1alpha1.CustomRole{}
+		Expect(crClient.Get(ctx, types.NamespacedName{Name: customRoleName, Namespace: testNamespace}, fetchedRole)).To(Succeed())
+		roleID := parseGroupID(*fetchedRole.Status.ID)
+
+		By("Naming the custom role by its name and the scope by its backend id")
+		current := &coralogixv1alpha1.Group{}
+		Expect(crClient.Get(ctx, groupKey, current)).To(Succeed())
+		modified := current.DeepCopy()
+		modified.Spec.CustomRole = &coralogixv1alpha1.GroupCustomRole{BackendRef: &coralogixv1alpha1.NamedInt64BackendRef{Name: ptr.To(fetchedRole.Spec.Name)}}
+		modified.Spec.Scope = &coralogixv1alpha1.GroupScope{BackendRef: &coralogixv1alpha1.NamedBackendRef{ID: fetchedScope.Status.ID}}
+		Expect(crClient.Patch(ctx, modified, client.MergeFrom(current))).To(Succeed())
+		Eventually(func(g Gomega) {
+			remote := getRemoteTeamGroup(ctx, g, groupID)
+			g.Expect(remote.GetRole().RoleId).To(Equal(ptr.To(roleID)))
+			g.Expect(remote.GetScope().ScopeId).To(Equal(fetchedScope.Status.ID))
+		}, time.Minute, time.Second).Should(Succeed())
+
+		By("Naming a system role, which no custom resource manages")
+		Expect(crClient.Get(ctx, groupKey, current)).To(Succeed())
+		modified = current.DeepCopy()
+		modified.Spec.CustomRole = &coralogixv1alpha1.GroupCustomRole{BackendRef: &coralogixv1alpha1.NamedInt64BackendRef{Name: ptr.To("Standard User")}}
+		Expect(crClient.Patch(ctx, modified, client.MergeFrom(current))).To(Succeed())
+		Eventually(func(g Gomega) {
+			remote := getRemoteTeamGroup(ctx, g, groupID)
+			g.Expect(remote.GetRole().Name).To(Equal(ptr.To("Standard User")))
+		}, time.Minute, time.Second).Should(Succeed())
+	})
+
 	It("Should be deleted successfully", func(ctx context.Context) {
 		By("Deleting the Group")
 		Expect(crClient.Delete(ctx, group)).To(Succeed())
@@ -133,3 +167,11 @@ var _ = Describe("Group", Ordered, func() {
 		expectRemoteGroupGone(ctx, groupID)
 	})
 })
+
+// getRemoteTeamGroup reads the remote group through the Team Groups OpenAPI.
+func getRemoteTeamGroup(ctx context.Context, g Gomega, groupID int64) *groups.TeamGroup {
+	response, httpResponse, err := newOpenAPIClientSet().Groups().GroupsMgmtServiceGetTeamGroup(ctx, groupID).Execute()
+	g.Expect(openapicxsdk.NewAPIError(httpResponse, err)).To(Succeed())
+	g.Expect(response.Group).NotTo(BeNil())
+	return response.Group
+}

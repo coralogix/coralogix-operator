@@ -521,3 +521,33 @@ spec:
           threshold: 1
   priority: p3
   name: anomaly-dynamic
+---
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  name: router-chosen-by-id
+  namespace: extras
+spec:
+  alertType:
+    logsThreshold:
+      logsFilter:
+        simpleFilter:
+          luceneQuery: error
+      rules:
+      - condition:
+          threshold: 10
+          timeWindow:
+            specificValue: 10m
+          logsThresholdConditionType: moreThan
+        override:
+          priority: p2
+  notificationGroup:
+    router:
+      id: router-made-in-the-ui
+      notifyOn: triggeredOnly
+  notificationGroupExcess:
+  - router:
+      id: router-made-in-the-ui
+      notifyOn: triggeredAndResolved
+  priority: p3
+  name: router-chosen-by-id

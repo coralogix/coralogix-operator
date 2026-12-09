@@ -1500,7 +1500,7 @@ Alert scheduler rule protobuf.v1.filter.
         <td>[]object</td>
         <td>
           Alert unique ids.
-It refers to a Alert custom resource through resourceRef.<br/>
+It refers to a Alert: by backendRef.id, or by resourceRef, a Alert custom resource.<br/>
         </td>
         <td>false</td>
       </tr><tr>
@@ -1519,7 +1519,7 @@ It refers to a Alert custom resource through resourceRef.<br/>
 
 
 
-ResourceOnlyRef names a custom resource without a direct backend id option.
+
 
 <table>
     <thead>
@@ -1531,10 +1531,44 @@ ResourceOnlyRef names a custom resource without a direct backend id option.
         </tr>
     </thead>
     <tbody><tr>
+        <td><b><a href="#alertschedulerspecfilteralertsindexbackendref">backendRef</a></b></td>
+        <td>object</td>
+        <td>
+          BackendRef is a reference to a backend resource.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
         <td><b><a href="#alertschedulerspecfilteralertsindexresourceref">resourceRef</a></b></td>
         <td>object</td>
         <td>
-          Reference to a Coralogix resource within the cluster.<br/>
+          ResourceRef is a reference to a Kubernetes resource.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### AlertScheduler.spec.filter.alerts[index].backendRef
+<sup><sup>[↩ Parent](#alertschedulerspecfilteralertsindex)</sup></sup>
+
+
+
+BackendRef is a reference to a backend resource.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>id</b></td>
+        <td>string</td>
+        <td>
+          <br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -1546,7 +1580,7 @@ ResourceOnlyRef names a custom resource without a direct backend id option.
 
 
 
-Reference to a Coralogix resource within the cluster.
+ResourceRef is a reference to a Kubernetes resource.
 
 <table>
     <thead>
@@ -9300,10 +9334,17 @@ The router for notifications.  (Notification Center feature)
         </td>
         <td>true</td>
       </tr><tr>
+        <td><b>id</b></td>
+        <td>string</td>
+        <td>
+          The ID of the notification router<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
         <td><b>mode</b></td>
         <td>enum</td>
         <td>
-          How the router is chosen. The beforeCreate and beforeUpdate hooks turn it into the router id of the request: default is router_default, and routingLabels leaves the id empty.<br/>
+          How the router is chosen when id is not set; the validate hook rejects both. The beforeCreate and beforeUpdate hooks turn it into the router id of the request: default is router_default, and routingLabels leaves the id empty.<br/>
           <br/>
             <i>Enum</i>: default, routingLabels<br/>
         </td>
@@ -10144,10 +10185,17 @@ The router for notifications.  (Notification Center feature)
         </td>
         <td>true</td>
       </tr><tr>
+        <td><b>id</b></td>
+        <td>string</td>
+        <td>
+          The ID of the notification router<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
         <td><b>mode</b></td>
         <td>enum</td>
         <td>
-          How the router is chosen. The beforeCreate and beforeUpdate hooks turn it into the router id of the request: default is router_default, and routingLabels leaves the id empty.<br/>
+          How the router is chosen when id is not set; the validate hook rejects both. The beforeCreate and beforeUpdate hooks turn it into the router id of the request: default is router_default, and routingLabels leaves the id empty.<br/>
           <br/>
             <i>Enum</i>: default, routingLabels<br/>
         </td>
@@ -11288,6 +11336,8 @@ ArchiveMetricsTarget is the Schema for the archivemetricstargets API.
         <td>object</td>
         <td>
           ArchiveMetricsTargetSpec defines the desired state of a ArchiveMetricsTarget.<br/>
+          <br/>
+            <i>Validations</i>:<li>has(self.resolutionPolicy) == has(oldSelf.resolutionPolicy): spec.resolutionPolicy is immutable</li><li>(has(self.ibm) ? 1 : 0) + (has(self.s3Target) ? 1 : 0) + (has(self.gcs) ? 1 : 0) <= 1: At most one of ibm, s3Target, gcs can be set</li>
         </td>
         <td>false</td>
       </tr><tr>
@@ -11318,10 +11368,26 @@ ArchiveMetricsTargetSpec defines the desired state of a ArchiveMetricsTarget.
         </tr>
     </thead>
     <tbody><tr>
+        <td><b><a href="#archivemetricstargetspecgcs">gcs</a></b></td>
+        <td>object</td>
+        <td>
+          Google Cloud Storage configuration.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#archivemetricstargetspecibm">ibm</a></b></td>
+        <td>object</td>
+        <td>
+          IBM Cloud Object Storage configuration.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
         <td><b><a href="#archivemetricstargetspecresolutionpolicy">resolutionPolicy</a></b></td>
         <td>object</td>
         <td>
           This data structure is used to set the retention policy for a tenant.<br/>
+          <br/>
+            <i>Validations</i>:<li>self == oldSelf: spec.resolutionPolicy is immutable</li>
         </td>
         <td>false</td>
       </tr><tr>
@@ -11338,6 +11404,82 @@ ArchiveMetricsTargetSpec defines the desired state of a ArchiveMetricsTarget.
         <td>object</td>
         <td>
           AWS S3 storage configuration.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### ArchiveMetricsTarget.spec.gcs
+<sup><sup>[↩ Parent](#archivemetricstargetspec)</sup></sup>
+
+
+
+Google Cloud Storage configuration.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>bucket</b></td>
+        <td>string</td>
+        <td>
+          Bucket name.<br/>
+          <br/>
+            <i>Default</i>: <br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### ArchiveMetricsTarget.spec.ibm
+<sup><sup>[↩ Parent](#archivemetricstargetspec)</sup></sup>
+
+
+
+IBM Cloud Object Storage configuration.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>crn</b></td>
+        <td>string</td>
+        <td>
+          The crn.<br/>
+          <br/>
+            <i>Default</i>: <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>endpoint</b></td>
+        <td>string</td>
+        <td>
+          Endpoint.<br/>
+          <br/>
+            <i>Default</i>: <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>serviceCrn</b></td>
+        <td>string</td>
+        <td>
+          The service crn.<br/>
+          <br/>
+            <i>Default</i>: <br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -13278,6 +13420,13 @@ DashboardSpec defines the desired state of a Dashboard.
           GzipJson is the JSON text compressed with gzip. It is base64-encoded in YAML. It wins over configMapRef.<br/>
           <br/>
             <i>Format</i>: byte<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>isLocked</b></td>
+        <td>boolean</td>
+        <td>
+          The is locked.<br/>
         </td>
         <td>false</td>
       </tr><tr>
@@ -16162,7 +16311,10 @@ GroupSpec defines the desired state of a Group.
         <td><b><a href="#groupspeccustomrole">customRole</a></b></td>
         <td>object</td>
         <td>
-          Custom role applied to the group.<br/>
+          Custom role applied to the group: a role of Coralogix by its id or name, such as a system role
+or a role made in the Coralogix UI, or a CustomRole custom resource.<br/>
+          <br/>
+            <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
         </td>
         <td>false</td>
       </tr><tr>
@@ -16210,7 +16362,10 @@ customRole when set, otherwise the first customRoles entry.<br/>
         <td><b><a href="#groupspecscope">scope</a></b></td>
         <td>object</td>
         <td>
-          Scope attached to the group.<br/>
+          Scope attached to the group: a scope of Coralogix by its id or display name, such as one made in
+the Coralogix UI, or a Scope custom resource.<br/>
+          <br/>
+            <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -16222,7 +16377,8 @@ customRole when set, otherwise the first customRoles entry.<br/>
 
 
 
-Custom role applied to the group.
+Custom role applied to the group: a role of Coralogix by its id or name, such as a system role
+or a role made in the Coralogix UI, or a CustomRole custom resource.
 
 <table>
     <thead>
@@ -16234,12 +16390,59 @@ Custom role applied to the group.
         </tr>
     </thead>
     <tbody><tr>
+        <td><b><a href="#groupspeccustomrolebackendref">backendRef</a></b></td>
+        <td>object</td>
+        <td>
+          The role in Coralogix, by its numeric id or by its name. A name is looked up among the system
+roles first, then among the custom roles of the team.<br/>
+          <br/>
+            <i>Validations</i>:<li>has(self.id) != has(self.name): Exactly one of id or name must be set</li>
+        </td>
+        <td>false</td>
+      </tr><tr>
         <td><b><a href="#groupspeccustomroleresourceref">resourceRef</a></b></td>
         <td>object</td>
         <td>
           Reference to the custom role within the cluster.<br/>
         </td>
-        <td>true</td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Group.spec.customRole.backendRef
+<sup><sup>[↩ Parent](#groupspeccustomrole)</sup></sup>
+
+
+
+The role in Coralogix, by its numeric id or by its name. A name is looked up among the system
+roles first, then among the custom roles of the team.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>id</b></td>
+        <td>integer</td>
+        <td>
+          <br/>
+          <br/>
+            <i>Format</i>: int64<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>name</b></td>
+        <td>string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
       </tr></tbody>
 </table>
 
@@ -16283,7 +16486,8 @@ Reference to the custom role within the cluster.
 
 
 
-Custom role applied to the group.
+Custom role applied to the group: a role of Coralogix by its id or name, such as a system role
+or a role made in the Coralogix UI, or a CustomRole custom resource.
 
 <table>
     <thead>
@@ -16295,12 +16499,59 @@ Custom role applied to the group.
         </tr>
     </thead>
     <tbody><tr>
+        <td><b><a href="#groupspeccustomrolesindexbackendref">backendRef</a></b></td>
+        <td>object</td>
+        <td>
+          The role in Coralogix, by its numeric id or by its name. A name is looked up among the system
+roles first, then among the custom roles of the team.<br/>
+          <br/>
+            <i>Validations</i>:<li>has(self.id) != has(self.name): Exactly one of id or name must be set</li>
+        </td>
+        <td>false</td>
+      </tr><tr>
         <td><b><a href="#groupspeccustomrolesindexresourceref">resourceRef</a></b></td>
         <td>object</td>
         <td>
           Reference to the custom role within the cluster.<br/>
         </td>
-        <td>true</td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Group.spec.customRoles[index].backendRef
+<sup><sup>[↩ Parent](#groupspeccustomrolesindex)</sup></sup>
+
+
+
+The role in Coralogix, by its numeric id or by its name. A name is looked up among the system
+roles first, then among the custom roles of the team.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>id</b></td>
+        <td>integer</td>
+        <td>
+          <br/>
+          <br/>
+            <i>Format</i>: int64<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>name</b></td>
+        <td>string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
       </tr></tbody>
 </table>
 
@@ -16371,7 +16622,8 @@ User on Coralogix.
 
 
 
-Scope attached to the group.
+Scope attached to the group: a scope of Coralogix by its id or display name, such as one made in
+the Coralogix UI, or a Scope custom resource.
 
 <table>
     <thead>
@@ -16383,12 +16635,55 @@ Scope attached to the group.
         </tr>
     </thead>
     <tbody><tr>
+        <td><b><a href="#groupspecscopebackendref">backendRef</a></b></td>
+        <td>object</td>
+        <td>
+          The scope in Coralogix, by its id or by its display name.<br/>
+          <br/>
+            <i>Validations</i>:<li>has(self.id) != has(self.name): Exactly one of id or name must be set</li>
+        </td>
+        <td>false</td>
+      </tr><tr>
         <td><b><a href="#groupspecscoperesourceref">resourceRef</a></b></td>
         <td>object</td>
         <td>
           Scope reference.<br/>
         </td>
-        <td>true</td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Group.spec.scope.backendRef
+<sup><sup>[↩ Parent](#groupspecscope)</sup></sup>
+
+
+
+The scope in Coralogix, by its id or by its display name.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>id</b></td>
+        <td>string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>name</b></td>
+        <td>string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
       </tr></tbody>
 </table>
 
@@ -27592,7 +27887,9 @@ ViewSpec defines the desired state of a View.
         <td>object</td>
         <td>
           Unique identifier for folders
-It refers to a ViewFolder custom resource through resourceRef.<br/>
+It refers to a ViewFolder: by backendRef.id, or by resourceRef, a ViewFolder custom resource.<br/>
+          <br/>
+            <i>Validations</i>:<li>has(self.backendRef) != has(self.resourceRef): Exactly one of backendRef or resourceRef must be set</li><li>!has(self.backendRef) || size(self.backendRef.id) > 0: backendRef.id must not be empty</li><li>!has(self.resourceRef) || size(self.resourceRef.name) > 0: resourceRef.name must not be empty</li><li>!has(self.resourceRef) || !has(self.resourceRef.__namespace__) || size(self.resourceRef.__namespace__) > 0: resourceRef.namespace must not be empty when it is set</li>
         </td>
         <td>false</td>
       </tr><tr>
@@ -27784,7 +28081,7 @@ ViewsV1Filter is the views.v1.Filter object of the API.
 
 
 Unique identifier for folders
-It refers to a ViewFolder custom resource through resourceRef.
+It refers to a ViewFolder: by backendRef.id, or by resourceRef, a ViewFolder custom resource.
 
 <table>
     <thead>
@@ -27796,10 +28093,44 @@ It refers to a ViewFolder custom resource through resourceRef.
         </tr>
     </thead>
     <tbody><tr>
+        <td><b><a href="#viewspecfolderbackendref">backendRef</a></b></td>
+        <td>object</td>
+        <td>
+          BackendRef is the id of the resource in Coralogix.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
         <td><b><a href="#viewspecfolderresourceref">resourceRef</a></b></td>
         <td>object</td>
         <td>
-          Reference to a Coralogix resource within the cluster.<br/>
+          ResourceRef is the custom resource that manages the resource.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### View.spec.folder.backendRef
+<sup><sup>[↩ Parent](#viewspecfolder)</sup></sup>
+
+
+
+BackendRef is the id of the resource in Coralogix.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>id</b></td>
+        <td>string</td>
+        <td>
+          <br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -27811,7 +28142,7 @@ It refers to a ViewFolder custom resource through resourceRef.
 
 
 
-Reference to a Coralogix resource within the cluster.
+ResourceRef is the custom resource that manages the resource.
 
 <table>
     <thead>
@@ -35081,10 +35412,17 @@ The router for notifications.  (Notification Center feature)
         </td>
         <td>true</td>
       </tr><tr>
+        <td><b>id</b></td>
+        <td>string</td>
+        <td>
+          The ID of the notification router<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
         <td><b>mode</b></td>
         <td>enum</td>
         <td>
-          How the router is chosen. The beforeCreate and beforeUpdate hooks turn it into the router id of the request: default is router_default, and routingLabels leaves the id empty.<br/>
+          How the router is chosen when id is not set; the validate hook rejects both. The beforeCreate and beforeUpdate hooks turn it into the router id of the request: default is router_default, and routingLabels leaves the id empty.<br/>
           <br/>
             <i>Enum</i>: default, routingLabels<br/>
         </td>
@@ -35925,10 +36263,17 @@ The router for notifications.  (Notification Center feature)
         </td>
         <td>true</td>
       </tr><tr>
+        <td><b>id</b></td>
+        <td>string</td>
+        <td>
+          The ID of the notification router<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
         <td><b>mode</b></td>
         <td>enum</td>
         <td>
-          How the router is chosen. The beforeCreate and beforeUpdate hooks turn it into the router id of the request: default is router_default, and routingLabels leaves the id empty.<br/>
+          How the router is chosen when id is not set; the validate hook rejects both. The beforeCreate and beforeUpdate hooks turn it into the router id of the request: default is router_default, and routingLabels leaves the id empty.<br/>
           <br/>
             <i>Enum</i>: default, routingLabels<br/>
         </td>

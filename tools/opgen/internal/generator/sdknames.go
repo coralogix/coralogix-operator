@@ -12,8 +12,9 @@ import (
 )
 
 // resolveSDKNames lists the SDK names that the generated code uses: the names of the resource,
-// and the accessor of the SDK client set that the generated registry calls.
-func resolveSDKNames(r *model.Resource, tag, module string, updateIDOutsideWrapper bool, file *overrides.File) ([]sdkcheck.Ref, error) {
+// and the accessor of the SDK client set that the generated registry calls. fields are the field
+// sources of api.requestValues: a boolean one is a *bool in the SDK, and every other value a *string.
+func resolveSDKNames(r *model.Resource, tag, module string, updateIDOutsideWrapper bool, file *overrides.File, fields []wrapperField) ([]sdkcheck.Ref, error) {
 	refs, err := sdkcheck.Names(r, tag, module, func(component string) bool {
 		enum, ok := file.Enum(component)
 		return ok && enum.Zero != ""
@@ -49,8 +50,12 @@ func resolveSDKNames(r *model.Resource, tag, module string, updateIDOutsideWrapp
 					if values[name].Source == "omit" {
 						continue // the generated code never sets it
 					}
+					want, value := "*string", "string"
+					if values[name].Source == "field" && wrapperFieldKind(fields, name) == model.Bool {
+						want, value = "*bool", "bool"
+					}
 					refs = append(refs, sdkcheck.Ref{Path: operation + ".body." + name, Kind: sdkcheck.KindField,
-						Pkg: ref.Pkg, Owner: ref.Name, Name: model.GoName(name), Want: "*string", WantValue: "string", Rule: sdkcheck.RuleProperty})
+						Pkg: ref.Pkg, Owner: ref.Name, Name: model.GoName(name), Want: want, WantValue: value, Rule: sdkcheck.RuleProperty})
 				}
 				break
 			}
@@ -415,4 +420,14 @@ func optionalValues(refs []sdkcheck.Ref, resource string, file *overrides.File) 
 			ref.WantValue = strings.TrimPrefix(ref.Want, "*")
 		}
 	}
+}
+
+// wrapperFieldKind is the type of the field source name, or String when there is none.
+func wrapperFieldKind(fields []wrapperField, name string) model.Kind {
+	for _, f := range fields {
+		if f.Name == name {
+			return f.Kind
+		}
+	}
+	return model.String
 }

@@ -16,7 +16,7 @@ validators:
 types:
   View:
     fields:
-      folderId: {name: folder, ref: {kind: ViewFolder, form: resourceRefOnly}}
+      folderId: {name: folder, ref: {kind: ViewFolder}}
       isCompactMode: {skip: true}   # only Update has it; the released View never sent it
   SelectedFilters:
     fields:

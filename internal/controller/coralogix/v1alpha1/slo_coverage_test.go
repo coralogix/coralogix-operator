@@ -31,7 +31,8 @@ import (
 	coralogixv1alpha1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1alpha1"
 )
 
-// The specs that the generated e2e test sends to the API, one for each step of the coverage sweep.
+// The specs that the generated e2e test sends to the API, one for each step of the coverage sweep,
+// and the offline copies that send the values and arms that e2e.yaml skips in the live tests.
 // Each spec must pass the admission of the CRD. The Create request of each spec must hold every
 // enum value and every oneOf arm that the sweep counts for it.
 type sLOCoverageSpec struct {
@@ -329,6 +330,532 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
 			"\"WINDOW_SLO_WINDOW_1_MINUTE\"",
 			"\"windowBasedMetricSli\":",
 			"\"SLO_TIME_FRAME_30_DAYS\"",
+		},
+	},
+	{
+		name: "offline copy 1",
+		spec: `{
+  "description": "sample-description",
+  "labels": {
+    "key": "sample-labels"
+  },
+  "name": "sample-name",
+  "ownershipTags": {
+    "environment": {
+      "staticValues": [
+        "e2e"
+      ]
+    },
+    "team": {
+      "labelKeys": [
+        "team"
+      ]
+    }
+  },
+  "productType": "apm",
+  "sliDefinition": {
+    "windowBased": {
+      "apm": {
+        "latency": {
+          "quantile": {
+            "percentile": 1
+          },
+          "thresholdMs": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "sample-key",
+              "matchOperator": "is",
+              "values": [
+                "sample-values"
+              ]
+            },
+            {
+              "key": "sample-key",
+              "matchOperator": "startsWith",
+              "values": [
+                "sample-values"
+              ]
+            },
+            {
+              "key": "sample-key",
+              "matchOperator": "endsWith",
+              "values": [
+                "sample-values"
+              ]
+            },
+            {
+              "key": "sample-key",
+              "matchOperator": "includes",
+              "values": [
+                "sample-values"
+              ]
+            }
+          ],
+          "groupingKeys": [
+            "sample-grouping-keys"
+          ],
+          "services": [
+            "sample-services"
+          ]
+        }
+      },
+      "missingDataStrategy": "uncounted",
+      "window": "1m"
+    }
+  },
+  "targetThresholdPercentage": 99,
+  "window": {
+    "timeFrame": "1Day"
+  }
+}`,
+		expect: []string{
+			"\"sliDefinition\":",
+			"\"SLO_PRODUCT_TYPE_APM\"",
+			"\"windowBased\":",
+			"\"APM_FILTER_MATCH_OPERATOR_IS\"",
+			"\"APM_FILTER_MATCH_OPERATOR_STARTS_WITH\"",
+			"\"APM_FILTER_MATCH_OPERATOR_ENDS_WITH\"",
+			"\"APM_FILTER_MATCH_OPERATOR_INCLUDES\"",
+			"\"apm\":",
+			"\"latency\":",
+			"\"quantile\":",
+			"\"MISSING_DATA_STRATEGY_UNCOUNTED\"",
+			"\"WINDOW_SLO_WINDOW_1_MINUTE\"",
+			"\"SLO_TIME_FRAME_1_DAY\"",
+		},
+	},
+	{
+		name: "offline copy 2",
+		spec: `{
+  "description": "sample-description",
+  "labels": {
+    "key": "sample-labels"
+  },
+  "name": "sample-name",
+  "ownershipTags": {
+    "environment": {
+      "staticValues": [
+        "e2e"
+      ]
+    },
+    "team": {
+      "labelKeys": [
+        "team"
+      ]
+    }
+  },
+  "productType": "apm",
+  "targetThresholdPercentage": 99,
+  "sliType": {
+    "apmSli": {
+      "filters": [
+        {
+          "key": "sample-key",
+          "matchOperator": "is",
+          "values": [
+            "sample-values"
+          ]
+        }
+      ],
+      "groupingKeys": [
+        "sample-grouping-keys"
+      ],
+      "latencyConfig": {
+        "quantile": {
+          "percentile": 1
+        },
+        "threshold": 1,
+        "timeWindow": "1m"
+      },
+      "services": [
+        "sample-services"
+      ]
+    }
+  },
+  "window": {
+    "timeFrame": "1Day"
+  }
+}`,
+		expect: []string{
+			"\"SLO_PRODUCT_TYPE_APM\"",
+			"\"APM_FILTER_MATCH_OPERATOR_IS\"",
+			"\"WINDOW_SLO_WINDOW_1_MINUTE\"",
+			"\"apmSli\":",
+			"\"latencyConfig\":",
+			"\"quantile\":",
+			"\"SLO_TIME_FRAME_1_DAY\"",
+		},
+	},
+	{
+		name: "offline copy 3",
+		spec: `{
+  "description": "sample-description",
+  "labels": {
+    "key": "sample-labels"
+  },
+  "name": "sample-name",
+  "ownershipTags": {
+    "environment": {
+      "staticValues": [
+        "e2e"
+      ]
+    },
+    "team": {
+      "labelKeys": [
+        "team"
+      ]
+    }
+  },
+  "productType": "apm",
+  "sliDefinition": {
+    "requestBased": {
+      "apm": {
+        "availability": {},
+        "selector": {
+          "filters": [
+            {
+              "key": "sample-key",
+              "matchOperator": "is",
+              "values": [
+                "sample-values"
+              ]
+            }
+          ],
+          "groupingKeys": [
+            "sample-grouping-keys"
+          ],
+          "services": [
+            "sample-services"
+          ]
+        }
+      }
+    }
+  },
+  "targetThresholdPercentage": 99,
+  "window": {
+    "timeFrame": "1Day"
+  }
+}`,
+		expect: []string{
+			"\"sliDefinition\":",
+			"\"SLO_PRODUCT_TYPE_APM\"",
+			"\"requestBased\":",
+			"\"apm\":",
+			"\"availability\":",
+			"\"APM_FILTER_MATCH_OPERATOR_IS\"",
+			"\"SLO_TIME_FRAME_1_DAY\"",
+		},
+	},
+	{
+		name: "offline copy 4",
+		spec: `{
+  "description": "sample-description",
+  "labels": {
+    "key": "sample-labels"
+  },
+  "name": "sample-name",
+  "ownershipTags": {
+    "environment": {
+      "staticValues": [
+        "e2e"
+      ]
+    },
+    "team": {
+      "labelKeys": [
+        "team"
+      ]
+    }
+  },
+  "productType": "apm",
+  "sliDefinition": {
+    "windowBased": {
+      "apm": {
+        "availability": {
+          "thresholdRatio": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "sample-key",
+              "matchOperator": "is",
+              "values": [
+                "sample-values"
+              ]
+            }
+          ],
+          "groupingKeys": [
+            "sample-grouping-keys"
+          ],
+          "services": [
+            "sample-services"
+          ]
+        }
+      },
+      "missingDataStrategy": "uncounted",
+      "window": "1m"
+    }
+  },
+  "targetThresholdPercentage": 99,
+  "window": {
+    "timeFrame": "1Day"
+  }
+}`,
+		expect: []string{
+			"\"sliDefinition\":",
+			"\"SLO_PRODUCT_TYPE_APM\"",
+			"\"windowBased\":",
+			"\"APM_FILTER_MATCH_OPERATOR_IS\"",
+			"\"apm\":",
+			"\"availability\":",
+			"\"MISSING_DATA_STRATEGY_UNCOUNTED\"",
+			"\"WINDOW_SLO_WINDOW_1_MINUTE\"",
+			"\"SLO_TIME_FRAME_1_DAY\"",
+		},
+	},
+	{
+		name: "offline copy 5",
+		spec: `{
+  "description": "sample-description",
+  "labels": {
+    "key": "sample-labels"
+  },
+  "name": "sample-name",
+  "ownershipTags": {
+    "environment": {
+      "staticValues": [
+        "e2e"
+      ]
+    },
+    "team": {
+      "labelKeys": [
+        "team"
+      ]
+    }
+  },
+  "productType": "apm",
+  "targetThresholdPercentage": 99,
+  "sliType": {
+    "apmSli": {
+      "errorConfig": {},
+      "filters": [
+        {
+          "key": "sample-key",
+          "matchOperator": "is",
+          "values": [
+            "sample-values"
+          ]
+        }
+      ],
+      "groupingKeys": [
+        "sample-grouping-keys"
+      ],
+      "services": [
+        "sample-services"
+      ]
+    }
+  },
+  "window": {
+    "timeFrame": "1Day"
+  }
+}`,
+		expect: []string{
+			"\"SLO_PRODUCT_TYPE_APM\"",
+			"\"APM_FILTER_MATCH_OPERATOR_IS\"",
+			"\"apmSli\":",
+			"\"errorConfig\":",
+			"\"SLO_TIME_FRAME_1_DAY\"",
+		},
+	},
+	{
+		name: "offline copy 6",
+		spec: `{
+  "description": "sample-description",
+  "labels": {
+    "key": "sample-labels"
+  },
+  "name": "sample-name",
+  "ownershipTags": {
+    "environment": {
+      "staticValues": [
+        "e2e"
+      ]
+    },
+    "team": {
+      "labelKeys": [
+        "team"
+      ]
+    }
+  },
+  "productType": "apm",
+  "sliDefinition": {
+    "requestBased": {
+      "apm": {
+        "latency": {
+          "thresholdMs": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "sample-key",
+              "matchOperator": "is",
+              "values": [
+                "sample-values"
+              ]
+            }
+          ],
+          "groupingKeys": [
+            "sample-grouping-keys"
+          ],
+          "services": [
+            "sample-services"
+          ]
+        }
+      }
+    }
+  },
+  "targetThresholdPercentage": 99,
+  "window": {
+    "timeFrame": "1Day"
+  }
+}`,
+		expect: []string{
+			"\"sliDefinition\":",
+			"\"SLO_PRODUCT_TYPE_APM\"",
+			"\"requestBased\":",
+			"\"apm\":",
+			"\"latency\":",
+			"\"APM_FILTER_MATCH_OPERATOR_IS\"",
+			"\"SLO_TIME_FRAME_1_DAY\"",
+		},
+	},
+	{
+		name: "offline copy 7",
+		spec: `{
+  "description": "sample-description",
+  "labels": {
+    "key": "sample-labels"
+  },
+  "name": "sample-name",
+  "ownershipTags": {
+    "environment": {
+      "staticValues": [
+        "e2e"
+      ]
+    },
+    "team": {
+      "labelKeys": [
+        "team"
+      ]
+    }
+  },
+  "productType": "apm",
+  "targetThresholdPercentage": 99,
+  "sliType": {
+    "apmSli": {
+      "filters": [
+        {
+          "key": "sample-key",
+          "matchOperator": "is",
+          "values": [
+            "sample-values"
+          ]
+        }
+      ],
+      "groupingKeys": [
+        "sample-grouping-keys"
+      ],
+      "latencyConfig": {
+        "average": {},
+        "threshold": 1,
+        "timeWindow": "1m"
+      },
+      "services": [
+        "sample-services"
+      ]
+    }
+  },
+  "window": {
+    "timeFrame": "1Day"
+  }
+}`,
+		expect: []string{
+			"\"SLO_PRODUCT_TYPE_APM\"",
+			"\"APM_FILTER_MATCH_OPERATOR_IS\"",
+			"\"WINDOW_SLO_WINDOW_1_MINUTE\"",
+			"\"apmSli\":",
+			"\"latencyConfig\":",
+			"\"average\":",
+			"\"SLO_TIME_FRAME_1_DAY\"",
+		},
+	},
+	{
+		name: "offline copy 8",
+		spec: `{
+  "description": "sample-description",
+  "labels": {
+    "key": "sample-labels"
+  },
+  "name": "sample-name",
+  "ownershipTags": {
+    "environment": {
+      "staticValues": [
+        "e2e"
+      ]
+    },
+    "team": {
+      "labelKeys": [
+        "team"
+      ]
+    }
+  },
+  "productType": "apm",
+  "sliDefinition": {
+    "windowBased": {
+      "apm": {
+        "latency": {
+          "average": {},
+          "thresholdMs": 1
+        },
+        "selector": {
+          "filters": [
+            {
+              "key": "sample-key",
+              "matchOperator": "is",
+              "values": [
+                "sample-values"
+              ]
+            }
+          ],
+          "groupingKeys": [
+            "sample-grouping-keys"
+          ],
+          "services": [
+            "sample-services"
+          ]
+        }
+      },
+      "missingDataStrategy": "uncounted",
+      "window": "1m"
+    }
+  },
+  "targetThresholdPercentage": 99,
+  "window": {
+    "timeFrame": "1Day"
+  }
+}`,
+		expect: []string{
+			"\"sliDefinition\":",
+			"\"SLO_PRODUCT_TYPE_APM\"",
+			"\"windowBased\":",
+			"\"APM_FILTER_MATCH_OPERATOR_IS\"",
+			"\"apm\":",
+			"\"latency\":",
+			"\"average\":",
+			"\"MISSING_DATA_STRATEGY_UNCOUNTED\"",
+			"\"WINDOW_SLO_WINDOW_1_MINUTE\"",
+			"\"SLO_TIME_FRAME_1_DAY\"",
 		},
 	},
 }

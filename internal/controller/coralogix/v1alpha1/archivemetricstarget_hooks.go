@@ -16,7 +16,6 @@ package v1alpha1
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/go-logr/logr"
@@ -26,15 +25,6 @@ import (
 
 	coralogixv1alpha1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1alpha1"
 )
-
-// validate rejects a CR without an S3 target before any call, as the released kind did: the API
-// needs a storage config, and a Configure without one is a 400.
-func (r *ArchiveMetricsTargetReconciler) validate(_ context.Context, _ logr.Logger, cr *coralogixv1alpha1.ArchiveMetricsTarget) error {
-	if cr.Spec.S3Target == nil {
-		return errors.New("archive metrics target does not have a S3Target")
-	}
-	return nil
-}
 
 // beforeUpdate sets the retention days of the Update body from spec.retentionDays. Only Update takes
 // it. The API applies it to every resolution, and a body without it keeps the stored retention.

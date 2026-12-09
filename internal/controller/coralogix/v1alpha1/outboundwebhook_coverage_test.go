@@ -32,7 +32,8 @@ import (
 	coralogixv1alpha1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1alpha1"
 )
 
-// The specs that the generated e2e test sends to the API, one for each step of the coverage sweep.
+// The specs that the generated e2e test sends to the API, one for each step of the coverage sweep,
+// and the offline copies that send the values and arms that e2e.yaml skips in the live tests.
 // Each spec must pass the admission of the CRD. The Create request of each spec must hold every
 // enum value and every oneOf arm that the sweep counts for it.
 type outboundWebhookCoverageSpec struct {
@@ -287,6 +288,107 @@ var outboundWebhookCoverageSpecs = []outboundWebhookCoverageSpec{
 		expect: []string{
 			"\"genericWebhook\":",
 			"\"PUT\"",
+		},
+	},
+	{
+		name: "offline copy 1",
+		spec: `{
+  "name": "outbound-webhook-sample",
+  "outboundWebhookType": {
+    "ibmEventNotifications": {
+      "endpointType": "DefaultOrPublic",
+      "eventNotificationsInstanceId": "sample-event-notifications-instance-id",
+      "regionId": "sample-region-id",
+      "sourceId": "sample-source-id",
+      "sourceName": "sample-source-name"
+    }
+  }
+}`,
+		expect: []string{
+			"\"ibmEventNotifications\":",
+			"\"ENDPOINT_TYPE_DEFAULT_OR_PUBLIC\"",
+		},
+	},
+	{
+		name: "offline copy 2",
+		spec: `{
+  "name": "outbound-webhook-sample",
+  "outboundWebhookType": {
+    "microsoftTeams": {
+      "url": "sample-url"
+    }
+  }
+}`,
+		expect: []string{
+			"\"microsoftTeams\":",
+		},
+	},
+	{
+		name: "offline copy 3",
+		spec: `{
+  "name": "outbound-webhook-sample",
+  "outboundWebhookType": {
+    "slack": {
+      "attachments": [
+        {
+          "isActive": true,
+          "type": "Empty"
+        }
+      ],
+      "digests": [
+        {
+          "isActive": true,
+          "type": "Unknown"
+        }
+      ],
+      "url": "https://hooks.slack.com/services/sample"
+    }
+  }
+}`,
+		expect: []string{
+			"\"slack\":",
+			"\"EMPTY\"",
+			"\"UNKNOWN\"",
+		},
+	},
+	{
+		name: "offline copy 4",
+		spec: `{
+  "name": "outbound-webhook-sample",
+  "outboundWebhookType": {
+    "genericWebhook": {
+      "headers": {
+        "key": "sample-headers"
+      },
+      "method": "Unknown",
+      "payload": "sample-payload",
+      "uuid": "00000000-0000-4000-8000-000000000002",
+      "url": "https://example.com/hook"
+    }
+  }
+}`,
+		expect: []string{
+			"\"genericWebhook\":",
+			"\"UNKNOWN\"",
+		},
+	},
+	{
+		name: "offline copy 5",
+		spec: `{
+  "name": "outbound-webhook-sample",
+  "outboundWebhookType": {
+    "ibmEventNotifications": {
+      "endpointType": "Private",
+      "eventNotificationsInstanceId": "sample-event-notifications-instance-id",
+      "regionId": "sample-region-id",
+      "sourceId": "sample-source-id",
+      "sourceName": "sample-source-name"
+    }
+  }
+}`,
+		expect: []string{
+			"\"ibmEventNotifications\":",
+			"\"ENDPOINT_TYPE_PRIVATE\"",
 		},
 	},
 }
