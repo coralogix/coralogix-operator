@@ -5,6 +5,10 @@ kinds:
     resource: PatchThing
   - kind: ValidateThing
     resource: ValidateThing
+  - kind: BodyFlagThing
+    resource: BodyFlagThing
+  - kind: QueryKeyThing
+    resource: QueryKeyThing
   - kind: RefThing
     resource: RefThing
   - kind: BodyIDThing

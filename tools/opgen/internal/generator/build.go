@@ -130,9 +130,11 @@ type kindData struct {
 	MaskBodyField              string
 	MaskBodyValue              bool
 	CreateValues, UpdateValues []requestValueData
-	// CreateRequestID is the SDK field (a *string) of the idempotency key of Create, "" when the
-	// contract has none. The generated Create sets it to a key that the UID of the CR fixes.
-	CreateRequestID string
+	// CreateRequestID is the SDK field (a *string) of the idempotency key of Create in the body, ""
+	// when the body has none. CreateRequestIDSetter is the SDK setter of the key in the query, ""
+	// when the query has none. A contract has at most one of the two. The generated Create sets the
+	// key to a value that the UID of the CR fixes.
+	CreateRequestID, CreateRequestIDSetter string
 	// CreateBatch and UpdateBatch: the SDK body is an array of the request item (api.batchWrite).
 	// The request builders return the item, and the controller sends a one-item array.
 	CreateBatch, UpdateBatch bool
@@ -202,10 +204,13 @@ type kindData struct {
 
 	// CreateValidateOnly and UpdateValidateOnly are the SDK setters of the AIP-163 validate_only
 	// query parameter of the Create and the Update call that a reconcile sends, "" when the call has
-	// none. The validation webhook sends the write of the next reconcile with it set to true
+	// none. CreateValidateOnlyField and UpdateValidateOnlyField are the SDK fields (a *bool) of the
+	// flag in the body, "" when the body has none. A call has the flag in at most one place. The
+	// validation webhook sends the write of the next reconcile with the flag set to true
 	// (validate_only.go). ValidateOnlyNote says what the check leaves out, "" when nothing.
-	CreateValidateOnly, UpdateValidateOnly string
-	ValidateOnlyNote                       string
+	CreateValidateOnly, UpdateValidateOnly           string
+	CreateValidateOnlyField, UpdateValidateOnlyField string
+	ValidateOnlyNote                                 string
 
 	E2E *e2eData
 

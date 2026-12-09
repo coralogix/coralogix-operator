@@ -14,6 +14,8 @@ webhooks:
           - CREATE
           - UPDATE
         resources:
+          - bodyflagthings
+          - querykeythings
           - settingthings
           - thingtags
           - validatethings

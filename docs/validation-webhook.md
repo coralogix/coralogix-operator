@@ -6,7 +6,7 @@ The webhook is off by default.
 
 ## How it works
 
-Before Kubernetes stores a resource, the API server sends it to the operator. The operator builds the request that its next reconcile would send, and sends it to the Coralogix API with the query parameter `validate_only=true` ([AIP-163](https://google.aip.dev/163)). The API runs every check of the real call, and stores nothing.
+Before Kubernetes stores a resource, the API server sends it to the operator. The operator builds the request that its next reconcile would send, and sends it to the Coralogix API with `validate_only=true` ([AIP-163](https://google.aip.dev/163)). The flag is a query parameter, or a field of the JSON body when the API reads the whole request from the body. The API runs every check of the real call, and stores nothing.
 
 | Resource | Request that the webhook sends |
 | --- | --- |

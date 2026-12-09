@@ -684,14 +684,29 @@ func (b *builder) requestValues(r *model.Resource, d *kindData) error {
 	return nil
 }
 
-// createRequestID names the SDK field of the idempotency key of Create (AIP-155). The shared model
-// finds the key in the contract: an optional plain string requestId (or request_id) at the top level
-// of the Create body, that Update and the resource do not have. The generated Create sets it from the
-// UID of the CR, so every Create attempt of one CR sends the same key. CreateRequest stays a
-// conversion of the spec: other code calls it on a CR that has no UID.
+// createRequestID names the SDK field or setter of the idempotency key of Create (AIP-155). The
+// shared model finds the key in the contract: an optional plain string requestId (or request_id) at
+// the top level of the Create body, that Update and the resource do not have, or an optional string
+// query parameter of Create with one of these names. The generated Create sets it from the UID of
+// the CR, so every Create attempt of one CR sends the same key. CreateRequest stays a conversion of
+// the spec: other code calls it on a CR that has no UID.
 func (b *builder) createRequestID(r *model.Resource, d *kindData) error {
 	name := r.CreateRequestID
 	if name == "" {
+		return nil
+	}
+	location := "create." + name
+	if r.CreateRequestIDIn == model.RequestInQuery {
+		// The key is a parameter of the call: Create calls the setter of the request builder.
+		builderType, err := b.ix.typeRef("create")
+		if err != nil {
+			return err
+		}
+		setter, err := b.ix.method(location, builderType.Name)
+		if err != nil {
+			return unsupported(location, "%s", err)
+		}
+		d.CreateRequestIDSetter = setter.Name
 		return nil
 	}
 	if b.file != nil {
@@ -700,7 +715,6 @@ func (b *builder) createRequestID(r *model.Resource, d *kindData) error {
 				msg: "the field is the idempotency key of Create, which the generated Create sets from the UID of the CR; remove the line"}
 		}
 	}
-	location := "create." + name
 	ref, err := b.ix.field(d.CreateBody, name)
 	if err != nil {
 		return unsupported(location, "%s", err)
@@ -711,6 +725,11 @@ func (b *builder) createRequestID(r *model.Resource, d *kindData) error {
 	}
 	d.CreateRequestID = ref.Name
 	return nil
+}
+
+// SendsRequestID is true when Create sends an idempotency key, in the body or in the query.
+func (d *kindData) SendsRequestID() bool {
+	return d.CreateRequestID != "" || d.CreateRequestIDSetter != ""
 }
 
 func (b *builder) requestValueExpression(source overrides.RequestValue, d *kindData, location string) (string, bool, error) {

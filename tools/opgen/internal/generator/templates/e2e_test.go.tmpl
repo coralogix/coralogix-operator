@@ -56,7 +56,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 		apiClient   *{{.SDKAlias}}.{{.Client}}
 		fullName    string
 		minimalName string
-{{- if .CreateRequestID}}
+{{- if .SendsRequestID}}
 		adoptName   string
 {{- end}}
 		fullID      {{if .IDBits}}{{.IDGoType}}{{else}}string{{end}}
@@ -79,7 +79,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 {{- end}}
 		fullName = uniqueName("e2e-{{.Lower}}")
 		minimalName = uniqueName("e2e-{{.Lower}}-min")
-{{- if .CreateRequestID}}
+{{- if .SendsRequestID}}
 		adoptName = uniqueName("e2e-{{.Lower}}-adopt")
 {{- end}}
 {{- if .GetClearExprs}}
@@ -102,7 +102,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 		}
 {{- end}}
 		DeferCleanup(func(ctx context.Context) {
-			for _, name := range []string{fullName, minimalName{{if .CreateRequestID}}, adoptName{{end}}} {
+			for _, name := range []string{fullName, minimalName{{if .SendsRequestID}}, adoptName{{end}}} {
 				_ = crClient.Delete(ctx, &{{.APIAlias}}.{{.Kind}}{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}})
 			}
 			for _, id := range createdIDs {
@@ -202,7 +202,7 @@ var _ = Describe("{{.Kind}} (generated)", Ordered{{if .E2E.Serial}}, Serial{{end
 			return {{.GoneCheck}}
 		}, time.Minute, time.Second).Should(BeTrue())
 	})
-{{- if .CreateRequestID}}
+{{- if .SendsRequestID}}
 
 	// The idempotency key of Create is fixed by the UID of the CR. A Create whose id the operator
 	// lost, such as after a failed status write, must find the remote {{.Kind}} again.

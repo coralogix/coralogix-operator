@@ -1,0 +1,10 @@
+{
+  "formatVersion": 1,
+  "component": "BodyFlagThing",
+  "target": {"type":"object","apiVersion":"coralogix.com/v1alpha1","kind":"BodyFlagThing"},
+  "fields": [
+    {"path":"description","target":"description","default":""},
+    {"path":"id","omit":"identity"},
+    {"path":"name","target":"name"}
+  ]
+}

@@ -16,6 +16,7 @@ rules:
     resources:
       - armthings
       - batchthings
+      - bodyflagthings
       - bodyidthings
       - bulkthings
       - contentthings
@@ -30,6 +31,7 @@ rules:
       - ownpaththings
       - patchthings
       - queryidthings
+      - querykeythings
       - refthings
       - secretthings
       - settingthings
@@ -51,6 +53,7 @@ rules:
     resources:
       - armthings/finalizers
       - batchthings/finalizers
+      - bodyflagthings/finalizers
       - bodyidthings/finalizers
       - bulkthings/finalizers
       - contentthings/finalizers
@@ -65,6 +68,7 @@ rules:
       - ownpaththings/finalizers
       - patchthings/finalizers
       - queryidthings/finalizers
+      - querykeythings/finalizers
       - refthings/finalizers
       - secretthings/finalizers
       - settingthings/finalizers
@@ -80,6 +84,7 @@ rules:
     resources:
       - armthings/status
       - batchthings/status
+      - bodyflagthings/status
       - bodyidthings/status
       - bulkthings/status
       - contentthings/status
@@ -94,6 +99,7 @@ rules:
       - ownpaththings/status
       - patchthings/status
       - queryidthings/status
+      - querykeythings/status
       - refthings/status
       - secretthings/status
       - settingthings/status

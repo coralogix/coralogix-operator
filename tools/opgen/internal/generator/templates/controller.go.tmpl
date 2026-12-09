@@ -39,7 +39,7 @@ import (
 {{- if .KeepIDs}}
 	"{{.Module}}/internal/itemids"
 {{- end}}
-{{- if .CreateRequestID}}
+{{- if .SendsRequestID}}
 	"{{.Module}}/internal/requestid"
 {{- end}}
 {{- if .ChecksWrites}}
@@ -159,7 +159,7 @@ func (r *{{.Kind}}Reconciler) HandleCreation(ctx context.Context, log logr.Logge
 	cr := obj.(*{{.APIAlias}}.{{.Kind}})
 {{- template "createSteps" (step . false)}}
 	log.Info("Creating remote {{.Kind}}")
-	resp, httpResp, err := {{template "createCall" .}}.Execute()
+	resp, httpResp, err := {{template "createCall" .}}{{if .CreateRequestIDSetter}}.{{.CreateRequestIDSetter}}(requestID){{end}}.Execute()
 	if err != nil {
 		return {{$.CreateReturn}}fmt.Errorf("error on creating remote {{.Kind}}: %w", cxsdk.NewAPIError(httpResp, err))
 	}
@@ -617,7 +617,7 @@ func (r *{{.Kind}}Reconciler) CheckWrite(ctx context.Context, log logr.Logger, o
 	cr := obj.(*{{.APIAlias}}.{{.Kind}})
 {{- if not (or .Overwrite .StatuslessSingleton)}}
 	if !cr.HasIDInStatus() {
-{{- if .CreateValidateOnly}}
+{{- if .ChecksCreate}}
 		return r.checkCreate(ctx, log, cr)
 {{- else}}
 		// The Create call of the API has no validate_only.
@@ -625,31 +625,36 @@ func (r *{{.Kind}}Reconciler) CheckWrite(ctx context.Context, log logr.Logger, o
 {{- end}}
 	}
 {{- end}}
-{{- if .UpdateValidateOnly}}
+{{- if .ChecksUpdate}}
 	return r.checkUpdate(ctx, log, cr)
 {{- else}}
 	// The Update call of the API has no validate_only.
 	return nil
 {{- end}}
 }
-{{- if .CreateValidateOnly}}
+{{- if .ChecksCreate}}
 
 // checkCreate builds the Create body as HandleCreation does, and sends it with validate_only=true.
 func (r *{{.Kind}}Reconciler) checkCreate(ctx context.Context, log logr.Logger, cr *{{.APIAlias}}.{{.Kind}}) error {
 {{- template "createSteps" (step . true)}}
+{{- if .CreateValidateOnlyField}}
+	// The flag is a field of the body. Only the check sets it: the reconcile never sends it.
+	body.{{.CreateValidateOnlyField}} = ptr.To(true)
+{{- end}}
 	log.V(1).Info("Checking the Create of remote {{.Kind}} with validate_only")
-	_, httpResp, err := {{template "createCall" .}}.{{.CreateValidateOnly}}(true).Execute()
+	_, httpResp, err := {{template "createCall" .}}{{if .CreateValidateOnly}}.{{.CreateValidateOnly}}(true){{end}}.Execute()
 	return validateonly.Answer(httpResp, err)
 }
 {{- end}}
-{{- if .UpdateValidateOnly}}
+{{- if .ChecksUpdate}}
 
 // checkUpdate builds the Update body as HandleUpdate does, and sends it with validate_only=true.
 func (r *{{.Kind}}Reconciler) checkUpdate(ctx context.Context, log logr.Logger, cr *{{.APIAlias}}.{{.Kind}}) error {
 {{- if .Overwrite}}
 {{- template "overwriteSteps" (step . true)}}
+{{- template "updateCheckFlag" .}}
 	log.V(1).Info("Checking the overwrite of remote {{.Kind}} with validate_only")
-	_, httpResp, err {{if .ServerOwned}}={{else}}:={{end}} {{template "overwriteCall" .}}.{{.UpdateValidateOnly}}(true).Execute()
+	_, httpResp, err {{if .ServerOwned}}={{else}}:={{end}} {{template "overwriteCall" .}}{{template "updateCheckSetter" .}}.Execute()
 {{- else}}
 {{- template "updateSteps" (step . true)}}
 {{- if .AlwaysExists}}
@@ -658,11 +663,13 @@ func (r *{{.Kind}}Reconciler) checkUpdate(ctx context.Context, log logr.Logger, 
 		// No field is set, so the reconcile sends nothing.
 		return nil
 	}
+{{- template "updateCheckFlag" .}}
 	log.V(1).Info("Checking the Update of remote {{.Kind}} with validate_only")
-	_, httpResp, err := {{template "maskedUpdateCall" .}}.{{.UpdateValidateOnly}}(true).Execute()
+	_, httpResp, err := {{template "maskedUpdateCall" .}}{{template "updateCheckSetter" .}}.Execute()
 {{- else}}
+{{- template "updateCheckFlag" .}}
 	log.V(1).Info("Checking the Update of remote {{.Kind}} with validate_only"{{if not .StatuslessSingleton}}, "id", id{{end}})
-	_, httpResp, err := {{template "updateCall" .}}.{{.UpdateValidateOnly}}(true).Execute()
+	_, httpResp, err := {{template "updateCall" .}}{{template "updateCheckSetter" .}}.Execute()
 {{- if .GoneStatus}}
 	if err != nil && {{lowerFirst .Kind}}Gone(cxsdk.NewAPIError(httpResp, err)) {
 		// The remote {{.Kind}} is gone (e2e.yaml gone). The reconcile creates it again, so the Update
@@ -676,3 +683,11 @@ func (r *{{.Kind}}Reconciler) checkUpdate(ctx context.Context, log logr.Logger, 
 }
 {{- end}}
 {{- end}}
+
+{{- define "updateCheckFlag"}}
+{{- if .UpdateValidateOnlyField}}
+	// The flag is a field of the body. Only the check sets it: the reconcile never sends it.
+	body.{{.UpdateValidateOnlyField}} = ptr.To(true)
+{{- end}}
+{{- end}}
+{{- define "updateCheckSetter"}}{{if .UpdateValidateOnly}}.{{.UpdateValidateOnly}}(true){{end}}{{end}}
