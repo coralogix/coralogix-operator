@@ -218,6 +218,10 @@ var aIEvaluationPiiCategoryValues = map[string]aievaluationsservice.PiiCategory{
 	"CREDIT_CARD":   aievaluationsservice.PIICATEGORY_CREDIT_CARD,
 	"IBAN_CODE":     aievaluationsservice.PIICATEGORY_IBAN_CODE,
 	"US_SSN":        aievaluationsservice.PIICATEGORY_US_SSN,
+	"IN_AADHAAR":    aievaluationsservice.PIICATEGORY_IN_AADHAAR,
+	"IN_PAN":        aievaluationsservice.PIICATEGORY_IN_PAN,
+	"IN_VOTER":      aievaluationsservice.PIICATEGORY_IN_VOTER,
+	"IN_PASSPORT":   aievaluationsservice.PIICATEGORY_IN_PASSPORT,
 }
 
 // aIEvaluationPiiCategoryToAPI returns the API value of a spec value.
