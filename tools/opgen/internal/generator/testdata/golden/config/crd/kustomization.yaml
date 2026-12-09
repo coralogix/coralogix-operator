@@ -3,6 +3,7 @@ resources:
   # BEGIN generated kinds
   - bases/coralogix.com_armthings.yaml
   - bases/coralogix.com_batchthings.yaml
+  - bases/coralogix.com_bodyflagthings.yaml
   - bases/coralogix.com_bodyidthings.yaml
   - bases/coralogix.com_bulkthings.yaml
   - bases/coralogix.com_contentthings.yaml
@@ -17,6 +18,7 @@ resources:
   - bases/coralogix.com_ownpaththings.yaml
   - bases/coralogix.com_patchthings.yaml
   - bases/coralogix.com_queryidthings.yaml
+  - bases/coralogix.com_querykeythings.yaml
   - bases/coralogix.com_refthings.yaml
   - bases/coralogix.com_secretthings.yaml
   - bases/coralogix.com_settingthings.yaml

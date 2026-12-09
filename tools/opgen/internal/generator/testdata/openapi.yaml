@@ -9,6 +9,14 @@
 # ValidateThing: a kind that users already have, whose Create and PATCH Update take the AIP-163
 # validate_only parameter (validateOnly on Create, validate_only on Update), with the validate,
 # beforeCreate, and beforeUpdate hooks. The validation webhook checks both writes.
+# BodyFlagThing: a new kind whose API binds the whole request to the JSON body (gRPC body: "*"), so
+# it reads no query parameter. Its Create body holds the idempotency key (requestId) and the AIP-163
+# validate-only flag (validateOnly) beside the fields, and its Replace body holds the flag as
+# validate_only. Neither is a field of the CR.
+# QueryKeyThing: a new kind whose API binds only the resource to the body (gRPC body: "thing"). Its
+# Create takes the idempotency key and the validate-only flag as query parameters (request_id and
+# validate_only), and its Replace takes the flag as a query parameter. The request bodies are inline
+# schemas: the shared SDK check does not support a component as the body yet.
 # BodyIDThing: a kind that users already have, as the view folders API has it. Replace is a PUT on
 # the Create path with the id in the body (api.updateIDInBody), and the released kind has no
 # contract limits (validators.inferred: false).
@@ -458,6 +466,156 @@ paths:
     delete:
       tags: [Validate Things Service]
       operationId: ValidateThingsService_DeleteValidateThing
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema: {type: object}
+  /body-flag-things:
+    post:
+      tags: [Body Flag Things Service]
+      operationId: BodyFlagThingsService_CreateBodyFlagThing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              title: CreateBodyFlagThingRequest
+              type: object
+              required: [name]
+              properties:
+                name: {type: string, minLength: 1, maxLength: 100}
+                description: {type: string, maxLength: 4096}
+                requestId:
+                  type: string
+                  description: The idempotency key of the create.
+                validateOnly:
+                  type: boolean
+                  description: Check the request, and store nothing.
+      responses:
+        '200':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BodyFlagThing'}
+  /body-flag-things/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    get:
+      tags: [Body Flag Things Service]
+      operationId: BodyFlagThingsService_GetBodyFlagThing
+      responses:
+        '200':
+          description: Found
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BodyFlagThing'}
+    put:
+      tags: [Body Flag Things Service]
+      operationId: BodyFlagThingsService_ReplaceBodyFlagThing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              title: ReplaceBodyFlagThingRequest
+              type: object
+              required: [name]
+              properties:
+                name: {type: string, minLength: 1, maxLength: 100}
+                description: {type: string, maxLength: 4096}
+                validate_only:
+                  type: boolean
+                  description: Check the request, and store nothing.
+      responses:
+        '200':
+          description: Replaced
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BodyFlagThing'}
+    delete:
+      tags: [Body Flag Things Service]
+      operationId: BodyFlagThingsService_DeleteBodyFlagThing
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema: {type: object}
+  /query-key-things:
+    post:
+      tags: [Query Key Things Service]
+      operationId: QueryKeyThingsService_CreateQueryKeyThing
+      parameters:
+        - name: request_id
+          in: query
+          required: false
+          description: The idempotency key of the create.
+          schema: {type: string}
+        - name: validate_only
+          in: query
+          required: false
+          description: Check the request, and store nothing.
+          schema: {type: boolean}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              title: CreateQueryKeyThingRequest
+              type: object
+              required: [name]
+              properties:
+                name: {type: string, minLength: 1, maxLength: 100}
+                description: {type: string, maxLength: 4096}
+      responses:
+        '200':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/QueryKeyThing'}
+  /query-key-things/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    get:
+      tags: [Query Key Things Service]
+      operationId: QueryKeyThingsService_GetQueryKeyThing
+      responses:
+        '200':
+          description: Found
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/QueryKeyThing'}
+    put:
+      tags: [Query Key Things Service]
+      operationId: QueryKeyThingsService_ReplaceQueryKeyThing
+      parameters:
+        - name: validate_only
+          in: query
+          required: false
+          description: Check the request, and store nothing.
+          schema: {type: boolean}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              title: ReplaceQueryKeyThingRequest
+              type: object
+              required: [name]
+              properties:
+                name: {type: string, minLength: 1, maxLength: 100}
+                description: {type: string, maxLength: 4096}
+      responses:
+        '200':
+          description: Replaced
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/QueryKeyThing'}
+    delete:
+      tags: [Query Key Things Service]
+      operationId: QueryKeyThingsService_DeleteQueryKeyThing
       responses:
         '200':
           description: Deleted
@@ -1780,6 +1938,20 @@ components:
         kind: {$ref: '#/components/schemas/PatchThingKind'}
         target: {$ref: '#/components/schemas/PatchThingTarget'}
     ValidateThing:
+      type: object
+      required: [id, name]
+      properties:
+        id: {type: string, readOnly: true}
+        name: {type: string, minLength: 1, maxLength: 100}
+        description: {type: string, maxLength: 4096}
+    BodyFlagThing:
+      type: object
+      required: [id, name]
+      properties:
+        id: {type: string, readOnly: true}
+        name: {type: string, minLength: 1, maxLength: 100}
+        description: {type: string, maxLength: 4096}
+    QueryKeyThing:
       type: object
       required: [id, name]
       properties:

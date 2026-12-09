@@ -51,15 +51,24 @@ log, or status, and it returns only an error.
 {{- end}}
 {{- /* The validate-only check leaves the key out: it is optional, and a backend that kept the key
 of a check would answer the real Create from that check. */}}
-{{- if and .CreateRequestID (not .Check)}}
+{{- if and .SendsRequestID (not .Check)}}
+{{- if .CreateRequestID}}
 	// {{.CreateRequestID}} is the idempotency key of Create. The UID of the CR fixes it, so a Create
 	// whose answer was lost, such as after a failed status write, finds the remote {{.Kind}} again
 	// and makes no second one. It is set after the hooks, so no hook changes it.
+{{- else}}
+	// requestID is the idempotency key of Create. The Create call sends it as a query parameter
+	// ({{.CreateRequestIDSetter}}), so no hook sees it. The UID of the CR fixes it, so a Create whose
+	// answer was lost, such as after a failed status write, finds the remote {{.Kind}} again and
+	// makes no second one.
+{{- end}}
 	requestID, err := requestid.ForObject(cr.UID)
 	if err != nil {
 		return {{$.CreateReturn}}fmt.Errorf("error on building the create request of {{.Kind}}: %w", err)
 	}
+{{- if .CreateRequestID}}
 	body.{{.CreateRequestID}} = ptr.To(requestID)
+{{- end}}
 {{- end}}
 {{- end}}
 

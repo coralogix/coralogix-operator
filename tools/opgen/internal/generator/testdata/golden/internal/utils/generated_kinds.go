@@ -21,6 +21,7 @@ package utils
 const (
 	ArmThingKind        = "ArmThing"
 	BatchThingKind      = "BatchThing"
+	BodyFlagThingKind   = "BodyFlagThing"
 	BodyIDThingKind     = "BodyIDThing"
 	BulkThingKind       = "BulkThing"
 	ContentThingKind    = "ContentThing"
@@ -35,6 +36,7 @@ const (
 	OwnPathThingKind    = "OwnPathThing"
 	PatchThingKind      = "PatchThing"
 	QueryIDThingKind    = "QueryIDThing"
+	QueryKeyThingKind   = "QueryKeyThing"
 	RefThingKind        = "RefThing"
 	SecretThingKind     = "SecretThing"
 	SettingThingKind    = "SettingThing"

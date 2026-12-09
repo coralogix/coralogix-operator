@@ -46,6 +46,12 @@ func SetupGeneratedControllers(mgr ctrl.Manager, clientSet *cxsdk.ClientSet, int
 	}).SetupWithManager(mgr); err != nil {
 		return fmt.Errorf("unable to create the controller of %s: %w", utils.BatchThingKind, err)
 	}
+	if err := (&BodyFlagThingReconciler{
+		Client:   clientSet.BodyFlagThings(),
+		Interval: intervals[utils.BodyFlagThingKind],
+	}).SetupWithManager(mgr); err != nil {
+		return fmt.Errorf("unable to create the controller of %s: %w", utils.BodyFlagThingKind, err)
+	}
 	if err := (&BodyIDThingReconciler{
 		Client:   clientSet.BodyIDThings(),
 		Interval: intervals[utils.BodyIDThingKind],
@@ -136,6 +142,12 @@ func SetupGeneratedControllers(mgr ctrl.Manager, clientSet *cxsdk.ClientSet, int
 	}).SetupWithManager(mgr); err != nil {
 		return fmt.Errorf("unable to create the controller of %s: %w", utils.QueryIDThingKind, err)
 	}
+	if err := (&QueryKeyThingReconciler{
+		Client:   clientSet.QueryKeyThings(),
+		Interval: intervals[utils.QueryKeyThingKind],
+	}).SetupWithManager(mgr); err != nil {
+		return fmt.Errorf("unable to create the controller of %s: %w", utils.QueryKeyThingKind, err)
+	}
 	if err := (&RefThingReconciler{
 		Client:   clientSet.RefThings(),
 		Interval: intervals[utils.RefThingKind],
@@ -194,6 +206,18 @@ func SetupGeneratedControllers(mgr ctrl.Manager, clientSet *cxsdk.ClientSet, int
 // write, and the check writes nothing for a spec that Kubernetes may never admit.
 func GeneratedValidateOnlyKinds(clientSet *cxsdk.ClientSet) []validateonly.Kind {
 	return []validateonly.Kind{
+		{
+			Object: func() client.Object { return &coralogixv1alpha1.BodyFlagThing{} },
+			Check: (&BodyFlagThingReconciler{
+				Client: clientSet.BodyFlagThings(),
+			}).CheckWrite,
+		},
+		{
+			Object: func() client.Object { return &coralogixv1alpha1.QueryKeyThing{} },
+			Check: (&QueryKeyThingReconciler{
+				Client: clientSet.QueryKeyThings(),
+			}).CheckWrite,
+		},
 		{
 			Object: func() client.Object { return &coralogixv1alpha1.SettingThing{} },
 			Check: (&SettingThingReconciler{

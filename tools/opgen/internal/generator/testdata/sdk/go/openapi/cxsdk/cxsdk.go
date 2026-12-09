@@ -10,9 +10,11 @@ import (
 	memberthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/member_things_service"
 	ownpaththings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/own_path_things_service"
 	queryidthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/query_id_things_service"
+	querykeythings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/query_key_things_service"
 	"net/http"
 
 	armthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/arm_things_service"
+	bodyflagthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/body_flag_things_service"
 	bodyidthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/body_id_things_service"
 	boxedidthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/boxed_id_things_service"
 	contentthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/content_things_service"
@@ -43,6 +45,16 @@ func (c *ClientSet) Things() *things.ThingsServiceAPIService {
 // ValidateThings returns the client of the validate things API.
 func (c *ClientSet) ValidateThings() *validatethings.ValidateThingsServiceAPIService {
 	return validatethings.NewValidateThingsServiceAPIService()
+}
+
+// BodyFlagThings returns the client of the body flag things API.
+func (c *ClientSet) BodyFlagThings() *bodyflagthings.BodyFlagThingsServiceAPIService {
+	return bodyflagthings.NewBodyFlagThingsServiceAPIService()
+}
+
+// QueryKeyThings returns the client of the query key things API.
+func (c *ClientSet) QueryKeyThings() *querykeythings.QueryKeyThingsServiceAPIService {
+	return querykeythings.NewQueryKeyThingsServiceAPIService()
 }
 
 // PatchThings returns the client of the patch things API.
