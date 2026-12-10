@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/coralogix/coralogix-management-sdk/iac/manifest"
+
+	"github.com/coralogix/coralogix-operator/v2/tools/opgen/internal/overrides"
 )
 
 func readKindManifest(t *testing.T, kind string) *manifest.Manifest {
@@ -79,6 +81,24 @@ func TestTCOPoliciesManifests(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// The three kinds send the policy field disabled where the API reads enabled. A kind whose manifest
+// is held back with manifest.skip has no manifest to show the negation, so this reads the line of
+// each kind: removing the skip later must not give a logs manifest that maps enabled to disabled
+// without negating it.
+func TestTCOPoliciesKindsNegateEnabled(t *testing.T) {
+	t.Parallel()
+	for _, kind := range []string{"tcologspolicies", "tcotracespolicies", "tcorumpolicies"} {
+		file, err := readOverrides(filepath.Join(operatorRootDir(t), "tools", "opgen", "kinds", kind, overrides.FileName))
+		if err != nil || file == nil {
+			t.Fatalf("%s: %v", kind, err)
+		}
+		got := file.Types["Policy"].Fields["enabled"]
+		if got.Name != "disabled" || got.RequestAs != "disabled" || !got.Negate {
+			t.Errorf("%s: the CR holds disabled, so the manifest must negate the read value: %+v", kind, got)
+		}
 	}
 }
 
