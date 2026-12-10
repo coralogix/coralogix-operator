@@ -57,3 +57,12 @@ changes:
       Adds the contract rule that the resolution policy is neither added nor removed after
       Create, for the same reason, and "at most one of ibm, s3Target, gcs" for the new
       IBM COS and GCS targets. A released object sets only s3Target.
+  - kind: Preset
+    path: spec.versions.v1alpha1.schema.openAPIV3Schema.properties.spec.properties.configOverrides[].properties.messageConfig.properties.fields[]
+    before: 9896ddcce26c6c0d
+    after: 8afbd140acb5d6fb
+    reason: >-
+      Adds templateSecretKeyRef beside template, as the Connector has for its override templates.
+      template is no longer required, and the rule "only one of template or templateSecretKeyRef"
+      rejects only an object that sets both. A released object sets template only, so it stays
+      valid, also with an empty template.

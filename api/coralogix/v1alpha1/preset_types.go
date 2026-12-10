@@ -18,6 +18,7 @@
 package v1alpha1
 
 import (
+	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -92,12 +93,19 @@ type PresetMessageConfig struct {
 }
 
 // PresetNotificationCenterMessageConfigField is the notification_center.MessageConfigField object of the API.
+// +kubebuilder:validation:XValidation:rule="!(has(self.template) && has(self.templateSecretKeyRef))",message="Only one of template or templateSecretKeyRef can be set"
 type PresetNotificationCenterMessageConfigField struct {
 	// The field name.
 	FieldName string `json:"fieldName"`
 
-	// The template.
-	Template string `json:"template"`
+	// Template is the literal template for the field. Conflicts with TemplateSecretKeyRef. Use TemplateSecretKeyRef when the template holds a credential.
+	// +optional
+	Template *string `json:"template,omitempty"`
+
+	// TemplateSecretKeyRef is a reference to a Secret key that holds the value of template.
+	// The operator reads the Secret in the namespace of the resource. Conflicts with Template.
+	// +optional
+	TemplateSecretKeyRef *corev1.SecretKeySelector `json:"templateSecretKeyRef,omitempty"`
 }
 
 // PresetStatus defines the observed state of a Preset.

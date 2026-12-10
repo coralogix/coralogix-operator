@@ -19072,9 +19072,65 @@ PresetNotificationCenterMessageConfigField is the notification_center.MessageCon
         <td><b>template</b></td>
         <td>string</td>
         <td>
-          The template.<br/>
+          Template is the literal template for the field. Conflicts with TemplateSecretKeyRef. Use TemplateSecretKeyRef when the template holds a credential.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#presetspecconfigoverridesindexmessageconfigfieldsindextemplatesecretkeyref">templateSecretKeyRef</a></b></td>
+        <td>object</td>
+        <td>
+          TemplateSecretKeyRef is a reference to a Secret key that holds the value of template.
+The operator reads the Secret in the namespace of the resource. Conflicts with Template.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Preset.spec.configOverrides[index].messageConfig.fields[index].templateSecretKeyRef
+<sup><sup>[↩ Parent](#presetspecconfigoverridesindexmessageconfigfieldsindex)</sup></sup>
+
+
+
+TemplateSecretKeyRef is a reference to a Secret key that holds the value of template.
+The operator reads the Secret in the namespace of the resource. Conflicts with Template.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>key</b></td>
+        <td>string</td>
+        <td>
+          The key of the secret to select from.  Must be a valid secret key.<br/>
         </td>
         <td>true</td>
+      </tr><tr>
+        <td><b>name</b></td>
+        <td>string</td>
+        <td>
+          Name of the referent.
+This field is effectively required, but due to backwards compatibility is
+allowed to be empty. Instances of this type with an empty value here are
+almost certainly wrong.
+More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names<br/>
+          <br/>
+            <i>Default</i>: <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>optional</b></td>
+        <td>boolean</td>
+        <td>
+          Specify whether the Secret or its key must be defined<br/>
+        </td>
+        <td>false</td>
       </tr></tbody>
 </table>
 

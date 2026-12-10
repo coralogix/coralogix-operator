@@ -25,6 +25,7 @@ import (
 	"github.com/go-logr/logr"
 	"k8s.io/utils/ptr"
 	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/coralogix/coralogix-management-sdk/go/openapi/cxsdk"
@@ -44,6 +45,7 @@ type PresetReconciler struct {
 // +kubebuilder:rbac:groups=coralogix.com,resources=presets,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=coralogix.com,resources=presets/status,verbs=get;update;patch
 // +kubebuilder:rbac:groups=coralogix.com,resources=presets/finalizers,verbs=update
+// +kubebuilder:rbac:groups="",resources=secrets,verbs=get;list;watch
 
 func (r *PresetReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	return coralogixreconciler.ReconcileResource(ctx, req, &coralogixv1alpha1.Preset{}, r)
@@ -113,8 +115,14 @@ func (r *PresetReconciler) HandleDeletion(ctx context.Context, log logr.Logger, 
 
 // SetupWithManager sets up the controller with the Manager.
 func (r *PresetReconciler) SetupWithManager(mgr ctrl.Manager) error {
-	return ctrl.NewControllerManagedBy(mgr).
-		For(&coralogixv1alpha1.Preset{}).
-		WithEventFilter(config.GetConfig().Selector.Predicate()).
-		Complete(r)
+	secrets, err := watchSecrets(mgr, &coralogixv1alpha1.Preset{}, &coralogixv1alpha1.PresetList{})
+	if err != nil {
+		return err
+	}
+	// The selector filters the resources only: a Secret has no labels of the selector.
+	return watchSecretMetadata(
+		ctrl.NewControllerManagedBy(mgr).
+			For(&coralogixv1alpha1.Preset{}, builder.WithPredicates(config.GetConfig().Selector.Predicate())),
+		secrets,
+	).Complete(r)
 }
