@@ -1,5 +1,6 @@
 {{- /*
-The validation webhook (coralogixOperator.validationWebhook, off by default). Before Kubernetes stores a
+The validation webhook (coralogixOperator.validationWebhook). It is not available in this release, so the
+chart renders nothing here (coralogixOperator.validationWebhookEnabled). Before Kubernetes stores a
 custom resource, the operator sends the write of the next reconcile to the Coralogix API with
 validate_only=true, and rejects the resource when the API rejects the write. See
 docs/validation-webhook.md.
@@ -10,7 +11,7 @@ those two objects. failurePolicy is Ignore: a webhook that cannot answer allows 
 
 The rules list the kinds whose API takes validate_only. The operator generator writes them.
 */}}
-{{- if (dig "validationWebhook" "enabled" false .Values.coralogixOperator) }}
+{{- if eq (include "coralogixOperator.validationWebhookEnabled" .) "true" }}
 {{- $name := include "coralogixOperator.validationWebhookName" . }}
 ---
 apiVersion: v1

@@ -27,3 +27,11 @@ func TestValidationWebhookValidate(t *testing.T) {
 	require.EqualError(t, ValidationWebhook{Enabled: true, Namespace: "ops"}.validate(), "-validation-webhook needs -validation-webhook-name")
 	require.EqualError(t, ValidationWebhook{Enabled: true, Name: "hook"}.validate(), "-validation-webhook needs the POD_NAMESPACE environment variable")
 }
+
+// The flag turns the webhook on only when it is available.
+func TestValidationWebhookAvailable(t *testing.T) {
+	require.False(t, ValidationWebhookAvailable)
+	require.False(t, ValidationWebhook{Enabled: true, Name: "hook"}.available(false).Enabled)
+	require.True(t, ValidationWebhook{Enabled: true, Name: "hook"}.available(true).Enabled)
+	require.False(t, ValidationWebhook{}.available(true).Enabled)
+}

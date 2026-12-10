@@ -66,6 +66,12 @@ type Config struct {
 	ValidationWebhook ValidationWebhook
 }
 
+// ValidationWebhookAvailable turns the validation webhook on for -validation-webhook. The webhook is
+// not available in this release: the operator ignores the flag, and the chart renders none of its
+// objects. Set it to true together with the chart helper
+// coralogixOperator.validationWebhookEnabled.
+const ValidationWebhookAvailable = false
+
 // ValidationWebhook is the configuration of the validating admission webhook.
 type ValidationWebhook struct {
 	Enabled bool
@@ -160,6 +166,10 @@ func InitConfig(setupLog logr.Logger) *Config {
 			os.Exit(1)
 		}
 
+		if cfg.ValidationWebhook.Enabled && !ValidationWebhookAvailable {
+			setupLog.Info("the validation webhook is not available in this release, so -validation-webhook is ignored")
+		}
+		cfg.ValidationWebhook = cfg.ValidationWebhook.available(ValidationWebhookAvailable)
 		cfg.ValidationWebhook.Namespace = os.Getenv("POD_NAMESPACE")
 		if err := cfg.ValidationWebhook.validate(); err != nil {
 			setupLog.Info("invalid arguments for running operator", "reason", err.Error())
@@ -174,6 +184,14 @@ func InitConfig(setupLog logr.Logger) *Config {
 	})
 
 	return cfg
+}
+
+// available turns the webhook off when it is not available, whatever the flag says.
+func (w ValidationWebhook) available(available bool) ValidationWebhook {
+	if !available {
+		w.Enabled = false
+	}
+	return w
 }
 
 // validate checks that an enabled webhook knows its names.

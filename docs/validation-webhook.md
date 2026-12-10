@@ -4,6 +4,8 @@ The operator can run a validating admission webhook. With it, `kubectl apply` fa
 
 The webhook is off by default.
 
+> **Not available in this release.** The operator ignores `-validation-webhook`, and the chart ignores `coralogixOperator.validationWebhook.enabled` and renders none of the objects below. An install that turned it on loses these objects at the next upgrade. The rest of this page describes the webhook as it will work.
+
 ## How it works
 
 Before Kubernetes stores a resource, the API server sends it to the operator. The operator builds the request that its next reconcile would send, and sends it to the Coralogix API with `validate_only=true` ([AIP-163](https://google.aip.dev/163)). The flag is a query parameter, or a field of the JSON body when the API reads the whole request from the body. The API runs every check of the real call, and stores nothing.
