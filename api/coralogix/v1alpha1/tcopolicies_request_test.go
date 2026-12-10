@@ -27,10 +27,12 @@ import (
 // CR and one comma separated string in the API, the CR holds "disabled" where the API reads
 // "enabled" on a read, the rule type has other spellings than the API enum, and a policy wrapper and
 // a rules object (logRules, spanRules, rumRules) surround the fields that the CR shows flat. These
-// tests freeze the request that each kind sends for one CR, so that a change of the generator, of the
-// contract, or of the manifest that renders these kinds cannot change what users already send. The
-// frozen bodies are the released behavior, not a copy of the generated code: change one only for a
-// listed fix.
+// tests pin how the existing CR fields map to the request that each kind sends, so that a change of
+// the generator, of the contract, or of the manifest that renders these kinds cannot change what
+// users already send. A new optional field, enum value, or oneOf arm in the contract leaves these
+// bodies unchanged, because the fixtures do not set it. A change that alters a body (a field that
+// becomes required on Create, a renamed field, another spelling) changes what users send, so a
+// person decides whether to update the expected body.
 
 const tcoPoliciesNamespace = "ns"
 
