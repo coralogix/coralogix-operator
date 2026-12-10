@@ -633,7 +633,7 @@ func buildKind(r *model.Resource, refs []sdkcheck.Ref, entry kindEntry, module s
 			// list of objects with the property (ITEM_NAME_UNSUPPORTED).
 			b.used[line] = true
 		}
-		if file.Field(line.Component, line.Field).DropItemWhen != nil {
+		if file.Field(line.Component, line.Field).DropItemWhen != nil || len(file.Field(line.Component, line.Field).AbsentWhenSet) != 0 {
 			// The manifest builder applies the line, and reports a line that it did not apply.
 			b.used[line] = true
 		}

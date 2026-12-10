@@ -19,6 +19,8 @@ types:
       enabled: {name: disabled, requestAs: disabled, negate: true}
       rules: {inline: true}
       tags: {joinedBy: ","}
+      # The service fills the level when the policy has tags or is enabled.
+      level: {absentWhenSet: [tags, enabled]}
 # The logs of an overwrite resource leave out the bodies too.
 hideBodiesInLogs: true
 enums:

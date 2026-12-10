@@ -50,6 +50,8 @@ type manifestBuilder struct {
 	idName string
 	// dropped are the dropItemWhen lines that the walk applied.
 	dropped map[overrides.Line]bool
+	// absent are the absentWhenSet lines that the walk applied, and the entry of each.
+	absent map[overrides.Line]int
 }
 
 // buildManifest returns the manifest of a kind. A *noManifest error says that the format cannot
@@ -61,7 +63,7 @@ func buildManifest(r *model.Resource, d *kindData, file *overrides.File) (*manif
 	if err := checkKindShape(d, file); err != nil {
 		return nil, err
 	}
-	b := &manifestBuilder{r: r, file: file, idName: r.IDField, dropped: map[overrides.Line]bool{}}
+	b := &manifestBuilder{r: r, file: file, idName: r.IDField, dropped: map[overrides.Line]bool{}, absent: map[overrides.Line]int{}}
 	if b.idName == "" && r.Singleton {
 		// A singleton has no id parameter, and the API names its id "id".
 		b.idName = "id"
@@ -83,6 +85,9 @@ func buildManifest(r *model.Resource, d *kindData, file *overrides.File) (*manif
 			return nil, &shapeError{code: codeOverrideUnused, path: overrides.FileName + ":" + line.String() + ".dropItemWhen",
 				msg: "the field is not a field of the API that the CR leaves out, inside a list item or a map value"}
 		}
+	}
+	if err := b.checkAbsentWhenSet(); err != nil {
+		return nil, err
 	}
 	m := &manifest.Manifest{
 		FormatVersion: manifest.FormatVersion,
@@ -226,7 +231,11 @@ func (b *manifestBuilder) inlineObject(apiPrefix, targetPrefix, name string, t *
 			}
 			continue
 		}
+		at := len(b.entries)
 		if err := b.shown(path, targetPrefix, child.Name, child.Type, cr, arms[child.Name], child.Negated); err != nil {
+			return err
+		}
+		if err := b.absentWhenSet(t.Schema, path, child.Name, at); err != nil {
 			return err
 		}
 	}
@@ -251,7 +260,11 @@ func (b *manifestBuilder) resourceField(f *model.ResourceField, spec *crType, ar
 		b.entries = append(b.entries, manifest.Field{Path: f.Name, Omit: reason})
 		return nil
 	}
-	return b.shown("", "", f.Name, f.Type, cr, arm, false)
+	at := len(b.entries)
+	if err := b.shown("", "", f.Name, f.Type, cr, arm, false); err != nil {
+		return err
+	}
+	return b.absentWhenSet(b.r.Name, "", f.Name, at)
 }
 
 // omission is the reason that the CR has no field for an API field, or an error when the format
@@ -379,7 +392,11 @@ func (b *manifestBuilder) children(apiPrefix, targetPrefix string, t *model.Type
 		path := joinAPIPath(apiPrefix, f.Name)
 		cr := crFieldOf(obj, f.Name)
 		if cr != nil {
+			at := len(b.entries)
 			if err := b.shown(apiPrefix, targetPrefix, f.Name, f.Type, cr, t.Kind == model.OneOf || arms[f.Name], f.Negated); err != nil {
+				return err
+			}
+			if err := b.absentWhenSet(t.Schema, apiPrefix, f.Name, at); err != nil {
 				return err
 			}
 			continue
@@ -395,6 +412,53 @@ func (b *manifestBuilder) children(apiPrefix, targetPrefix string, t *model.Type
 		}
 	}
 	b.skipped(t.Schema, apiPrefix, have)
+	return nil
+}
+
+// absentWhenSet puts the absentWhenSet line of a field on its entry, which is entry at. The
+// siblings are fields of the same object, so their paths share the prefix of the field.
+func (b *manifestBuilder) absentWhenSet(component, apiPrefix, name string, at int) error {
+	line := overrides.Line{Component: component, Field: name}
+	siblings := b.file.Field(component, name).AbsentWhenSet
+	if len(siblings) == 0 {
+		return nil
+	}
+	paths := make([]string, 0, len(siblings))
+	for _, s := range siblings {
+		paths = append(paths, joinAPIPath(apiPrefix, s))
+	}
+	b.entries[at].AbsentWhenSet = paths
+	b.absent[line] = at
+	return nil
+}
+
+// checkAbsentWhenSet refuses an absentWhenSet line that the walk did not apply, and a sibling that
+// is not a field that the CR shows in the same object. A renderer could not read such a rule.
+func (b *manifestBuilder) checkAbsentWhenSet() error {
+	shown := map[string]bool{}
+	for _, e := range b.entries {
+		if e.Target != "" {
+			shown[e.Path] = true
+		}
+	}
+	for _, line := range b.file.Lines() {
+		names := b.file.Field(line.Component, line.Field).AbsentWhenSet
+		if len(names) == 0 {
+			continue
+		}
+		path := overrides.FileName + ":" + line.String() + ".absentWhenSet"
+		at, ok := b.absent[line]
+		if !ok {
+			return &shapeError{code: codeOverrideUnused, path: path,
+				msg: "the field is not a field that the CR shows"}
+		}
+		for i, p := range b.entries[at].AbsentWhenSet {
+			if !shown[p] {
+				return &shapeError{code: codeOverrideInvalid, path: path,
+					msg: fmt.Sprintf("%q is not a field of the same object that the CR shows", names[i])}
+			}
+		}
+	}
 	return nil
 }
 

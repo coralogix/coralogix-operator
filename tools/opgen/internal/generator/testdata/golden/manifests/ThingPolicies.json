@@ -7,7 +7,7 @@
     {"path":"policies","target":"policies","collection":"list","absent":"zero"},
     {"path":"policies[].enabled","target":"policies[].disabled","default":false,"negate":true},
     {"path":"policies[].id","omit":"computed"},
-    {"path":"policies[].level","target":"policies[].level","enum":{"THING_POLICY_LEVEL_HIGH":"high","THING_POLICY_LEVEL_LOW":"low","THING_POLICY_LEVEL_UNSPECIFIED":null}},
+    {"path":"policies[].level","target":"policies[].level","enum":{"THING_POLICY_LEVEL_HIGH":"high","THING_POLICY_LEVEL_LOW":"low","THING_POLICY_LEVEL_UNSPECIFIED":null},"absentWhenSet":["policies[].enabled","policies[].tags"]},
     {"path":"policies[].name","target":"policies[].name"},
     {"path":"policies[].otherRules","omit":"computed"},
     {"path":"policies[].rules","inline":true},

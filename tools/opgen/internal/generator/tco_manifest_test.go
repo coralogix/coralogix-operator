@@ -3,6 +3,7 @@ package generator
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/coralogix/coralogix-management-sdk/iac/manifest"
@@ -30,6 +31,7 @@ func TestTCOPoliciesManifests(t *testing.T) {
 	for _, c := range []struct {
 		kind, source, write, rules string
 	}{
+		{"TCOLogsPolicies", "SOURCE_TYPE_LOGS", "PoliciesService_AtomicOverwriteLogPolicies", "logRules"},
 		{"TCOTracesPolicies", "SOURCE_TYPE_SPANS", "PoliciesService_AtomicOverwriteSpanPolicies", "spanRules"},
 		{"TCORumPolicies", "SOURCE_TYPE_RUM", "PoliciesService_AtomicOverwriteRumPolicies", "rumRules"},
 	} {
@@ -82,10 +84,33 @@ func TestTCOPoliciesManifests(t *testing.T) {
 	}
 }
 
+func TestTCOLogsPoliciesManifestKeepsItsTargets(t *testing.T) {
+	t.Parallel()
+	m := readKindManifest(t, "TCOLogsPolicies")
+	if got := entryOf(t, m, "policies[].targets"); got.Target != "policies[].targets" || got.Collection != manifest.CollectionList {
+		t.Errorf("a logs policy can route to targets: %+v", got)
+	}
+	// The service adds a target of its own to a policy that has a priority or an override. A read
+	// of the targets is then not what the user wrote, so a renderer reads them as missing.
+	if got := entryOf(t, m, "policies[].targets"); !slices.Equal(got.AbsentWhenSet, []string{"policies[].priority", "policies[].priorityOverride"}) {
+		t.Errorf("targets are missing when the policy has a priority or an override: %+v", got)
+	}
+	if got := entryOf(t, m, "policies[].targets[].archiveRetention.id"); got.Target != "policies[].targets[].archiveRetention.backendRef.id" {
+		t.Errorf("a target holds its own retention: %+v", got)
+	}
+	tier := entryOf(t, m, "policies[].priorityOverride.quotaBased.usageTiers[].dailyQuotaPercentage")
+	if tier.Number != manifest.NumberFloat64 || !tier.Quoted {
+		t.Errorf("a tier percentage is a quoted decimal in the CR: %+v", tier)
+	}
+	if got := entryOf(t, m, "policies[].logRules.severities"); got.Target != "policies[].severities" || got.Collection != manifest.CollectionList {
+		t.Errorf("the severities: %+v", got)
+	}
+}
+
 func TestTCOTracesAndRumPoliciesHaveNoTargets(t *testing.T) {
 	t.Parallel()
 	for _, kind := range []string{"TCOTracesPolicies", "TCORumPolicies"} {
-		if got := entryOf(t, readKindManifest(t, kind), "policies[].targets"); got.Omit != manifest.OmitSkipped {
+		if got := entryOf(t, readKindManifest(t, kind), "policies[].targets"); got.Omit != manifest.OmitSkipped || got.AbsentWhenSet != nil {
 			t.Errorf("%s: the released CR has no targets: %+v", kind, got)
 		}
 	}
