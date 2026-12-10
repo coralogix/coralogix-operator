@@ -39,7 +39,7 @@ Kubernetes: `>=1.16.0-0`
 | coralogixOperator.secrets.access | string | `"all"` | `all` (the default) gives the operator the Secrets of every namespace, with a ClusterRole. `namespaces` limits it to the namespaces of `secrets.namespaces`, with a Role in each and a Secret watch that lists only them. `none` gives it no Secret access: no rule and no Secret watch. A resource that names a Secret in a namespace without access fails with an error that says so, and so does an ApiKey. Everything else works. See docs/secret-access.md. |
 | coralogixOperator.secrets.namespaces | list | `[]` | The namespaces for `access: namespaces`: the release namespace when empty. A resource that names a Secret, and an ApiKey, must be in one of them. |
 | coralogixOperator.securityContext | object | `{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true}` | Security context for Coralogix operator container |
-| coralogixOperator.validationWebhook.enabled | bool | `false` | Run the validation webhook. |
+| coralogixOperator.validationWebhook.enabled | bool | `false` | Run the validation webhook. Not available in this release: the chart ignores this value. |
 | crds.create | bool | `true` | Specifies whether the CRDs should be created. |
 | deployment.podLabels | object | `{}` | Pod labels for Coralogix operator |
 | deployment.replicas | int | `1` | How many coralogix-operator pods to run |

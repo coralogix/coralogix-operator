@@ -126,3 +126,13 @@ of its certificate is this name with -cert.
 {{- define "coralogixOperator.validationWebhookName" -}}
 {{- printf "%s-validation" (include "coralogixOperator.fullname" .) | trunc 63 | trimSuffix "-" }}
 {{- end }}
+
+{{/*
+"true" when the chart renders the validation webhook. The webhook is not available in this release: the
+chart ignores coralogixOperator.validationWebhook.enabled and renders none of its objects. Set $available to true together with
+ValidationWebhookAvailable in internal/config/config.go.
+*/}}
+{{- define "coralogixOperator.validationWebhookEnabled" -}}
+{{- $available := false }}
+{{- if and $available (dig "validationWebhook" "enabled" false .Values.coralogixOperator) }}true{{ end }}
+{{- end }}

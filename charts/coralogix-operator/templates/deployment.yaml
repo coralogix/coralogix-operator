@@ -29,7 +29,7 @@ spec:
       serviceAccountName: {{ include "coralogixOperator.serviceAccountName" . }}
       securityContext:
         {{- toYaml .Values.securityContext | nindent 8 }}
-      {{- $validationWebhook := dig "validationWebhook" "enabled" false .Values.coralogixOperator }}
+      {{- $validationWebhook := eq (include "coralogixOperator.validationWebhookEnabled" .) "true" }}
       {{- if or .Values.volumes $validationWebhook }}
       volumes:
         {{- with .Values.volumes }}

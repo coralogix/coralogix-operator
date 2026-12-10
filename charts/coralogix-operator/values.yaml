@@ -126,7 +126,7 @@ coralogixOperator:
   # cannot answer (failurePolicy Ignore). The chart adds a Service, a certificate Secret, and a
   # ValidatingWebhookConfiguration; the operator makes its own certificate. See docs/validation-webhook.md.
   validationWebhook:
-    # -- Run the validation webhook.
+    # -- Run the validation webhook. Not available in this release: the chart ignores this value.
     enabled: false
 
   # Where the operator may use Secrets. A resource reads a Secret when it names one (a *SecretKeyRef or
