@@ -173,11 +173,11 @@ func getSampleMicrosoftTeamsPreset(name, namespace string) *coralogixv1alpha1.Pr
 						Fields: []coralogixv1alpha1.PresetNotificationCenterMessageConfigField{
 							{
 								FieldName: "title",
-								Template:  "CUSTOM PRESET OVERRIDE: {{alert.status}} {{alertDef.priority}} - {{alertDef.name}}",
+								Template:  new("CUSTOM PRESET OVERRIDE: {{alert.status}} {{alertDef.priority}} - {{alertDef.name}}"),
 							},
 							{
 								FieldName: "description",
-								Template:  "{{alertDef.description}}",
+								Template:  new("{{alertDef.description}}"),
 							},
 						},
 					},
@@ -212,11 +212,11 @@ func getSampleSlackPreset(name, namespace string) *coralogixv1alpha1.Preset {
 						Fields: []coralogixv1alpha1.PresetNotificationCenterMessageConfigField{
 							{
 								FieldName: "title",
-								Template:  "CUSTOM PRESET OVERRIDE: {{alert.status}} {{alertDef.priority}} - {{alertDef.name}}",
+								Template:  new("CUSTOM PRESET OVERRIDE: {{alert.status}} {{alertDef.priority}} - {{alertDef.name}}"),
 							},
 							{
 								FieldName: "description",
-								Template:  "{{alertDef.description}}",
+								Template:  new("{{alertDef.description}}"),
 							},
 						},
 					},
@@ -302,11 +302,11 @@ func getSampleGenericHttpsPresetWithAttachmentConfig(name, namespace string) *co
 						Fields: []coralogixv1alpha1.PresetNotificationCenterMessageConfigField{
 							{
 								FieldName: "headers",
-								Template:  "{}",
+								Template:  new("{}"),
 							},
 							{
 								FieldName: "body",
-								Template:  `{ "groupingKey": "{{alert.groupingKey}}", "status": "{{alert.status}}", "groups": "{{alert.groups}}" }`,
+								Template:  new(`{ "groupingKey": "{{alert.groupingKey}}", "status": "{{alert.status}}", "groups": "{{alert.groups}}" }`),
 							},
 						},
 					},

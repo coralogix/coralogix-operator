@@ -80,8 +80,18 @@ func (in *PresetNotificationCenterMessageConfigField) toNotificationCenterMessag
 	out := &presetsservice.NotificationCenterMessageConfigField{}
 	v10 := in.FieldName
 	out.FieldName = &v10
-	v11 := in.Template
-	out.Template = &v11
+	if in.Template != nil && in.TemplateSecretKeyRef != nil {
+		return nil, fmt.Errorf("spec.configOverrides[].messageConfig.fields[].template: only one of template or templateSecretKeyRef can be set")
+	}
+	if in.Template != nil {
+		out.Template = in.Template
+	} else if in.TemplateSecretKeyRef != nil {
+		secret11, err := ResolveSecretKeyRef(ctx, namespace, *in.TemplateSecretKeyRef)
+		if err != nil {
+			return nil, fmt.Errorf("spec.configOverrides[].messageConfig.fields[].template: %w", err)
+		}
+		out.Template = &secret11
+	}
 	return out, nil
 }
 
@@ -188,8 +198,18 @@ func (in *PresetNotificationCenterMessageConfigField) toNotificationCenterMessag
 	out := &presetsservice.NotificationCenterMessageConfigField{}
 	v27 := in.FieldName
 	out.FieldName = &v27
-	v28 := in.Template
-	out.Template = &v28
+	if in.Template != nil && in.TemplateSecretKeyRef != nil {
+		return nil, fmt.Errorf("spec.configOverrides[].messageConfig.fields[].template: only one of template or templateSecretKeyRef can be set")
+	}
+	if in.Template != nil {
+		out.Template = in.Template
+	} else if in.TemplateSecretKeyRef != nil {
+		secret28, err := ResolveSecretKeyRef(ctx, namespace, *in.TemplateSecretKeyRef)
+		if err != nil {
+			return nil, fmt.Errorf("spec.configOverrides[].messageConfig.fields[].template: %w", err)
+		}
+		out.Template = &secret28
+	}
 	return out, nil
 }
 

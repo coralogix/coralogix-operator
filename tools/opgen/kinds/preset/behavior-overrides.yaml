@@ -44,7 +44,9 @@ types:
   notification_center.MessageConfigField:
     fields:
       fieldName: {required: true}
-      template: {required: true}
+      template:
+        valueFrom: {secret: templateSecretKeyRef}
+        description: Template is the literal template for the field. Conflicts with TemplateSecretKeyRef. Use TemplateSecretKeyRef when the template holds a credential.
 enums:
   AttachmentConfigPolicy:
     verbatim: true
