@@ -1490,7 +1490,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "alertType": {
     "analyticsResultCount": {
       "dataprimeQuery": {
-        "query": "sample-query"
+        "query": "source logs | groupby $l.applicationName aggregate count() as errors"
       },
       "evaluationDelayMs": 0,
       "evaluationPeriodMinutes": 1,
@@ -1503,7 +1503,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "countThreshold": 0,
-            "expression": "sample-expression"
+            "expression": "errors \u003e 100"
           },
           "override": {
             "priority": "p1"
@@ -2236,7 +2236,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "alertType": {
     "analyticsResultCount": {
       "dataprimeQuery": {
-        "query": "sample-query"
+        "query": "source logs | groupby $l.applicationName aggregate count() as errors"
       },
       "evaluationDelayMs": 0,
       "evaluationPeriodMinutes": 1,
@@ -2249,7 +2249,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "countThreshold": 0,
-            "expression": "sample-expression"
+            "expression": "errors \u003e 100"
           },
           "override": {
             "priority": "p1"
@@ -2343,7 +2343,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "alertType": {
     "analyticsResultCount": {
       "dataprimeQuery": {
-        "query": "sample-query"
+        "query": "source logs | groupby $l.applicationName aggregate count() as errors"
       },
       "evaluationDelayMs": 0,
       "evaluationPeriodMinutes": 1,
@@ -2356,7 +2356,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "countThreshold": 0,
-            "expression": "sample-expression"
+            "expression": "errors \u003e 100"
           },
           "override": {
             "priority": "p1"
@@ -2450,7 +2450,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "alertType": {
     "analyticsResultCount": {
       "dataprimeQuery": {
-        "query": "sample-query"
+        "query": "source logs | groupby $l.applicationName aggregate count() as errors"
       },
       "evaluationDelayMs": 0,
       "evaluationPeriodMinutes": 1,
@@ -2463,7 +2463,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "countThreshold": 0,
-            "expression": "sample-expression"
+            "expression": "errors \u003e 100"
           },
           "override": {
             "priority": "p1"
