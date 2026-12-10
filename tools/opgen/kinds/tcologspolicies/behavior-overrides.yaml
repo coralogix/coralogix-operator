@@ -5,6 +5,12 @@
 resource: GetCompanyPoliciesResponse
 mode: existing
 
+# The API adds a target to a policy that has a priority, and returns it as if the user had written
+# it, so a manifest would read the target as written. The manifest waits until the API returns
+# only the written targets.
+manifest:
+  skip: the API adds targets to a policy that has a priority and returns them as written
+
 validators:
   inferred: true
   fields:
@@ -52,8 +58,8 @@ types:
     # A written policy holds these fields in "policy", next to its logRules.
     requestWrapper: policy
     fields:
-      # The released field is the request value: true disables the policy.
-      enabled: {name: disabled, requestAs: disabled}
+      # The released field is the request value: true disables the policy. A read has the opposite.
+      enabled: {name: disabled, requestAs: disabled, negate: true}
       description: {sendNullAsEmpty: true}
       # The released severities and dpxlExpression are fields of the policy.
       logRules: {inline: true}

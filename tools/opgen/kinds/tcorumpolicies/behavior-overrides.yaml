@@ -45,8 +45,8 @@ types:
     # A written policy holds these fields in "policy", next to its rumRules.
     requestWrapper: policy
     fields:
-      # The released field is the request value: true disables the policy.
-      enabled: {name: disabled, requestAs: disabled}
+      # The released field is the request value: true disables the policy. A read has the opposite.
+      enabled: {name: disabled, requestAs: disabled, negate: true}
       description: {sendNullAsEmpty: true}
       priority: {required: true}
       # RUM policies have no targets.

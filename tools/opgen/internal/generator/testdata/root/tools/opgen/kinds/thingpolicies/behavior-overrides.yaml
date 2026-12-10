@@ -16,7 +16,7 @@ types:
   ThingPolicy:
     requestWrapper: item
     fields:
-      enabled: {name: disabled, requestAs: disabled}
+      enabled: {name: disabled, requestAs: disabled, negate: true}
       rules: {inline: true}
       tags: {joinedBy: ","}
 # The logs of an overwrite resource leave out the bodies too.

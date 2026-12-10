@@ -132,7 +132,7 @@ func TestKindWithAShapeThatTheFormatCannotHoldGetsNoManifest(t *testing.T) {
 	if err := generateFromInput(input, root, root); err != nil {
 		t.Fatal(err)
 	}
-	for _, kind := range []string{"RefThing", "ContentThing", "KeyThing", "ThingPolicies", "QueryIDThing"} {
+	for _, kind := range []string{"RefThing", "ContentThing", "KeyThing", "QueryIDThing"} {
 		if _, err := os.Stat(filepath.Join(root, manifestPath(kind))); !errors.Is(err, os.ErrNotExist) {
 			t.Errorf("%s has a manifest: %v", kind, err)
 		}
