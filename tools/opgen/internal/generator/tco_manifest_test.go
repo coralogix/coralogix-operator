@@ -102,10 +102,14 @@ func TestTCOPoliciesKindsNegateEnabled(t *testing.T) {
 	}
 }
 
+// The released CR has no targets. The API adds one spans target to every span policy and reads it
+// back, so the manifest of traces says that the server owns the field: a renderer leaves the value
+// out, and an export of a real policy is not refused. A RUM policy rejects targets, so a read never
+// holds one, and its entry stays skipped.
 func TestTCOTracesAndRumPoliciesHaveNoTargets(t *testing.T) {
 	t.Parallel()
-	for _, kind := range []string{"TCOTracesPolicies", "TCORumPolicies"} {
-		if got := entryOf(t, readKindManifest(t, kind), "policies[].targets"); got.Omit != manifest.OmitSkipped {
+	for kind, want := range map[string]string{"TCOTracesPolicies": manifest.OmitComputed, "TCORumPolicies": manifest.OmitSkipped} {
+		if got := entryOf(t, readKindManifest(t, kind), "policies[].targets"); got.Omit != want || got.AbsentWhenSet != nil {
 			t.Errorf("%s: the released CR has no targets: %+v", kind, got)
 		}
 	}
