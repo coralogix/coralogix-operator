@@ -24089,7 +24089,7 @@ Good and total events generated from APM span data for the selected services.
         <td><b><a href="#slospecslidefinitionrequestbasedapmlatency">latency</a></b></td>
         <td>object</td>
         <td>
-          A span is good when its duration is <= `thresholdMs`. With the `APM_SOURCE_E2M` metric source, any `thresholdMs` is accepted. With `APM_SOURCE_SPAN_METRICS`, `thresholdMs` must be one of the bucket bounds of the selected service's span duration histogram; rejected otherwise.<br/>
+          A span is good when its duration is <= `thresholdMs`. On accounts whose APM source is E2M, any `thresholdMs` is accepted. On accounts whose APM source is span metrics, `thresholdMs` must be one of the bucket bounds of the selected service's span duration histogram; rejected otherwise.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -24123,14 +24123,14 @@ Services and filters to count spans of. Required.
         <td><b><a href="#slospecslidefinitionrequestbasedapmselectorfiltersindex">filters</a></b></td>
         <td>[]object</td>
         <td>
-          Filters on the labels of the APM metrics, narrowing the spans they cover. At most 20, each with at most 50 values, and keys and values of at most 256 characters. With the `APM_SOURCE_E2M` metric source, keys must be labels of the account's service catalog span duration metric; others are rejected.<br/>
+          Filters on the labels of the APM metrics, narrowing the spans they cover. At most 20, each with at most 50 values, and keys and values of at most 256 characters. On accounts whose APM source is E2M, keys must be labels of the account's service catalog span duration metric; others are rejected. On accounts whose APM source is span metrics, keys are not checked, and a key that is not a label of the span metrics matches no spans. Span kinds are filtered on `span_kind` (values such as `SPAN_KIND_SERVER`, `SPAN_KIND_CONSUMER`) on accounts whose APM source is span metrics, and on `spanKind` (values such as `server`, `consumer`) on accounts whose APM source is E2M.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>groupingKeys</b></td>
         <td>[]string</td>
         <td>
-          Labels to group SLO results by. At most 6. With the `APM_SOURCE_E2M` metric source, each must be a label of the account's service catalog span duration metric; others are rejected.<br/>
+          Labels to group SLO results by. At most 6. On accounts whose APM source is E2M, each must be a label of the account's service catalog span duration metric; others are rejected.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -24164,7 +24164,7 @@ SLOApmFilterAtSpecSliDefinitionRequestBasedApmSelectorFilters8d0adc330ae1 is the
         <td><b>matchOperator</b></td>
         <td>enum</td>
         <td>
-          How literals on `key` are compared. Every item in `apmSli.filters` must use the same mode: all implicit (legacy) or all explicit — mixing modes in one list is rejected. Implicit: omitted or `APM_FILTER_MATCH_OPERATOR_UNSPECIFIED` on every item — multiple items with the same `key` OR-merge literals with exact (IS) comparison; sending `UNSPECIFIED` is equivalent to omitting the field (neither is stored as explicit `IS`). Explicit: `APM_FILTER_MATCH_OPERATOR_IS`, `STARTS_WITH`, `ENDS_WITH`, or `INCLUDES` on every item — each item is a separate AND criterion; OR applies only among literals in that item (explicit `IS` differs from implicit when several items share a `key`). Items on different keys are AND-combined. Pattern operators use literal substring matching (not caller-supplied regex). Applies only when the item has at least one literal: non-empty `values`, or deprecated `value` when `values` is omitted or empty (non-empty `values` takes precedence over `value`); otherwise rejected.<br/>
+          How literals on `key` are compared. Every item in a filter list must use the same mode: all implicit (legacy) or all explicit — mixing modes in one list is rejected. Implicit: omitted or `APM_FILTER_MATCH_OPERATOR_UNSPECIFIED` on every item — multiple items with the same `key` OR-merge literals with exact (IS) comparison; sending `UNSPECIFIED` is equivalent to omitting the field (neither is stored as explicit `IS`). Explicit: `APM_FILTER_MATCH_OPERATOR_IS`, `STARTS_WITH`, `ENDS_WITH`, or `INCLUDES` on every item — each item is a separate AND criterion; OR applies only among literals in that item (explicit `IS` differs from implicit when several items share a `key`). Items on different keys are AND-combined. Pattern operators use literal substring matching (not caller-supplied regex). Applies only when the item has at least one literal: non-empty `values`, or deprecated `value` when `values` is omitted or empty (non-empty `values` takes precedence over `value`); otherwise rejected.<br/>
           <br/>
             <i>Enum</i>: unspecified, is, startsWith, endsWith, includes<br/>
         </td>
@@ -24185,7 +24185,7 @@ SLOApmFilterAtSpecSliDefinitionRequestBasedApmSelectorFilters8d0adc330ae1 is the
 
 
 
-A span is good when its duration is <= `thresholdMs`. With the `APM_SOURCE_E2M` metric source, any `thresholdMs` is accepted. With `APM_SOURCE_SPAN_METRICS`, `thresholdMs` must be one of the bucket bounds of the selected service's span duration histogram; rejected otherwise.
+A span is good when its duration is <= `thresholdMs`. On accounts whose APM source is E2M, any `thresholdMs` is accepted. On accounts whose APM source is span metrics, `thresholdMs` must be one of the bucket bounds of the selected service's span duration histogram; rejected otherwise.
 
 <table>
     <thead>
@@ -24428,14 +24428,14 @@ Services and filters to aggregate spans of. Required.
         <td><b><a href="#slospecslidefinitionwindowbasedapmselectorfiltersindex">filters</a></b></td>
         <td>[]object</td>
         <td>
-          Filters on the labels of the APM metrics, narrowing the spans they cover. At most 20, each with at most 50 values, and keys and values of at most 256 characters. With the `APM_SOURCE_E2M` metric source, keys must be labels of the account's service catalog span duration metric; others are rejected.<br/>
+          Filters on the labels of the APM metrics, narrowing the spans they cover. At most 20, each with at most 50 values, and keys and values of at most 256 characters. On accounts whose APM source is E2M, keys must be labels of the account's service catalog span duration metric; others are rejected. On accounts whose APM source is span metrics, keys are not checked, and a key that is not a label of the span metrics matches no spans. Span kinds are filtered on `span_kind` (values such as `SPAN_KIND_SERVER`, `SPAN_KIND_CONSUMER`) on accounts whose APM source is span metrics, and on `spanKind` (values such as `server`, `consumer`) on accounts whose APM source is E2M.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b>groupingKeys</b></td>
         <td>[]string</td>
         <td>
-          Labels to group SLO results by. At most 6. With the `APM_SOURCE_E2M` metric source, each must be a label of the account's service catalog span duration metric; others are rejected.<br/>
+          Labels to group SLO results by. At most 6. On accounts whose APM source is E2M, each must be a label of the account's service catalog span duration metric; others are rejected.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -24469,7 +24469,7 @@ SLOApmFilterAtSpecSliDefinitionRequestBasedApmSelectorFilters8d0adc330ae1 is the
         <td><b>matchOperator</b></td>
         <td>enum</td>
         <td>
-          How literals on `key` are compared. Every item in `apmSli.filters` must use the same mode: all implicit (legacy) or all explicit — mixing modes in one list is rejected. Implicit: omitted or `APM_FILTER_MATCH_OPERATOR_UNSPECIFIED` on every item — multiple items with the same `key` OR-merge literals with exact (IS) comparison; sending `UNSPECIFIED` is equivalent to omitting the field (neither is stored as explicit `IS`). Explicit: `APM_FILTER_MATCH_OPERATOR_IS`, `STARTS_WITH`, `ENDS_WITH`, or `INCLUDES` on every item — each item is a separate AND criterion; OR applies only among literals in that item (explicit `IS` differs from implicit when several items share a `key`). Items on different keys are AND-combined. Pattern operators use literal substring matching (not caller-supplied regex). Applies only when the item has at least one literal: non-empty `values`, or deprecated `value` when `values` is omitted or empty (non-empty `values` takes precedence over `value`); otherwise rejected.<br/>
+          How literals on `key` are compared. Every item in a filter list must use the same mode: all implicit (legacy) or all explicit — mixing modes in one list is rejected. Implicit: omitted or `APM_FILTER_MATCH_OPERATOR_UNSPECIFIED` on every item — multiple items with the same `key` OR-merge literals with exact (IS) comparison; sending `UNSPECIFIED` is equivalent to omitting the field (neither is stored as explicit `IS`). Explicit: `APM_FILTER_MATCH_OPERATOR_IS`, `STARTS_WITH`, `ENDS_WITH`, or `INCLUDES` on every item — each item is a separate AND criterion; OR applies only among literals in that item (explicit `IS` differs from implicit when several items share a `key`). Items on different keys are AND-combined. Pattern operators use literal substring matching (not caller-supplied regex). Applies only when the item has at least one literal: non-empty `values`, or deprecated `value` when `values` is omitted or empty (non-empty `values` takes precedence over `value`); otherwise rejected.<br/>
           <br/>
             <i>Enum</i>: unspecified, is, startsWith, endsWith, includes<br/>
         </td>
@@ -24775,7 +24775,7 @@ SLOApmFilter is the ApmFilter object of the API.
         <td><b>matchOperator</b></td>
         <td>enum</td>
         <td>
-          How literals on `key` are compared. Every item in `apmSli.filters` must use the same mode: all implicit (legacy) or all explicit — mixing modes in one list is rejected. Implicit: omitted or `APM_FILTER_MATCH_OPERATOR_UNSPECIFIED` on every item — multiple items with the same `key` OR-merge literals with exact (IS) comparison; sending `UNSPECIFIED` is equivalent to omitting the field (neither is stored as explicit `IS`). Explicit: `APM_FILTER_MATCH_OPERATOR_IS`, `STARTS_WITH`, `ENDS_WITH`, or `INCLUDES` on every item — each item is a separate AND criterion; OR applies only among literals in that item (explicit `IS` differs from implicit when several items share a `key`). Items on different keys are AND-combined. Pattern operators use literal substring matching (not caller-supplied regex). Applies only when the item has at least one literal: non-empty `values`, or deprecated `value` when `values` is omitted or empty (non-empty `values` takes precedence over `value`); otherwise rejected.<br/>
+          How literals on `key` are compared. Every item in a filter list must use the same mode: all implicit (legacy) or all explicit — mixing modes in one list is rejected. Implicit: omitted or `APM_FILTER_MATCH_OPERATOR_UNSPECIFIED` on every item — multiple items with the same `key` OR-merge literals with exact (IS) comparison; sending `UNSPECIFIED` is equivalent to omitting the field (neither is stored as explicit `IS`). Explicit: `APM_FILTER_MATCH_OPERATOR_IS`, `STARTS_WITH`, `ENDS_WITH`, or `INCLUDES` on every item — each item is a separate AND criterion; OR applies only among literals in that item (explicit `IS` differs from implicit when several items share a `key`). Items on different keys are AND-combined. Pattern operators use literal substring matching (not caller-supplied regex). Applies only when the item has at least one literal: non-empty `values`, or deprecated `value` when `values` is omitted or empty (non-empty `values` takes precedence over `value`); otherwise rejected.<br/>
           <br/>
             <i>Enum</i>: unspecified, is, startsWith, endsWith, includes<br/>
         </td>
