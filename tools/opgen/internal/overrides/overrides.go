@@ -67,6 +67,8 @@ type File struct {
 	// The logs name the kind and the id only. It is an operator key; the shared iac module does not
 	// know it.
 	HideBodiesInLogs bool `yaml:"hideBodiesInLogs"`
+	// Manifest holds the settings of the manifest of the kind. Its only key is skip.
+	Manifest *ManifestSettings `yaml:"manifest"`
 	// Recorder gives the reconciler an event recorder, so a hook can record an event, such as a
 	// Warning for a setting that the API accepts and that can miss data. The registry sets it from
 	// the manager. It needs a hook. It is an operator key; the shared iac module does not know it.
@@ -777,6 +779,15 @@ type Ref struct {
 	Type string `yaml:"type"`
 }
 
+// ManifestSettings are the settings of the manifest of a kind.
+type ManifestSettings struct {
+	// Skip holds the manifest of the kind back and says why. The generator then writes no manifest
+	// for the kind (and removes one that exists), and it prints the reason. The CR, the requests,
+	// and the other generated files do not change. Use it for a kind whose manifest would state a
+	// shape wrongly until the API changes: the line goes when the manifest is right.
+	Skip string `yaml:"skip"`
+}
+
 // Line is one field line: the component and the field that it names.
 type Line struct {
 	Component, Field string
@@ -849,6 +860,9 @@ func (f *File) check() error {
 	}
 	if err := f.checkFinalizer(); err != nil {
 		return err
+	}
+	if f.Manifest != nil && strings.TrimSpace(f.Manifest.Skip) == "" {
+		return errors.New("manifest.skip: state the reason that the manifest is held back")
 	}
 	if err := f.checkHooks(); err != nil {
 		return err

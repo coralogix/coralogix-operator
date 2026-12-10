@@ -55,6 +55,9 @@ type manifestBuilder struct {
 // buildManifest returns the manifest of a kind. A *noManifest error says that the format cannot
 // hold the kind. Any other error is a defect of the generator or of an override line.
 func buildManifest(r *model.Resource, d *kindData, file *overrides.File) (*manifest.Manifest, error) {
+	if file != nil && file.Manifest != nil {
+		return nil, cannotShow("manifest.skip", "%s", strings.TrimSpace(file.Manifest.Skip))
+	}
 	if err := checkKindShape(d, file); err != nil {
 		return nil, err
 	}
