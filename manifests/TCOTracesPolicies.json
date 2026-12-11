@@ -41,7 +41,7 @@
     {"path":"policies[].subsystemRule","target":"policies[].subsystems"},
     {"path":"policies[].subsystemRule.name","target":"policies[].subsystems.names","collection":"list","joinedBy":","},
     {"path":"policies[].subsystemRule.ruleTypeId","target":"policies[].subsystems.ruleType","enum":{"RULE_TYPE_ID_INCLUDES":"includes","RULE_TYPE_ID_IS":"is","RULE_TYPE_ID_IS_NOT":"is_not","RULE_TYPE_ID_START_WITH":"start_with","RULE_TYPE_ID_UNSPECIFIED":null}},
-    {"path":"policies[].targets","omit":"skipped"},
+    {"path":"policies[].targets","omit":"computed"},
     {"path":"policies[].updatedAt","omit":"computed"}
   ]
 }

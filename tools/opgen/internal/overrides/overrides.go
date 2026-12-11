@@ -67,7 +67,8 @@ type File struct {
 	// The logs name the kind and the id only. It is an operator key; the shared iac module does not
 	// know it.
 	HideBodiesInLogs bool `yaml:"hideBodiesInLogs"`
-	// Manifest holds the settings of the manifest of the kind. Its only key is skip.
+	// Manifest holds the settings of the manifest of the kind: skip holds it back, computed states
+	// which skipped fields the server owns.
 	Manifest *ManifestSettings `yaml:"manifest"`
 	// Recorder gives the reconciler an event recorder, so a hook can record an event, such as a
 	// Warning for a setting that the API accepts and that can miss data. The registry sets it from
@@ -786,6 +787,23 @@ type ManifestSettings struct {
 	// and the other generated files do not change. Use it for a kind whose manifest would state a
 	// shape wrongly until the API changes: the line goes when the manifest is right.
 	Skip string `yaml:"skip"`
+	// Computed lists API fields that a skip line leaves out of the CR and that the server owns: the
+	// API reads the field back with a value of its own, such as an item that it adds to every
+	// resource, and no request carries it. Without the entry the manifest says "skipped", and a
+	// renderer that finds a value in a skipped field refuses the export. The entry makes the
+	// manifest say "computed", so a renderer leaves the value out, as it does for any field that the
+	// server owns. It changes only the manifest: the CR, the requests, and the sample stay as they
+	// are. Mode existing only. A new kind states it in the contract, with a read-only field.
+	Computed []ManifestComputed `yaml:"computed"`
+}
+
+// ManifestComputed names one skipped field that the server owns.
+type ManifestComputed struct {
+	// Path is the manifest path of the field, as the manifest lists it, such as items[].weight.
+	// The field must be a field that a skip line leaves out.
+	Path string `yaml:"path"`
+	// Reason says what the server puts in the field.
+	Reason string `yaml:"reason"`
 }
 
 // Line is one field line: the component and the field that it names.
@@ -861,8 +879,8 @@ func (f *File) check() error {
 	if err := f.checkFinalizer(); err != nil {
 		return err
 	}
-	if f.Manifest != nil && strings.TrimSpace(f.Manifest.Skip) == "" {
-		return errors.New("manifest.skip: state the reason that the manifest is held back")
+	if err := f.checkManifest(); err != nil {
+		return err
 	}
 	if err := f.checkHooks(); err != nil {
 		return err
@@ -2015,3 +2033,34 @@ func checkIntegerNames(field Field) error {
 }
 
 var plainName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]*$`)
+
+// checkManifest checks the manifest settings: a reason for the skip, or computed entries, never both.
+func (f *File) checkManifest() error {
+	m := f.Manifest
+	if m == nil {
+		return nil
+	}
+	if len(m.Computed) == 0 {
+		if strings.TrimSpace(m.Skip) == "" {
+			return errors.New("manifest.skip: state the reason that the manifest is held back")
+		}
+		return nil
+	}
+	if m.Skip != "" {
+		return errors.New("manifest.computed: a manifest that is held back has no fields to change")
+	}
+	if f.Mode != ModeExisting {
+		return errors.New("manifest.computed: a new kind states a server-owned field in the contract (read-only)")
+	}
+	seen := map[string]bool{}
+	for _, c := range m.Computed {
+		if strings.TrimSpace(c.Path) == "" || strings.TrimSpace(c.Reason) == "" {
+			return errors.New("manifest.computed: name the path of the field and say what the server puts in it")
+		}
+		if seen[c.Path] {
+			return fmt.Errorf("manifest.computed: %s is listed twice", c.Path)
+		}
+		seen[c.Path] = true
+	}
+	return nil
+}
