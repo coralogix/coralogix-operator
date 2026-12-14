@@ -46,7 +46,7 @@ Kubernetes: `>=1.16.0-0`
 | fullnameOverride | string | `""` | Provide a name to substitute for the full names of resources |
 | imagePullSecrets | list | `[]` |  |
 | nameOverride | string | `""` | Provide a name in place of coralogix-operator for `app:` labels |
-| nodeSelector | object | `{}` | ref: https://kubernetes.io/docs/user-guide/node-selection/ |
+| nodeSelector | object | `{}` | ref: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/ |
 | podAnnotations | object | `{}` | Annotations to add to the operator pod |
 | secret | object | `{"annotations":{},"create":true,"data":{"apiKey":""},"labels":{},"secretKeyReference":{}}` | Configuration for Coralogix operator secret |
 | secret.annotations | object | `{}` | Annotations to add to the Coralogix operator secret |
