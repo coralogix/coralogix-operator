@@ -71,7 +71,7 @@ volumes: []
 volumeMounts: []
 
 # -- Define which Nodes the Pods are scheduled on.
-# -- ref: https://kubernetes.io/docs/user-guide/node-selection/
+# -- ref: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
 nodeSelector: {}
 
 # -- If specified, the pod's tolerations.
