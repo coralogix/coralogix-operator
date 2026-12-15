@@ -5,6 +5,13 @@
 resource: GetCompanyPoliciesResponse
 mode: existing
 
+# The API adds one spans target to every span policy and reads it back. The released CR has no
+# targets, so the manifest says that the server owns the field: a renderer leaves the target out
+# instead of refusing the export.
+manifest:
+  computed:
+    - path: policies[].targets
+      reason: the API adds one spans target to every span policy
 validators:
   inferred: true
   fields:

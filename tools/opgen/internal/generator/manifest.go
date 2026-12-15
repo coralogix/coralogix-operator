@@ -55,7 +55,7 @@ type manifestBuilder struct {
 // buildManifest returns the manifest of a kind. A *noManifest error says that the format cannot
 // hold the kind. Any other error is a defect of the generator or of an override line.
 func buildManifest(r *model.Resource, d *kindData, file *overrides.File) (*manifest.Manifest, error) {
-	if file != nil && file.Manifest != nil {
+	if file != nil && file.Manifest != nil && file.Manifest.Skip != "" {
 		return nil, cannotShow("manifest.skip", "%s", strings.TrimSpace(file.Manifest.Skip))
 	}
 	if err := checkKindShape(d, file); err != nil {
@@ -78,6 +78,9 @@ func buildManifest(r *model.Resource, d *kindData, file *overrides.File) (*manif
 		}
 	}
 	b.skipped(r.Name, "", have)
+	if err := b.serverOwned(); err != nil {
+		return nil, err
+	}
 	for _, line := range file.Lines() {
 		if file.Field(line.Component, line.Field).DropItemWhen != nil && !b.dropped[line] {
 			return nil, &shapeError{code: codeOverrideUnused, path: overrides.FileName + ":" + line.String() + ".dropItemWhen",
@@ -443,6 +446,24 @@ func (b *manifestBuilder) skipped(component, prefix string, have []string) {
 		}
 		b.entries = append(b.entries, manifest.Field{Path: path, Omit: reason})
 	}
+}
+
+// serverOwned turns the skipped entries that a manifest.computed line names into computed ones. The
+// server puts a value in such a field, so a renderer leaves it out instead of refusing the export.
+// A line whose path is no skipped field is an error: it would state nothing.
+func (b *manifestBuilder) serverOwned() error {
+	if b.file == nil || b.file.Manifest == nil {
+		return nil
+	}
+	for _, c := range b.file.Manifest.Computed {
+		i := slices.IndexFunc(b.entries, func(f manifest.Field) bool { return f.Path == c.Path && f.Omit == manifest.OmitSkipped })
+		if i < 0 {
+			return &shapeError{code: codeOverrideUnused, path: overrides.FileName + ":manifest.computed." + c.Path,
+				msg: "the manifest has no field at this path that a skip line leaves out"}
+		}
+		b.entries[i].Omit = manifest.OmitComputed
+	}
+	return nil
 }
 
 // checkShape rejects the shapes of a CR field that the format has no key for.
