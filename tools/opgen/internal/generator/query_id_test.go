@@ -128,6 +128,62 @@ func TestResponseMapMakesTheResponseAList(t *testing.T) {
 	}
 }
 
+// queryIDCountLimits gives the request lists and the response map of the entries count limits.
+func queryIDCountLimits(request, response string) func(string) string {
+	return func(s string) string {
+		s = strings.ReplaceAll(s, "                entries: {type: array, items: {$ref: '#/components/schemas/QueryIdEntry'}}\n",
+			"                entries: {type: array, minItems: 1, maxItems: "+request+", items: {$ref: '#/components/schemas/QueryIdEntry'}}\n")
+		return strings.Replace(s, "        entries:\n          type: object\n",
+			"        entries:\n          type: object\n          minProperties: 1\n          maxProperties: "+response+"\n", 1)
+	}
+}
+
+func checkQueryIDThingContract(t *testing.T, file string, edit func(string) string) error {
+	t.Helper()
+	dir := t.TempDir()
+	overridesPath := filepath.Join(dir, "behavior-overrides.yaml")
+	if err := os.WriteFile(overridesPath, []byte(file), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	contract, err := os.ReadFile(filepath.Join("testdata", "openapi.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	contractPath := filepath.Join(dir, "openapi.yaml")
+	if err := os.WriteFile(contractPath, []byte(edit(string(contract))), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return Check(CheckOptions{Resource: "QueryIdThing", OpenAPIPath: contractPath, OverridesPath: overridesPath})
+}
+
+// The response map holds one value for each item of the request list, so its count limits become
+// the limits of the list. The same count in all three schemas passes; another count does not.
+func TestResponseMapKeepsTheCountLimits(t *testing.T) {
+	t.Parallel()
+	file := queryIDOverrides + "  idInQuery: id\n" + queryIDFields + "      entries: {responseMap: true}\n"
+	doc, err := reshapeQueryIDThing(t, file, queryIDCountLimits("7", "7"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := mapValue(mapValue(mappingPath(doc, "components", "schemas", "QueryIdThing"), "properties"), "entries")
+	for key, want := range map[string]string{"minItems": "1", "maxItems": "7"} {
+		if got := mapValue(entries, key); got == nil || got.Value != want {
+			t.Errorf("the response list must have %s %s, got %v", key, want, got)
+		}
+	}
+	for _, key := range []string{"minProperties", "maxProperties"} {
+		if mapValue(entries, key) != nil {
+			t.Errorf("the response list must not keep %s", key)
+		}
+	}
+	if err := checkQueryIDThingContract(t, file, queryIDCountLimits("7", "7")); err != nil {
+		t.Fatalf("the same count limits: %v", err)
+	}
+	if err := checkQueryIDThingContract(t, file, queryIDCountLimits("7", "8")); err == nil || !strings.Contains(err.Error(), "FIELD_TYPE_INCONSISTENT") {
+		t.Fatalf("other count limits: want FIELD_TYPE_INCONSISTENT, got %v", err)
+	}
+}
+
 func TestIDInQueryAndResponseMapReportWhatTheContractLacks(t *testing.T) {
 	t.Parallel()
 	file := queryIDOverrides + "  idInQuery: id\n" + queryIDFields + "      entries: {responseMap: true}\n"

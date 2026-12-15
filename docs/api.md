@@ -8106,7 +8106,7 @@ Settings controlling how the alert interacts with cases. When omitted on create,
         <td><b><a href="#alertsetspecalertsindexspeccasesettingsoverrides">overrides</a></b></td>
         <td>object</td>
         <td>
-          Case settings that this alert sets for the cases that it creates. When omitted, the company case settings apply. Replace is a full overwrite: omitting overrides removes the overrides.<br/>
+          Case settings that this alert sets for the cases that it creates. When omitted, the value from the labels or the company case settings applies. Replace is a full overwrite: omitting overrides removes the overrides.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -8434,7 +8434,7 @@ AlertDefCaseEnrichmentQuery is the AlertDefCaseEnrichmentQuery object of the API
 
 
 
-Case settings that this alert sets for the cases that it creates. When omitted, the company case settings apply. Replace is a full overwrite: omitting overrides removes the overrides.
+Case settings that this alert sets for the cases that it creates. When omitted, the value from the labels or the company case settings applies. Replace is a full overwrite: omitting overrides removes the overrides.
 
 <table>
     <thead>
@@ -8449,14 +8449,14 @@ Case settings that this alert sets for the cases that it creates. When omitted, 
         <td><b><a href="#alertsetspecalertsindexspeccasesettingsoverrideskpi">kpi</a></b></td>
         <td>object</td>
         <td>
-          KPI thresholds for the cases that this alert creates. When omitted, the company KPI settings apply. When present, the value replaces the company KPI settings as a whole for these cases. An empty thresholds list turns off all KPI timers of these cases.<br/>
+          KPI thresholds for the cases that this alert creates. When omitted, the value from the labels or the company case settings applies. When present, the value replaces it as a whole for these cases. An empty thresholds list turns off all KPI timers of these cases.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspeccasesettingsoverridespriorityescalation">priorityEscalation</a></b></td>
         <td>object</td>
         <td>
-          Priority escalation settings for the cases that this alert creates. When omitted, the company priority escalation settings apply. When present, the value replaces the company settings as a whole for these cases. enabled set to false turns off escalation for these cases.<br/>
+          Priority escalation settings for the cases that this alert creates. When omitted, the value from the labels or the company case settings applies. When present, the value replaces it as a whole for these cases. enabled set to false turns off escalation for these cases.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -8468,7 +8468,7 @@ Case settings that this alert sets for the cases that it creates. When omitted, 
 
 
 
-KPI thresholds for the cases that this alert creates. When omitted, the company KPI settings apply. When present, the value replaces the company KPI settings as a whole for these cases. An empty thresholds list turns off all KPI timers of these cases.
+KPI thresholds for the cases that this alert creates. When omitted, the value from the labels or the company case settings applies. When present, the value replaces it as a whole for these cases. An empty thresholds list turns off all KPI timers of these cases.
 
 <table>
     <thead>
@@ -8547,7 +8547,7 @@ AlertDefCaseKpiThreshold is the AlertDefCaseKpiThreshold object of the API.
 
 
 
-Priority escalation settings for the cases that this alert creates. When omitted, the company priority escalation settings apply. When present, the value replaces the company settings as a whole for these cases. enabled set to false turns off escalation for these cases.
+Priority escalation settings for the cases that this alert creates. When omitted, the value from the labels or the company case settings applies. When present, the value replaces it as a whole for these cases. enabled set to false turns off escalation for these cases.
 
 <table>
     <thead>
@@ -34240,7 +34240,7 @@ Settings controlling how the alert interacts with cases. When omitted on create,
         <td><b><a href="#alertspeccasesettingsoverrides">overrides</a></b></td>
         <td>object</td>
         <td>
-          Case settings that this alert sets for the cases that it creates. When omitted, the company case settings apply. Replace is a full overwrite: omitting overrides removes the overrides.<br/>
+          Case settings that this alert sets for the cases that it creates. When omitted, the value from the labels or the company case settings applies. Replace is a full overwrite: omitting overrides removes the overrides.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -34568,7 +34568,7 @@ AlertDefCaseEnrichmentQuery is the AlertDefCaseEnrichmentQuery object of the API
 
 
 
-Case settings that this alert sets for the cases that it creates. When omitted, the company case settings apply. Replace is a full overwrite: omitting overrides removes the overrides.
+Case settings that this alert sets for the cases that it creates. When omitted, the value from the labels or the company case settings applies. Replace is a full overwrite: omitting overrides removes the overrides.
 
 <table>
     <thead>
@@ -34583,14 +34583,14 @@ Case settings that this alert sets for the cases that it creates. When omitted, 
         <td><b><a href="#alertspeccasesettingsoverrideskpi">kpi</a></b></td>
         <td>object</td>
         <td>
-          KPI thresholds for the cases that this alert creates. When omitted, the company KPI settings apply. When present, the value replaces the company KPI settings as a whole for these cases. An empty thresholds list turns off all KPI timers of these cases.<br/>
+          KPI thresholds for the cases that this alert creates. When omitted, the value from the labels or the company case settings applies. When present, the value replaces it as a whole for these cases. An empty thresholds list turns off all KPI timers of these cases.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspeccasesettingsoverridespriorityescalation">priorityEscalation</a></b></td>
         <td>object</td>
         <td>
-          Priority escalation settings for the cases that this alert creates. When omitted, the company priority escalation settings apply. When present, the value replaces the company settings as a whole for these cases. enabled set to false turns off escalation for these cases.<br/>
+          Priority escalation settings for the cases that this alert creates. When omitted, the value from the labels or the company case settings applies. When present, the value replaces it as a whole for these cases. enabled set to false turns off escalation for these cases.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -34602,7 +34602,7 @@ Case settings that this alert sets for the cases that it creates. When omitted, 
 
 
 
-KPI thresholds for the cases that this alert creates. When omitted, the company KPI settings apply. When present, the value replaces the company KPI settings as a whole for these cases. An empty thresholds list turns off all KPI timers of these cases.
+KPI thresholds for the cases that this alert creates. When omitted, the value from the labels or the company case settings applies. When present, the value replaces it as a whole for these cases. An empty thresholds list turns off all KPI timers of these cases.
 
 <table>
     <thead>
@@ -34681,7 +34681,7 @@ AlertDefCaseKpiThreshold is the AlertDefCaseKpiThreshold object of the API.
 
 
 
-Priority escalation settings for the cases that this alert creates. When omitted, the company priority escalation settings apply. When present, the value replaces the company settings as a whole for these cases. enabled set to false turns off escalation for these cases.
+Priority escalation settings for the cases that this alert creates. When omitted, the value from the labels or the company case settings applies. When present, the value replaces it as a whole for these cases. enabled set to false turns off escalation for these cases.
 
 <table>
     <thead>

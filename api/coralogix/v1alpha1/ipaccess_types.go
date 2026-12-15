@@ -29,6 +29,7 @@ type IPAccessSpec struct {
 
 	// The list of IP access entries.
 	// +optional
+	// +kubebuilder:validation:MaxItems=5000
 	IpAccess []IPAccessIpAccess `json:"ipAccess,omitempty"`
 }
 
