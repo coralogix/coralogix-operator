@@ -65,17 +65,25 @@ before)
   "integrationKey": "aws-metrics-collector",
   "parameters": {
     "ApplicationName": "cxo",
-    "AwsRegion": "eu-north-1",
+    "AwsRegions": [
+      "eu-north-1"
+    ],
     "AwsRoleArn": "arn:aws:iam::123456789012:role/example-role",
+    "DiscoverNamespaces": false,
     "EnrichWithTags": true,
+    "ExternalId": "cxo-e2e-fake-external-id@0",
+    "IncludeLinkedAccounts": false,
     "IntegrationName": "cxo-upgrade-check",
     "MetricNamespaces": [
       "AWS/S3"
     ],
+    "Statistics": [
+      "Average"
+    ],
     "SubsystemName": "aws-metrics-collector",
     "WithAggregations": false
   },
-  "version": "0.1.0"
+  "version": "1.1.0"
 }
 JSON
 )"

@@ -1,16 +1,21 @@
-# aws-metrics-collector 0.1.0 deploys without a real AWS account: the integration reports a
-# failing connection, which the operator does not read. Its parameters are those of the released
-# e2e test.
+# aws-metrics-collector 1.1.0 deploys without a real AWS account: the integration reports a
+# failing connection, which the operator does not read. The API creates an integration only on
+# a current revision, so the tests use 1.1.0. ExternalId is a fake value that only has to match
+# the pattern of the parameter.
 values:
   integrationKey: aws-metrics-collector
-  version: 0.1.0
+  version: 1.1.0
   parameters: &parameters
     ApplicationName: cxo
     SubsystemName: aws-metrics-collector
     MetricNamespaces: [AWS/S3]
     AwsRoleArn: arn:aws:iam::123456789012:role/example-role
     IntegrationName: cxo-generated-e2e
-    AwsRegion: eu-north-1
+    AwsRegions: [eu-north-1]
+    Statistics: [Average]
+    ExternalId: cxo-e2e-fake-external-id@0
+    DiscoverNamespaces: false
+    IncludeLinkedAccounts: false
     WithAggregations: false
     EnrichWithTags: true
 minimal:
@@ -23,14 +28,18 @@ upgrade:
   from: '0.5'
   spec:
     integrationKey: aws-metrics-collector
-    version: 0.1.0
+    version: 1.1.0
     parameters:
       ApplicationName: cxo
       SubsystemName: aws-metrics-collector
       MetricNamespaces: [AWS/S3]
       AwsRoleArn: arn:aws:iam::123456789012:role/example-role
       IntegrationName: cxo-upgrade-check
-      AwsRegion: eu-north-1
+      AwsRegions: [eu-north-1]
+      Statistics: [Average]
+      ExternalId: cxo-e2e-fake-external-id@0
+      DiscoverNamespaces: false
+      IncludeLinkedAccounts: false
       WithAggregations: false
       EnrichWithTags: true
   field: parameters.IntegrationName

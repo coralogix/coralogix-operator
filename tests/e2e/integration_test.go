@@ -40,7 +40,7 @@ var _ = Describe("Integration", Ordered, func() {
 			},
 			Spec: coralogixv1alpha1.IntegrationSpec{
 				IntegrationKey: "aws-metrics-collector",
-				Version:        "0.1.0",
+				Version:        "1.1.0",
 				Parameters: coralogixv1alpha1.IntegrationParameters{RawExtension: runtime.RawExtension{
 					Raw: []byte(`{
 						"ApplicationName": "cxo",
@@ -50,7 +50,11 @@ var _ = Describe("Integration", Ordered, func() {
 						],
 						"AwsRoleArn": "arn:aws:iam::123456789012:role/example-role",
 						"IntegrationName": "cxo-integration-setup",
-						"AwsRegion": "eu-north-1",
+						"AwsRegions": ["eu-north-1"],
+						"Statistics": ["Average"],
+						"ExternalId": "cxo-e2e-fake-external-id@0",
+						"DiscoverNamespaces": false,
+						"IncludeLinkedAccounts": false,
 						"WithAggregations": false,
 						"EnrichWithTags": true
 					}`),
@@ -97,7 +101,11 @@ var _ = Describe("Integration", Ordered, func() {
 						],
 						"AwsRoleArn": "arn:aws:iam::123456789012:role/example-role",
 						"IntegrationName": "cxo-integration-setup",
-						"AwsRegion": "eu-north-1",
+						"AwsRegions": ["eu-north-1"],
+						"Statistics": ["Average"],
+						"ExternalId": "cxo-e2e-fake-external-id@0",
+						"DiscoverNamespaces": false,
+						"IncludeLinkedAccounts": false,
 						"WithAggregations": false,
 						"EnrichWithTags": true
 					}`),
@@ -165,14 +173,18 @@ var _ = Describe("Integration with ParametersFromSecret", Ordered, func() {
 			},
 			Spec: coralogixv1alpha1.IntegrationSpec{
 				IntegrationKey: "aws-metrics-collector",
-				Version:        "0.1.0",
+				Version:        "1.1.0",
 				Parameters: coralogixv1alpha1.IntegrationParameters{RawExtension: runtime.RawExtension{
 					Raw: []byte(`{
 						"ApplicationName": "cxo",
 						"SubsystemName": "aws-metrics-collector",
 						"MetricNamespaces": ["AWS/S3"],
 						"IntegrationName": "cxo-integration-with-secret",
-						"AwsRegion": "eu-north-1",
+						"AwsRegions": ["eu-north-1"],
+						"Statistics": ["Average"],
+						"ExternalId": "cxo-e2e-fake-external-id@0",
+						"DiscoverNamespaces": false,
+						"IncludeLinkedAccounts": false,
 						"WithAggregations": false,
 						"EnrichWithTags": true
 					}`),

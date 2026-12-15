@@ -41,15 +41,23 @@ import (
 const (
 	integrationFullSpec = `{
   "integrationKey": "aws-metrics-collector",
-  "version": "0.1.0",
+  "version": "1.1.0",
   "parameters": {
     "ApplicationName": "cxo",
-    "AwsRegion": "eu-north-1",
+    "AwsRegions": [
+      "eu-north-1"
+    ],
     "AwsRoleArn": "arn:aws:iam::123456789012:role/example-role",
+    "DiscoverNamespaces": false,
     "EnrichWithTags": true,
+    "ExternalId": "cxo-e2e-fake-external-id@0",
+    "IncludeLinkedAccounts": false,
     "IntegrationName": "cxo-generated-e2e",
     "MetricNamespaces": [
       "AWS/S3"
+    ],
+    "Statistics": [
+      "Average"
     ],
     "SubsystemName": "aws-metrics-collector",
     "WithAggregations": false
@@ -57,15 +65,23 @@ const (
 }`
 	integrationMinimalSpec = `{
   "integrationKey": "aws-metrics-collector",
-  "version": "0.1.0",
+  "version": "1.1.0",
   "parameters": {
     "ApplicationName": "cxo",
-    "AwsRegion": "eu-north-1",
+    "AwsRegions": [
+      "eu-north-1"
+    ],
     "AwsRoleArn": "arn:aws:iam::123456789012:role/example-role",
+    "DiscoverNamespaces": false,
     "EnrichWithTags": true,
+    "ExternalId": "cxo-e2e-fake-external-id@0",
+    "IncludeLinkedAccounts": false,
     "IntegrationName": "cxo-generated-e2e",
     "MetricNamespaces": [
       "AWS/S3"
+    ],
+    "Statistics": [
+      "Average"
     ],
     "SubsystemName": "aws-metrics-collector",
     "WithAggregations": false
