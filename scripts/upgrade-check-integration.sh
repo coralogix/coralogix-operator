@@ -7,6 +7,7 @@ mode="${1:?usage: $0 before|after|cleanup}"
 cr="upgrade-test-integration"
 namespace="default"
 name="${NAME:?NAME is required}"
+: "${TEST_TEAM_ID:?TEST_TEAM_ID is required}"
 id_file="${RUNNER_TEMP:-/tmp}/upgrade-test-integration.id"
 
 jsonpath() {
@@ -71,7 +72,7 @@ before)
     "AwsRoleArn": "arn:aws:iam::123456789012:role/example-role",
     "DiscoverNamespaces": false,
     "EnrichWithTags": true,
-    "ExternalId": "cxo-e2e-fake-external-id@0",
+    "ExternalId": "cxo-e2e-fake-external-id@@{env.TEST_TEAM_ID}",
     "IncludeLinkedAccounts": false,
     "IntegrationName": "cxo-upgrade-check",
     "MetricNamespaces": [
@@ -87,6 +88,8 @@ before)
 }
 JSON
 )"
+    # jq writes the value of TEST_TEAM_ID into each decoded string, so any character stays as it is.
+    spec="$(jq --arg value "${TEST_TEAM_ID}" 'walk(if type == "string" then gsub("@\\{env\\.TEST_TEAM_ID\\}"; $value) else . end)' <<<"$spec")"
     manifest="$(jq -n --arg name "$cr" --arg namespace "$namespace" --argjson spec "$spec" \
         '{apiVersion:"coralogix.com/v1alpha1", kind:"Integration", metadata:{name:$name,namespace:$namespace}, spec:$spec}')"
     kubectl_write "$manifest" apply -f -

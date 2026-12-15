@@ -21,6 +21,12 @@ import (
 	"github.com/coralogix/coralogix-operator/v2/internal/utils"
 )
 
+// integrationExternalID returns the ExternalId of aws-metrics-collector 1.1.0. The API requires the
+// form <secret>@<companyId>, where the company is the CI account. The secret is a fake value.
+func integrationExternalID() string {
+	return fmt.Sprintf("cxo-e2e-fake-external-id@%d", teamIDFromEnv())
+}
+
 var _ = Describe("Integration", Ordered, func() {
 	var (
 		crClient           client.Client
@@ -42,7 +48,7 @@ var _ = Describe("Integration", Ordered, func() {
 				IntegrationKey: "aws-metrics-collector",
 				Version:        "1.1.0",
 				Parameters: coralogixv1alpha1.IntegrationParameters{RawExtension: runtime.RawExtension{
-					Raw: []byte(`{
+					Raw: []byte(fmt.Sprintf(`{
 						"ApplicationName": "cxo",
 						"SubsystemName": "aws-metrics-collector",
 						"MetricNamespaces": [
@@ -52,12 +58,12 @@ var _ = Describe("Integration", Ordered, func() {
 						"IntegrationName": "cxo-integration-setup",
 						"AwsRegions": ["eu-north-1"],
 						"Statistics": ["Average"],
-						"ExternalId": "cxo-e2e-fake-external-id@0",
+						"ExternalId": "%s",
 						"DiscoverNamespaces": false,
 						"IncludeLinkedAccounts": false,
 						"WithAggregations": false,
 						"EnrichWithTags": true
-					}`),
+					}`, integrationExternalID())),
 				}},
 			},
 		}
@@ -93,7 +99,7 @@ var _ = Describe("Integration", Ordered, func() {
 		By("Patching the Integration")
 		modifiedIntegration := integration.DeepCopy()
 		modifiedIntegration.Spec.Parameters = coralogixv1alpha1.IntegrationParameters{RawExtension: runtime.RawExtension{
-			Raw: []byte(`{
+			Raw: []byte(fmt.Sprintf(`{
 						"ApplicationName": "cxo-updated",
 						"SubsystemName": "aws-metrics-collector",
 						"MetricNamespaces": [
@@ -103,12 +109,12 @@ var _ = Describe("Integration", Ordered, func() {
 						"IntegrationName": "cxo-integration-setup",
 						"AwsRegions": ["eu-north-1"],
 						"Statistics": ["Average"],
-						"ExternalId": "cxo-e2e-fake-external-id@0",
+						"ExternalId": "%s",
 						"DiscoverNamespaces": false,
 						"IncludeLinkedAccounts": false,
 						"WithAggregations": false,
 						"EnrichWithTags": true
-					}`),
+					}`, integrationExternalID())),
 		}}
 		Expect(crClient.Patch(ctx, modifiedIntegration, client.MergeFrom(integration))).To(Succeed())
 
@@ -175,19 +181,19 @@ var _ = Describe("Integration with ParametersFromSecret", Ordered, func() {
 				IntegrationKey: "aws-metrics-collector",
 				Version:        "1.1.0",
 				Parameters: coralogixv1alpha1.IntegrationParameters{RawExtension: runtime.RawExtension{
-					Raw: []byte(`{
+					Raw: []byte(fmt.Sprintf(`{
 						"ApplicationName": "cxo",
 						"SubsystemName": "aws-metrics-collector",
 						"MetricNamespaces": ["AWS/S3"],
 						"IntegrationName": "cxo-integration-with-secret",
 						"AwsRegions": ["eu-north-1"],
 						"Statistics": ["Average"],
-						"ExternalId": "cxo-e2e-fake-external-id@0",
+						"ExternalId": "%s",
 						"DiscoverNamespaces": false,
 						"IncludeLinkedAccounts": false,
 						"WithAggregations": false,
 						"EnrichWithTags": true
-					}`),
+					}`, integrationExternalID())),
 				}},
 				ParametersFromSecret: map[string]corev1.SecretKeySelector{
 					"AwsRoleArn": {

@@ -14,7 +14,7 @@ spec:
     AwsRoleArn: arn:aws:iam::123456789012:role/example-role
     DiscoverNamespaces: false
     EnrichWithTags: true
-    ExternalId: cxo-e2e-fake-external-id@0
+    ExternalId: cxo-e2e-fake-external-id@1234567
     IncludeLinkedAccounts: false
     IntegrationName: cxo-generated-e2e
     MetricNamespaces:

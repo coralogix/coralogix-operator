@@ -55,7 +55,7 @@ var integrationCoverageSpecs = []integrationCoverageSpec{
     "AwsRoleArn": "arn:aws:iam::123456789012:role/example-role",
     "DiscoverNamespaces": false,
     "EnrichWithTags": true,
-    "ExternalId": "cxo-e2e-fake-external-id@0",
+    "ExternalId": "cxo-e2e-fake-external-id@1234567",
     "IncludeLinkedAccounts": false,
     "IntegrationName": "cxo-generated-e2e",
     "MetricNamespaces": [
@@ -82,7 +82,7 @@ var integrationCoverageSpecs = []integrationCoverageSpec{
     "AwsRoleArn": "arn:aws:iam::123456789012:role/example-role",
     "DiscoverNamespaces": false,
     "EnrichWithTags": true,
-    "ExternalId": "cxo-e2e-fake-external-id@0",
+    "ExternalId": "cxo-e2e-fake-external-id@1234567",
     "IncludeLinkedAccounts": false,
     "IntegrationName": "cxo-generated-e2e",
     "MetricNamespaces": [
@@ -127,6 +127,7 @@ var _ = Describe("Integration coverage specs (generated)", func() {
 // that the e2e test sets.
 func newIntegrationCoverageCR(name, spec string) *coralogixv1alpha1.Integration {
 	cr := &coralogixv1alpha1.Integration{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "default"}}
+	// "@1234567" keeps the sample value: the test reads no environment.
 	decoder := json.NewDecoder(strings.NewReader(spec))
 	decoder.DisallowUnknownFields()
 	Expect(decoder.Decode(&cr.Spec)).To(Succeed())

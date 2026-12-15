@@ -1,7 +1,9 @@
 # aws-metrics-collector 1.1.0 deploys without a real AWS account: the integration reports a
 # failing connection, which the operator does not read. The API creates an integration only on
-# a current revision, so the tests use 1.1.0. ExternalId is a fake value that only has to match
-# the pattern of the parameter.
+# a current revision, so the tests use 1.1.0. The secret part of ExternalId is a fake value that
+# only has to match the pattern of the parameter. The part after the @ is the team ID of the CI
+# account, which the API checks on create. CI exports it as TEST_TEAM_ID.
+env: [TEST_TEAM_ID]
 values:
   integrationKey: aws-metrics-collector
   version: 1.1.0
@@ -13,11 +15,14 @@ values:
     IntegrationName: cxo-generated-e2e
     AwsRegions: [eu-north-1]
     Statistics: [Average]
-    ExternalId: cxo-e2e-fake-external-id@0
+    ExternalId: cxo-e2e-fake-external-id@1234567
     DiscoverNamespaces: false
     IncludeLinkedAccounts: false
     WithAggregations: false
     EnrichWithTags: true
+# A substitution replaces text inside a string. Include the @ so that the digits of AwsRoleArn stay as they are.
+substitutions:
+  '@1234567': '@@{env.TEST_TEAM_ID}'
 minimal:
   parameters: *parameters
 update:
@@ -37,7 +42,7 @@ upgrade:
       IntegrationName: cxo-upgrade-check
       AwsRegions: [eu-north-1]
       Statistics: [Average]
-      ExternalId: cxo-e2e-fake-external-id@0
+      ExternalId: cxo-e2e-fake-external-id@@{env.TEST_TEAM_ID}
       DiscoverNamespaces: false
       IncludeLinkedAccounts: false
       WithAggregations: false
