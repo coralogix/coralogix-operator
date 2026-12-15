@@ -146,6 +146,8 @@ lookup_and_run() {
     exit 1
   fi
   IFS=$'\t' read -r TEST_TEAM_ID SLACK_INTEGRATION_ID PD_INTEGRATION_ID <<< "$fields"
+  # The team ID is private, and the public log must not show it.
+  if [[ -n ${GITHUB_ACTIONS:-} ]]; then echo "::add-mask::$TEST_TEAM_ID"; fi
   export TEST_TEAM_ID SLACK_INTEGRATION_ID PD_INTEGRATION_ID
   "$@"
 }

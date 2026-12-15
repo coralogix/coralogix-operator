@@ -46,15 +46,23 @@ var integrationCoverageSpecs = []integrationCoverageSpec{
 		name: "full spec",
 		spec: `{
   "integrationKey": "aws-metrics-collector",
-  "version": "0.1.0",
+  "version": "1.1.0",
   "parameters": {
     "ApplicationName": "cxo",
-    "AwsRegion": "eu-north-1",
+    "AwsRegions": [
+      "eu-north-1"
+    ],
     "AwsRoleArn": "arn:aws:iam::123456789012:role/example-role",
+    "DiscoverNamespaces": false,
     "EnrichWithTags": true,
+    "ExternalId": "cxo-e2e-fake-external-id@1234567",
+    "IncludeLinkedAccounts": false,
     "IntegrationName": "cxo-generated-e2e",
     "MetricNamespaces": [
       "AWS/S3"
+    ],
+    "Statistics": [
+      "Average"
     ],
     "SubsystemName": "aws-metrics-collector",
     "WithAggregations": false
@@ -65,15 +73,23 @@ var integrationCoverageSpecs = []integrationCoverageSpec{
 		name: "minimal spec",
 		spec: `{
   "integrationKey": "aws-metrics-collector",
-  "version": "0.1.0",
+  "version": "1.1.0",
   "parameters": {
     "ApplicationName": "cxo",
-    "AwsRegion": "eu-north-1",
+    "AwsRegions": [
+      "eu-north-1"
+    ],
     "AwsRoleArn": "arn:aws:iam::123456789012:role/example-role",
+    "DiscoverNamespaces": false,
     "EnrichWithTags": true,
+    "ExternalId": "cxo-e2e-fake-external-id@1234567",
+    "IncludeLinkedAccounts": false,
     "IntegrationName": "cxo-generated-e2e",
     "MetricNamespaces": [
       "AWS/S3"
+    ],
+    "Statistics": [
+      "Average"
     ],
     "SubsystemName": "aws-metrics-collector",
     "WithAggregations": false
@@ -111,6 +127,7 @@ var _ = Describe("Integration coverage specs (generated)", func() {
 // that the e2e test sets.
 func newIntegrationCoverageCR(name, spec string) *coralogixv1alpha1.Integration {
 	cr := &coralogixv1alpha1.Integration{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "default"}}
+	// "@1234567" keeps the sample value: the test reads no environment.
 	decoder := json.NewDecoder(strings.NewReader(spec))
 	decoder.DisallowUnknownFields()
 	Expect(decoder.Decode(&cr.Spec)).To(Succeed())

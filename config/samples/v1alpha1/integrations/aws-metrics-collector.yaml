@@ -10,7 +10,7 @@ metadata:
   name: aws-metrics-collector
 spec:
   integrationKey: aws-metrics-collector
-  version: 0.1.0
+  version: 1.1.0
   parameters:
     ApplicationName: cxo
     SubsystemName: aws-metrics-collector
@@ -28,6 +28,12 @@ spec:
       - AWS/EC2
     AwsRoleArn: arn:aws:iam::123456789012:role/example-role
     IntegrationName: cxo-integration-setup
-    AwsRegion: eu-north-1
+    AwsRegions:
+      - eu-north-1
+    Statistics:
+      - Average
+    ExternalId: "<external-id-secret>@<coralogix-company-id>"
+    DiscoverNamespaces: false
+    IncludeLinkedAccounts: false
     WithAggregations: false
     EnrichWithTags: true

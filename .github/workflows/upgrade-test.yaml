@@ -134,7 +134,8 @@ jobs:
       - name: Create an Integration with the released operator
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
-        run: bash scripts/upgrade-check-integration.sh before
+        # The ExternalId ends with the team ID of the CI account, whose id the lookup exports.
+        run: bash .github/scripts/ci-account.sh lookup bash scripts/upgrade-check-integration.sh before
       - name: Create a Scope with the released operator
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
@@ -343,7 +344,7 @@ jobs:
       - name: Check the Integration of the released operator
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
-        run: bash scripts/upgrade-check-integration.sh after
+        run: bash .github/scripts/ci-account.sh lookup bash scripts/upgrade-check-integration.sh after
       - name: Check the Scope of the released operator
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
@@ -462,7 +463,7 @@ jobs:
         if: always()
         env:
           NAME: upgrade-test-${{ github.run_id }}-${{ inputs.operator_version }}
-        run: bash scripts/upgrade-check-integration.sh cleanup
+        run: bash .github/scripts/ci-account.sh lookup bash scripts/upgrade-check-integration.sh cleanup
       - name: Delete the Scope of the upgrade test
         if: always()
         env:

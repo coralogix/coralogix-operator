@@ -20,6 +20,7 @@ package e2e
 import (
 	"context"
 	"encoding/json"
+	"os"
 	"strings"
 	"time"
 
@@ -41,15 +42,23 @@ import (
 const (
 	integrationFullSpec = `{
   "integrationKey": "aws-metrics-collector",
-  "version": "0.1.0",
+  "version": "1.1.0",
   "parameters": {
     "ApplicationName": "cxo",
-    "AwsRegion": "eu-north-1",
+    "AwsRegions": [
+      "eu-north-1"
+    ],
     "AwsRoleArn": "arn:aws:iam::123456789012:role/example-role",
+    "DiscoverNamespaces": false,
     "EnrichWithTags": true,
+    "ExternalId": "cxo-e2e-fake-external-id@1234567",
+    "IncludeLinkedAccounts": false,
     "IntegrationName": "cxo-generated-e2e",
     "MetricNamespaces": [
       "AWS/S3"
+    ],
+    "Statistics": [
+      "Average"
     ],
     "SubsystemName": "aws-metrics-collector",
     "WithAggregations": false
@@ -57,15 +66,23 @@ const (
 }`
 	integrationMinimalSpec = `{
   "integrationKey": "aws-metrics-collector",
-  "version": "0.1.0",
+  "version": "1.1.0",
   "parameters": {
     "ApplicationName": "cxo",
-    "AwsRegion": "eu-north-1",
+    "AwsRegions": [
+      "eu-north-1"
+    ],
     "AwsRoleArn": "arn:aws:iam::123456789012:role/example-role",
+    "DiscoverNamespaces": false,
     "EnrichWithTags": true,
+    "ExternalId": "cxo-e2e-fake-external-id@1234567",
+    "IncludeLinkedAccounts": false,
     "IntegrationName": "cxo-generated-e2e",
     "MetricNamespaces": [
       "AWS/S3"
+    ],
+    "Statistics": [
+      "Average"
     ],
     "SubsystemName": "aws-metrics-collector",
     "WithAggregations": false
@@ -86,6 +103,7 @@ var _ = Describe("Integration (generated)", Ordered, func() {
 	)
 
 	BeforeAll(func() {
+		requireIntegrationEnv()
 		crClient = ClientsInstance.GetControllerRuntimeClient()
 		apiClient = newOpenAPIClientSet().Integrations()
 		fullName = uniqueName("e2e-integration")
@@ -160,10 +178,38 @@ func removeIntegrationGenerated(ctx context.Context, apiClient *integrationservi
 // newIntegrationGenerated returns a Integration with the spec that the JSON holds.
 func newIntegrationGenerated(name, spec string) *coralogixv1alpha1.Integration {
 	cr := &coralogixv1alpha1.Integration{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}}
+	spec = strings.ReplaceAll(spec, "@1234567", strings.ReplaceAll("@@{env.TEST_TEAM_ID}", "@{run}", name))
+	spec = expandIntegrationEnv(spec)
 	decoder := json.NewDecoder(strings.NewReader(spec))
 	decoder.DisallowUnknownFields()
 	Expect(decoder.Decode(&cr.Spec)).To(Succeed())
 	return cr
+}
+
+// requireIntegrationEnv skips the test when an environment variable that it reads is not set, and
+// fails it in CI, where the workflow must set each one.
+func requireIntegrationEnv() {
+	for _, name := range []string{"TEST_TEAM_ID"} {
+		if os.Getenv(name) != "" {
+			continue
+		}
+		if os.Getenv("CI") != "" {
+			Fail(name + " is not set")
+		}
+		Skip(name + " is not set")
+	}
+}
+
+// expandIntegrationEnv replaces each @{env.NAME} of a JSON spec with the value of the variable. The
+// placeholder is inside a JSON string, so the value is escaped for it: a quote, a backslash, or a
+// newline stays the exact character.
+func expandIntegrationEnv(spec string) string {
+	for _, name := range []string{"TEST_TEAM_ID"} {
+		quoted, err := json.Marshal(os.Getenv(name))
+		Expect(err).NotTo(HaveOccurred())
+		spec = strings.ReplaceAll(spec, "@{env."+name+"}", string(quoted[1:len(quoted)-1]))
+	}
+	return spec
 }
 
 // waitForIntegrationGenerated waits until the Integration is synced, and returns its id.
