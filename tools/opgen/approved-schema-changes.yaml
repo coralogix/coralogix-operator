@@ -4,6 +4,15 @@
 # and prints it as safe to remove, so it fails no later PR. An entry that the base does not hold
 # and no change uses still fails the check.
 changes:
+  - kind: IPAccess
+    path: spec.versions.v1alpha1.schema.openAPIV3Schema.properties.spec.properties.ipAccess
+    before: 6a7f71a05a1d45ad
+    after: 6b70c721232f11dd
+    reason: >-
+      Stricter. The API contract now limits the entries to 5000 in Create, Replace, and Get, and
+      the CRD takes that limit (maxItems 5000). A list above the limit now fails at admission
+      instead of in the reconcile. A stored object with more entries stays valid on Kubernetes
+      1.30 and newer (validation ratcheting) until its list changes.
   - kind: AlertScheduler
     path: spec.versions.v1alpha1.schema.openAPIV3Schema.properties.spec.properties.filter.properties.alerts[]
     before: e4e985f7d4fa0e65

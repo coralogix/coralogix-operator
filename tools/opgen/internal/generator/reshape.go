@@ -623,9 +623,22 @@ func responseMapsToLists(doc, schemas *yaml.Node, resource string, file *overrid
 		if description := mapValue(property, "description"); description != nil {
 			setMap(list, "description", description)
 		}
+		// The map holds one value for each item of the list, so its count limits are the limits
+		// of the list. The shared model then compares them with the limits of the requests.
+		for _, limit := range responseMapCountLimits {
+			if value := mapValue(property, limit.mapKey); value != nil {
+				setMap(list, limit.listKey, value)
+			}
+		}
 		setMap(properties, name, list)
 	}
 	return nil
+}
+
+// responseMapCountLimits maps the count limits of a response map to the limits of the same list.
+var responseMapCountLimits = []struct{ mapKey, listKey string }{
+	{"minProperties", "minItems"},
+	{"maxProperties", "maxItems"},
 }
 
 func responseMapIssue(field, format string, args ...any) error {

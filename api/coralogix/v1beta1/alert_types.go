@@ -246,7 +246,7 @@ type AlertDefCaseSettings struct {
 	// +kubebuilder:validation:MaxItems=1
 	EnrichmentQueries []AlertDefCaseEnrichmentQuery `json:"enrichmentQueries,omitempty"`
 
-	// Case settings that this alert sets for the cases that it creates. When omitted, the company case settings apply. Replace is a full overwrite: omitting overrides removes the overrides.
+	// Case settings that this alert sets for the cases that it creates. When omitted, the value from the labels or the company case settings applies. Replace is a full overwrite: omitting overrides removes the overrides.
 	// +optional
 	Overrides *AlertDefCaseSettingsOverrides `json:"overrides,omitempty"`
 }
@@ -296,11 +296,11 @@ type AlertDefCaseEnrichmentQuery struct {
 
 // AlertDefCaseSettingsOverrides is the AlertDefCaseSettingsOverrides object of the API.
 type AlertDefCaseSettingsOverrides struct {
-	// KPI thresholds for the cases that this alert creates. When omitted, the company KPI settings apply. When present, the value replaces the company KPI settings as a whole for these cases. An empty thresholds list turns off all KPI timers of these cases.
+	// KPI thresholds for the cases that this alert creates. When omitted, the value from the labels or the company case settings applies. When present, the value replaces it as a whole for these cases. An empty thresholds list turns off all KPI timers of these cases.
 	// +optional
 	Kpi *AlertDefCaseKpis `json:"kpi,omitempty"`
 
-	// Priority escalation settings for the cases that this alert creates. When omitted, the company priority escalation settings apply. When present, the value replaces the company settings as a whole for these cases. enabled set to false turns off escalation for these cases.
+	// Priority escalation settings for the cases that this alert creates. When omitted, the value from the labels or the company case settings applies. When present, the value replaces it as a whole for these cases. enabled set to false turns off escalation for these cases.
 	// +optional
 	PriorityEscalation *AlertDefCasePriorityEscalation `json:"priorityEscalation,omitempty"`
 }
