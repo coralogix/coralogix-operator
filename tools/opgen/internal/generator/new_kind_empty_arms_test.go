@@ -75,3 +75,38 @@ func TestNewKindShowsAnEmptyArmAsAMap(t *testing.T) {
 		t.Errorf("an arm with a field is not a struct with the field:\n%s", got)
 	}
 }
+
+// Every placement of a component that holds an empty arm gets the map form: the component is
+// reached through a reference, an allOf, the items of a list, the values of a map, or a nesting of
+// them. The test names no kind: it changes the type of the target property of the synthetic contract.
+func TestEmptyArmsAreFoundInEveryPlacement(t *testing.T) {
+	t.Parallel()
+	const ref = "{$ref: '#/components/schemas/PatchThingTarget'}"
+	placements := map[string]string{
+		"reference":         ref,
+		"allOf":             "{allOf: [" + ref + "], description: The target.}",
+		"array items":       "{type: array, items: " + ref + "}",
+		"map values":        "{type: object, additionalProperties: " + ref + "}",
+		"allOf of a map":    "{allOf: [{type: object, additionalProperties: " + ref + "}]}",
+		"map of arrays":     "{type: object, additionalProperties: {type: array, items: " + ref + "}}",
+		"array of maps":     "{type: array, items: {type: object, additionalProperties: " + ref + "}}",
+		"map of allOf maps": "{type: object, additionalProperties: {allOf: [" + ref + "]}}",
+	}
+	const anchor = "        kind: {$ref: '#/components/schemas/PatchThingKind'}\n        target: " + ref + "\n"
+	entry := kindEntry{Kind: "PatchThing", Resource: "PatchThing"}
+	for name, placement := range placements {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			contract := replaceOnce(t, emptyPrefixArm(t, syntheticContract(t)), anchor,
+				"        kind: {$ref: '#/components/schemas/PatchThingKind'}\n        target: "+placement+"\n")
+			doc, err := (&documents{raw: []byte(contract)}).forKind(entry, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			file := deriveEmptyArms(doc, entry, nil)
+			if file == nil || file.Field("PatchThingTarget", "prefix").EmptyObject != "map" {
+				t.Errorf("the empty arm below a %s has no map form: %+v", name, file)
+			}
+		})
+	}
+}

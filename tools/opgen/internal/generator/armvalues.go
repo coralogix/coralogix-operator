@@ -190,8 +190,9 @@ func knobRequirements(proxy *base.SchemaProxy) []knobRequirement {
 }
 
 // referenceOf is the component that a property holds: a direct reference, one inside an allOf of one
-// item (how the contract writes a property that has attributes beside its reference), or the item
-// of an array.
+// item (how the contract writes a property that has attributes beside its reference), the item of
+// an array, or the value of a map (additionalProperties). The forms nest: a map of lists of a
+// component reaches the component.
 func referenceOf(proxy *base.SchemaProxy) string {
 	if proxy == nil {
 		return ""
@@ -207,6 +208,8 @@ func referenceOf(proxy *base.SchemaProxy) string {
 		return referenceOf(schema.AllOf[0])
 	case schema.Items != nil && schema.Items.IsA():
 		return referenceOf(schema.Items.A)
+	case schema.AdditionalProperties != nil && schema.AdditionalProperties.IsA():
+		return referenceOf(schema.AdditionalProperties.A)
 	}
 	return ""
 }
