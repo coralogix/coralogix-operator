@@ -35,6 +35,9 @@ func deriveArmValues(doc docType, entry kindEntry, file *overrides.File) (*overr
 	if len(derived) == 0 {
 		return file, nil
 	}
+	if file == nil {
+		file = &overrides.File{Resource: entry.Resource, Mode: overrides.ModeNew}
+	}
 	out := *file
 	out.Types = maps.Clone(file.Types)
 	if out.Types == nil {
@@ -208,17 +211,24 @@ func referenceOf(proxy *base.SchemaProxy) string {
 	return ""
 }
 
-// deriveEmptyArms applies the kind-level emptyArms: map. For each oneOf arm of the contract whose
-// component has no fields, it gives the arm the emptyObject: map line, unless the file states one.
-// The arm is a struct again as soon as its component has a field, with no line to change. The
-// returned file is a copy, and a file without emptyArms comes back unchanged.
+// deriveEmptyArms applies the map form to each oneOf arm of the contract whose component has no
+// fields: it gives the arm the emptyObject: map line, unless the file states one. A kind that
+// states emptyArms: map gets it (an existing kind keeps its released struct arms without the key),
+// and so does a new kind, with or without a file, because a struct arm with no fields fails CRD
+// admission on Kubernetes 1.28 and older, which the live CI cluster runs. The arm is a struct again as
+// soon as its component has a field, with no line to change. The returned file is a copy, and a file
+// that gets no arm comes back unchanged.
 func deriveEmptyArms(doc docType, entry kindEntry, file *overrides.File) *overrides.File {
-	if file == nil || file.EmptyArms != "map" || doc.Components == nil || doc.Components.Schemas == nil {
+	newKind := file == nil || file.Mode == overrides.ModeNew
+	if (!newKind && file.EmptyArms != "map") || doc.Components == nil || doc.Components.Schemas == nil {
 		return file
 	}
 	arms := emptyArmsOf(doc, entry.Resource)
 	if len(arms) == 0 {
 		return file
+	}
+	if file == nil {
+		file = &overrides.File{Resource: entry.Resource, Mode: overrides.ModeNew}
 	}
 	out := *file
 	out.Types = maps.Clone(file.Types)
