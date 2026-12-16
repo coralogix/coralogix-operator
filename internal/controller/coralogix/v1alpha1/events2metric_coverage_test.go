@@ -57,7 +57,7 @@ var events2MetricCoverageSpecs = []events2MetricCoverageSpec{
         }
       ],
       "sourceField": "request_count",
-      "targetBaseMetricName": "alias_field_name"
+      "targetBaseMetricName": "sample-target-base-metric-name"
     }
   ],
   "metricLabels": [
@@ -157,7 +157,7 @@ var events2MetricCoverageSpecs = []events2MetricCoverageSpec{
         }
       ],
       "sourceField": "request_count",
-      "targetBaseMetricName": "alias_field_name"
+      "targetBaseMetricName": "sample-target-base-metric-name"
     }
   ],
   "metricLabels": [
@@ -217,7 +217,7 @@ var events2MetricCoverageSpecs = []events2MetricCoverageSpec{
         }
       ],
       "sourceField": "duration",
-      "targetBaseMetricName": "alias_field_name"
+      "targetBaseMetricName": "sample-target-base-metric-name"
     }
   ],
   "metricLabels": [
@@ -282,7 +282,6 @@ var _ = Describe("Events2Metric coverage specs (generated)", func() {
 // that the e2e test sets.
 func newEvents2MetricCoverageCR(name, spec string) *coralogixv1alpha1.Events2Metric {
 	cr := &coralogixv1alpha1.Events2Metric{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "default"}}
-	spec = strings.ReplaceAll(spec, "sample-name", strings.ReplaceAll("@{run}", "@{run}", name))
 	spec = strings.ReplaceAll(spec, "sample-target-base-metric-name", strings.ReplaceAll("@{run}", "@{run}", name))
 	decoder := json.NewDecoder(strings.NewReader(spec))
 	decoder.DisallowUnknownFields()

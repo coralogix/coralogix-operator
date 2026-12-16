@@ -68,7 +68,7 @@ var viewCoverageSpecs = []viewCoverageSpec{
   "timeSelection": {
     "customSelection": {
       "fromTime": "2024-01-25T11:31:43.152Z",
-      "toTime": "2024-01-01T01:00:00Z"
+      "toTime": "2024-01-25T11:35:43.152Z"
     }
   },
   "viewType": "logs"
@@ -86,7 +86,7 @@ var viewCoverageSpecs = []viewCoverageSpec{
   "timeSelection": {
     "customSelection": {
       "fromTime": "2024-01-25T11:31:43.152Z",
-      "toTime": "2024-01-01T01:00:00Z"
+      "toTime": "2024-01-25T11:35:43.152Z"
     }
   }
 }`,
@@ -153,7 +153,7 @@ var viewCoverageSpecs = []viewCoverageSpec{
   "timeSelection": {
     "customSelection": {
       "fromTime": "2024-01-25T11:31:43.152Z",
-      "toTime": "2024-01-01T01:00:00Z"
+      "toTime": "2024-01-25T11:35:43.152Z"
     }
   },
   "viewType": "archiveLogs"
@@ -190,7 +190,7 @@ var viewCoverageSpecs = []viewCoverageSpec{
   "timeSelection": {
     "customSelection": {
       "fromTime": "2024-01-25T11:31:43.152Z",
-      "toTime": "2024-01-01T01:00:00Z"
+      "toTime": "2024-01-25T11:35:43.152Z"
     }
   },
   "viewType": "archiveTemplates"

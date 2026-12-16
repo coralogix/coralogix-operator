@@ -1,6 +1,3 @@
-# A group name is unique in the team.
-substitutions:
-  sample-name: '@{run}'
 update:
   field: description
   value: updated by the generated e2e test

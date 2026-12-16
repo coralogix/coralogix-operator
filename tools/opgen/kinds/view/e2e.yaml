@@ -8,7 +8,6 @@ substitutions:
   view-folder-sample: '@{run}-folder'
 values:
   folder: {resourceRef: {name: view-folder-sample}}   # the generated ViewFolder sample
-  timeSelection.customSelection.toTime: '2024-01-01T01:00:00Z'   # after fromTime
   filters.filters.name: severity
   filters.filters.selectedValues: {ERROR: true}
 upgrade:

@@ -195,7 +195,6 @@ func removeSLOGenerated(ctx context.Context, apiClient *slosservice.SlosServiceA
 // newSLOGenerated returns a SLO with the spec that the JSON holds.
 func newSLOGenerated(name, spec string) *coralogixv1alpha1.SLO {
 	cr := &coralogixv1alpha1.SLO{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}}
-	spec = strings.ReplaceAll(spec, "sample-name", strings.ReplaceAll("@{run}", "@{run}", name))
 	decoder := json.NewDecoder(strings.NewReader(spec))
 	decoder.DisallowUnknownFields()
 	Expect(decoder.Decode(&cr.Spec)).To(Succeed())

@@ -13,7 +13,7 @@ spec:
           enabled: true
           targetMetricName: min_value
       sourceField: request_count
-      targetBaseMetricName: alias_field_name
+      targetBaseMetricName: sample-target-base-metric-name
   metricLabels:
     - sourceField: status
       targetLabel: alias_label_name

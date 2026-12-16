@@ -54,7 +54,7 @@ const (
         }
       ],
       "sourceField": "request_count",
-      "targetBaseMetricName": "alias_field_name"
+      "targetBaseMetricName": "sample-target-base-metric-name"
     }
   ],
   "metricLabels": [
@@ -182,7 +182,6 @@ func removeEvents2MetricGenerated(ctx context.Context, apiClient *events2metrics
 // newEvents2MetricGenerated returns a Events2Metric with the spec that the JSON holds.
 func newEvents2MetricGenerated(name, spec string) *coralogixv1alpha1.Events2Metric {
 	cr := &coralogixv1alpha1.Events2Metric{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}}
-	spec = strings.ReplaceAll(spec, "sample-name", strings.ReplaceAll("@{run}", "@{run}", name))
 	spec = strings.ReplaceAll(spec, "sample-target-base-metric-name", strings.ReplaceAll("@{run}", "@{run}", name))
 	decoder := json.NewDecoder(strings.NewReader(spec))
 	decoder.DisallowUnknownFields()
@@ -275,7 +274,7 @@ var events2MetricCoverageSteps = [][]string{
         }
       ],
       "sourceField": "request_count",
-      "targetBaseMetricName": "alias_field_name"
+      "targetBaseMetricName": "sample-target-base-metric-name"
     }
   ],
   "metricLabels": [
@@ -313,7 +312,7 @@ var events2MetricCoverageSteps = [][]string{
         }
       ],
       "sourceField": "duration",
-      "targetBaseMetricName": "alias_field_name"
+      "targetBaseMetricName": "sample-target-base-metric-name"
     }
   ],
   "metricLabels": [

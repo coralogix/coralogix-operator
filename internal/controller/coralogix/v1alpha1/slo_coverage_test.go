@@ -897,7 +897,6 @@ var _ = Describe("SLO coverage specs (generated)", func() {
 // that the e2e test sets.
 func newSLOCoverageCR(name, spec string) *coralogixv1alpha1.SLO {
 	cr := &coralogixv1alpha1.SLO{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "default"}}
-	spec = strings.ReplaceAll(spec, "sample-name", strings.ReplaceAll("@{run}", "@{run}", name))
 	decoder := json.NewDecoder(strings.NewReader(spec))
 	decoder.DisallowUnknownFields()
 	Expect(decoder.Decode(&cr.Spec)).To(Succeed())

@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/coralogix/coralogix-management-sdk/iac/model"
 	"go.yaml.in/yaml/v4"
@@ -447,6 +448,9 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 		})
 	}
 	e2e.OfflineMissing = offlineMissing
+	if err := unusedSubstitutions(file.Substitutions, sentTexts(full, minimal, steps, offline)); err != nil {
+		return nil, nil, nil, err
+	}
 	e2e.Untestable = v.cov.untestableReport()
 	for _, step := range steps {
 		var specs []string
@@ -613,6 +617,53 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 	return full, minimal, e2e, nil
 }
 
+// sentTexts are the JSON texts of the specs that a generated test applies the substitutions to: the
+// full spec, the minimal spec, and every copy of the live and the offline sweep. The fixtures, the
+// upgrade spec, and the sample get no substitution.
+func sentTexts(full, minimal *omap, steps [][]sweepCopy, offline []sweepCopy) []string {
+	texts := []string{full.json(), minimal.json()}
+	for _, step := range steps {
+		for _, c := range step {
+			texts = append(texts, c.spec.json())
+		}
+	}
+	for _, c := range offline {
+		texts = append(texts, c.spec.json())
+	}
+	return texts
+}
+
+// unusedSubstitutions fails when a substitution key is in no text that the tests send. The test
+// applies the keys in order to the JSON of each spec, so the check does the same: a key may match
+// text that an earlier substitution wrote. A key that matches nothing is a line that was written
+// against a value that the contract no longer generates, so the line has no effect and the API
+// sees the generated value.
+func unusedSubstitutions(subs map[string]string, texts []string) error {
+	order := sortedKeys(subs)
+	used := map[string]bool{}
+	for _, text := range texts {
+		for _, from := range order {
+			if strings.Contains(text, from) {
+				used[from] = true
+				text = strings.ReplaceAll(text, from, subs[from])
+			}
+		}
+	}
+	var unused []string
+	for _, from := range order {
+		if !used[from] {
+			unused = append(unused, from)
+		}
+	}
+	if len(unused) == 0 {
+		return nil
+	}
+	return &shapeError{code: codeE2EUnused, path: e2eFileName + ":substitutions." + unused[0], msg: fmt.Sprintf(
+		"no spec that a generated test sends holds the text of %d substitution key(s): %q. The line changes nothing, because the contract no longer generates that text (a new example, enum, or field). "+
+			"A kind that has a name field needs no line for it: the test sets that field to the name of the run. For another field, pin the value in a values line and key the substitution on the pinned text, so the line never depends on a contract example",
+		len(unused), unused)}
+}
+
 // specs makes up the full spec, the minimal spec, and the coverage steps. It fails when an accepted
 // enum value or oneOf arm is neither sent nor skipped.
 func (v *sampleValues) specs(d *kindData) (full, minimal *omap, steps [][]sweepCopy, err error) {
@@ -702,6 +753,7 @@ func (v *sampleValues) object(t *crType, prefix string, full bool) (*omap, error
 	plan := v.planRules(t, prefix, full, fields, skip, selected)
 	made := map[*crField]any{}
 	dateTimes := 0
+	var latest time.Time // the latest date-time that an earlier field of the object holds
 	patterned := map[string]int{}
 	build := func(f *crField) error {
 		if err := v.skippedArm(plan, f); err != nil {
@@ -739,8 +791,13 @@ func (v *sampleValues) object(t *crType, prefix string, full bool) (*omap, error
 		if text, ok := value.(string); ok && text == sampleDateTime && f.typ != nil && f.typ.Format == "date-time" && !fromKnob {
 			// Fields of one object that make a range, such as from and to, must not be equal: the
 			// API rejects a range that is empty or reversed. Each date-time field is one hour later.
-			value = sampleDateTimeAt(dateTimes)
+			value = laterDateTime(sampleDateTimeAt(dateTimes), latest)
 			dateTimes++
+		}
+		if text, ok := value.(string); ok && f.typ != nil && f.typ.Format == "date-time" {
+			if at, err := time.Parse(time.RFC3339, text); err == nil && at.After(latest) {
+				latest = at
+			}
 		}
 		made[f] = value
 		return nil
@@ -1329,6 +1386,18 @@ func quantityValue(n float64) any {
 
 // sampleDateTime is the made-up value of a date-time field.
 const sampleDateTime = "2024-01-01T00:00:00Z"
+
+// laterDateTime returns the made-up date-time text, or the hour after latest when the made-up one is
+// not after it. An earlier field of the object may hold a contract example that is later than the
+// made-up date-time, such as a from field with an example and a to field with none: the range must
+// not be reversed, because the API rejects it. A zero latest changes nothing.
+func laterDateTime(text string, latest time.Time) string {
+	at, err := time.Parse(time.RFC3339, text)
+	if err != nil || latest.IsZero() || at.After(latest) {
+		return text
+	}
+	return latest.UTC().Add(time.Hour).Format("2006-01-02T15:04:05Z")
+}
 
 // sampleDateTimeAt is the made-up date-time that is n hours after sampleDateTime.
 func sampleDateTimeAt(n int) string {

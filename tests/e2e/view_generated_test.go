@@ -65,7 +65,7 @@ const (
   "timeSelection": {
     "customSelection": {
       "fromTime": "2024-01-25T11:31:43.152Z",
-      "toTime": "2024-01-01T01:00:00Z"
+      "toTime": "2024-01-25T11:35:43.152Z"
     }
   },
   "viewType": "logs"
@@ -75,7 +75,7 @@ const (
   "timeSelection": {
     "customSelection": {
       "fromTime": "2024-01-25T11:31:43.152Z",
-      "toTime": "2024-01-01T01:00:00Z"
+      "toTime": "2024-01-25T11:35:43.152Z"
     }
   }
 }`
@@ -275,7 +275,7 @@ var viewCoverageSteps = [][]string{
   "timeSelection": {
     "customSelection": {
       "fromTime": "2024-01-25T11:31:43.152Z",
-      "toTime": "2024-01-01T01:00:00Z"
+      "toTime": "2024-01-25T11:35:43.152Z"
     }
   },
   "viewType": "archiveLogs"
@@ -304,7 +304,7 @@ var viewCoverageSteps = [][]string{
   "timeSelection": {
     "customSelection": {
       "fromTime": "2024-01-25T11:31:43.152Z",
-      "toTime": "2024-01-01T01:00:00Z"
+      "toTime": "2024-01-25T11:35:43.152Z"
     }
   },
   "viewType": "archiveTemplates"

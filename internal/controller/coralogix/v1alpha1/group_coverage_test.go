@@ -112,7 +112,6 @@ var _ = Describe("Group coverage specs (generated)", func() {
 // that the e2e test sets.
 func newGroupCoverageCR(name, spec string) *coralogixv1alpha1.Group {
 	cr := &coralogixv1alpha1.Group{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "default"}}
-	spec = strings.ReplaceAll(spec, "sample-name", strings.ReplaceAll("@{run}", "@{run}", name))
 	decoder := json.NewDecoder(strings.NewReader(spec))
 	decoder.DisallowUnknownFields()
 	Expect(decoder.Decode(&cr.Spec)).To(Succeed())
