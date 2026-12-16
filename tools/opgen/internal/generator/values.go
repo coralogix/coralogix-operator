@@ -57,9 +57,10 @@ type e2eFile struct {
 	SkipValues map[string]e2eSkipValues `yaml:"skipValues"`
 	// SkipChoices lists oneOf arms that no test sends, by component, with the reason.
 	SkipChoices map[string]e2eSkipChoices `yaml:"skipChoices"`
-	// Distinct lists enum fields below the items of a list. The generated specs give each item of
-	// the list another value of the field, in contract order, for an API that rejects two items with
-	// the same value, such as the priority of the rules of an alert. A path has no index.
+	// Distinct lists enum or integer fields below the items of a list. The generated specs give each
+	// item of the list another value of the field, in contract order (an integer counts up from its
+	// minimum), for an API that rejects two items with the same value, such as the priority of the
+	// rules of an alert, or the display order of the codes of a list. A path has no index.
 	Distinct []string `yaml:"distinct"`
 	// SameGroup maps enum fields below the items of a list to groups of their accepted values. The
 	// items of one list in a generated spec take values of one group only, for an API that rejects
@@ -849,7 +850,7 @@ func (v *sampleValues) field(f *crField, path string, full bool) (any, error) {
 		// its parts become fixed values of their own, and only the forced subtree is rebuilt.
 		v.keepFixedParts(path, value)
 	}
-	if takesExample(f) && !armForced && !planned {
+	if takesExample(f) && !armForced && !planned && v.distinctScopeOf(path) == nil {
 		return exampleValue(f, path)
 	}
 	if f.joinedBy != "" {
@@ -891,6 +892,10 @@ func (v *sampleValues) item(f *crField, t *model.Type, path string, full bool) (
 	case model.Integer:
 		if f.intNames != nil {
 			return f.intNames.Values[0].Name, nil
+		}
+		if scope := v.distinctScopeOf(path); scope != nil {
+			n, _ := strconv.ParseInt(v.pickDistinct(f, path, scope), 10, 64)
+			return n, nil
 		}
 		return integerValue(t), nil
 	case model.Number:

@@ -463,3 +463,100 @@ func TestOfflineCoverageNeedsASkip(t *testing.T) {
 		t.Error("a kind without a skip has an offline copy")
 	}
 }
+
+// priorityPair is a spec with two fields of one enum component: from, which an e2e.yaml line fixes,
+// and priority, which nothing fixes.
+func priorityPair(values ...string) *kindData {
+	spec := &crType{Name: "ThingSpec", Fields: []*crField{
+		enumField("from", "Priority", values...),
+		enumField("priority", "Priority", values...),
+	}}
+	return &kindData{Kind: "Thing", Spec: spec}
+}
+
+// A values line fixes one field of a shared enum. The other field of the enum is still swept, so every
+// value is covered with no skip, and a value that the contract adds later is swept in the unfixed field
+// with no new line in e2e.yaml.
+func TestFixedFieldOfASharedEnumNeedsNoLineForNewValues(t *testing.T) {
+	t.Parallel()
+	file := func() *e2eFile { return &e2eFile{Values: map[string]any{"from": "p2"}} }
+	for _, values := range [][]string{{"p1", "p2", "p3"}, {"p1", "p2", "p3", "p4_added_later"}} {
+		steps, v, err := specsOf(t, priorityPair(values...), file())
+		if err != nil {
+			t.Fatalf("values %v: %v", values, err)
+		}
+		if missing := v.cov.missing(); len(missing) != 0 {
+			t.Fatalf("values %v: the sweep left %v", values, missing)
+		}
+		all := stepsJSON(t, steps)
+		for _, value := range values {
+			if value == "p2" || value == values[0] { // p2 is fixed; the first value is in the full spec
+				continue
+			}
+			if !strings.Contains(all, `"priority":"`+value+`"`) {
+				t.Errorf("values %v: no step sends priority %s: %s", values, value, all)
+			}
+		}
+		if strings.Contains(all, `"from":"p1"`) || strings.Contains(all, `"from":"p3"`) {
+			t.Errorf("values %v: the fixed field must stay p2: %s", values, all)
+		}
+	}
+}
+
+// codesSpec is a list of items with an enum and a bounded integer that the API needs unique in the list.
+func codesSpec(kinds ...string) *kindData {
+	order := &crField{API: "order", JSON: "order", GoName: "Order", Optional: true, typ: &model.Type{Kind: model.Integer, Minimum: ptr(0.0), Maximum: ptr(100.0)}}
+	item := &crType{schema: "Code", Fields: []*crField{enumField("kind", "Kind", kinds...), order}}
+	spec := &crType{Name: "ThingSpec", Fields: []*crField{listOf(objectField("codes", model.Object, item))}}
+	return &kindData{Kind: "Thing", Spec: spec}
+}
+
+// distinct on an integer field gives each item of the list another number. A value that the
+// contract adds later is swept with no new line, because the numbers do not name the values.
+func TestDistinctIntegerGivesEachItemAnotherNumber(t *testing.T) {
+	t.Parallel()
+	for _, kinds := range [][]string{{"a", "b", "c"}, {"a", "b", "c", "added_later", "added_too"}} {
+		steps, v, err := specsOf(t, codesSpec(kinds...), &e2eFile{Distinct: []string{"codes.order"}})
+		if err != nil {
+			t.Fatalf("kinds %v: %v", kinds, err)
+		}
+		if missing := v.cov.missing(); len(missing) != 0 {
+			t.Fatalf("kinds %v: the sweep left %v", kinds, missing)
+		}
+		for _, step := range steps {
+			for _, c := range step {
+				items, _ := c.spec.get("codes").([]any)
+				seen := map[int64]bool{}
+				for _, item := range items {
+					n, ok := item.(*omap).get("order").(int64)
+					if !ok || seen[n] {
+						t.Fatalf("kinds %v: items %s do not hold distinct integer orders", kinds, specJSON(c.spec))
+					}
+					seen[n] = true
+				}
+			}
+		}
+	}
+}
+
+// Without the key the items repeat the number: the key is what makes them differ.
+func TestIntegerWithoutDistinctRepeats(t *testing.T) {
+	t.Parallel()
+	steps, _, err := specsOf(t, codesSpec("a", "b", "c"), &e2eFile{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if all := stepsJSON(t, steps); strings.Contains(all, `"order":1`) {
+		t.Errorf("no key, so no item may count up: %s", all)
+	}
+}
+
+// distinct refuses a field that is neither an enum nor an integer.
+func TestDistinctRefusesAString(t *testing.T) {
+	t.Parallel()
+	text := &crField{API: "text", JSON: "text", GoName: "Text", Optional: true, typ: &model.Type{Kind: model.String}}
+	item := &crType{schema: "Code", Fields: []*crField{text}}
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{listOf(objectField("codes", model.Object, item))}}}
+	_, _, err := specsOf(t, d, &e2eFile{Distinct: []string{"codes.text"}})
+	wantShapeCode(t, err, codeE2EDistinctInvalid)
+}
