@@ -74,9 +74,9 @@ var presetCoverageSpecs = []presetCoverageSpec{
     }
   ],
   "connectorType": "genericHttps",
-  "description": "sample-description",
+  "description": "Custom preset for alerts",
   "entityType": "alerts",
-  "name": "sample-name",
+  "name": "My Preset",
   "parentId": "preset_system_generic_https_alerts_empty"
 }`,
 		expect: []string{
@@ -90,9 +90,9 @@ var presetCoverageSpecs = []presetCoverageSpec{
 		name: "minimal spec",
 		spec: `{
   "connectorType": "genericHttps",
-  "description": "sample-description",
+  "description": "Custom preset for alerts",
   "entityType": "alerts",
-  "name": "sample-name",
+  "name": "My Preset",
   "parentId": "preset_system_generic_https_alerts_empty",
   "configOverrides": [
     {
@@ -141,9 +141,9 @@ var presetCoverageSpecs = []presetCoverageSpec{
     }
   ],
   "connectorType": "slack",
-  "description": "sample-description",
+  "description": "Custom preset for alerts",
   "entityType": "alerts",
-  "name": "sample-name",
+  "name": "My Preset",
   "parentId": "preset_system_slack_alerts_basic"
 }`,
 		expect: []string{
@@ -180,9 +180,9 @@ var presetCoverageSpecs = []presetCoverageSpec{
     }
   ],
   "connectorType": "genericHttps",
-  "description": "sample-description",
+  "description": "Custom preset for alerts",
   "entityType": "cases",
-  "name": "sample-name",
+  "name": "My Preset",
   "parentId": "preset_system_generic_https_cases_empty"
 }`,
 		expect: []string{
@@ -215,9 +215,9 @@ var presetCoverageSpecs = []presetCoverageSpec{
     }
   ],
   "connectorType": "pagerDuty",
-  "description": "sample-description",
+  "description": "Custom preset for alerts",
   "entityType": "alerts",
-  "name": "sample-name",
+  "name": "My Preset",
   "parentId": "preset_system_pagerduty_alerts_basic"
 }`,
 		expect: []string{
@@ -250,9 +250,9 @@ var presetCoverageSpecs = []presetCoverageSpec{
     }
   ],
   "connectorType": "pagerDutyIncidents",
-  "description": "sample-description",
+  "description": "Custom preset for alerts",
   "entityType": "cases",
-  "name": "sample-name",
+  "name": "My Preset",
   "parentId": "preset_system_pagerduty_incidents_cases_basic"
 }`,
 		expect: []string{
@@ -285,9 +285,9 @@ var presetCoverageSpecs = []presetCoverageSpec{
     }
   ],
   "connectorType": "email",
-  "description": "sample-description",
+  "description": "Custom preset for alerts",
   "entityType": "alerts",
-  "name": "sample-name",
+  "name": "My Preset",
   "parentId": "preset_system_email_alerts"
 }`,
 		expect: []string{
@@ -320,9 +320,9 @@ var presetCoverageSpecs = []presetCoverageSpec{
     }
   ],
   "connectorType": "microsoftTeams",
-  "description": "sample-description",
+  "description": "Custom preset for alerts",
   "entityType": "cases",
-  "name": "sample-name",
+  "name": "My Preset",
   "parentId": "preset_system_microsoft_teams_cases_basic"
 }`,
 		expect: []string{
@@ -359,9 +359,9 @@ var presetCoverageSpecs = []presetCoverageSpec{
     }
   ],
   "connectorType": "eventBridge",
-  "description": "sample-description",
+  "description": "Custom preset for alerts",
   "entityType": "cases",
-  "name": "sample-name",
+  "name": "My Preset",
   "parentId": "preset_system_eventbridge_cases_basic"
 }`,
 		expect: []string{
@@ -394,9 +394,9 @@ var presetCoverageSpecs = []presetCoverageSpec{
     }
   ],
   "connectorType": "zendesk",
-  "description": "sample-description",
+  "description": "Custom preset for alerts",
   "entityType": "cases",
-  "name": "sample-name",
+  "name": "My Preset",
   "parentId": "preset_system_zendesk_cases_basic"
 }`,
 		expect: []string{
@@ -429,9 +429,9 @@ var presetCoverageSpecs = []presetCoverageSpec{
     }
   ],
   "connectorType": "incidentIo",
-  "description": "sample-description",
+  "description": "Custom preset for alerts",
   "entityType": "cases",
-  "name": "sample-name",
+  "name": "My Preset",
   "parentId": "preset_system_incident_io_cases_basic"
 }`,
 		expect: []string{

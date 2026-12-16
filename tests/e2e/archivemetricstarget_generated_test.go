@@ -47,9 +47,9 @@ import (
 const (
 	archiveMetricsTargetFullSpec = `{
   "resolutionPolicy": {
-    "fiveMinutesResolution": 0,
-    "oneHourResolution": 0,
-    "rawResolution": 0
+    "fiveMinutesResolution": 2,
+    "oneHourResolution": 3,
+    "rawResolution": 1
   },
   "s3Target": {
     "bucketName": "e2e-archive-metrics-bucket",

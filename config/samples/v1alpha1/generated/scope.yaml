@@ -6,8 +6,8 @@ metadata:
   name: scope-sample
 spec:
   defaultExpression: <v1>true
-  description: sample-description
-  name: sample-display-name
+  description: The best scope
+  name: my-scope
   filters:
     - entityType: logs
       expression: <v1>subsystemName == 'e2e'

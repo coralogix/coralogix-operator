@@ -97,7 +97,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -136,7 +136,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -145,7 +145,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -153,7 +153,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         }
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ]
     }
   }
@@ -244,7 +244,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -275,18 +275,18 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "priority": "p2",
   "alertType": {
     "logsThreshold": {
-      "evaluationDelayMs": 0,
+      "evaluationDelayMs": 60000,
       "logsFilter": {
         "simpleFilter": {
           "labelFilters": {
             "applicationName": [
               {
                 "operation": "endsWith",
-                "value": "sample-value"
+                "value": "my-app"
               },
               {
                 "operation": "startsWith",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -298,7 +298,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -310,13 +310,13 @@ var alertCoverageSpecs = []alertCoverageSpec{
         "state": "ok"
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
           "condition": {
             "logsThresholdConditionType": "lessThan",
-            "threshold": 1,
+            "threshold": 100,
             "timeWindow": {
               "specificValue": "10m"
             }
@@ -328,7 +328,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "logsThresholdConditionType": "lessThan",
-            "threshold": 1,
+            "threshold": 100,
             "timeWindow": {
               "specificValue": "15m"
             }
@@ -340,7 +340,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "logsThresholdConditionType": "lessThan",
-            "threshold": 1,
+            "threshold": 100,
             "timeWindow": {
               "specificValue": "20m"
             }
@@ -352,7 +352,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "logsThresholdConditionType": "lessThan",
-            "threshold": 1,
+            "threshold": 100,
             "timeWindow": {
               "specificValue": "30m"
             }
@@ -450,7 +450,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -483,12 +483,12 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "priority": "p1",
   "alertType": {
     "metricThreshold": {
-      "evaluationDelayMs": 0,
+      "evaluationDelayMs": 60000,
       "metricFilter": {
-        "promql": "sample-promql"
+        "promql": "avg_over_time(metric_name[5m]) \u003e 10"
       },
       "missingValues": {
-        "minNonNullValuesPct": 0
+        "minNonNullValuesPct": 80
       },
       "noDataPolicy": {
         "autoRetireSeconds": 60,
@@ -498,11 +498,11 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "conditionType": "lessThan",
-            "forOverPct": 0,
+            "forOverPct": 80,
             "ofTheLast": {
               "specificValue": "1h"
             },
-            "threshold": 1
+            "threshold": 100
           },
           "override": {
             "priority": "p1"
@@ -511,11 +511,11 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "conditionType": "lessThan",
-            "forOverPct": 0,
+            "forOverPct": 80,
             "ofTheLast": {
               "dynamicDuration": "45m"
             },
-            "threshold": 1
+            "threshold": 100
           },
           "override": {
             "priority": "p2"
@@ -524,11 +524,11 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "conditionType": "lessThan",
-            "forOverPct": 0,
+            "forOverPct": 80,
             "ofTheLast": {
               "specificValue": "2h"
             },
-            "threshold": 1
+            "threshold": 100
           },
           "override": {
             "priority": "p3"
@@ -537,11 +537,11 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "conditionType": "lessThan",
-            "forOverPct": 0,
+            "forOverPct": 80,
             "ofTheLast": {
               "specificValue": "4h"
             },
-            "threshold": 1
+            "threshold": 100
           },
           "override": {
             "priority": "p4"
@@ -629,7 +629,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -668,7 +668,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -677,19 +677,19 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
           "luceneQuery": "sample-lucene-query"
         }
       },
-      "denominatorAlias": "sample-denominator-alias",
-      "evaluationDelayMs": 0,
+      "denominatorAlias": "denominator_alias",
+      "evaluationDelayMs": 60000,
       "groupByFor": "numeratorOnly",
       "ignoreInfinity": true,
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "numerator": {
         "simpleFilter": {
@@ -697,7 +697,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -706,19 +706,19 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
           "luceneQuery": "sample-lucene-query"
         }
       },
-      "numeratorAlias": "sample-numerator-alias",
+      "numeratorAlias": "numerator_alias",
       "rules": [
         {
           "condition": {
             "conditionType": "lessThan",
-            "threshold": 1,
+            "threshold": 10,
             "timeWindow": {
               "specificValue": "1h"
             }
@@ -730,7 +730,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "conditionType": "lessThan",
-            "threshold": 1,
+            "threshold": 10,
             "timeWindow": {
               "specificValue": "2h"
             }
@@ -742,7 +742,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "conditionType": "lessThan",
-            "threshold": 1,
+            "threshold": 10,
             "timeWindow": {
               "specificValue": "4h"
             }
@@ -754,7 +754,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "conditionType": "lessThan",
-            "threshold": 1,
+            "threshold": 10,
             "timeWindow": {
               "specificValue": "6h"
             }
@@ -845,7 +845,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -879,7 +879,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "alertType": {
     "tracingThreshold": {
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
@@ -900,25 +900,29 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               },
               {
                 "operation": "endsWith",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               },
               {
                 "operation": "startsWith",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               },
               {
                 "operation": "isNot",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -926,7 +930,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -934,7 +939,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -943,17 +949,19 @@ var alertCoverageSpecs = []alertCoverageSpec{
                 "filterType": {
                   "operation": "includes",
                   "values": [
-                    "sample-values"
+                    "value1",
+                    "value2"
                   ]
                 },
-                "key": "sample-key"
+                "key": "span.field.key"
               }
             ],
             "subsystemName": [
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ]
@@ -1030,7 +1038,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -1069,7 +1077,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -1078,7 +1086,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -1086,7 +1094,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         }
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
@@ -1098,7 +1106,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
           }
         }
       ],
-      "uniqueCountKeypath": "sample-unique-count-keypath"
+      "uniqueCountKeypath": "obj.field"
     }
   }
 }`,
@@ -1167,7 +1175,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -1200,7 +1208,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "priority": "p1",
   "alertType": {
     "logsTimeRelativeThreshold": {
-      "evaluationDelayMs": 0,
+      "evaluationDelayMs": 60000,
       "ignoreInfinity": true,
       "logsFilter": {
         "simpleFilter": {
@@ -1208,7 +1216,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -1217,7 +1225,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -1225,7 +1233,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         }
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
@@ -1349,7 +1357,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -1385,20 +1393,20 @@ var alertCoverageSpecs = []alertCoverageSpec{
       "anomalyAlertSettings": {
         "percentageOfDeviation": 1
       },
-      "evaluationDelayMs": 0,
+      "evaluationDelayMs": 60000,
       "metricFilter": {
-        "promql": "sample-promql"
+        "promql": "avg_over_time(metric_name[5m]) \u003e 10"
       },
       "rules": [
         {
           "condition": {
             "conditionType": "lessThanUsual",
-            "forOverPct": 0,
-            "minNonNullValuesPct": 0,
+            "forOverPct": 20,
+            "minNonNullValuesPct": 10,
             "ofTheLast": {
               "specificValue": "5m"
             },
-            "threshold": 1
+            "threshold": 10
           }
         }
       ]
@@ -1470,7 +1478,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -1492,8 +1500,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
       "dataprimeQuery": {
         "query": "source logs | groupby $l.applicationName aggregate count() as errors"
       },
-      "evaluationDelayMs": 0,
-      "evaluationPeriodMinutes": 1,
+      "evaluationDelayMs": 300000,
+      "evaluationPeriodMinutes": 10,
       "noDataPolicy": {
         "autoRetireSeconds": 60,
         "state": "keepLast"
@@ -1502,7 +1510,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       "rules": [
         {
           "condition": {
-            "countThreshold": 0,
+            "countThreshold": 10,
             "expression": "errors \u003e 100"
           },
           "override": {
@@ -1510,7 +1518,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
           }
         }
       ],
-      "timeframeMinutes": 1
+      "timeframeMinutes": 60
     }
   }
 }`,
@@ -1577,7 +1585,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -1613,14 +1621,14 @@ var alertCoverageSpecs = []alertCoverageSpec{
       "anomalyAlertSettings": {
         "percentageOfDeviation": 1
       },
-      "evaluationDelayMs": 0,
+      "evaluationDelayMs": 60000,
       "logsFilter": {
         "simpleFilter": {
           "labelFilters": {
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -1629,7 +1637,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -1637,13 +1645,13 @@ var alertCoverageSpecs = []alertCoverageSpec{
         }
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
           "condition": {
             "conditionType": "moreThanUsual",
-            "minimumThreshold": 1,
+            "minimumThreshold": 10,
             "timeWindow": {
               "specificValue": "1h"
             }
@@ -1718,7 +1726,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -1757,7 +1765,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -1766,7 +1774,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -1774,12 +1782,12 @@ var alertCoverageSpecs = []alertCoverageSpec{
         }
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
           "condition": {
-            "keypathToTrack": "sample-keypath-to-track",
+            "keypathToTrack": "metadata.field",
             "timeWindow": {
               "specificValue": "24h"
             }
@@ -1854,7 +1862,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -1876,8 +1884,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
       "dataprimeQuery": {
         "query": "source logs | filter $m.severity == Severity.ERROR | aggregate count() as errors"
       },
-      "evaluationDelayMs": 0,
-      "evaluationPeriodMinutes": 1,
+      "evaluationDelayMs": 300000,
+      "evaluationPeriodMinutes": 10,
       "noDataPolicy": {
         "autoRetireSeconds": 60,
         "state": "noData"
@@ -1886,7 +1894,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       "rules": [
         {
           "condition": {
-            "threshold": 1
+            "threshold": 100
           },
           "override": {
             "priority": "p1"
@@ -1894,7 +1902,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         }
       ],
       "targetColumn": "errors",
-      "timeframeMinutes": 1,
+      "timeframeMinutes": 60,
       "useRowsAsPermutations": true
     }
   }
@@ -1962,7 +1970,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -2090,7 +2098,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -2216,7 +2224,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -2238,8 +2246,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
       "dataprimeQuery": {
         "query": "source logs | groupby $l.applicationName aggregate count() as errors"
       },
-      "evaluationDelayMs": 0,
-      "evaluationPeriodMinutes": 1,
+      "evaluationDelayMs": 300000,
+      "evaluationPeriodMinutes": 10,
       "noDataPolicy": {
         "autoRetireSeconds": 60,
         "state": "ok"
@@ -2248,7 +2256,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       "rules": [
         {
           "condition": {
-            "countThreshold": 0,
+            "countThreshold": 10,
             "expression": "errors \u003e 100"
           },
           "override": {
@@ -2256,7 +2264,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
           }
         }
       ],
-      "timeframeMinutes": 1
+      "timeframeMinutes": 60
     }
   }
 }`,
@@ -2323,7 +2331,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -2345,8 +2353,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
       "dataprimeQuery": {
         "query": "source logs | groupby $l.applicationName aggregate count() as errors"
       },
-      "evaluationDelayMs": 0,
-      "evaluationPeriodMinutes": 1,
+      "evaluationDelayMs": 300000,
+      "evaluationPeriodMinutes": 10,
       "noDataPolicy": {
         "autoRetireSeconds": 60,
         "state": "ok"
@@ -2355,7 +2363,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       "rules": [
         {
           "condition": {
-            "countThreshold": 0,
+            "countThreshold": 10,
             "expression": "errors \u003e 100"
           },
           "override": {
@@ -2363,7 +2371,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
           }
         }
       ],
-      "timeframeMinutes": 1
+      "timeframeMinutes": 60
     }
   }
 }`,
@@ -2430,7 +2438,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -2452,8 +2460,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
       "dataprimeQuery": {
         "query": "source logs | groupby $l.applicationName aggregate count() as errors"
       },
-      "evaluationDelayMs": 0,
-      "evaluationPeriodMinutes": 1,
+      "evaluationDelayMs": 300000,
+      "evaluationPeriodMinutes": 10,
       "noDataPolicy": {
         "autoRetireSeconds": 60,
         "state": "ok"
@@ -2462,7 +2470,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       "rules": [
         {
           "condition": {
-            "countThreshold": 0,
+            "countThreshold": 10,
             "expression": "errors \u003e 100"
           },
           "override": {
@@ -2470,7 +2478,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
           }
         }
       ],
-      "timeframeMinutes": 1
+      "timeframeMinutes": 60
     }
   }
 }`,
@@ -2537,7 +2545,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -2571,7 +2579,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "alertType": {
     "tracingImmediate": {
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "tracingFilter": {
         "simple": {
@@ -2581,7 +2589,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -2589,7 +2598,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -2597,7 +2607,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -2606,17 +2617,19 @@ var alertCoverageSpecs = []alertCoverageSpec{
                 "filterType": {
                   "operation": "includes",
                   "values": [
-                    "sample-values"
+                    "value1",
+                    "value2"
                   ]
                 },
-                "key": "sample-key"
+                "key": "span.field.key"
               }
             ],
             "subsystemName": [
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ]
@@ -2689,7 +2702,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -2722,9 +2735,9 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "priority": "p1",
   "alertType": {
     "metricThreshold": {
-      "evaluationDelayMs": 0,
+      "evaluationDelayMs": 60000,
       "metricFilter": {
-        "promql": "sample-promql"
+        "promql": "avg_over_time(metric_name[5m]) \u003e 10"
       },
       "missingValues": {
         "replaceWithZero": true
@@ -2737,11 +2750,11 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "conditionType": "lessThanOrEquals",
-            "forOverPct": 0,
+            "forOverPct": 80,
             "ofTheLast": {
               "specificValue": "10m"
             },
-            "threshold": 1
+            "threshold": 100
           },
           "override": {
             "priority": "p1"
@@ -2750,11 +2763,11 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "conditionType": "lessThanOrEquals",
-            "forOverPct": 0,
+            "forOverPct": 80,
             "ofTheLast": {
               "specificValue": "15m"
             },
-            "threshold": 1
+            "threshold": 100
           },
           "override": {
             "priority": "p2"
@@ -2763,11 +2776,11 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "conditionType": "lessThanOrEquals",
-            "forOverPct": 0,
+            "forOverPct": 80,
             "ofTheLast": {
               "specificValue": "20m"
             },
-            "threshold": 1
+            "threshold": 100
           },
           "override": {
             "priority": "p3"
@@ -2776,11 +2789,11 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "conditionType": "lessThanOrEquals",
-            "forOverPct": 0,
+            "forOverPct": 80,
             "ofTheLast": {
               "specificValue": "30m"
             },
-            "threshold": 1
+            "threshold": 100
           },
           "override": {
             "priority": "p4"
@@ -2868,7 +2881,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -2907,7 +2920,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -2916,7 +2929,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -2924,7 +2937,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         }
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
@@ -2936,7 +2949,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
           }
         }
       ],
-      "uniqueCountKeypath": "sample-unique-count-keypath"
+      "uniqueCountKeypath": "obj.field"
     }
   }
 }`,
@@ -3005,7 +3018,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -3039,7 +3052,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "alertType": {
     "tracingThreshold": {
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
@@ -3060,7 +3073,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -3068,7 +3082,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -3076,7 +3091,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -3085,17 +3101,19 @@ var alertCoverageSpecs = []alertCoverageSpec{
                 "filterType": {
                   "operation": "includes",
                   "values": [
-                    "sample-values"
+                    "value1",
+                    "value2"
                   ]
                 },
-                "key": "sample-key"
+                "key": "span.field.key"
               }
             ],
             "subsystemName": [
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ]
@@ -3169,7 +3187,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -3208,7 +3226,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -3217,7 +3235,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -3225,7 +3243,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         }
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
@@ -3237,7 +3255,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
           }
         }
       ],
-      "uniqueCountKeypath": "sample-unique-count-keypath"
+      "uniqueCountKeypath": "obj.field"
     }
   }
 }`,
@@ -3306,7 +3324,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -3345,7 +3363,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -3354,19 +3372,19 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
           "luceneQuery": "sample-lucene-query"
         }
       },
-      "denominatorAlias": "sample-denominator-alias",
-      "evaluationDelayMs": 0,
+      "denominatorAlias": "denominator_alias",
+      "evaluationDelayMs": 60000,
       "groupByFor": "denominatorOnly",
       "ignoreInfinity": true,
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "numerator": {
         "simpleFilter": {
@@ -3374,7 +3392,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -3383,19 +3401,19 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
           "luceneQuery": "sample-lucene-query"
         }
       },
-      "numeratorAlias": "sample-numerator-alias",
+      "numeratorAlias": "numerator_alias",
       "rules": [
         {
           "condition": {
             "conditionType": "lessThan",
-            "threshold": 1,
+            "threshold": 10,
             "timeWindow": {
               "specificValue": "10m"
             }
@@ -3407,7 +3425,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "conditionType": "lessThan",
-            "threshold": 1,
+            "threshold": 10,
             "timeWindow": {
               "specificValue": "15m"
             }
@@ -3419,7 +3437,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "conditionType": "lessThan",
-            "threshold": 1,
+            "threshold": 10,
             "timeWindow": {
               "specificValue": "30m"
             }
@@ -3508,7 +3526,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -3542,7 +3560,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "alertType": {
     "tracingThreshold": {
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
@@ -3563,7 +3581,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -3571,7 +3590,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -3579,7 +3599,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -3588,17 +3609,19 @@ var alertCoverageSpecs = []alertCoverageSpec{
                 "filterType": {
                   "operation": "includes",
                   "values": [
-                    "sample-values"
+                    "value1",
+                    "value2"
                   ]
                 },
-                "key": "sample-key"
+                "key": "span.field.key"
               }
             ],
             "subsystemName": [
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ]
@@ -3672,7 +3695,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -3711,7 +3734,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -3720,7 +3743,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -3728,7 +3751,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         }
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
@@ -3740,7 +3763,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
           }
         }
       ],
-      "uniqueCountKeypath": "sample-unique-count-keypath"
+      "uniqueCountKeypath": "obj.field"
     }
   }
 }`,
@@ -3809,7 +3832,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -3843,7 +3866,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "alertType": {
     "tracingThreshold": {
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
@@ -3864,7 +3887,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -3872,7 +3896,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -3880,7 +3905,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -3889,17 +3915,19 @@ var alertCoverageSpecs = []alertCoverageSpec{
                 "filterType": {
                   "operation": "includes",
                   "values": [
-                    "sample-values"
+                    "value1",
+                    "value2"
                   ]
                 },
-                "key": "sample-key"
+                "key": "span.field.key"
               }
             ],
             "subsystemName": [
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ]
@@ -3973,7 +4001,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -4012,7 +4040,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -4021,7 +4049,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -4029,7 +4057,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         }
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
@@ -4041,7 +4069,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
           }
         }
       ],
-      "uniqueCountKeypath": "sample-unique-count-keypath"
+      "uniqueCountKeypath": "obj.field"
     }
   }
 }`,
@@ -4110,7 +4138,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -4143,14 +4171,14 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "priority": "p1",
   "alertType": {
     "logsThreshold": {
-      "evaluationDelayMs": 0,
+      "evaluationDelayMs": 60000,
       "logsFilter": {
         "simpleFilter": {
           "labelFilters": {
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -4159,7 +4187,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -4171,13 +4199,13 @@ var alertCoverageSpecs = []alertCoverageSpec{
         "state": "ok"
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
           "condition": {
             "logsThresholdConditionType": "lessThan",
-            "threshold": 1,
+            "threshold": 100,
             "timeWindow": {
               "specificValue": "2h"
             }
@@ -4189,7 +4217,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "logsThresholdConditionType": "lessThan",
-            "threshold": 1,
+            "threshold": 100,
             "timeWindow": {
               "specificValue": "4h"
             }
@@ -4201,7 +4229,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "logsThresholdConditionType": "lessThan",
-            "threshold": 1,
+            "threshold": 100,
             "timeWindow": {
               "specificValue": "6h"
             }
@@ -4290,7 +4318,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -4324,7 +4352,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "alertType": {
     "tracingThreshold": {
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
@@ -4345,7 +4373,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -4353,7 +4382,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -4361,7 +4391,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -4370,17 +4401,19 @@ var alertCoverageSpecs = []alertCoverageSpec{
                 "filterType": {
                   "operation": "includes",
                   "values": [
-                    "sample-values"
+                    "value1",
+                    "value2"
                   ]
                 },
-                "key": "sample-key"
+                "key": "span.field.key"
               }
             ],
             "subsystemName": [
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ]
@@ -4454,7 +4487,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -4493,7 +4526,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -4502,7 +4535,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -4510,7 +4543,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         }
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
@@ -4522,7 +4555,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
           }
         }
       ],
-      "uniqueCountKeypath": "sample-unique-count-keypath"
+      "uniqueCountKeypath": "obj.field"
     }
   }
 }`,
@@ -4591,7 +4624,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -4625,7 +4658,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "alertType": {
     "tracingThreshold": {
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
@@ -4646,7 +4679,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -4654,7 +4688,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -4662,7 +4697,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -4671,17 +4707,19 @@ var alertCoverageSpecs = []alertCoverageSpec{
                 "filterType": {
                   "operation": "includes",
                   "values": [
-                    "sample-values"
+                    "value1",
+                    "value2"
                   ]
                 },
-                "key": "sample-key"
+                "key": "span.field.key"
               }
             ],
             "subsystemName": [
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ]
@@ -4755,7 +4793,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -4794,7 +4832,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -4803,7 +4841,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -4811,12 +4849,12 @@ var alertCoverageSpecs = []alertCoverageSpec{
         }
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
           "condition": {
-            "keypathToTrack": "sample-keypath-to-track",
+            "keypathToTrack": "metadata.field",
             "timeWindow": {
               "specificValue": "48h"
             }
@@ -4891,7 +4929,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -4930,7 +4968,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -4939,7 +4977,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -4947,7 +4985,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         }
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
@@ -4959,7 +4997,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
           }
         }
       ],
-      "uniqueCountKeypath": "sample-unique-count-keypath"
+      "uniqueCountKeypath": "obj.field"
     }
   }
 }`,
@@ -5028,7 +5066,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -5062,7 +5100,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "alertType": {
     "tracingThreshold": {
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
@@ -5083,7 +5121,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -5091,7 +5130,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -5099,7 +5139,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -5108,17 +5149,19 @@ var alertCoverageSpecs = []alertCoverageSpec{
                 "filterType": {
                   "operation": "includes",
                   "values": [
-                    "sample-values"
+                    "value1",
+                    "value2"
                   ]
                 },
-                "key": "sample-key"
+                "key": "span.field.key"
               }
             ],
             "subsystemName": [
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ]
@@ -5192,7 +5235,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -5231,7 +5274,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -5240,7 +5283,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -5248,12 +5291,12 @@ var alertCoverageSpecs = []alertCoverageSpec{
         }
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
           "condition": {
-            "keypathToTrack": "sample-keypath-to-track",
+            "keypathToTrack": "metadata.field",
             "timeWindow": {
               "specificValue": "72h"
             }
@@ -5328,7 +5371,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -5367,7 +5410,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -5376,7 +5419,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -5384,7 +5427,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         }
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
@@ -5396,7 +5439,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
           }
         }
       ],
-      "uniqueCountKeypath": "sample-unique-count-keypath"
+      "uniqueCountKeypath": "obj.field"
     }
   }
 }`,
@@ -5465,7 +5508,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -5498,12 +5541,12 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "priority": "p1",
   "alertType": {
     "metricThreshold": {
-      "evaluationDelayMs": 0,
+      "evaluationDelayMs": 60000,
       "metricFilter": {
-        "promql": "sample-promql"
+        "promql": "avg_over_time(metric_name[5m]) \u003e 10"
       },
       "missingValues": {
-        "minNonNullValuesPct": 0
+        "minNonNullValuesPct": 80
       },
       "noDataPolicy": {
         "autoRetireSeconds": 60,
@@ -5513,11 +5556,11 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "conditionType": "lessThan",
-            "forOverPct": 0,
+            "forOverPct": 80,
             "ofTheLast": {
               "specificValue": "12h"
             },
-            "threshold": 1
+            "threshold": 100
           },
           "override": {
             "priority": "p1"
@@ -5526,11 +5569,11 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "conditionType": "lessThan",
-            "forOverPct": 0,
+            "forOverPct": 80,
             "ofTheLast": {
               "specificValue": "24h"
             },
-            "threshold": 1
+            "threshold": 100
           },
           "override": {
             "priority": "p2"
@@ -5539,11 +5582,11 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "conditionType": "lessThan",
-            "forOverPct": 0,
+            "forOverPct": 80,
             "ofTheLast": {
               "specificValue": "36h"
             },
-            "threshold": 1
+            "threshold": 100
           },
           "override": {
             "priority": "p3"
@@ -5629,7 +5672,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -5663,7 +5706,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "alertType": {
     "tracingThreshold": {
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
@@ -5684,7 +5727,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -5692,7 +5736,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -5700,7 +5745,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -5709,17 +5755,19 @@ var alertCoverageSpecs = []alertCoverageSpec{
                 "filterType": {
                   "operation": "includes",
                   "values": [
-                    "sample-values"
+                    "value1",
+                    "value2"
                   ]
                 },
-                "key": "sample-key"
+                "key": "span.field.key"
               }
             ],
             "subsystemName": [
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ]
@@ -5793,7 +5841,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -5832,7 +5880,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -5841,7 +5889,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -5849,12 +5897,12 @@ var alertCoverageSpecs = []alertCoverageSpec{
         }
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
           "condition": {
-            "keypathToTrack": "sample-keypath-to-track",
+            "keypathToTrack": "metadata.field",
             "timeWindow": {
               "specificValue": "1w"
             }
@@ -5929,7 +5977,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -5968,7 +6016,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -5977,7 +6025,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -5985,7 +6033,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         }
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
@@ -5997,7 +6045,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
           }
         }
       ],
-      "uniqueCountKeypath": "sample-unique-count-keypath"
+      "uniqueCountKeypath": "obj.field"
     }
   }
 }`,
@@ -6066,7 +6114,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -6099,14 +6147,14 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "priority": "p1",
   "alertType": {
     "logsThreshold": {
-      "evaluationDelayMs": 0,
+      "evaluationDelayMs": 60000,
       "logsFilter": {
         "simpleFilter": {
           "labelFilters": {
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -6115,7 +6163,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -6127,13 +6175,13 @@ var alertCoverageSpecs = []alertCoverageSpec{
         "state": "ok"
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
           "condition": {
             "logsThresholdConditionType": "lessThan",
-            "threshold": 1,
+            "threshold": 100,
             "timeWindow": {
               "specificValue": "12h"
             }
@@ -6145,7 +6193,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "logsThresholdConditionType": "lessThan",
-            "threshold": 1,
+            "threshold": 100,
             "timeWindow": {
               "specificValue": "24h"
             }
@@ -6157,7 +6205,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "logsThresholdConditionType": "lessThan",
-            "threshold": 1,
+            "threshold": 100,
             "timeWindow": {
               "specificValue": "36h"
             }
@@ -6246,7 +6294,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -6285,7 +6333,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -6294,19 +6342,19 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
           "luceneQuery": "sample-lucene-query"
         }
       },
-      "denominatorAlias": "sample-denominator-alias",
-      "evaluationDelayMs": 0,
+      "denominatorAlias": "denominator_alias",
+      "evaluationDelayMs": 60000,
       "groupByFor": "numeratorOnly",
       "ignoreInfinity": true,
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "numerator": {
         "simpleFilter": {
@@ -6314,7 +6362,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -6323,19 +6371,19 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
           "luceneQuery": "sample-lucene-query"
         }
       },
-      "numeratorAlias": "sample-numerator-alias",
+      "numeratorAlias": "numerator_alias",
       "rules": [
         {
           "condition": {
             "conditionType": "lessThan",
-            "threshold": 1,
+            "threshold": 10,
             "timeWindow": {
               "specificValue": "12h"
             }
@@ -6347,7 +6395,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "conditionType": "lessThan",
-            "threshold": 1,
+            "threshold": 10,
             "timeWindow": {
               "specificValue": "24h"
             }
@@ -6359,7 +6407,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "conditionType": "lessThan",
-            "threshold": 1,
+            "threshold": 10,
             "timeWindow": {
               "specificValue": "36h"
             }
@@ -6448,7 +6496,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -6482,7 +6530,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "alertType": {
     "tracingThreshold": {
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
@@ -6503,7 +6551,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -6511,7 +6560,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -6519,7 +6569,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -6528,17 +6579,19 @@ var alertCoverageSpecs = []alertCoverageSpec{
                 "filterType": {
                   "operation": "includes",
                   "values": [
-                    "sample-values"
+                    "value1",
+                    "value2"
                   ]
                 },
-                "key": "sample-key"
+                "key": "span.field.key"
               }
             ],
             "subsystemName": [
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ]
@@ -6612,7 +6665,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -6651,7 +6704,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -6660,7 +6713,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -6668,12 +6721,12 @@ var alertCoverageSpecs = []alertCoverageSpec{
         }
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
           "condition": {
-            "keypathToTrack": "sample-keypath-to-track",
+            "keypathToTrack": "metadata.field",
             "timeWindow": {
               "specificValue": "1mo"
             }
@@ -6748,7 +6801,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -6787,7 +6840,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -6796,7 +6849,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -6804,7 +6857,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         }
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
@@ -6816,7 +6869,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
           }
         }
       ],
-      "uniqueCountKeypath": "sample-unique-count-keypath"
+      "uniqueCountKeypath": "obj.field"
     }
   }
 }`,
@@ -6885,7 +6938,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -6919,7 +6972,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "alertType": {
     "tracingThreshold": {
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
@@ -6940,7 +6993,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -6948,7 +7002,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -6956,7 +7011,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -6965,17 +7021,19 @@ var alertCoverageSpecs = []alertCoverageSpec{
                 "filterType": {
                   "operation": "includes",
                   "values": [
-                    "sample-values"
+                    "value1",
+                    "value2"
                   ]
                 },
-                "key": "sample-key"
+                "key": "span.field.key"
               }
             ],
             "subsystemName": [
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ]
@@ -7049,7 +7107,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -7088,7 +7146,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -7097,7 +7155,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -7105,12 +7163,12 @@ var alertCoverageSpecs = []alertCoverageSpec{
         }
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
           "condition": {
-            "keypathToTrack": "sample-keypath-to-track",
+            "keypathToTrack": "metadata.field",
             "timeWindow": {
               "specificValue": "2mo"
             }
@@ -7185,7 +7243,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -7224,7 +7282,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -7233,7 +7291,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -7241,7 +7299,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         }
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
@@ -7253,7 +7311,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
           }
         }
       ],
-      "uniqueCountKeypath": "sample-unique-count-keypath"
+      "uniqueCountKeypath": "obj.field"
     }
   }
 }`,
@@ -7322,7 +7380,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -7440,7 +7498,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -7473,7 +7531,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "priority": "p1",
   "alertType": {
     "logsTimeRelativeThreshold": {
-      "evaluationDelayMs": 0,
+      "evaluationDelayMs": 60000,
       "ignoreInfinity": true,
       "logsFilter": {
         "simpleFilter": {
@@ -7481,7 +7539,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -7490,7 +7548,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -7498,7 +7556,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         }
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
@@ -7586,7 +7644,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -7619,12 +7677,12 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "priority": "p1",
   "alertType": {
     "metricThreshold": {
-      "evaluationDelayMs": 0,
+      "evaluationDelayMs": 60000,
       "metricFilter": {
-        "promql": "sample-promql"
+        "promql": "avg_over_time(metric_name[5m]) \u003e 10"
       },
       "missingValues": {
-        "minNonNullValuesPct": 0
+        "minNonNullValuesPct": 80
       },
       "noDataPolicy": {
         "autoRetireSeconds": 60,
@@ -7634,11 +7692,11 @@ var alertCoverageSpecs = []alertCoverageSpec{
         {
           "condition": {
             "conditionType": "lessThan",
-            "forOverPct": 0,
+            "forOverPct": 80,
             "ofTheLast": {
               "specificValue": "6h"
             },
-            "threshold": 1
+            "threshold": 100
           },
           "override": {
             "priority": "p1"
@@ -7720,7 +7778,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -7754,7 +7812,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "alertType": {
     "tracingThreshold": {
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
@@ -7775,7 +7833,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -7783,7 +7842,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -7791,7 +7851,8 @@ var alertCoverageSpecs = []alertCoverageSpec{
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ],
@@ -7800,17 +7861,19 @@ var alertCoverageSpecs = []alertCoverageSpec{
                 "filterType": {
                   "operation": "includes",
                   "values": [
-                    "sample-values"
+                    "value1",
+                    "value2"
                   ]
                 },
-                "key": "sample-key"
+                "key": "span.field.key"
               }
             ],
             "subsystemName": [
               {
                 "operation": "includes",
                 "values": [
-                  "sample-values"
+                  "value1",
+                  "value2"
                 ]
               }
             ]
@@ -7884,7 +7947,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -7923,7 +7986,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -7932,7 +7995,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -7940,12 +8003,12 @@ var alertCoverageSpecs = []alertCoverageSpec{
         }
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
           "condition": {
-            "keypathToTrack": "sample-keypath-to-track",
+            "keypathToTrack": "metadata.field",
             "timeWindow": {
               "specificValue": "3mo"
             }
@@ -8020,7 +8083,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
@@ -8059,7 +8122,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "applicationName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ],
             "severity": [
@@ -8068,7 +8131,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
             "subsystemName": [
               {
                 "operation": "includes",
-                "value": "sample-value"
+                "value": "my-app"
               }
             ]
           },
@@ -8076,7 +8139,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
         }
       },
       "notificationPayloadFilter": [
-        "sample-notification-payload-filter"
+        "obj.field"
       ],
       "rules": [
         {
@@ -8088,7 +8151,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
           }
         }
       ],
-      "uniqueCountKeypath": "sample-unique-count-keypath"
+      "uniqueCountKeypath": "obj.field"
     }
   }
 }`,
@@ -8157,7 +8220,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
       }
     }
   },
-  "description": "sample-description",
+  "description": "Alert description",
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"

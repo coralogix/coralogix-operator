@@ -133,7 +133,7 @@ func TestExampleKnobOutsideTheLimitsIsRefused(t *testing.T) {
 			t.Parallel()
 			_, _, err := knobSpecs(t, &e2eFile{}, knobField(t, "f", test.typ, test.examples))
 			shape := shapeOf(t, err, codeE2EInvalid)
-			for _, want := range []string{"x-coralogix-iac example", test.problem, "set the value in " + e2eFileName} {
+			for _, want := range []string{"of the contract", test.problem, "set the value in " + e2eFileName} {
 				if !strings.Contains(shape.msg, want) {
 					t.Errorf("message %q does not hold %q", shape.msg, want)
 				}

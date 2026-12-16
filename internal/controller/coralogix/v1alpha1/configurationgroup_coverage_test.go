@@ -45,10 +45,10 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
 	{
 		name: "full spec",
 		spec: `{
-  "description": "sample-description",
+  "description": "Collector configuration for production Linux virtual machines.",
   "family": {
     "active": false,
-    "description": "sample-description",
+    "description": "Adds an OTLP logs pipeline for the production Linux VMs.",
     "raw": {
       "collectorVersion": "0.114.0",
       "metadata": {
@@ -61,16 +61,16 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
               "service.version": "0.114.0"
             }
           },
-          "name": "sample-name",
+          "name": "host-metrics",
           "rawConfiguration": "receivers:\n  otlp:\n    protocols:\n      grpc: {}\n"
         }
       ]
     }
   },
-  "name": "sample-name",
+  "name": "Production Linux VMs",
   "priorityOrder": 10,
   "tags": [
-    "sample-tags"
+    "production"
   ]
 }`,
 		expect: []string{
@@ -89,16 +89,16 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
       ]
     }
   },
-  "name": "sample-name"
+  "name": "Production Linux VMs"
 }`,
 	},
 	{
 		name: "step 1 copy 1",
 		spec: `{
-  "description": "sample-description",
+  "description": "Collector configuration for production Linux virtual machines.",
   "family": {
     "active": false,
-    "description": "sample-description",
+    "description": "Adds an OTLP logs pipeline for the production Linux VMs.",
     "preset": {
       "chartName": "CHART_NAME_OTEL_INTEGRATION",
       "chartVersion": "0.0.289",
@@ -109,10 +109,10 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
       "observabilityFeatures": "{\"apm\":{\"enabled\":false,\"transactions\":{\"enabled\":false}},\"logs\":{\"enabled\":false}}"
     }
   },
-  "name": "sample-name",
+  "name": "Production Linux VMs",
   "priorityOrder": 10,
   "tags": [
-    "sample-tags"
+    "production"
   ]
 }`,
 		expect: []string{
@@ -123,10 +123,10 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
 	{
 		name: "step 1 copy 2",
 		spec: `{
-  "description": "sample-description",
+  "description": "Collector configuration for production Linux virtual machines.",
   "family": {
     "active": false,
-    "description": "sample-description",
+    "description": "Adds an OTLP logs pipeline for the production Linux VMs.",
     "preset": {
       "chartName": "CHART_NAME_OTEL_LINUX_STANDALONE",
       "chartVersion": "0.0.25",
@@ -138,10 +138,10 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
       "observabilityFeatures": "{\"apm\":{\"enabled\":false,\"transactions\":{\"enabled\":false}},\"logs\":{\"enabled\":false}}"
     }
   },
-  "name": "sample-name",
+  "name": "Production Linux VMs",
   "priorityOrder": 10,
   "tags": [
-    "sample-tags"
+    "production"
   ]
 }`,
 		expect: []string{
@@ -152,10 +152,10 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
 	{
 		name: "step 1 copy 3",
 		spec: `{
-  "description": "sample-description",
+  "description": "Collector configuration for production Linux virtual machines.",
   "family": {
     "active": false,
-    "description": "sample-description",
+    "description": "Adds an OTLP logs pipeline for the production Linux VMs.",
     "preset": {
       "chartName": "CHART_NAME_OTEL_WINDOWS_STANDALONE",
       "chartVersion": "0.0.25",
@@ -167,10 +167,10 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
       "observabilityFeatures": "{\"apm\":{\"enabled\":false,\"transactions\":{\"enabled\":false}},\"logs\":{\"enabled\":false}}"
     }
   },
-  "name": "sample-name",
+  "name": "Production Linux VMs",
   "priorityOrder": 10,
   "tags": [
-    "sample-tags"
+    "production"
   ]
 }`,
 		expect: []string{
@@ -181,10 +181,10 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
 	{
 		name: "step 1 copy 4",
 		spec: `{
-  "description": "sample-description",
+  "description": "Collector configuration for production Linux virtual machines.",
   "family": {
     "active": false,
-    "description": "sample-description",
+    "description": "Adds an OTLP logs pipeline for the production Linux VMs.",
     "preset": {
       "chartName": "CHART_NAME_OTEL_MACOS_STANDALONE",
       "chartVersion": "0.0.25",
@@ -196,10 +196,10 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
       "observabilityFeatures": "{\"apm\":{\"enabled\":false,\"transactions\":{\"enabled\":false}},\"logs\":{\"enabled\":false}}"
     }
   },
-  "name": "sample-name",
+  "name": "Production Linux VMs",
   "priorityOrder": 10,
   "tags": [
-    "sample-tags"
+    "production"
   ]
 }`,
 		expect: []string{
@@ -210,10 +210,10 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
 	{
 		name: "step 1 copy 5",
 		spec: `{
-  "description": "sample-description",
+  "description": "Collector configuration for production Linux virtual machines.",
   "family": {
     "active": false,
-    "description": "sample-description",
+    "description": "Adds an OTLP logs pipeline for the production Linux VMs.",
     "preset": {
       "chartName": "CHART_NAME_OTEL_ECS_EC2",
       "chartVersion": "0.0.2",
@@ -223,10 +223,10 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
       "observabilityFeatures": "{\"apm\":{\"enabled\":false,\"transactions\":{\"enabled\":false}},\"logs\":{\"enabled\":false}}"
     }
   },
-  "name": "sample-name",
+  "name": "Production Linux VMs",
   "priorityOrder": 10,
   "tags": [
-    "sample-tags"
+    "production"
   ]
 }`,
 		expect: []string{

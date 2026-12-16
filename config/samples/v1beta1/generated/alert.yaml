@@ -31,7 +31,7 @@ spec:
           - fromPriority: p3
             period: 36000s
             toPriority: p2
-  description: sample-description
+  description: Alert description
   enabled: true
   entityLabels:
     key: sample-entity-labels
@@ -58,12 +58,12 @@ spec:
           labelFilters:
             applicationName:
               - operation: includes
-                value: sample-value
+                value: my-app
             severity:
               - debug
             subsystemName:
               - operation: includes
-                value: sample-value
+                value: my-app
           luceneQuery: sample-lucene-query
       notificationPayloadFilter:
-        - sample-notification-payload-filter
+        - obj.field

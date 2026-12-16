@@ -42,8 +42,8 @@ import (
 const (
 	scopeFullSpec = `{
   "defaultExpression": "\u003cv1\u003etrue",
-  "description": "sample-description",
-  "name": "sample-display-name",
+  "description": "The best scope",
+  "name": "my-scope",
   "filters": [
     {
       "entityType": "logs",
@@ -53,7 +53,7 @@ const (
 }`
 	scopeMinimalSpec = `{
   "defaultExpression": "\u003cv1\u003etrue",
-  "name": "sample-display-name",
+  "name": "my-scope",
   "filters": [
     {
       "entityType": "logs",
@@ -193,8 +193,8 @@ var scopeCoverageSteps = [][]string{
 	{
 		`{
   "defaultExpression": "\u003cv1\u003etrue",
-  "description": "sample-description",
-  "name": "sample-display-name",
+  "description": "The best scope",
+  "name": "my-scope",
   "filters": [
     {
       "entityType": "spans",

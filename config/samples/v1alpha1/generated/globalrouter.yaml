@@ -17,7 +17,7 @@ spec:
             name: connector-sample
         customDetails:
           key: sample-custom-details
-  name: sample-name
+  name: My Router
   routingLabels:
     environment: sample-environment
     service: sample-service

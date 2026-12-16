@@ -53,7 +53,7 @@ var apiKeyCoverageSpecs = []apiKeyCoverageSpec{
   "presets": [
     "APM"
   ],
-  "name": "sample-name",
+  "name": "my_api_key",
   "owner": {
     "teamId": 1234567
   }
@@ -65,7 +65,7 @@ var apiKeyCoverageSpecs = []apiKeyCoverageSpec{
 	{
 		name: "minimal spec",
 		spec: `{
-  "name": "sample-name",
+  "name": "my_api_key",
   "owner": {
     "teamId": 1234567
   },
@@ -85,7 +85,7 @@ var apiKeyCoverageSpecs = []apiKeyCoverageSpec{
   "presets": [
     "APM"
   ],
-  "name": "sample-name",
+  "name": "my_api_key",
   "owner": {
     "userId": "sample-user-id"
   }

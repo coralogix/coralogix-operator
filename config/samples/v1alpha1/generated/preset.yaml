@@ -19,7 +19,7 @@ spec:
               "groups": "{{alert.groups}}" }'
       payloadType: generic_https_default
   connectorType: genericHttps
-  description: sample-description
+  description: Custom preset for alerts
   entityType: alerts
-  name: sample-name
+  name: My Preset
   parentId: preset_system_generic_https_alerts_empty

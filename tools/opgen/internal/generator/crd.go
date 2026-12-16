@@ -63,6 +63,7 @@ func (b *builder) spec(r *model.Resource) (*crType, error) {
 			return nil, err
 		}
 		field.iac = f.IaC()
+		b.plainExample(field, []string{r.Name, r.Create.RequestComponent, r.Update.RequestComponent}, f.Name)
 		if err := b.contractDefault(field, attrs, field.validationPath); err != nil {
 			return nil, err
 		}
@@ -1233,6 +1234,7 @@ func (b *builder) object(t *model.Type, path string, inItem bool) (*crType, erro
 			return nil, err
 		}
 		field.iac = f.IaC()
+		b.plainExample(field, []string{t.Schema, t.CreateSchema, t.UpdateSchema}, f.Name)
 		if err := b.contractDefault(field, f.Create, field.validationPath); err != nil {
 			return nil, err
 		}

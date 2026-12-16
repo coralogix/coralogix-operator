@@ -46,8 +46,8 @@ var scopeCoverageSpecs = []scopeCoverageSpec{
 		name: "full spec",
 		spec: `{
   "defaultExpression": "\u003cv1\u003etrue",
-  "description": "sample-description",
-  "name": "sample-display-name",
+  "description": "The best scope",
+  "name": "my-scope",
   "filters": [
     {
       "entityType": "logs",
@@ -63,7 +63,7 @@ var scopeCoverageSpecs = []scopeCoverageSpec{
 		name: "minimal spec",
 		spec: `{
   "defaultExpression": "\u003cv1\u003etrue",
-  "name": "sample-display-name",
+  "name": "my-scope",
   "filters": [
     {
       "entityType": "logs",
@@ -76,8 +76,8 @@ var scopeCoverageSpecs = []scopeCoverageSpec{
 		name: "step 1 copy 1",
 		spec: `{
   "defaultExpression": "\u003cv1\u003etrue",
-  "description": "sample-description",
-  "name": "sample-display-name",
+  "description": "The best scope",
+  "name": "my-scope",
   "filters": [
     {
       "entityType": "spans",

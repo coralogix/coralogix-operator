@@ -49,13 +49,13 @@ const (
   "presets": [
     "APM"
   ],
-  "name": "sample-name",
+  "name": "my_api_key",
   "owner": {
     "teamId": 1234567
   }
 }`
 	apiKeyMinimalSpec = `{
-  "name": "sample-name",
+  "name": "my_api_key",
   "owner": {
     "teamId": 1234567
   },

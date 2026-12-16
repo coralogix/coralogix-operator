@@ -215,7 +215,7 @@ var savedHeatmapCoverageSteps = [][]string{
     {
       "numericFilter": {
         "condition": {
-          "max": "0"
+          "max": "100"
         },
         "field": "errorCount"
       }
@@ -336,8 +336,8 @@ var savedHeatmapCoverageSteps = [][]string{
   "snapshotId": "sample-snapshot-id",
   "timeRange": {
     "fixed": {
-      "fromTimestampMs": "1",
-      "toTimestampMs": "2"
+      "fromTimestampMs": "1763251200000",
+      "toTimestampMs": "1763337600000"
     }
   },
   "viewName": "sample-view-name"
@@ -688,7 +688,7 @@ var savedHeatmapCoverageSteps = [][]string{
     {
       "numericFilter": {
         "condition": {
-          "min": "0"
+          "min": "1"
         },
         "field": "actionCount"
       }
@@ -719,8 +719,8 @@ var savedHeatmapCoverageSteps = [][]string{
       "numericFilter": {
         "condition": {
           "range": {
-            "lower": "0",
-            "upper": "1"
+            "lower": "1",
+            "upper": "100"
           }
         },
         "field": "longTaskCount"
@@ -751,7 +751,7 @@ var savedHeatmapCoverageSteps = [][]string{
     {
       "numericFilter": {
         "condition": {
-          "max": "0"
+          "max": "100"
         },
         "field": "crashCount"
       }
@@ -770,7 +770,7 @@ var savedHeatmapCoverageSteps = [][]string{
     {
       "numericFilter": {
         "condition": {
-          "max": "0"
+          "max": "100"
         },
         "field": "resourceCount"
       }
@@ -802,7 +802,7 @@ var savedHeatmapCoverageSteps = [][]string{
     {
       "numericFilter": {
         "condition": {
-          "max": "0"
+          "max": "100"
         },
         "field": "scrollDepthPercentage"
       }
@@ -821,7 +821,7 @@ var savedHeatmapCoverageSteps = [][]string{
     {
       "numericFilter": {
         "condition": {
-          "max": "0"
+          "max": "100"
         },
         "field": "viewportWidth"
       }
@@ -846,7 +846,7 @@ var savedHeatmapCoverageSteps = [][]string{
     {
       "numericFilter": {
         "condition": {
-          "max": "0"
+          "max": "100"
         },
         "field": "viewportHeight"
       }
@@ -871,7 +871,7 @@ var savedHeatmapCoverageSteps = [][]string{
     {
       "numericFilter": {
         "condition": {
-          "max": "0"
+          "max": "100"
         },
         "field": "rageClickCount"
       }
@@ -922,7 +922,7 @@ var savedHeatmapCoverageSteps = [][]string{
     {
       "numericFilter": {
         "condition": {
-          "max": "0"
+          "max": "100"
         },
         "field": "deadClickCount"
       }

@@ -52,7 +52,7 @@ var recordingRuleGroupSetCoverageSpecs = []recordingRuleGroupSetCoverageSpec{
       "name": "sample-name",
       "rules": [
         {
-          "evaluationDelayMs": 0,
+          "evaluationDelayMs": 60000,
           "expr": "vector(1)",
           "labels": {
             "key": "sample-labels"

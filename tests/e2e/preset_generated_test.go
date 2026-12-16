@@ -66,16 +66,16 @@ const (
     }
   ],
   "connectorType": "genericHttps",
-  "description": "sample-description",
+  "description": "Custom preset for alerts",
   "entityType": "alerts",
-  "name": "sample-name",
+  "name": "My Preset",
   "parentId": "preset_system_generic_https_alerts_empty"
 }`
 	presetMinimalSpec = `{
   "connectorType": "genericHttps",
-  "description": "sample-description",
+  "description": "Custom preset for alerts",
   "entityType": "alerts",
-  "name": "sample-name",
+  "name": "My Preset",
   "parentId": "preset_system_generic_https_alerts_empty",
   "configOverrides": [
     {
@@ -146,7 +146,7 @@ var _ = Describe("Preset (generated)", Ordered, Serial, func() {
 		current := &coralogixv1alpha1.Preset{}
 		Expect(crClient.Get(ctx, types.NamespacedName{Name: fullName, Namespace: testNamespace}, current)).To(Succeed())
 		updated := current.DeepCopy()
-		updated.Spec.Description = "sample-description-updated"
+		updated.Spec.Description = "Custom preset for alerts-updated"
 		Expect(crClient.Patch(ctx, updated, client.MergeFrom(current))).To(Succeed())
 
 		By("Reading the change from the API")
@@ -155,7 +155,7 @@ var _ = Describe("Preset (generated)", Ordered, Serial, func() {
 			g.Expect(cxsdk.NewAPIError(httpResp, err)).To(Succeed())
 			g.Expect(got).NotTo(BeNil())
 			g.Expect(got.Preset).NotTo(BeNil())
-			g.Expect(ptr.Deref(got.Preset.Description, "")).To(Equal("sample-description-updated"))
+			g.Expect(ptr.Deref(got.Preset.Description, "")).To(Equal("Custom preset for alerts-updated"))
 		}, time.Minute, time.Second).Should(Succeed())
 	})
 
@@ -251,9 +251,9 @@ var presetCoverageSteps = [][]string{
     }
   ],
   "connectorType": "slack",
-  "description": "sample-description",
+  "description": "Custom preset for alerts",
   "entityType": "alerts",
-  "name": "sample-name",
+  "name": "My Preset",
   "parentId": "preset_system_slack_alerts_basic"
 }`,
 		`{
@@ -281,9 +281,9 @@ var presetCoverageSteps = [][]string{
     }
   ],
   "connectorType": "genericHttps",
-  "description": "sample-description",
+  "description": "Custom preset for alerts",
   "entityType": "cases",
-  "name": "sample-name",
+  "name": "My Preset",
   "parentId": "preset_system_generic_https_cases_empty"
 }`,
 		`{
@@ -307,9 +307,9 @@ var presetCoverageSteps = [][]string{
     }
   ],
   "connectorType": "pagerDuty",
-  "description": "sample-description",
+  "description": "Custom preset for alerts",
   "entityType": "alerts",
-  "name": "sample-name",
+  "name": "My Preset",
   "parentId": "preset_system_pagerduty_alerts_basic"
 }`,
 		`{
@@ -333,9 +333,9 @@ var presetCoverageSteps = [][]string{
     }
   ],
   "connectorType": "pagerDutyIncidents",
-  "description": "sample-description",
+  "description": "Custom preset for alerts",
   "entityType": "cases",
-  "name": "sample-name",
+  "name": "My Preset",
   "parentId": "preset_system_pagerduty_incidents_cases_basic"
 }`,
 		`{
@@ -359,9 +359,9 @@ var presetCoverageSteps = [][]string{
     }
   ],
   "connectorType": "email",
-  "description": "sample-description",
+  "description": "Custom preset for alerts",
   "entityType": "alerts",
-  "name": "sample-name",
+  "name": "My Preset",
   "parentId": "preset_system_email_alerts"
 }`,
 		`{
@@ -385,9 +385,9 @@ var presetCoverageSteps = [][]string{
     }
   ],
   "connectorType": "microsoftTeams",
-  "description": "sample-description",
+  "description": "Custom preset for alerts",
   "entityType": "cases",
-  "name": "sample-name",
+  "name": "My Preset",
   "parentId": "preset_system_microsoft_teams_cases_basic"
 }`,
 		`{
@@ -415,9 +415,9 @@ var presetCoverageSteps = [][]string{
     }
   ],
   "connectorType": "eventBridge",
-  "description": "sample-description",
+  "description": "Custom preset for alerts",
   "entityType": "cases",
-  "name": "sample-name",
+  "name": "My Preset",
   "parentId": "preset_system_eventbridge_cases_basic"
 }`,
 		`{
@@ -441,9 +441,9 @@ var presetCoverageSteps = [][]string{
     }
   ],
   "connectorType": "zendesk",
-  "description": "sample-description",
+  "description": "Custom preset for alerts",
   "entityType": "cases",
-  "name": "sample-name",
+  "name": "My Preset",
   "parentId": "preset_system_zendesk_cases_basic"
 }`,
 		`{
@@ -467,9 +467,9 @@ var presetCoverageSteps = [][]string{
     }
   ],
   "connectorType": "incidentIo",
-  "description": "sample-description",
+  "description": "Custom preset for alerts",
   "entityType": "cases",
-  "name": "sample-name",
+  "name": "My Preset",
   "parentId": "preset_system_incident_io_cases_basic"
 }`,
 	},

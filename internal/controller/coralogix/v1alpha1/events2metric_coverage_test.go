@@ -45,7 +45,7 @@ var events2MetricCoverageSpecs = []events2MetricCoverageSpec{
 	{
 		name: "full spec",
 		spec: `{
-  "description": "sample-description",
+  "description": "avg and max the latency of catalog service",
   "metricFields": [
     {
       "aggregations": [
@@ -57,16 +57,16 @@ var events2MetricCoverageSpecs = []events2MetricCoverageSpec{
         }
       ],
       "sourceField": "request_count",
-      "targetBaseMetricName": "sample-target-base-metric-name"
+      "targetBaseMetricName": "alias_field_name"
     }
   ],
   "metricLabels": [
     {
       "sourceField": "status",
-      "targetLabel": "sample-target-label"
+      "targetLabel": "alias_label_name"
     }
   ],
-  "name": "sample-name",
+  "name": "Service_catalog_latency",
   "permutationsLimit": 1,
   "query": {
     "logs": {
@@ -82,7 +82,7 @@ var events2MetricCoverageSpecs = []events2MetricCoverageSpec{
 	{
 		name: "minimal spec",
 		spec: `{
-  "name": "sample-name",
+  "name": "Service_catalog_latency",
   "query": {
     "logs": {
       "lucene": "status:200"
@@ -93,7 +93,7 @@ var events2MetricCoverageSpecs = []events2MetricCoverageSpec{
 	{
 		name: "step 1 copy 1",
 		spec: `{
-  "description": "sample-description",
+  "description": "avg and max the latency of catalog service",
   "metricFields": [
     {
       "aggregations": [
@@ -157,16 +157,16 @@ var events2MetricCoverageSpecs = []events2MetricCoverageSpec{
         }
       ],
       "sourceField": "request_count",
-      "targetBaseMetricName": "sample-target-base-metric-name"
+      "targetBaseMetricName": "alias_field_name"
     }
   ],
   "metricLabels": [
     {
       "sourceField": "status",
-      "targetLabel": "sample-target-label"
+      "targetLabel": "alias_label_name"
     }
   ],
-  "name": "sample-name",
+  "name": "Service_catalog_latency",
   "permutationsLimit": 1,
   "query": {
     "logs": {
@@ -205,7 +205,7 @@ var events2MetricCoverageSpecs = []events2MetricCoverageSpec{
 	{
 		name: "step 1 copy 2",
 		spec: `{
-  "description": "sample-description",
+  "description": "avg and max the latency of catalog service",
   "metricFields": [
     {
       "aggregations": [
@@ -217,31 +217,31 @@ var events2MetricCoverageSpecs = []events2MetricCoverageSpec{
         }
       ],
       "sourceField": "duration",
-      "targetBaseMetricName": "sample-target-base-metric-name"
+      "targetBaseMetricName": "alias_field_name"
     }
   ],
   "metricLabels": [
     {
       "sourceField": "serviceName",
-      "targetLabel": "sample-target-label"
+      "targetLabel": "alias_label_name"
     }
   ],
-  "name": "sample-name",
+  "name": "Service_catalog_latency",
   "permutationsLimit": 1,
   "query": {
     "spans": {
       "actionFilters": [
-        "sample-action-filters"
+        "myAction"
       ],
       "applicationNameFilters": [
-        "sample-applicationname-filters"
+        "myApp"
       ],
-      "lucene": "sample-lucene",
+      "lucene": "applicationName:myApp",
       "serviceFilters": [
-        "sample-service-filters"
+        "myService"
       ],
       "subsystemNameFilters": [
-        "sample-subsystemname-filters"
+        "mySubsystem"
       ]
     }
   }

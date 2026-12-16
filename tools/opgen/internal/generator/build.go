@@ -496,6 +496,7 @@ func bareMarkerString(value string) bool {
 
 type builder struct {
 	kind             string
+	plain            map[string][]any // the plain examples of the contract, by component.property
 	file             *overrides.File
 	used             map[overrides.Line]bool // the lines of the file that changed the output
 	usedEnums        map[string]bool
@@ -548,13 +549,13 @@ func (b *builder) out() string {
 
 // buildKind maps the resource and its SDK names to the data of the templates. It is also the
 // renderer check of check: an error is a contract that the renderer cannot write.
-func buildKind(r *model.Resource, refs []sdkcheck.Ref, entry kindEntry, module string, file *overrides.File, updateIDOutsideWrapper, createFlat bool, fields []wrapperField) (*kindData, error) {
+func buildKind(r *model.Resource, refs []sdkcheck.Ref, entry kindEntry, module string, file *overrides.File, updateIDOutsideWrapper, createFlat bool, fields []wrapperField, plain map[string][]any) (*kindData, error) {
 	ix, err := indexRefs(refs)
 	if err != nil {
 		return nil, err
 	}
 	b := &builder{kind: entry.Kind, file: file, used: map[overrides.Line]bool{}, usedEnums: map[string]bool{}, ix: ix, alias: sdkAlias(ix.pkg.Name), types: map[string]*crType{},
-		enums: map[string]*enumMap{}, usedGroups: map[string]bool{}, usedExactlyOne: map[string]bool{}, usedIgnored: map[string]bool{}, usedValidators: map[string]bool{}, convs: map[string]string{}}
+		enums: map[string]*enumMap{}, usedGroups: map[string]bool{}, usedExactlyOne: map[string]bool{}, usedIgnored: map[string]bool{}, usedValidators: map[string]bool{}, convs: map[string]string{}, plain: plain}
 	d := &kindData{
 		Kind: entry.Kind, Lower: strings.ToLower(entry.Kind), Plural: plural(entry.Kind), Version: entry.Version,
 		Finalizer: kebab(entry.Kind) + ".coralogix.com/finalizer", Module: module,

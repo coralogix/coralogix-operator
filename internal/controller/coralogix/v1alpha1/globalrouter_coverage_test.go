@@ -65,7 +65,7 @@ var globalRouterCoverageSpecs = []globalRouterCoverageSpec{
       }
     }
   ],
-  "name": "sample-name",
+  "name": "My Router",
   "routingLabels": {
     "environment": "sample-environment",
     "service": "sample-service",
@@ -107,7 +107,7 @@ var globalRouterCoverageSpecs = []globalRouterCoverageSpec{
 		name: "minimal spec",
 		spec: `{
   "description": "sample-description",
-  "name": "sample-name",
+  "name": "My Router",
   "routingLabels": {
     "environment": "sample-environment"
   }
@@ -149,7 +149,7 @@ var globalRouterCoverageSpecs = []globalRouterCoverageSpec{
       }
     }
   ],
-  "name": "sample-name",
+  "name": "My Router",
   "routingLabels": {
     "environment": "sample-environment",
     "service": "sample-service",

@@ -45,11 +45,11 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
 	{
 		name: "full spec",
 		spec: `{
-  "description": "sample-description",
+  "description": "A brief description of my SLO",
   "labels": {
     "key": "sample-labels"
   },
-  "name": "sample-name",
+  "name": "Example Slo Name",
   "ownershipTags": {
     "environment": {
       "staticValues": [
@@ -86,7 +86,7 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
 	{
 		name: "minimal spec",
 		spec: `{
-  "name": "sample-name",
+  "name": "Example Slo Name",
   "targetThresholdPercentage": 99,
   "sliType": {
     "requestBasedMetric": {
@@ -106,11 +106,11 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
 	{
 		name: "step 1 copy 1",
 		spec: `{
-  "description": "sample-description",
+  "description": "A brief description of my SLO",
   "labels": {
     "key": "sample-labels"
   },
-  "name": "sample-name",
+  "name": "Example Slo Name",
   "ownershipTags": {
     "environment": {
       "staticValues": [
@@ -155,11 +155,11 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
 	{
 		name: "step 1 copy 2",
 		spec: `{
-  "description": "sample-description",
+  "description": "A brief description of my SLO",
   "labels": {
     "key": "sample-labels"
   },
-  "name": "sample-name",
+  "name": "Example Slo Name",
   "ownershipTags": {
     "environment": {
       "staticValues": [
@@ -200,11 +200,11 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
 	{
 		name: "step 1 copy 3",
 		spec: `{
-  "description": "sample-description",
+  "description": "A brief description of my SLO",
   "labels": {
     "key": "sample-labels"
   },
-  "name": "sample-name",
+  "name": "Example Slo Name",
   "ownershipTags": {
     "environment": {
       "staticValues": [
@@ -226,7 +226,7 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
       "query": {
         "query": "sum(rate(coralogix_e2e_events_total{status=\"error\"}[5m]))"
       },
-      "threshold": 1,
+      "threshold": "0.95",
       "window": "5m"
     }
   },
@@ -245,11 +245,11 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
 	{
 		name: "step 1 copy 4",
 		spec: `{
-  "description": "sample-description",
+  "description": "A brief description of my SLO",
   "labels": {
     "key": "sample-labels"
   },
-  "name": "sample-name",
+  "name": "Example Slo Name",
   "ownershipTags": {
     "environment": {
       "staticValues": [
@@ -271,7 +271,7 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
       "query": {
         "query": "sum(rate(coralogix_e2e_events_total{status=\"error\"}[5m]))"
       },
-      "threshold": 1,
+      "threshold": "0.95",
       "window": "1m"
     }
   },
@@ -290,11 +290,11 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
 	{
 		name: "step 1 copy 5",
 		spec: `{
-  "description": "sample-description",
+  "description": "A brief description of my SLO",
   "labels": {
     "key": "sample-labels"
   },
-  "name": "sample-name",
+  "name": "Example Slo Name",
   "ownershipTags": {
     "environment": {
       "staticValues": [
@@ -316,7 +316,7 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
       "query": {
         "query": "sum(rate(coralogix_e2e_events_total{status=\"error\"}[5m]))"
       },
-      "threshold": 1,
+      "threshold": "0.95",
       "window": "1m"
     }
   },
@@ -335,11 +335,11 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
 	{
 		name: "offline copy 1",
 		spec: `{
-  "description": "sample-description",
+  "description": "A brief description of my SLO",
   "labels": {
     "key": "sample-labels"
   },
-  "name": "sample-name",
+  "name": "Example Slo Name",
   "ownershipTags": {
     "environment": {
       "staticValues": [
@@ -358,46 +358,47 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
       "apm": {
         "latency": {
           "quantile": {
-            "percentile": 1
+            "percentile": "0.95"
           },
-          "thresholdMs": 1
+          "thresholdMs": 500
         },
         "selector": {
           "filters": [
             {
-              "key": "sample-key",
+              "key": "environment",
               "matchOperator": "is",
               "values": [
-                "sample-values"
+                "500"
               ]
             },
             {
-              "key": "sample-key",
+              "key": "environment",
               "matchOperator": "startsWith",
               "values": [
-                "sample-values"
+                "500"
               ]
             },
             {
-              "key": "sample-key",
+              "key": "environment",
               "matchOperator": "endsWith",
               "values": [
-                "sample-values"
+                "500"
               ]
             },
             {
-              "key": "sample-key",
+              "key": "environment",
               "matchOperator": "includes",
               "values": [
-                "sample-values"
+                "500"
               ]
             }
           ],
           "groupingKeys": [
-            "sample-grouping-keys"
+            "environment",
+            "region"
           ],
           "services": [
-            "sample-services"
+            "checkout-api"
           ]
         }
       },
@@ -429,11 +430,11 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
 	{
 		name: "offline copy 2",
 		spec: `{
-  "description": "sample-description",
+  "description": "A brief description of my SLO",
   "labels": {
     "key": "sample-labels"
   },
-  "name": "sample-name",
+  "name": "Example Slo Name",
   "ownershipTags": {
     "environment": {
       "staticValues": [
@@ -452,25 +453,26 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
     "apmSli": {
       "filters": [
         {
-          "key": "sample-key",
+          "key": "environment",
           "matchOperator": "is",
           "values": [
-            "sample-values"
+            "500"
           ]
         }
       ],
       "groupingKeys": [
-        "sample-grouping-keys"
+        "environment",
+        "region"
       ],
       "latencyConfig": {
         "quantile": {
-          "percentile": 1
+          "percentile": "0.95"
         },
-        "threshold": 1,
+        "threshold": 500,
         "timeWindow": "1m"
       },
       "services": [
-        "sample-services"
+        "ws-service-catalog"
       ]
     }
   },
@@ -491,11 +493,11 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
 	{
 		name: "offline copy 3",
 		spec: `{
-  "description": "sample-description",
+  "description": "A brief description of my SLO",
   "labels": {
     "key": "sample-labels"
   },
-  "name": "sample-name",
+  "name": "Example Slo Name",
   "ownershipTags": {
     "environment": {
       "staticValues": [
@@ -516,18 +518,19 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
         "selector": {
           "filters": [
             {
-              "key": "sample-key",
+              "key": "environment",
               "matchOperator": "is",
               "values": [
-                "sample-values"
+                "500"
               ]
             }
           ],
           "groupingKeys": [
-            "sample-grouping-keys"
+            "environment",
+            "region"
           ],
           "services": [
-            "sample-services"
+            "checkout-api"
           ]
         }
       }
@@ -551,11 +554,11 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
 	{
 		name: "offline copy 4",
 		spec: `{
-  "description": "sample-description",
+  "description": "A brief description of my SLO",
   "labels": {
     "key": "sample-labels"
   },
-  "name": "sample-name",
+  "name": "Example Slo Name",
   "ownershipTags": {
     "environment": {
       "staticValues": [
@@ -573,23 +576,24 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
     "windowBased": {
       "apm": {
         "availability": {
-          "thresholdRatio": 1
+          "thresholdRatio": "0.99"
         },
         "selector": {
           "filters": [
             {
-              "key": "sample-key",
+              "key": "environment",
               "matchOperator": "is",
               "values": [
-                "sample-values"
+                "500"
               ]
             }
           ],
           "groupingKeys": [
-            "sample-grouping-keys"
+            "environment",
+            "region"
           ],
           "services": [
-            "sample-services"
+            "checkout-api"
           ]
         }
       },
@@ -617,11 +621,11 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
 	{
 		name: "offline copy 5",
 		spec: `{
-  "description": "sample-description",
+  "description": "A brief description of my SLO",
   "labels": {
     "key": "sample-labels"
   },
-  "name": "sample-name",
+  "name": "Example Slo Name",
   "ownershipTags": {
     "environment": {
       "staticValues": [
@@ -641,18 +645,19 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
       "errorConfig": {},
       "filters": [
         {
-          "key": "sample-key",
+          "key": "environment",
           "matchOperator": "is",
           "values": [
-            "sample-values"
+            "500"
           ]
         }
       ],
       "groupingKeys": [
-        "sample-grouping-keys"
+        "environment",
+        "region"
       ],
       "services": [
-        "sample-services"
+        "ws-service-catalog"
       ]
     }
   },
@@ -671,11 +676,11 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
 	{
 		name: "offline copy 6",
 		spec: `{
-  "description": "sample-description",
+  "description": "A brief description of my SLO",
   "labels": {
     "key": "sample-labels"
   },
-  "name": "sample-name",
+  "name": "Example Slo Name",
   "ownershipTags": {
     "environment": {
       "staticValues": [
@@ -693,23 +698,24 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
     "requestBased": {
       "apm": {
         "latency": {
-          "thresholdMs": 1
+          "thresholdMs": 500
         },
         "selector": {
           "filters": [
             {
-              "key": "sample-key",
+              "key": "environment",
               "matchOperator": "is",
               "values": [
-                "sample-values"
+                "500"
               ]
             }
           ],
           "groupingKeys": [
-            "sample-grouping-keys"
+            "environment",
+            "region"
           ],
           "services": [
-            "sample-services"
+            "checkout-api"
           ]
         }
       }
@@ -733,11 +739,11 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
 	{
 		name: "offline copy 7",
 		spec: `{
-  "description": "sample-description",
+  "description": "A brief description of my SLO",
   "labels": {
     "key": "sample-labels"
   },
-  "name": "sample-name",
+  "name": "Example Slo Name",
   "ownershipTags": {
     "environment": {
       "staticValues": [
@@ -756,23 +762,24 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
     "apmSli": {
       "filters": [
         {
-          "key": "sample-key",
+          "key": "environment",
           "matchOperator": "is",
           "values": [
-            "sample-values"
+            "500"
           ]
         }
       ],
       "groupingKeys": [
-        "sample-grouping-keys"
+        "environment",
+        "region"
       ],
       "latencyConfig": {
         "average": {},
-        "threshold": 1,
+        "threshold": 500,
         "timeWindow": "1m"
       },
       "services": [
-        "sample-services"
+        "ws-service-catalog"
       ]
     }
   },
@@ -793,11 +800,11 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
 	{
 		name: "offline copy 8",
 		spec: `{
-  "description": "sample-description",
+  "description": "A brief description of my SLO",
   "labels": {
     "key": "sample-labels"
   },
-  "name": "sample-name",
+  "name": "Example Slo Name",
   "ownershipTags": {
     "environment": {
       "staticValues": [
@@ -816,23 +823,24 @@ var sLOCoverageSpecs = []sLOCoverageSpec{
       "apm": {
         "latency": {
           "average": {},
-          "thresholdMs": 1
+          "thresholdMs": 500
         },
         "selector": {
           "filters": [
             {
-              "key": "sample-key",
+              "key": "environment",
               "matchOperator": "is",
               "values": [
-                "sample-values"
+                "500"
               ]
             }
           ],
           "groupingKeys": [
-            "sample-grouping-keys"
+            "environment",
+            "region"
           ],
           "services": [
-            "sample-services"
+            "checkout-api"
           ]
         }
       },

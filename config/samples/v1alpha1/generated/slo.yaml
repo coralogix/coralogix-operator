@@ -5,10 +5,10 @@ kind: SLO
 metadata:
   name: slo-sample
 spec:
-  description: sample-description
+  description: A brief description of my SLO
   labels:
     key: sample-labels
-  name: sample-name
+  name: Example Slo Name
   ownershipTags:
     environment:
       staticValues:

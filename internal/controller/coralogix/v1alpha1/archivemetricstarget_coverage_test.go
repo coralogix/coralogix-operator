@@ -46,9 +46,9 @@ var archiveMetricsTargetCoverageSpecs = []archiveMetricsTargetCoverageSpec{
 		name: "full spec",
 		spec: `{
   "resolutionPolicy": {
-    "fiveMinutesResolution": 0,
-    "oneHourResolution": 0,
-    "rawResolution": 0
+    "fiveMinutesResolution": 2,
+    "oneHourResolution": 3,
+    "rawResolution": 1
   },
   "s3Target": {
     "bucketName": "e2e-archive-metrics-bucket",
@@ -72,14 +72,14 @@ var archiveMetricsTargetCoverageSpecs = []archiveMetricsTargetCoverageSpec{
 		name: "offline copy 1",
 		spec: `{
   "ibm": {
-    "crn": "sample-crn",
-    "endpoint": "sample-endpoint",
-    "serviceCrn": "sample-service-crn"
+    "crn": "crn:v1:bluemix:public:cloud-object-storage:global:a/1234567890abcdef1234567890abcdef:12345678-1234-1234-1234-1234567890ab::",
+    "endpoint": "s3.us-south.cloud-object-storage.appdomain.cloud",
+    "serviceCrn": "crn:v1:bluemix:public:cloud-object-storage:global:a/1234567890abcdef1234567890abcdef:12345678-1234-1234-1234-1234567890ab::"
   },
   "resolutionPolicy": {
-    "fiveMinutesResolution": 0,
-    "oneHourResolution": 0,
-    "rawResolution": 0
+    "fiveMinutesResolution": 2,
+    "oneHourResolution": 3,
+    "rawResolution": 1
   }
 }`,
 		expect: []string{
@@ -93,9 +93,9 @@ var archiveMetricsTargetCoverageSpecs = []archiveMetricsTargetCoverageSpec{
     "bucket": "sample-bucket"
   },
   "resolutionPolicy": {
-    "fiveMinutesResolution": 0,
-    "oneHourResolution": 0,
-    "rawResolution": 0
+    "fiveMinutesResolution": 2,
+    "oneHourResolution": 3,
+    "rawResolution": 1
   }
 }`,
 		expect: []string{

@@ -16,6 +16,6 @@ spec:
         value: team-alerts
       - fieldName: fallbackChannel
         value: fallback_general
-  description: sample-description
-  name: sample-name
+  description: Connector for team notifications
+  name: My Slack Connector
   type: slack

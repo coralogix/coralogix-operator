@@ -53,7 +53,7 @@ func exampleValue(f *crField, path string) (any, error) {
 	value, problem := crExample(f, f.typ, example)
 	if problem != "" {
 		return nil, &shapeError{code: codeE2EInvalid, path: e2eFileName + ":values." + path,
-			msg: fmt.Sprintf("the x-coralogix-iac example %v %s; fix the example in the API contract, or set the value in %s", example, problem, e2eFileName)}
+			msg: fmt.Sprintf("the example %v of the contract %s; fix the example in the API contract, or set the value in %s", example, problem, e2eFileName)}
 	}
 	return value, nil
 }

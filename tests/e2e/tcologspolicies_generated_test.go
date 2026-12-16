@@ -56,12 +56,12 @@ const (
           "name": "Default"
         }
       },
-      "description": "sample-description",
+      "description": "My Policy Description",
       "disabled": true,
       "severities": [
         "debug"
       ],
-      "name": "sample-name",
+      "name": "My Policy",
       "priority": "block",
       "priorityOverride": {
         "quotaBased": {
@@ -138,14 +138,14 @@ var _ = Describe("TCOLogsPolicies (generated)", Ordered, Serial, func() {
 		current := &coralogixv1alpha1.TCOLogsPolicies{}
 		Expect(crClient.Get(ctx, types.NamespacedName{Name: fullName, Namespace: testNamespace}, current)).To(Succeed())
 		updated := current.DeepCopy()
-		updated.Spec.Policies[0].Description = ptr.To("sample-description-updated")
+		updated.Spec.Policies[0].Description = ptr.To("My Policy Description-updated")
 		Expect(crClient.Patch(ctx, updated, client.MergeFrom(current))).To(Succeed())
 
 		By("Reading the change from the API")
 		Eventually(func(g Gomega) {
 			item := findTCOLogsPoliciesGenerated(ctx, g, apiClient, fullName)
 			g.Expect(item).NotTo(BeNil())
-			g.Expect(ptr.Deref(item.Description, "")).To(Equal("sample-description-updated"))
+			g.Expect(ptr.Deref(item.Description, "")).To(Equal("My Policy Description-updated"))
 		}, time.Minute, time.Second).Should(Succeed())
 	})
 
@@ -277,7 +277,7 @@ var tCOLogsPoliciesCoverageSteps = [][]string{
         "error",
         "critical"
       ],
-      "name": "sample-name",
+      "name": "My Policy",
       "priority": "low",
       "priorityOverride": {
         "quotaBased": {
@@ -316,12 +316,12 @@ var tCOLogsPoliciesCoverageSteps = [][]string{
           "name": "Default"
         }
       },
-      "description": "sample-description",
+      "description": "My Policy Description",
       "disabled": true,
       "severities": [
         "debug"
       ],
-      "name": "sample-name",
+      "name": "My Policy",
       "priority": "block",
       "priorityOverride": {
         "quotaBased": {
