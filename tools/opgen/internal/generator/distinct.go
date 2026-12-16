@@ -146,18 +146,15 @@ func distinctField(f *crField) bool {
 }
 
 // distinctIntegers returns the values of an integer field in the order that the items take them.
+// Every value is within the bounds of the field: the start is within the maximum, so the list always
+// holds at least the start.
 func distinctIntegers(f *crField) []enumValue {
+	// integerValue starts at the minimum, or at 1, and keeps the start within the maximum.
 	first := integerValue(f.typ)
-	if f.typ.Minimum == nil {
-		first = 1
-	}
 	var out []enumValue
 	for n := first; len(out) < maxDistinctIntegers && (f.typ.Maximum == nil || float64(n) <= *f.typ.Maximum); n++ {
 		name := strconv.FormatInt(n, 10)
 		out = append(out, enumValue{API: name, Name: name})
-	}
-	if len(out) == 0 {
-		return []enumValue{{API: strconv.FormatInt(first, 10), Name: strconv.FormatInt(first, 10)}}
 	}
 	return out
 }
