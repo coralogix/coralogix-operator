@@ -560,3 +560,63 @@ func TestDistinctRefusesAString(t *testing.T) {
 	_, _, err := specsOf(t, d, &e2eFile{Distinct: []string{"codes.text"}})
 	wantShapeCode(t, err, codeE2EDistinctInvalid)
 }
+
+// rootEnumSpec is a kind whose only field is an enum with the given values.
+func rootEnumSpec(values ...string) *kindData {
+	spec := &crType{Name: "ThingSpec", Fields: []*crField{enumField("mode", "Mode", values...)}}
+	return &kindData{Kind: "Thing", Spec: spec}
+}
+
+// enumValuesOf lists the API values of the enum of the fixture, so a test never holds its own list.
+func enumValuesOf(d *kindData) []string {
+	var out []string
+	for _, v := range d.Spec.Fields[0].enum.Values {
+		out = append(out, v.API)
+	}
+	return out
+}
+
+// An API that keeps one resource per team cannot hold two copies at once, and a step creates all
+// its copies before it deletes any. A clearActive kind gets one copy per step and still covers
+// every value.
+func TestClearActiveKindGetsOneCopyPerStep(t *testing.T) {
+	t.Parallel()
+	d := rootEnumSpec("a", "b", "c", "d")
+	file := &e2eFile{ClearActive: &clearActive{Operation: "GetActiveThing", ID: "Thing.Id", Name: "Thing.Name"}}
+	steps, v, err := specsOf(t, d, file)
+	var shape *shapeError
+	if errors.As(err, &shape) && shape.path == e2eFileName+":clearActive" {
+		err = nil // the fixture has no SDK operation; the sweep has run by then
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, step := range steps {
+		if len(step) != 1 {
+			t.Errorf("step %d has %d copies, want 1: %s", i, len(step), stepsJSON(t, steps))
+		}
+	}
+	if missing := v.cov.missing(); len(missing) != 0 {
+		t.Fatalf("the sweep left %v", missing)
+	}
+	if want := len(enumValuesOf(d)) - 1; len(steps) != want { // step 0 sends the first value
+		t.Fatalf("want %d steps: %s", want, stepsJSON(t, steps))
+	}
+}
+
+// Without clearActive a step still packs several copies.
+func TestKindWithoutClearActivePacksCopiesIntoOneStep(t *testing.T) {
+	t.Parallel()
+	d := rootEnumSpec("a", "b", "c", "d")
+	steps, v, err := specsOf(t, d, &e2eFile{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if missing := v.cov.missing(); len(missing) != 0 {
+		t.Fatalf("the sweep left %v", missing)
+	}
+	want := len(enumValuesOf(d)) - 1 // step 0 sends the first value
+	if len(steps) != 1 || len(steps[0]) != want {
+		t.Fatalf("want 1 step with %d copies: %s", want, stepsJSON(t, steps))
+	}
+}
