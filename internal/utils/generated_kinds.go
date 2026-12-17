@@ -29,6 +29,7 @@ const (
 	ArchiveLogsTargetKind        = "ArchiveLogsTarget"
 	ArchiveMetricsTargetKind     = "ArchiveMetricsTarget"
 	ArchiveRetentionsKind        = "ArchiveRetentions"
+	CaseSettingsKind             = "CaseSettings"
 	ConfigurationGroupKind       = "ConfigurationGroup"
 	ConnectorKind                = "Connector"
 	CustomRoleKind               = "CustomRole"

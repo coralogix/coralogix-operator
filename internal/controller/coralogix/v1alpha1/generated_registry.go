@@ -93,6 +93,12 @@ func SetupGeneratedControllers(mgr ctrl.Manager, clientSet *cxsdk.ClientSet, int
 	}).SetupWithManager(mgr); err != nil {
 		return fmt.Errorf("unable to create the controller of %s: %w", utils.ArchiveRetentionsKind, err)
 	}
+	if err := (&CaseSettingsReconciler{
+		Client:   clientSet.CaseSettings(),
+		Interval: intervals[utils.CaseSettingsKind],
+	}).SetupWithManager(mgr); err != nil {
+		return fmt.Errorf("unable to create the controller of %s: %w", utils.CaseSettingsKind, err)
+	}
 	if err := (&ConfigurationGroupReconciler{
 		Client:    clientSet.ConfigGroups(),
 		ClientSet: clientSet,

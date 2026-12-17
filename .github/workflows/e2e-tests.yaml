@@ -31,6 +31,8 @@ jobs:
       IMG: coralogix-operator-image:latest
       CORALOGIX_REGION: EU2
       CORALOGIX_API_KEY: ${{ secrets.api_key }}
+      # The CI account exists for these tests, so a leftover test configuration may be deleted.
+      E2E_DISPOSABLE_TEAM: "true"
       SCOPE_RECONCILE_INTERVAL_SECONDS: 30
       CONNECTOR_RECONCILE_INTERVAL_SECONDS: 30
       # IPAccess is a company-wide singleton, so a concurrently running e2e job can wipe the
