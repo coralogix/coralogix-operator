@@ -51,6 +51,7 @@ var connectorCoverageSpecs = []connectorCoverageSpec{
 	{
 		name: "full spec",
 		spec: `{
+  "allowDestinationOverrides": true,
   "configOverrides": [
     {
       "entityType": "alerts",
@@ -106,6 +107,7 @@ var connectorCoverageSpecs = []connectorCoverageSpec{
 	{
 		name: "step 1 copy 1",
 		spec: `{
+  "allowDestinationOverrides": true,
   "configOverrides": [],
   "connectorConfig": {
     "fields": [
@@ -130,6 +132,7 @@ var connectorCoverageSpecs = []connectorCoverageSpec{
 	{
 		name: "step 1 copy 2",
 		spec: `{
+  "allowDestinationOverrides": true,
   "configOverrides": [],
   "connectorConfig": {
     "fields": [
@@ -150,6 +153,7 @@ var connectorCoverageSpecs = []connectorCoverageSpec{
 	{
 		name: "step 1 copy 3",
 		spec: `{
+  "allowDestinationOverrides": true,
   "configOverrides": [],
   "connectorConfig": {
     "fields": [
@@ -170,6 +174,7 @@ var connectorCoverageSpecs = []connectorCoverageSpec{
 	{
 		name: "step 1 copy 4",
 		spec: `{
+  "allowDestinationOverrides": true,
   "configOverrides": [],
   "connectorConfig": {
     "fields": [
@@ -190,6 +195,7 @@ var connectorCoverageSpecs = []connectorCoverageSpec{
 	{
 		name: "step 1 copy 5",
 		spec: `{
+  "allowDestinationOverrides": true,
   "configOverrides": [
     {
       "entityType": "cases",

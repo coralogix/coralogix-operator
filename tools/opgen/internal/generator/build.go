@@ -130,9 +130,8 @@ type kindData struct {
 	CreateWrapperValue         bool
 	UpdateWrapperField         string
 	UpdateWrapperValue         bool
-	CreateFlat                 bool   // Create sends the fields of the resource itself and only Update has the wrapper
-	CreateResourceBody         string // the SDK type inside the Create wrapper: the resource, or a request component
-	UpdateResourceBody         string // the SDK type inside the Update wrapper
+	CreateResourceBody         string // the SDK type inside the Create wrapper: the resource, or a request component; "" when Create has no wrapper
+	UpdateResourceBody         string // the SDK type inside the Update wrapper; "" when Update has no wrapper
 	MaskInBody                 bool
 	MaskBodyField              string
 	MaskBodyValue              bool
@@ -158,7 +157,7 @@ type kindData struct {
 	// controller reads and watches Secrets.
 	SecretRefs    bool
 	HasNameLookup bool
-	// UpdateIDInBody: Update has no id in its path (api.updateIDInBody). UpdateRequest copies the
+	// UpdateIDInBody: Update has no id in its path (the contract says so). UpdateRequest copies the
 	// status id into the body field BodyIDField, a value when BodyIDValue is true.
 	UpdateIDInBody  bool
 	BodyIDInWrapper bool
@@ -549,7 +548,7 @@ func (b *builder) out() string {
 
 // buildKind maps the resource and its SDK names to the data of the templates. It is also the
 // renderer check of check: an error is a contract that the renderer cannot write.
-func buildKind(r *model.Resource, refs []sdkcheck.Ref, entry kindEntry, module string, file *overrides.File, updateIDOutsideWrapper, createFlat bool, fields []wrapperField, plain map[string][]any) (*kindData, error) {
+func buildKind(r *model.Resource, refs []sdkcheck.Ref, entry kindEntry, module string, file *overrides.File, updateIDOutsideWrapper bool, fields []wrapperField, plain map[string][]any) (*kindData, error) {
 	ix, err := indexRefs(refs)
 	if err != nil {
 		return nil, err
@@ -561,8 +560,7 @@ func buildKind(r *model.Resource, refs []sdkcheck.Ref, entry kindEntry, module s
 		Finalizer: kebab(entry.Kind) + ".coralogix.com/finalizer", Module: module,
 		SDKPath: ix.pkg.Pkg, SDKAlias: b.alias, CxsdkPath: ix.cxsdk, Replace: r.Replace,
 	}
-	d.BodyIDInWrapper = r.Policy.RequestWrapper != "" && !updateIDOutsideWrapper
-	d.CreateFlat = r.Policy.RequestWrapper != "" && createFlat
+	d.BodyIDInWrapper = r.Policy.WrapperOf(false) != "" && !updateIDOutsideWrapper
 	d.HideBodiesInLogs = file != nil && file.HideBodiesInLogs
 	d.Recorder = file != nil && file.Recorder
 	if file != nil && file.Finalizer != "" {

@@ -19,7 +19,6 @@ api:
   createResponseOnlyIDProperty: folderId
   idProperty: id
   clientSetID: true
-  updateIDInBody: true
   requestValues:
     create: {requestId: {source: omit}}
     update: {requestId: {source: omit}}

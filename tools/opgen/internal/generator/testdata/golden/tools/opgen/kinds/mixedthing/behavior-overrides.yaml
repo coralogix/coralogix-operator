@@ -1,0 +1,7 @@
+# MixedThing: Create wraps the resource in thing, and Update takes the fields flat.
+resource: MixedThing
+mode: existing
+validators:
+  inferred: true
+api:
+  requestWrapper: thing

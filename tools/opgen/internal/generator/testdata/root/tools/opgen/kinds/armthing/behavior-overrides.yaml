@@ -4,8 +4,6 @@ resource: ArmThing
 mode: existing
 validators:
   inferred: true
-api:
-  updateIDInBody: true   # Replace sends the id in the body
 types:
   ArmThing:
     fields:

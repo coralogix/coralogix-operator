@@ -152,7 +152,6 @@ func TestDeleteAtGetPathAndFixedSingletonAreRejectedWhereTheyDoNotApply(t *testi
 		"no operations":         {head + "api:\n  deleteAtGetPath: true\n", "needs api.operations"},
 		"delete is none":        {head + "singletonID: {fixed: t}\napi:\n  operations: {create: C, get: G, update: C, delete: none}\n  deleteAtGetPath: true\n", "needs api.operations"},
 		"own path get":          {head + "singletonID: {fixed: t}\napi:\n  operations: {create: C, get: G, update: U, delete: D}\n  deleteAtGetPath: true\n  getAtOwnPath: true\n", "cannot go with"},
-		"id in the body":        {head + "singletonID: {fixed: t}\napi:\n  operations: {create: C, get: G, update: U, delete: D}\n  deleteAtGetPath: true\n  updateIDInBody: true\n", "cannot go with"},
 		"a new kind":            {"resource: T\nmode: new\napi:\n  deleteAtGetPath: true\n", "mode new sets no api key"},
 		"fixed and none":        {head + "singletonID: {fixed: t, none: true}\napi:\n  operations: {create: C, get: G, update: U, delete: D}\n  deleteAtGetPath: true\n", "not both"},
 		"fixed in a new kind":   {"resource: T\nmode: new\nsingletonID: {fixed: t}\n", "needs an existing kind"},

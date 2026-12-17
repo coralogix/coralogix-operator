@@ -12,7 +12,7 @@ import (
 
 func writeArmThingOverrides(t *testing.T, root, types string) {
 	t.Helper()
-	data := "resource: ArmThing\nmode: existing\nvalidators: {inferred: true}\napi: {updateIDInBody: true}\n" + types
+	data := "resource: ArmThing\nmode: existing\nvalidators: {inferred: true}\n" + types
 	if err := os.WriteFile(filepath.Join(root, kindsDir, "armthing", "behavior-overrides.yaml"), []byte(data), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +117,7 @@ func TestSecretRefAndInArmsRejectOtherShapes(t *testing.T) {
 	t.Run("secretRef on a field with a default", func(t *testing.T) {
 		// Kubernetes would fill the literal, so a CR that names only the Secret would break the rule.
 		root, input := syntheticRoot(t)
-		data := "resource: ArmThing\nmode: existing\napi: {updateIDInBody: true}\n" +
+		data := "resource: ArmThing\nmode: existing\n" +
 			"validators:\n  inferred: true\n  fields:\n    spec.hook.note:\n      add: ['+kubebuilder:default=none']\n" +
 			"types:\n  ArmThing:\n    fields:\n      url: {required: true, secretRef: true, inArms: [hook, quiet]}\n  ArmThingHook:\n    fields:\n      note: {secretRef: true}\n"
 		if err := os.WriteFile(filepath.Join(root, kindsDir, "armthing", "behavior-overrides.yaml"), []byte(data), 0o644); err != nil {
@@ -172,7 +172,7 @@ func sharedArmRoot(t *testing.T, validators string) (string, source.Input) {
 	}, "go/openapi/gen/arm_things_service/arm_things.go", func(sdk string) string {
 		return strings.ReplaceAll(sdk, "Quiet map[string]interface{}", "Quiet *ArmThingHook")
 	})
-	data := "resource: ArmThing\nmode: existing\napi: {updateIDInBody: true}\nvalidators:\n  inferred: true\n" + validators +
+	data := "resource: ArmThing\nmode: existing\nvalidators:\n  inferred: true\n" + validators +
 		"types:\n  ArmThing:\n    fields:\n      url: {required: true, inArms: [hook]}\n"
 	if err := os.WriteFile(filepath.Join(root, kindsDir, "armthing", "behavior-overrides.yaml"), []byte(data), 0o644); err != nil {
 		t.Fatal(err)
@@ -208,7 +208,7 @@ func TestInArmsInfersValidationAtTheArmPath(t *testing.T) {
 		return strings.ReplaceAll(api, "url: {type: string, minLength: 0, x-coralogix-presence: true, description: The URL that the thing calls.}",
 			"url: {type: string, minLength: 1, x-coralogix-presence: true, description: The URL that the thing calls.}")
 	}, nil)
-	data := "resource: ArmThing\nmode: existing\napi: {updateIDInBody: true}\n" +
+	data := "resource: ArmThing\nmode: existing\n" +
 		"validators:\n  inferred: true\n  fields:\n    spec.quiet.url: {inferred: false}\n" +
 		"types:\n  ArmThing:\n    fields:\n      url: {required: true, inArms: [hook, quiet]}\n"
 	if err := os.WriteFile(filepath.Join(root, kindsDir, "armthing", "behavior-overrides.yaml"), []byte(data), 0o644); err != nil {
@@ -227,7 +227,7 @@ func TestInArmsInfersValidationAtTheArmPath(t *testing.T) {
 func TestInArmsRejectsValidationAtTheTopLevelPath(t *testing.T) {
 	t.Parallel()
 	root, input := syntheticRoot(t)
-	data := "resource: ArmThing\nmode: existing\napi: {updateIDInBody: true}\n" +
+	data := "resource: ArmThing\nmode: existing\n" +
 		"validators:\n  inferred: true\n  fields:\n    spec.url: {inferred: false}\n" +
 		"types:\n  ArmThing:\n    fields:\n      url: {required: true, inArms: [hook, quiet]}\n"
 	if err := os.WriteFile(filepath.Join(root, kindsDir, "armthing", "behavior-overrides.yaml"), []byte(data), 0o644); err != nil {
@@ -240,7 +240,7 @@ func TestInArmsRejectsValidationAtTheTopLevelPath(t *testing.T) {
 // object (requestAs with a dot), and in an exactlyOneOf rule.
 func TestSecretRefCountsTheSecretAsSet(t *testing.T) {
 	t.Parallel()
-	const head = "resource: WrappedThing\nmode: existing\nvalidators:\n  inferred: true\napi:\n  requestWrapper: item\n  serverSetID: true\n  idProperty: id\n  updateIDInBody: true\n  requestValues:\n    create:\n      label: {source: spec.name}\n      requestId: {source: uuid, value: \"cx-operator-create-\"}\n    update:\n      label: {source: spec.name}\n      requestId: {source: uuid, value: \"cx-operator-replace-\"}\n"
+	const head = "resource: WrappedThing\nmode: existing\nvalidators:\n  inferred: true\napi:\n  requestWrapper: item\n  serverSetID: true\n  idProperty: id\n  requestValues:\n    create:\n      label: {source: spec.name}\n      requestId: {source: uuid, value: \"cx-operator-create-\"}\n    update:\n      label: {source: spec.name}\n      requestId: {source: uuid, value: \"cx-operator-replace-\"}\n"
 	const fields = "types:\n  WrappedThing:\n    fields:\n      id:\n        readOnly: true\n      title: {requestAs: heading}\n      note: {requestAs: extra.note, secretRef: true}\n"
 	generate := func(t *testing.T, data string) string {
 		t.Helper()

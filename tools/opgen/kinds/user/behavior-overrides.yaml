@@ -21,8 +21,6 @@ api:
   getFromList:
     filters: {username: username}
   idProperty: userId
-  updateIDInBody: true
-  updateIDOutsideWrapper: true
   operations:
     create: UsersMgmtService_CreateUsers
     get: UsersMgmtService_SearchUsers

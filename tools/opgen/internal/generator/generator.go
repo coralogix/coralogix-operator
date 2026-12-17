@@ -53,7 +53,6 @@ type validated struct {
 	e2e                    *e2eFile
 	file                   *overrides.File // nil for a kind without a behavior-overrides file
 	updateIDOutsideWrapper bool
-	createFlat             bool
 	wrapperFields          []wrapperField
 	plain                  map[string][]any // plain examples of the contract, by component.property
 
@@ -225,6 +224,10 @@ func validate(doc docType, entry kindEntry, sdkModule, module string, e2e *e2eFi
 		return nil, asEligibility(entry, err)
 	}
 	file = deriveEmptyArms(doc, entry, file)
+	file, err = withUpdateIDFromContract(doc, entry, file)
+	if err != nil {
+		return nil, asEligibility(entry, err)
+	}
 	if err := overrideIssues(doc, entry, file); err != nil {
 		return nil, asEligibility(entry, err)
 	}
@@ -260,12 +263,11 @@ func validate(doc docType, entry kindEntry, sdkModule, module string, e2e *e2eFi
 		return nil, asEligibility(entry, &shapeError{code: "OPERATION_TAG_INCOMPATIBLE", path: "paths", msg: err.Error()})
 	}
 	outside := updateIDOutsideWrapper(doc, r)
-	flat := createWithoutWrapper(doc, r)
 	refs, err := resolveSDKNames(r, tag, sdkModule, outside, file, fields)
 	if err != nil {
 		return nil, asEligibility(entry, &shapeError{code: "SDK_SHAPE_UNSUPPORTED", path: "resource", msg: err.Error()})
 	}
-	v := &validated{entry: entry, resource: r, refs: refs, e2e: e2e, file: file, updateIDOutsideWrapper: outside, createFlat: flat, wrapperFields: fields, plain: plainExamples(doc),
+	v := &validated{entry: entry, resource: r, refs: refs, e2e: e2e, file: file, updateIDOutsideWrapper: outside, wrapperFields: fields, plain: plainExamples(doc),
 		feature: disabledFeature(doc, r), switchText: enableSwitchText(r)}
 	if _, err := renderAll([]*validated{v}, sdkModule, module); err != nil {
 		return nil, err
@@ -568,6 +570,29 @@ func undeclaredServerOwned(r *model.Resource, file *overrides.File) error {
 	return nil
 }
 
+// withUpdateIDFromContract reads where the Update of a released kind takes the id. The contract
+// decides: an Update path with no id parameter takes the id in the body. A file never says it, so
+// an API that moves the id from the body (PUT /things) to the path (PATCH /things/{id}) generates
+// with no edit. A new kind has no file that sets it and always takes the id in the path.
+func withUpdateIDFromContract(doc docType, entry kindEntry, file *overrides.File) (*overrides.File, error) {
+	if file == nil || file.Mode != overrides.ModeExisting {
+		return file, nil
+	}
+	policy := withFoldKept(doc, entry, file, withHookEnums(doc, entry, file, file.Policy()))
+	inBody := slices.ContainsFunc(model.ValidateWithPolicy(doc, entry.Resource, model.OperationIDs{}, policy), func(i issue.Issue) bool {
+		return i.Code == "UPDATE_ID_IN_BODY_UNSUPPORTED"
+	})
+	if err := file.CheckUpdateID(inBody); err != nil {
+		return nil, &shapeError{code: codeOverrideInvalid, path: overrides.FileName + ":api", msg: err.Error()}
+	}
+	if !inBody {
+		return file, nil
+	}
+	inferred := *file
+	inferred.API.UpdateIDInBody = true
+	return &inferred, nil
+}
+
 // withUpdateIDPlacement tells the shared model that Update sends the id beside its request
 // wrapper, when the contract says so: the Update body has the id property, and the wrapper does
 // not. The shared model reads this only from its own api key; opgen reads it from the contract.
@@ -592,21 +617,10 @@ func withUpdateIDPlacement(doc docType, entry kindEntry, policy model.Policy) mo
 // updateIDOutsideWrapper checks whether Update has the id beside its resource wrapper.
 // The shared model describes the resource inside the wrapper but not sibling fields.
 func updateIDOutsideWrapper(doc docType, r *model.Resource) bool {
-	if !r.Policy.UpdateIDInBody || r.Policy.RequestWrapper == "" || doc.Paths == nil || doc.Paths.PathItems == nil {
+	if !r.Policy.UpdateIDInBody || r.Policy.WrapperOf(false) == "" || doc.Paths == nil || doc.Paths.PathItems == nil {
 		return false
 	}
 	return hasRequestProperty(requestBodySchema(doc, r.Update), r.ID())
-}
-
-// createWithoutWrapper checks whether Create sends the fields of the resource itself while Update
-// holds them in the request wrapper, as an API whose Replace takes {"action": {...}} and whose
-// Create takes the fields flat.
-func createWithoutWrapper(doc docType, r *model.Resource) bool {
-	if r.Policy.RequestWrapper == "" {
-		return false
-	}
-	body := requestBodySchema(doc, r.Create)
-	return body != nil && requestProperties(body)[r.Policy.RequestWrapper] == nil
 }
 
 func requestBodySchema(doc docType, operation model.Operation) *base.Schema {
@@ -641,7 +655,7 @@ func checkRequestValues(doc docType, r *model.Resource, file *overrides.File) er
 		name string
 		op   model.Operation
 	}{{"create", r.Create}, {"update", r.Update}} {
-		if request.name == "create" && createWithoutWrapper(doc, r) {
+		if r.Policy.WrapperOf(request.name == "create") == "" {
 			continue // the body is the resource: it has no field beside a wrapper
 		}
 		properties := requestProperties(requestBodySchema(doc, request.op))
@@ -794,7 +808,7 @@ func renderEverything(all []*validated, collections []*collectionKind, sdkModule
 }
 
 func renderOne(v *validated, module string) (map[string][]byte, *kindData, error) {
-	d, err := buildKind(v.resource, v.refs, v.entry, module, v.file, v.updateIDOutsideWrapper, v.createFlat, v.wrapperFields, v.plain)
+	d, err := buildKind(v.resource, v.refs, v.entry, module, v.file, v.updateIDOutsideWrapper, v.wrapperFields, v.plain)
 	if err != nil {
 		return nil, nil, err
 	}

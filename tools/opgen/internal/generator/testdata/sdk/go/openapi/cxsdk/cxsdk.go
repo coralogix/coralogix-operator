@@ -8,6 +8,7 @@ import (
 	disablethings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/disable_things_service"
 	listthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/list_things_service"
 	memberthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/member_things_service"
+	mixedthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/mixed_things_service"
 	ownpaththings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/own_path_things_service"
 	queryidthings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/query_id_things_service"
 	querykeythings "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/query_key_things_service"
@@ -186,6 +187,10 @@ func (c *ClientSet) DisableThings() *disablethings.DisableThingsServiceAPIServic
 
 func (c *ClientSet) MemberThings() *memberthings.MemberThingsServiceAPIService {
 	return memberthings.NewMemberThingsServiceAPIService()
+}
+
+func (c *ClientSet) MixedThings() *mixedthings.MixedThingsServiceAPIService {
+	return mixedthings.NewMixedThingsServiceAPIService()
 }
 
 func (c *ClientSet) BoxedIdThings() *boxedidthings.BoxedIdThingsServiceAPIService {

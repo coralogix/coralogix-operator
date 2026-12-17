@@ -6,7 +6,6 @@ api:
   requestWrapper: item
   serverSetID: true
   idProperty: id
-  updateIDInBody: true
   requestValues:
     create:
       label: {source: spec.name}

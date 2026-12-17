@@ -49,7 +49,6 @@ api:
   requestWrapper: alertSchedulerRule
   # Each Replace makes a new version id. uniqueIdentifier stays, and the Get path takes it.
   idProperty: uniqueIdentifier
-  updateIDInBody: true
   # The AlertSchedulerRule schema is shared with the requests, so the contract cannot require the
   # id in Get.
   serverSetID: true

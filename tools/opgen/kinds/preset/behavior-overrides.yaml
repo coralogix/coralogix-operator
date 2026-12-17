@@ -20,7 +20,6 @@ api:
     delete: PresetsService_DeleteCustomPreset
   customMethods: true
   requestWrapper: preset
-  updateIDInBody: true
   serverSetID: true
 unwrap: [AttachmentConfig]
 types:

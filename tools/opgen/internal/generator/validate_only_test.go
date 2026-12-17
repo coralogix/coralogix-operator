@@ -223,7 +223,7 @@ func renderValidateThingVariant(t *testing.T, change func(*kindData)) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, err := buildKind(v.resource, v.refs, v.entry, operatorModule, v.file, v.updateIDOutsideWrapper, v.createFlat, v.wrapperFields, v.plain)
+	d, err := buildKind(v.resource, v.refs, v.entry, operatorModule, v.file, v.updateIDOutsideWrapper, v.wrapperFields, v.plain)
 	if err != nil {
 		t.Fatal(err)
 	}

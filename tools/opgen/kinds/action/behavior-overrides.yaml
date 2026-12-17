@@ -22,7 +22,6 @@ api:
     delete: ActionsService_DeleteAction
   # Create takes the fields flat, and Replace takes them in the action property with the id.
   requestWrapper: action
-  updateIDInBody: true
   serverSetID: true
 types:
   v2.Action:

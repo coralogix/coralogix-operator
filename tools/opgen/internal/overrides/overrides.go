@@ -337,7 +337,7 @@ type API struct {
 	// IDInQuery names the query parameter of Get and Delete that takes the id, such as
 	// GET /things?id=<id>, while Update takes it in the body. opgen gives the shared module a
 	// contract where the id is a path parameter of Get and Delete, and the generated code sets it
-	// with the query setter of the SDK. Mode existing only, with updateIDInBody and customMethods.
+	// with the query setter of the SDK. Mode existing only, with customMethods. The contract must have Update take the id in the body.
 	IDInQuery string `yaml:"idInQuery"`
 
 	// DeleteAtGetPath says that Delete is a call with no id and no body, such as POST /things/disable,
@@ -380,16 +380,16 @@ func (a API) Check() error {
 		switch {
 		case a.Operations == nil:
 			return errors.New("api.getAtOwnPath needs api.operations, which name Get and Update")
-		case a.UpdateIDInBody || a.GetByIDs != "" || a.GetFromList != nil || a.Overwrite != nil || a.Operations.Delete == UpsertDelete:
-			return errors.New("api.getAtOwnPath is for a resource with the id in the path of Get and Update; it cannot go with updateIDInBody, getByIDs, getFromList, overwrite, or delete: none")
+		case a.GetByIDs != "" || a.GetFromList != nil || a.Overwrite != nil || a.Operations.Delete == UpsertDelete:
+			return errors.New("api.getAtOwnPath is for a resource with the id in the path of Get and Update; it cannot go with getByIDs, getFromList, overwrite, or delete: none")
 		}
 	}
 	if a.IDInQuery != "" {
 		switch {
 		case a.Operations == nil:
 			return errors.New("api.idInQuery needs api.operations, which name Get and Delete")
-		case !a.UpdateIDInBody || !a.CustomMethods:
-			return errors.New("api.idInQuery is for a resource whose Update takes the id in the body: set updateIDInBody and customMethods")
+		case !a.CustomMethods:
+			return errors.New("api.idInQuery is for a resource whose Update takes the id in the body: set customMethods")
 		// The shared check above requires a delete operation, so an empty one never reaches here.
 		case a.GetAtOwnPath || a.GetByIDs != "" || a.GetFromList != nil || a.Overwrite != nil || a.Operations.Delete == UpsertDelete:
 			return errors.New("api.idInQuery cannot go with getAtOwnPath, getByIDs, getFromList, overwrite, or delete: none")
@@ -399,8 +399,8 @@ func (a API) Check() error {
 		switch {
 		case a.Operations == nil || a.Operations.Delete == "" || a.Operations.Delete == UpsertDelete:
 			return errors.New("api.deleteAtGetPath needs api.operations, which name the call that removes the resource as delete")
-		case a.GetAtOwnPath || a.UpdateIDInBody || a.GetByIDs != "" || a.GetFromList != nil || a.Overwrite != nil || a.Delete != nil:
-			return errors.New("api.deleteAtGetPath is for a singleton whose calls take no id; it cannot go with getAtOwnPath, updateIDInBody, getByIDs, getFromList, overwrite, or the api.delete section")
+		case a.GetAtOwnPath || a.GetByIDs != "" || a.GetFromList != nil || a.Overwrite != nil || a.Delete != nil:
+			return errors.New("api.deleteAtGetPath is for a singleton whose calls take no id; it cannot go with getAtOwnPath, getByIDs, getFromList, overwrite, or the api.delete section")
 		}
 	}
 	if a.UpdateMask != nil {
@@ -1318,7 +1318,7 @@ func (f *File) checkSingleton() error {
 		return errors.New("api.operations.delete: none needs create and update to name the same POST, which sets the singleton")
 	case strings.HasSuffix(o.Create, UpsertPutSuffix) || strings.HasSuffix(o.Get, UpsertDeleteSuffix):
 		return fmt.Errorf("api.operations: an operation id cannot end in %s or %s", UpsertPutSuffix, UpsertDeleteSuffix)
-	case a.Overwrite != nil || a.Delete != nil || a.RequestWrapper != "" || a.UpdateIDInBody || a.ClientSetID || a.ServerSetID || a.IDProperty != "" || a.CustomMethods || a.UpdateMaskInBody || a.CreateResponseOnlyIDProperty != "" || len(a.RequestValues) != 0:
+	case a.Overwrite != nil || a.Delete != nil || a.RequestWrapper != "" || a.ClientSetID || a.ServerSetID || a.IDProperty != "" || a.CustomMethods || a.UpdateMaskInBody || a.CreateResponseOnlyIDProperty != "" || len(a.RequestValues) != 0:
 		return errors.New("api.operations.delete: none describes a singleton without an id or a wrapper; it cannot go with the other api keys")
 	case f.SingletonID == nil || f.SingletonID.Fixed == "" || f.SingletonID.None:
 		return errors.New("singletonID.fixed is required: the API has no id, so Create writes this one to status.id")
@@ -1567,7 +1567,9 @@ func (f *File) checkAPI() error {
 	for i := 0; i < len(f.apiNode.Content); i += 2 {
 		key, value := f.apiNode.Content[i].Value, f.apiNode.Content[i+1]
 		switch key {
-		case "updateIDInBody", "operations", "methods", "customMethods", "serverSetID", "idProperty", "clientSetID", "delete", "updateMaskInBody", "requestWrapper", "requestValues", "overwrite", "createResponseOnlyIDProperty", "updateMask", "getByIDs", "getFromList", "getAtOwnPath", "deleteAtGetPath", "idInQuery", "updateIDOutsideWrapper", "batchWrite", "createValues", "adoptStatuses", "updateResultItems", "releasedLimits":
+		case "updateIDInBody", "updateIDOutsideWrapper":
+			return fmt.Errorf("api.%s: the contract decides where Update takes the id; delete api.%s", key, key)
+		case "operations", "methods", "customMethods", "serverSetID", "idProperty", "clientSetID", "delete", "updateMaskInBody", "requestWrapper", "requestValues", "overwrite", "createResponseOnlyIDProperty", "updateMask", "getByIDs", "getFromList", "getAtOwnPath", "deleteAtGetPath", "idInQuery", "batchWrite", "createValues", "adoptStatuses", "updateResultItems", "releasedLimits":
 		default:
 			return fmt.Errorf("api.%s: opgen does not support this api key", key)
 		}
@@ -1579,6 +1581,24 @@ func (f *File) checkAPI() error {
 		}
 	}
 	return f.API.Check()
+}
+
+// CheckUpdateID checks the keys that depend on where Update takes the id. The contract decides it,
+// so the generator calls this after it reads the contract. inBody is true when Update has no id in
+// its path.
+func (f *File) CheckUpdateID(inBody bool) error {
+	a := f.API
+	switch {
+	case !inBody && a.IDInQuery != "":
+		return errors.New("api.idInQuery is for a resource whose Update takes the id in the body, but the contract has the id in the path of Update")
+	case inBody && a.GetAtOwnPath:
+		return errors.New("api.getAtOwnPath is for a resource with the id in the path of Update, but the contract has no id in that path")
+	case inBody && a.DeleteAtGetPath:
+		return errors.New("api.deleteAtGetPath is for a singleton whose calls take no id, but the contract has Update with no id in its path and a body that holds it")
+	case inBody && (a.Overwrite != nil || f.Upserts() || f.SingletonID != nil && f.SingletonID.Fixed != ""):
+		return errors.New("the kind describes a resource without an id, but the contract has the id of Update in the body")
+	}
+	return nil
 }
 
 // section returns the value of a top-level key of the document, nil when the file has no such key.

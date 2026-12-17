@@ -124,6 +124,12 @@ func SetupGeneratedControllers(mgr ctrl.Manager, clientSet *cxsdk.ClientSet, int
 	}).SetupWithManager(mgr); err != nil {
 		return fmt.Errorf("unable to create the controller of %s: %w", utils.MemberThingKind, err)
 	}
+	if err := (&MixedThingReconciler{
+		Client:   clientSet.MixedThings(),
+		Interval: intervals[utils.MixedThingKind],
+	}).SetupWithManager(mgr); err != nil {
+		return fmt.Errorf("unable to create the controller of %s: %w", utils.MixedThingKind, err)
+	}
 	if err := (&OwnPathThingReconciler{
 		Client:   clientSet.OwnPathThings(),
 		Interval: intervals[utils.OwnPathThingKind],

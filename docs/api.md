@@ -14211,9 +14211,19 @@ ConnectorSpec defines the desired state of a Connector.
         <td>
           Type is the type of the connector. Can be one of slack, genericHttps, pagerDuty, pagerDutyIncidents, email, serviceNow, microsoftTeams, eventBridge, or incidentIo (preview).<br/>
           <br/>
+            <i>Validations</i>:<li>self == oldSelf: spec.type is immutable</li>
             <i>Enum</i>: slack, genericHttps, pagerDuty, pagerDutyIncidents, email, serviceNow, microsoftTeams, eventBridge, incidentIo, zendesk<br/>
         </td>
         <td>true</td>
+      </tr><tr>
+        <td><b>allowDestinationOverrides</b></td>
+        <td>boolean</td>
+        <td>
+          Whether routers may override this connector's destination (for example a different Slack channel or email address). Defaults to false on create. On replace (PUT), leaving it out keeps the stored value. On update (PATCH), it changes only when `allowDestinationOverrides` is in `update_mask`, and omitting its value there sets false.<br/>
+          <br/>
+            <i>Default</i>: false<br/>
+        </td>
+        <td>false</td>
       </tr><tr>
         <td><b><a href="#connectorspecconfigoverridesindex">configOverrides</a></b></td>
         <td>[]object</td>

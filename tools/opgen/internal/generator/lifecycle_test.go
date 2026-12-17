@@ -15,7 +15,7 @@ const wrappedRequestValues = "  requestValues:\n    create:\n      label: {sourc
 func TestWrappedRequestsAndResponses(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "behavior-overrides.yaml")
-	file := "resource: WrappedThing\nmode: existing\nvalidators:\n  inferred: true\napi:\n  requestWrapper: item\n  serverSetID: true\n  idProperty: id\n  updateIDInBody: true\n" + wrappedRequestValues + "types:\n  WrappedThing:\n    fields:\n      id:\n        readOnly: true\n"
+	file := "resource: WrappedThing\nmode: existing\nvalidators:\n  inferred: true\napi:\n  requestWrapper: item\n  serverSetID: true\n  idProperty: id\n" + wrappedRequestValues + "types:\n  WrappedThing:\n    fields:\n      id:\n        readOnly: true\n"
 	if err := os.WriteFile(path, []byte(file), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +103,7 @@ func TestClientSetIDUsesSpecID(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	file := "resource: WrappedThing\nmode: existing\nvalidators:\n  inferred: true\napi:\n  requestWrapper: item\n  clientSetID: true\n  idProperty: id\n  updateIDInBody: true\n" + wrappedRequestValues
+	file := "resource: WrappedThing\nmode: existing\nvalidators:\n  inferred: true\napi:\n  requestWrapper: item\n  clientSetID: true\n  idProperty: id\n" + wrappedRequestValues
 	files := checkLifecycleFixture(t, "WrappedThing", string(contract), file)
 	types := string(files["api/coralogix/v1alpha1/wrappedthing_types.go"])
 	conversion := string(files["api/coralogix/v1alpha1/wrappedthing_convert.go"])
@@ -119,7 +119,7 @@ func TestUnmappedRequestSiblingIsRejected(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(t.TempDir(), "behavior-overrides.yaml")
-	file := "resource: WrappedThing\nmode: existing\nvalidators:\n  inferred: true\napi:\n  requestWrapper: item\n  clientSetID: true\n  idProperty: id\n  updateIDInBody: true\n"
+	file := "resource: WrappedThing\nmode: existing\nvalidators:\n  inferred: true\napi:\n  requestWrapper: item\n  clientSetID: true\n  idProperty: id\n"
 	if err := os.WriteFile(path, []byte(file), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -136,7 +136,7 @@ func TestRequestValueNeedsSiblingField(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	file := "resource: WrappedThing\nmode: existing\nvalidators:\n  inferred: true\napi:\n  requestWrapper: item\n  clientSetID: true\n  idProperty: id\n  updateIDInBody: true\n" + wrappedRequestValues
+	file := "resource: WrappedThing\nmode: existing\nvalidators:\n  inferred: true\napi:\n  requestWrapper: item\n  clientSetID: true\n  idProperty: id\n" + wrappedRequestValues
 	file = strings.Replace(file, "label: {source: spec.name}", "missing: {source: spec.name}", 1)
 	path := filepath.Join(t.TempDir(), "behavior-overrides.yaml")
 	if err := os.WriteFile(path, []byte(file), 0o644); err != nil {
@@ -156,7 +156,7 @@ func TestCustomMethodsUseDifferentGetAndDeletePath(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := replaceOnce(t, string(contract), "/body-id-things/{id}:", "/body-id-things/id/{id}:")
-	file := "resource: BodyIDThing\nmode: existing\nvalidators:\n  inferred: false\napi:\n  updateIDInBody: true\n  customMethods: true\n"
+	file := "resource: BodyIDThing\nmode: existing\nvalidators:\n  inferred: false\napi:\n  customMethods: true\n"
 	checkLifecycleFixture(t, "BodyIDThing", text, file)
 }
 

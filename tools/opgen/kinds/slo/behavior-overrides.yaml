@@ -47,8 +47,6 @@ api:
     update: SlosService_ReplaceSlo
     delete: SlosService_DeleteSlo
   customMethods: true
-  # Replace takes the whole SLO, with the server-set id in the body.
-  updateIDInBody: true
   # The Slo schema is shared with the requests, so the contract cannot require the id in Get.
   serverSetID: true
 # The released kind keeps status.revision from the Create response. Update leaves it as it is.

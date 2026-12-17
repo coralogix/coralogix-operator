@@ -24,6 +24,11 @@ import (
 
 // ConnectorSpec defines the desired state of a Connector.
 type ConnectorSpec struct {
+	// Whether routers may override this connector's destination (for example a different Slack channel or email address). Defaults to false on create. On replace (PUT), leaving it out keeps the stored value. On update (PATCH), it changes only when `allowDestinationOverrides` is in `update_mask`, and omitting its value there sets false.
+	// +optional
+	// +kubebuilder:default=false
+	AllowDestinationOverrides *bool `json:"allowDestinationOverrides,omitempty"`
+
 	// ConfigOverrides are the entity type config overrides for the connector.
 	// +optional
 	ConfigOverrides []ConnectorEntityTypeConfigOverrides `json:"configOverrides,omitempty"`
@@ -39,6 +44,7 @@ type ConnectorSpec struct {
 
 	// Type is the type of the connector. Can be one of slack, genericHttps, pagerDuty, pagerDutyIncidents, email, serviceNow, microsoftTeams, eventBridge, or incidentIo (preview).
 	// +kubebuilder:validation:Enum=slack;genericHttps;pagerDuty;pagerDutyIncidents;email;serviceNow;microsoftTeams;eventBridge;incidentIo;zendesk
+	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="spec.type is immutable"
 	Type string `json:"type"`
 }
 

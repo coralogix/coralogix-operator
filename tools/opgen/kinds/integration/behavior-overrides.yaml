@@ -18,7 +18,6 @@ api:
   # Create and Update send {metadata: {...}}. Update sends the id beside metadata.
   requestWrapper: metadata
   idProperty: id
-  updateIDInBody: true
   # Create answers {integrationId}.
   createResponseOnlyIDProperty: integrationId
 types:

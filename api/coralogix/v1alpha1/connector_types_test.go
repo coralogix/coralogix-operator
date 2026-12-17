@@ -92,7 +92,7 @@ func TestConnectorOverrideTemplateReadsSecret(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, fields := range [][]connectorsservice.TemplatedConnectorConfigField{create.Connector.ConfigOverrides[0].Fields, update.Connector.ConfigOverrides[0].Fields} {
+	for _, fields := range [][]connectorsservice.TemplatedConnectorConfigField{create.Connector.ConfigOverrides[0].Fields, update.ConfigOverrides[0].Fields} {
 		if len(fields) != 2 || fields[0].GetTemplate() != sentinel || fields[1].GetTemplate() != "example-value" {
 			t.Fatalf("override templates do not match the sources")
 		}

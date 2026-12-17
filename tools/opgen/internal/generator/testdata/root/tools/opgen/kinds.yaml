@@ -51,3 +51,5 @@ kinds:
     resource: DisableThing
   - kind: MemberThing
     resource: MemberThing
+  - kind: MixedThing
+    resource: MixedThing

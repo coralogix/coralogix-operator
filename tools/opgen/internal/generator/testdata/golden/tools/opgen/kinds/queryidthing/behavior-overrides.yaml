@@ -12,7 +12,6 @@ api:
     update: QueryIdThingsService_ReplaceQueryIdThing
     delete: QueryIdThingsService_DeleteQueryIdThing
   serverSetID: true
-  updateIDInBody: true
   customMethods: true
   idInQuery: id
 types:

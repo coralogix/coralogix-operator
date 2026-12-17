@@ -9,7 +9,7 @@ import (
 	"github.com/coralogix/coralogix-operator/v2/tools/opgen/internal/overrides"
 )
 
-const secretThingHead = "resource: SecretThing\nmode: existing\nvalidators: {inferred: true}\napi:\n  requestWrapper: item\n  idProperty: id\n  serverSetID: true\n  updateIDInBody: true\n"
+const secretThingHead = "resource: SecretThing\nmode: existing\nvalidators: {inferred: true}\napi:\n  requestWrapper: item\n  idProperty: id\n  serverSetID: true\n"
 
 func writeSecretThingOverrides(t *testing.T, root, typesBlock string) {
 	t.Helper()

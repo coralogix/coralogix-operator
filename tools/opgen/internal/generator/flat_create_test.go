@@ -21,7 +21,6 @@ api:
     update: WrappedThingsService_ReplaceFlatCreateThing
     delete: WrappedThingsService_DeleteFlatCreateThing
   requestWrapper: item
-  updateIDInBody: true
   serverSetID: true
 types:
   FlatCreateThing:

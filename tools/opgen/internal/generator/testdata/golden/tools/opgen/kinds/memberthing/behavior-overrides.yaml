@@ -13,8 +13,6 @@ api:
     update: MemberThingsService_UpdateMemberThings
     delete: MemberThingsService_UpdateMemberThingStatuses
   idProperty: memberId
-  updateIDInBody: true
-  updateIDOutsideWrapper: true
   requestWrapper: template
   batchWrite:
     createResult:

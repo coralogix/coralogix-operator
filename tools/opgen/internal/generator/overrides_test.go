@@ -76,9 +76,9 @@ func TestOverridesFile(t *testing.T) {
 		mode, api string
 		wantErr   bool
 	}{
-		{mode: "existing", api: "api:\n  updateIDInBody: false\n"},
-		{mode: "new", api: "api:\n  updateIDInBody: false\n"},
-		{mode: "new", api: "api:\n  updateIDInBody: true\n", wantErr: true},
+		{mode: "existing", api: "api:\n  clientSetID: false\n"},
+		{mode: "new", api: "api:\n  clientSetID: false\n"},
+		{mode: "new", api: "api:\n", wantErr: true},
 	} {
 		err := checkRefThing(t, func(s string) string {
 			if tt.mode == "new" {
@@ -246,30 +246,49 @@ func TestValidatorsAndAPIKeys(t *testing.T) {
 		code string
 	}{
 		{
-			name: "without api.updateIDInBody the Replace has no id in its path",
+			name: "the contract decides that Replace takes the id in the body",
+			edit: func(t *testing.T, s string) string { return s },
+			code: "OK",
+		},
+		{
+			name: "an explicit api.updateIDInBody is rejected",
 			edit: func(t *testing.T, s string) string {
-				return replaceOnce(t, s, "api:\n  updateIDInBody: true   # Replace sends the id in the body\n", "")
+				return replaceOnce(t, s, "types:\n", "api:\n  updateIDInBody: true\ntypes:\n")
 			},
-			code: "",
+			code: codeOverrideInvalid,
+		},
+		{
+			name: "an explicit api.updateIDInBody false is rejected too",
+			edit: func(t *testing.T, s string) string {
+				return replaceOnce(t, s, "types:\n", "api:\n  updateIDInBody: false\ntypes:\n")
+			},
+			code: codeOverrideInvalid,
+		},
+		{
+			name: "an explicit api.updateIDOutsideWrapper is rejected",
+			edit: func(t *testing.T, s string) string {
+				return replaceOnce(t, s, "types:\n", "api:\n  updateIDOutsideWrapper: true\ntypes:\n")
+			},
+			code: codeOverrideInvalid,
 		},
 		{
 			name: "clientSetID requires an id in Create",
 			edit: func(t *testing.T, s string) string {
-				return replaceOnce(t, s, "  updateIDInBody: true", "  updateIDInBody: true\n  clientSetID: true")
+				return replaceOnce(t, s, "types:\n", "api:\n  clientSetID: true\ntypes:\n")
 			},
 			code: "CLIENT_SET_ID_NOT_IN_CREATE",
 		},
 		{
 			name: "clientSetID false states the default",
 			edit: func(t *testing.T, s string) string {
-				return replaceOnce(t, s, "  updateIDInBody: true", "  updateIDInBody: true\n  clientSetID: false")
+				return replaceOnce(t, s, "types:\n", "api:\n  clientSetID: false\ntypes:\n")
 			},
 			code: "OK",
 		},
 		{
 			name: "an empty api section",
 			edit: func(t *testing.T, s string) string {
-				return replaceOnce(t, s, "api:\n  updateIDInBody: true   # Replace sends the id in the body\n", "api: {}\n")
+				return replaceOnce(t, s, "types:\n", "api: {}\ntypes:\n")
 			},
 			code: codeOverrideInvalid,
 		},

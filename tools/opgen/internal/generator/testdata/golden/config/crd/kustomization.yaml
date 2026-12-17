@@ -15,6 +15,7 @@ resources:
   - bases/coralogix.com_listthings.yaml
   - bases/coralogix.com_maskthings.yaml
   - bases/coralogix.com_memberthings.yaml
+  - bases/coralogix.com_mixedthings.yaml
   - bases/coralogix.com_ownpaththings.yaml
   - bases/coralogix.com_patchthings.yaml
   - bases/coralogix.com_queryidthings.yaml

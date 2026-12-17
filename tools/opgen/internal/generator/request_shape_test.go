@@ -278,7 +278,7 @@ func wrappedContract(t *testing.T, updateHasExtra, requireNote bool) string {
 
 // wrappedFile returns the overrides of wrappedShape with the field lines.
 func wrappedFile(lines string) string {
-	return "resource: WrappedThing\nmode: existing\nvalidators:\n  inferred: true\napi:\n  requestWrapper: item\n  serverSetID: true\n  idProperty: id\n  updateIDInBody: true\n" + wrappedRequestValues + "types:\n  WrappedThing:\n    fields:\n      id:\n        readOnly: true\n" + lines
+	return "resource: WrappedThing\nmode: existing\nvalidators:\n  inferred: true\napi:\n  requestWrapper: item\n  serverSetID: true\n  idProperty: id\n" + wrappedRequestValues + "types:\n  WrappedThing:\n    fields:\n      id:\n        readOnly: true\n" + lines
 }
 
 // renderWrapped validates and renders the WrappedThing kind.
