@@ -79,3 +79,5 @@ kinds:
     resource: v2.Action
   - kind: User
     resource: rbac.v2.User
+  - kind: CaseSettings
+    resource: CaseSettings
