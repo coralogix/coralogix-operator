@@ -177,7 +177,7 @@ var outboundWebhookCoverageSpecs = []outboundWebhookCoverageSpec{
     "jira": {
       "apiToken": "sample-api-token",
       "email": "user@example.com",
-      "projectKey": "sample-project-key",
+      "projectKey": "jira_project_key",
       "url": "https://example.atlassian.net"
     }
   }
@@ -223,10 +223,10 @@ var outboundWebhookCoverageSpecs = []outboundWebhookCoverageSpec{
   "outboundWebhookType": {
     "awsEventBridge": {
       "detail": "sample-detail",
-      "detailType": "sample-detail-type",
+      "detailType": "detail_type",
       "eventBusArn": "arn:aws:events:us-east-1:000000000000:event-bus/default",
-      "roleName": "sample-role-name",
-      "source": "sample-source"
+      "roleName": "role_name",
+      "source": "source"
     }
   }
 }`,

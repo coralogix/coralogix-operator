@@ -40,10 +40,10 @@ import (
 // The full spec sets every field. The minimal spec sets only the required fields.
 const (
 	viewFolderFullSpec = `{
-  "name": "sample-name"
+  "name": "My Folder"
 }`
 	viewFolderMinimalSpec = `{
-  "name": "sample-name"
+  "name": "My Folder"
 }`
 )
 

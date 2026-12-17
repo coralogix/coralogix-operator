@@ -55,6 +55,7 @@ type validated struct {
 	updateIDOutsideWrapper bool
 	createFlat             bool
 	wrapperFields          []wrapperField
+	plain                  map[string][]any // plain examples of the contract, by component.property
 
 	// feature is the feature that the 412 response of Create says is off, "" for none: the
 	// description "Product Analytics is not enabled for this team" gives "Product Analytics".
@@ -264,7 +265,7 @@ func validate(doc docType, entry kindEntry, sdkModule, module string, e2e *e2eFi
 	if err != nil {
 		return nil, asEligibility(entry, &shapeError{code: "SDK_SHAPE_UNSUPPORTED", path: "resource", msg: err.Error()})
 	}
-	v := &validated{entry: entry, resource: r, refs: refs, e2e: e2e, file: file, updateIDOutsideWrapper: outside, createFlat: flat, wrapperFields: fields,
+	v := &validated{entry: entry, resource: r, refs: refs, e2e: e2e, file: file, updateIDOutsideWrapper: outside, createFlat: flat, wrapperFields: fields, plain: plainExamples(doc),
 		feature: disabledFeature(doc, r), switchText: enableSwitchText(r)}
 	if _, err := renderAll([]*validated{v}, sdkModule, module); err != nil {
 		return nil, err
@@ -793,7 +794,7 @@ func renderEverything(all []*validated, collections []*collectionKind, sdkModule
 }
 
 func renderOne(v *validated, module string) (map[string][]byte, *kindData, error) {
-	d, err := buildKind(v.resource, v.refs, v.entry, module, v.file, v.updateIDOutsideWrapper, v.createFlat, v.wrapperFields)
+	d, err := buildKind(v.resource, v.refs, v.entry, module, v.file, v.updateIDOutsideWrapper, v.createFlat, v.wrapperFields, v.plain)
 	if err != nil {
 		return nil, nil, err
 	}

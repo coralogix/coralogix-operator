@@ -104,7 +104,7 @@ var savedHeatmapCoverageSpecs = []savedHeatmapCoverageSpec{
     {
       "numericFilter": {
         "condition": {
-          "max": "0"
+          "max": "100"
         },
         "field": "errorCount"
       }
@@ -225,8 +225,8 @@ var savedHeatmapCoverageSpecs = []savedHeatmapCoverageSpec{
   "snapshotId": "sample-snapshot-id",
   "timeRange": {
     "fixed": {
-      "fromTimestampMs": "1",
-      "toTimestampMs": "2"
+      "fromTimestampMs": "1763251200000",
+      "toTimestampMs": "1763337600000"
     }
   },
   "viewName": "sample-view-name"
@@ -722,7 +722,7 @@ var savedHeatmapCoverageSpecs = []savedHeatmapCoverageSpec{
     {
       "numericFilter": {
         "condition": {
-          "min": "0"
+          "min": "1"
         },
         "field": "actionCount"
       }
@@ -753,8 +753,8 @@ var savedHeatmapCoverageSpecs = []savedHeatmapCoverageSpec{
       "numericFilter": {
         "condition": {
           "range": {
-            "lower": "0",
-            "upper": "1"
+            "lower": "1",
+            "upper": "100"
           }
         },
         "field": "longTaskCount"
@@ -785,7 +785,7 @@ var savedHeatmapCoverageSpecs = []savedHeatmapCoverageSpec{
     {
       "numericFilter": {
         "condition": {
-          "max": "0"
+          "max": "100"
         },
         "field": "crashCount"
       }
@@ -804,7 +804,7 @@ var savedHeatmapCoverageSpecs = []savedHeatmapCoverageSpec{
     {
       "numericFilter": {
         "condition": {
-          "max": "0"
+          "max": "100"
         },
         "field": "resourceCount"
       }
@@ -863,7 +863,7 @@ var savedHeatmapCoverageSpecs = []savedHeatmapCoverageSpec{
     {
       "numericFilter": {
         "condition": {
-          "max": "0"
+          "max": "100"
         },
         "field": "scrollDepthPercentage"
       }
@@ -882,7 +882,7 @@ var savedHeatmapCoverageSpecs = []savedHeatmapCoverageSpec{
     {
       "numericFilter": {
         "condition": {
-          "max": "0"
+          "max": "100"
         },
         "field": "viewportWidth"
       }
@@ -907,7 +907,7 @@ var savedHeatmapCoverageSpecs = []savedHeatmapCoverageSpec{
     {
       "numericFilter": {
         "condition": {
-          "max": "0"
+          "max": "100"
         },
         "field": "viewportHeight"
       }
@@ -932,7 +932,7 @@ var savedHeatmapCoverageSpecs = []savedHeatmapCoverageSpec{
     {
       "numericFilter": {
         "condition": {
-          "max": "0"
+          "max": "100"
         },
         "field": "rageClickCount"
       }
@@ -1018,7 +1018,7 @@ var savedHeatmapCoverageSpecs = []savedHeatmapCoverageSpec{
     {
       "numericFilter": {
         "condition": {
-          "max": "0"
+          "max": "100"
         },
         "field": "deadClickCount"
       }

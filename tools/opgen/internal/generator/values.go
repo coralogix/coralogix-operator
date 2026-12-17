@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/coralogix/coralogix-management-sdk/iac/model"
 	"go.yaml.in/yaml/v4"
@@ -57,9 +58,10 @@ type e2eFile struct {
 	SkipValues map[string]e2eSkipValues `yaml:"skipValues"`
 	// SkipChoices lists oneOf arms that no test sends, by component, with the reason.
 	SkipChoices map[string]e2eSkipChoices `yaml:"skipChoices"`
-	// Distinct lists enum fields below the items of a list. The generated specs give each item of
-	// the list another value of the field, in contract order, for an API that rejects two items with
-	// the same value, such as the priority of the rules of an alert. A path has no index.
+	// Distinct lists enum or integer fields below the items of a list. The generated specs give each
+	// item of the list another value of the field, in contract order (an integer counts up from its
+	// minimum), for an API that rejects two items with the same value, such as the priority of the
+	// rules of an alert, or the display order of the codes of a list. A path has no index.
 	Distinct []string `yaml:"distinct"`
 	// SameGroup maps enum fields below the items of a list to groups of their accepted values. The
 	// items of one list in a generated spec take values of one group only, for an API that rejects
@@ -71,6 +73,18 @@ type e2eFile struct {
 	// empty. The live tests read such an answer as a missing resource, and clear the fields before
 	// they start. It needs api.idInQuery, where Delete takes no id.
 	DeleteClears []string `yaml:"deleteClears"`
+	// ClearActive states that the API keeps one resource per team, with an operation that reads the
+	// active one without an id, such as the Get of the active case settings. The live tests then
+	// start from a team with none: they read the active resource and delete it by its id (404 is
+	// success), because a resource that an earlier run left makes every create fail. Operation is the
+	// SDK method of the client that takes only the context, ID is the Go path of the id in its
+	// response, such as CaseSettings.Id, and Name the Go path of its name, a string or a pointer to
+	// one. The id must be a string in the path of Delete. The step deletes the resource only when its
+	// name starts with OwnedPrefix, the prefix of the names that the tests give (default e2e- and the
+	// lower-case kind, the prefix of the names of the custom resources), and only when the
+	// environment variable E2E_DISPOSABLE_TEAM is set. Any other resource stops the test with a
+	// message that names it, and is never deleted.
+	ClearActive *clearActive `yaml:"clearActive"`
 	// RemovedWhen states that a remove keeps the resource in the List, with a field set to a value
 	// that marks it as removed, such as the status of a user that was deactivated. The live tests
 	// read such an item as a missing resource. It needs api.getFromList. The field is a field of the
@@ -434,6 +448,9 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 		})
 	}
 	e2e.OfflineMissing = offlineMissing
+	if err := unusedSubstitutions(file.Substitutions, sentTexts(full, minimal, steps, offline)); err != nil {
+		return nil, nil, nil, err
+	}
 	e2e.Untestable = v.cov.untestableReport()
 	for _, step := range steps {
 		var specs []string
@@ -566,6 +583,9 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 	if err := deleteClears(d, ix, file); err != nil {
 		return nil, nil, nil, err
 	}
+	if err := clearActiveStart(d, file); err != nil {
+		return nil, nil, nil, err
+	}
 	if err := removedMark(d, ix, file); err != nil {
 		return nil, nil, nil, err
 	}
@@ -578,8 +598,8 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 		}
 		d.SkipOnForbidden = strings.TrimSpace(raw)
 	}
-	if len(d.GetClearExprs) != 0 {
-		e2e.Serial = true // a Delete clears the settings that the team holds once
+	if len(d.GetClearExprs) != 0 || d.ClearActiveOperation != "" {
+		e2e.Serial = true // the team holds the resource once
 	}
 	candidates := updateCandidates(d.Spec, full)
 	for _, candidate := range candidates {
@@ -595,6 +615,53 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 		return nil, nil, nil, err
 	}
 	return full, minimal, e2e, nil
+}
+
+// sentTexts are the JSON texts of the specs that a generated test applies the substitutions to: the
+// full spec, the minimal spec, and every copy of the live and the offline sweep. The fixtures, the
+// upgrade spec, and the sample get no substitution.
+func sentTexts(full, minimal *omap, steps [][]sweepCopy, offline []sweepCopy) []string {
+	texts := []string{full.json(), minimal.json()}
+	for _, step := range steps {
+		for _, c := range step {
+			texts = append(texts, c.spec.json())
+		}
+	}
+	for _, c := range offline {
+		texts = append(texts, c.spec.json())
+	}
+	return texts
+}
+
+// unusedSubstitutions fails when a substitution key is in no text that the tests send. The test
+// applies the keys in order to the JSON of each spec, so the check does the same: a key may match
+// text that an earlier substitution wrote. A key that matches nothing is a line that was written
+// against a value that the contract no longer generates, so the line has no effect and the API
+// sees the generated value.
+func unusedSubstitutions(subs map[string]string, texts []string) error {
+	order := sortedKeys(subs)
+	used := map[string]bool{}
+	for _, text := range texts {
+		for _, from := range order {
+			if strings.Contains(text, from) {
+				used[from] = true
+				text = strings.ReplaceAll(text, from, subs[from])
+			}
+		}
+	}
+	var unused []string
+	for _, from := range order {
+		if !used[from] {
+			unused = append(unused, from)
+		}
+	}
+	if len(unused) == 0 {
+		return nil
+	}
+	return &shapeError{code: codeE2EUnused, path: e2eFileName + ":substitutions." + unused[0], msg: fmt.Sprintf(
+		"no spec that a generated test sends holds the text of %d substitution key(s): %q. The line changes nothing, because the contract no longer generates that text (a new example, enum, or field). "+
+			"A kind that has a name field needs no line for it: the test sets that field to the name of the run. For another field, pin the value in a values line and key the substitution on the pinned text, so the line never depends on a contract example",
+		len(unused), unused)}
 }
 
 // specs makes up the full spec, the minimal spec, and the coverage steps. It fails when an accepted
@@ -686,6 +753,7 @@ func (v *sampleValues) object(t *crType, prefix string, full bool) (*omap, error
 	plan := v.planRules(t, prefix, full, fields, skip, selected)
 	made := map[*crField]any{}
 	dateTimes := 0
+	var latest time.Time // the latest date-time that an earlier field of the object holds
 	patterned := map[string]int{}
 	build := func(f *crField) error {
 		if err := v.skippedArm(plan, f); err != nil {
@@ -723,8 +791,13 @@ func (v *sampleValues) object(t *crType, prefix string, full bool) (*omap, error
 		if text, ok := value.(string); ok && text == sampleDateTime && f.typ != nil && f.typ.Format == "date-time" && !fromKnob {
 			// Fields of one object that make a range, such as from and to, must not be equal: the
 			// API rejects a range that is empty or reversed. Each date-time field is one hour later.
-			value = sampleDateTimeAt(dateTimes)
+			value = laterDateTime(sampleDateTimeAt(dateTimes), latest)
 			dateTimes++
+		}
+		if text, ok := value.(string); ok && f.typ != nil && f.typ.Format == "date-time" {
+			if at, err := time.Parse(time.RFC3339, text); err == nil && at.After(latest) {
+				latest = at
+			}
 		}
 		made[f] = value
 		return nil
@@ -834,7 +907,7 @@ func (v *sampleValues) field(f *crField, path string, full bool) (any, error) {
 		// its parts become fixed values of their own, and only the forced subtree is rebuilt.
 		v.keepFixedParts(path, value)
 	}
-	if takesExample(f) && !armForced && !planned {
+	if takesExample(f) && !armForced && !planned && v.distinctScopeOf(path) == nil {
 		return exampleValue(f, path)
 	}
 	if f.joinedBy != "" {
@@ -876,6 +949,10 @@ func (v *sampleValues) item(f *crField, t *model.Type, path string, full bool) (
 	case model.Integer:
 		if f.intNames != nil {
 			return f.intNames.Values[0].Name, nil
+		}
+		if scope := v.distinctScopeOf(path); scope != nil {
+			n, _ := strconv.ParseInt(v.pickDistinct(f, path, scope), 10, 64)
+			return n, nil
 		}
 		return integerValue(t), nil
 	case model.Number:
@@ -1309,6 +1386,18 @@ func quantityValue(n float64) any {
 
 // sampleDateTime is the made-up value of a date-time field.
 const sampleDateTime = "2024-01-01T00:00:00Z"
+
+// laterDateTime returns the made-up date-time text, or the hour after latest when the made-up one is
+// not after it. An earlier field of the object may hold a contract example that is later than the
+// made-up date-time, such as a from field with an example and a to field with none: the range must
+// not be reversed, because the API rejects it. A zero latest changes nothing.
+func laterDateTime(text string, latest time.Time) string {
+	at, err := time.Parse(time.RFC3339, text)
+	if err != nil || latest.IsZero() || at.After(latest) {
+		return text
+	}
+	return latest.UTC().Add(time.Hour).Format("2006-01-02T15:04:05Z")
+}
 
 // sampleDateTimeAt is the made-up date-time that is n hours after sampleDateTime.
 func sampleDateTimeAt(n int) string {
@@ -2103,6 +2192,55 @@ func deleteClears(d *kindData, ix *refIndex, file *e2eFile) error {
 		d.GetClearExprs = append(d.GetClearExprs, d.GetItem()+"."+got.Name)
 	}
 	d.GetResponseType = response.Name
+	return nil
+}
+
+// clearActive is the clearActive key of e2e.yaml.
+type clearActive struct {
+	Operation   string `yaml:"operation"`
+	ID          string `yaml:"id"`
+	Name        string `yaml:"name"`
+	OwnedPrefix string `yaml:"ownedPrefix"`
+}
+
+var goIdentifier = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
+// clearActiveStart reads the operation that the live tests use to find a resource that an earlier
+// run left (e2e.yaml clearActive). The SDK check does not know the operation, so the e2e test fails
+// to build when a name is wrong.
+func clearActiveStart(d *kindData, file *e2eFile) error {
+	if file.ClearActive == nil {
+		return nil
+	}
+	invalid := func(format string, args ...any) error {
+		return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":clearActive", msg: fmt.Sprintf(format, args...)}
+	}
+	c := file.ClearActive
+	switch {
+	case !goIdentifier.MatchString(c.Operation):
+		return invalid("operation %q is not the name of an SDK method", c.Operation)
+	case c.ID == "":
+		return invalid("id names no field of the response")
+	case d.IDQuerySetter != "" || d.GetFromList || d.IDBits != 0 || d.DeleteIDs != nil:
+		return invalid("clearActive needs a string id in the path of Delete")
+	case c.Name == "":
+		return invalid("name names no field of the response: the test deletes only a resource that it owns")
+	case c.OwnedPrefix != strings.TrimSpace(c.OwnedPrefix):
+		return invalid("ownedPrefix has blanks around it: the test deletes only a resource whose name starts with it")
+	}
+	for _, path := range []string{c.ID, c.Name} {
+		for _, name := range strings.Split(path, ".") {
+			if !goIdentifier.MatchString(name) {
+				return invalid("%q is not a Go field path", path)
+			}
+		}
+	}
+	// The tests name their resources after the custom resource, which starts with e2e-<lower kind>.
+	prefix := c.OwnedPrefix
+	if prefix == "" {
+		prefix = "e2e-" + d.Lower
+	}
+	d.ClearActiveOperation, d.ClearActiveID, d.ClearActiveName, d.ClearActivePrefix = c.Operation, c.ID, c.Name, prefix
 	return nil
 }
 

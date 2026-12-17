@@ -102,7 +102,7 @@ var savedPathwayCoverageSpecs = []savedPathwayCoverageSpec{
     {
       "numericFilter": {
         "condition": {
-          "max": "0"
+          "max": "100"
         },
         "field": "errorCount"
       }
@@ -222,8 +222,8 @@ var savedPathwayCoverageSpecs = []savedPathwayCoverageSpec{
   "pagesCount": 1,
   "timeRange": {
     "fixed": {
-      "fromTimestampMs": "1",
-      "toTimestampMs": "2"
+      "fromTimestampMs": "1763251200000",
+      "toTimestampMs": "1763337600000"
     }
   },
   "topN": 1,
@@ -710,7 +710,7 @@ var savedPathwayCoverageSpecs = []savedPathwayCoverageSpec{
     {
       "numericFilter": {
         "condition": {
-          "min": "0"
+          "min": "1"
         },
         "field": "actionCount"
       }
@@ -741,8 +741,8 @@ var savedPathwayCoverageSpecs = []savedPathwayCoverageSpec{
       "numericFilter": {
         "condition": {
           "range": {
-            "lower": "0",
-            "upper": "1"
+            "lower": "1",
+            "upper": "100"
           }
         },
         "field": "longTaskCount"
@@ -773,7 +773,7 @@ var savedPathwayCoverageSpecs = []savedPathwayCoverageSpec{
     {
       "numericFilter": {
         "condition": {
-          "max": "0"
+          "max": "100"
         },
         "field": "crashCount"
       }
@@ -792,7 +792,7 @@ var savedPathwayCoverageSpecs = []savedPathwayCoverageSpec{
     {
       "numericFilter": {
         "condition": {
-          "max": "0"
+          "max": "100"
         },
         "field": "resourceCount"
       }
@@ -850,7 +850,7 @@ var savedPathwayCoverageSpecs = []savedPathwayCoverageSpec{
     {
       "numericFilter": {
         "condition": {
-          "max": "0"
+          "max": "100"
         },
         "field": "scrollDepthPercentage"
       }
@@ -869,7 +869,7 @@ var savedPathwayCoverageSpecs = []savedPathwayCoverageSpec{
     {
       "numericFilter": {
         "condition": {
-          "max": "0"
+          "max": "100"
         },
         "field": "viewportWidth"
       }
@@ -894,7 +894,7 @@ var savedPathwayCoverageSpecs = []savedPathwayCoverageSpec{
     {
       "numericFilter": {
         "condition": {
-          "max": "0"
+          "max": "100"
         },
         "field": "viewportHeight"
       }
@@ -919,7 +919,7 @@ var savedPathwayCoverageSpecs = []savedPathwayCoverageSpec{
     {
       "numericFilter": {
         "condition": {
-          "max": "0"
+          "max": "100"
         },
         "field": "rageClickCount"
       }
@@ -1003,7 +1003,7 @@ var savedPathwayCoverageSpecs = []savedPathwayCoverageSpec{
     {
       "numericFilter": {
         "condition": {
-          "max": "0"
+          "max": "100"
         },
         "field": "deadClickCount"
       }

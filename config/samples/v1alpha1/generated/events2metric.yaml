@@ -5,7 +5,7 @@ kind: Events2Metric
 metadata:
   name: events2-metric-sample
 spec:
-  description: sample-description
+  description: avg and max the latency of catalog service
   metricFields:
     - aggregations:
         - aggMetadata: {}
@@ -16,8 +16,8 @@ spec:
       targetBaseMetricName: sample-target-base-metric-name
   metricLabels:
     - sourceField: status
-      targetLabel: sample-target-label
-  name: sample-name
+      targetLabel: alias_label_name
+  name: Service_catalog_latency
   permutationsLimit: 1
   query:
     logs:

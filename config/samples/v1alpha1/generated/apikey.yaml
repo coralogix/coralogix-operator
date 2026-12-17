@@ -11,6 +11,6 @@ spec:
     - livetail:Read
   presets:
     - APM
-  name: sample-name
+  name: my_api_key
   owner:
     teamId: 1234567

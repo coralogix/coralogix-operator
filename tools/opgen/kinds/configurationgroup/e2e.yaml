@@ -1,6 +1,3 @@
-# Names of groups must be new on each run: the API keeps the name of an archived group.
-substitutions:
-  sample-name: '@{run}'
 values:
   # A collector configuration that the API accepts. The selector's service.version must equal
   # collectorVersion.

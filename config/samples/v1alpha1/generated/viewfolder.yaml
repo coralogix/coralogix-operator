@@ -5,4 +5,4 @@ kind: ViewFolder
 metadata:
   name: view-folder-sample
 spec:
-  name: sample-name
+  name: My Folder

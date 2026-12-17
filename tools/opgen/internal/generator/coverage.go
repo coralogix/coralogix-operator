@@ -501,14 +501,20 @@ type sweepCopy struct {
 // sweep builds the extra steps. Step 0, the full spec, has already been recorded. Each step makes
 // copies of the spec until a copy adds nothing. The sweep stops at the first step that adds nothing.
 func (c *coverage) sweep(v *sampleValues, d *kindData) ([][]sweepCopy, error) {
+	copiesPerStep, stepLimit := maxCopiesPerStep, maxSweepSteps
+	if v.file != nil && v.file.ClearActive != nil {
+		// The API keeps one resource per team: a step creates all its copies at once, so a second
+		// copy could not exist. Each copy gets a step, and the step limit grows to match.
+		copiesPerStep, stepLimit = 1, maxSweepSteps*maxCopiesPerStep
+	}
 	var steps [][]sweepCopy
 	for len(c.missing()) != 0 {
-		if len(steps) == maxSweepSteps {
-			return nil, &shapeError{code: codeE2ECoverageMissing, path: e2eFileName, msg: fmt.Sprintf("the sweep did not finish in %d steps", maxSweepSteps)}
+		if len(steps) == stepLimit {
+			return nil, &shapeError{code: codeE2ECoverageMissing, path: e2eFileName, msg: fmt.Sprintf("the sweep did not finish in %d steps", stepLimit)}
 		}
 		c.extra = 0
 		var step []sweepCopy
-		for len(step) < maxCopiesPerStep {
+		for len(step) < copiesPerStep {
 			before := len(c.covered)
 			global, items := c.planCopy()
 			v.layers, v.items, v.virtual, v.applied = []*overlay{global}, items, nil, []*overlay{global}

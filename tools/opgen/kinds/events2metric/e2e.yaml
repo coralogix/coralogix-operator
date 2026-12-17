@@ -1,9 +1,11 @@
 # The live API needs an existing <namespace>/<dataset>; the released test leaves it unset.
 omit: [dataSource]
+# The test sets the name of the CR to the name of the run, which is unique per account. A metric
+# name must not collide between runs either: the value below is a fixed text that the substitution maps.
 substitutions:
-  sample-name: '@{run}'                       # E2M names are unique per account
-  sample-target-base-metric-name: '@{run}'    # metric names must not collide between runs
+  sample-target-base-metric-name: '@{run}'
 values:
+  metricFields.targetBaseMetricName: sample-target-base-metric-name
   # The generated sample pairs aggType min with a samples arm. Use a consistent aggregation.
   metricFields.aggregations: [{aggType: min, enabled: true, targetMetricName: min_value, aggMetadata: {}}]
   # The live API rejects the generated placeholder as a source field; the contract allows any string.

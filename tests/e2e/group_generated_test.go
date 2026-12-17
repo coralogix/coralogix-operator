@@ -154,7 +154,6 @@ func removeGroupGenerated(ctx context.Context, apiClient *teamgroupsmanagementse
 // newGroupGenerated returns a Group with the spec that the JSON holds.
 func newGroupGenerated(name, spec string) *coralogixv1alpha1.Group {
 	cr := &coralogixv1alpha1.Group{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}}
-	spec = strings.ReplaceAll(spec, "sample-name", strings.ReplaceAll("@{run}", "@{run}", name))
 	decoder := json.NewDecoder(strings.NewReader(spec))
 	decoder.DisallowUnknownFields()
 	Expect(decoder.Decode(&cr.Spec)).To(Succeed())

@@ -42,7 +42,7 @@ import (
 // The full spec sets compatible fields. The minimal spec sets only the required fields.
 const (
 	events2MetricFullSpec = `{
-  "description": "sample-description",
+  "description": "avg and max the latency of catalog service",
   "metricFields": [
     {
       "aggregations": [
@@ -60,10 +60,10 @@ const (
   "metricLabels": [
     {
       "sourceField": "status",
-      "targetLabel": "sample-target-label"
+      "targetLabel": "alias_label_name"
     }
   ],
-  "name": "sample-name",
+  "name": "Service_catalog_latency",
   "permutationsLimit": 1,
   "query": {
     "logs": {
@@ -72,7 +72,7 @@ const (
   }
 }`
 	events2MetricMinimalSpec = `{
-  "name": "sample-name",
+  "name": "Service_catalog_latency",
   "query": {
     "logs": {
       "lucene": "status:200"
@@ -182,7 +182,6 @@ func removeEvents2MetricGenerated(ctx context.Context, apiClient *events2metrics
 // newEvents2MetricGenerated returns a Events2Metric with the spec that the JSON holds.
 func newEvents2MetricGenerated(name, spec string) *coralogixv1alpha1.Events2Metric {
 	cr := &coralogixv1alpha1.Events2Metric{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}}
-	spec = strings.ReplaceAll(spec, "sample-name", strings.ReplaceAll("@{run}", "@{run}", name))
 	spec = strings.ReplaceAll(spec, "sample-target-base-metric-name", strings.ReplaceAll("@{run}", "@{run}", name))
 	decoder := json.NewDecoder(strings.NewReader(spec))
 	decoder.DisallowUnknownFields()
@@ -211,7 +210,7 @@ func waitForEvents2MetricGenerated(ctx context.Context, crClient client.Client, 
 var events2MetricCoverageSteps = [][]string{
 	{
 		`{
-  "description": "sample-description",
+  "description": "avg and max the latency of catalog service",
   "metricFields": [
     {
       "aggregations": [
@@ -281,10 +280,10 @@ var events2MetricCoverageSteps = [][]string{
   "metricLabels": [
     {
       "sourceField": "status",
-      "targetLabel": "sample-target-label"
+      "targetLabel": "alias_label_name"
     }
   ],
-  "name": "sample-name",
+  "name": "Service_catalog_latency",
   "permutationsLimit": 1,
   "query": {
     "logs": {
@@ -301,7 +300,7 @@ var events2MetricCoverageSteps = [][]string{
   }
 }`,
 		`{
-  "description": "sample-description",
+  "description": "avg and max the latency of catalog service",
   "metricFields": [
     {
       "aggregations": [
@@ -319,25 +318,25 @@ var events2MetricCoverageSteps = [][]string{
   "metricLabels": [
     {
       "sourceField": "serviceName",
-      "targetLabel": "sample-target-label"
+      "targetLabel": "alias_label_name"
     }
   ],
-  "name": "sample-name",
+  "name": "Service_catalog_latency",
   "permutationsLimit": 1,
   "query": {
     "spans": {
       "actionFilters": [
-        "sample-action-filters"
+        "myAction"
       ],
       "applicationNameFilters": [
-        "sample-applicationname-filters"
+        "myApp"
       ],
-      "lucene": "sample-lucene",
+      "lucene": "applicationName:myApp",
       "serviceFilters": [
-        "sample-service-filters"
+        "myService"
       ],
       "subsystemNameFilters": [
-        "sample-subsystemname-filters"
+        "mySubsystem"
       ]
     }
   }

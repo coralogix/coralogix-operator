@@ -60,15 +60,15 @@ var viewCoverageSpecs = []viewCoverageSpec{
       "name": "view-folder-sample"
     }
   },
-  "name": "sample-name",
+  "name": "Logs view",
   "searchQuery": {
     "query": "sample-query",
     "syntaxType": "lucene"
   },
   "timeSelection": {
     "customSelection": {
-      "fromTime": "2024-01-01T00:00:00Z",
-      "toTime": "2024-01-01T01:00:00Z"
+      "fromTime": "2024-01-25T11:31:43.152Z",
+      "toTime": "2024-01-25T11:35:43.152Z"
     }
   },
   "viewType": "logs"
@@ -82,11 +82,11 @@ var viewCoverageSpecs = []viewCoverageSpec{
 	{
 		name: "minimal spec",
 		spec: `{
-  "name": "sample-name",
+  "name": "Logs view",
   "timeSelection": {
     "customSelection": {
-      "fromTime": "2024-01-01T00:00:00Z",
-      "toTime": "2024-01-01T01:00:00Z"
+      "fromTime": "2024-01-25T11:31:43.152Z",
+      "toTime": "2024-01-25T11:35:43.152Z"
     }
   }
 }`,
@@ -109,7 +109,7 @@ var viewCoverageSpecs = []viewCoverageSpec{
       "name": "view-folder-sample"
     }
   },
-  "name": "sample-name",
+  "name": "Logs view",
   "searchQuery": {
     "query": "sample-query",
     "syntaxType": "dataprime"
@@ -145,15 +145,15 @@ var viewCoverageSpecs = []viewCoverageSpec{
       "name": "view-folder-sample"
     }
   },
-  "name": "sample-name",
+  "name": "Logs view",
   "searchQuery": {
     "query": "sample-query",
     "syntaxType": "lucene"
   },
   "timeSelection": {
     "customSelection": {
-      "fromTime": "2024-01-01T00:00:00Z",
-      "toTime": "2024-01-01T01:00:00Z"
+      "fromTime": "2024-01-25T11:31:43.152Z",
+      "toTime": "2024-01-25T11:35:43.152Z"
     }
   },
   "viewType": "archiveLogs"
@@ -182,15 +182,15 @@ var viewCoverageSpecs = []viewCoverageSpec{
       "name": "view-folder-sample"
     }
   },
-  "name": "sample-name",
+  "name": "Logs view",
   "searchQuery": {
     "query": "sample-query",
     "syntaxType": "lucene"
   },
   "timeSelection": {
     "customSelection": {
-      "fromTime": "2024-01-01T00:00:00Z",
-      "toTime": "2024-01-01T01:00:00Z"
+      "fromTime": "2024-01-25T11:31:43.152Z",
+      "toTime": "2024-01-25T11:35:43.152Z"
     }
   },
   "viewType": "archiveTemplates"

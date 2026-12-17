@@ -62,7 +62,7 @@ const (
       }
     }
   ],
-  "name": "sample-name",
+  "name": "My Router",
   "routingLabels": {
     "environment": "sample-environment",
     "service": "sample-service",
@@ -98,7 +98,7 @@ const (
 }`
 	globalRouterMinimalSpec = `{
   "description": "sample-description",
-  "name": "sample-name",
+  "name": "My Router",
   "routingLabels": {
     "environment": "sample-environment"
   }
@@ -282,7 +282,7 @@ var globalRouterCoverageSteps = [][]string{
       }
     }
   ],
-  "name": "sample-name",
+  "name": "My Router",
   "routingLabels": {
     "environment": "sample-environment",
     "service": "sample-service",

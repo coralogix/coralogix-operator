@@ -42,11 +42,11 @@ import (
 // The full spec sets every field. The minimal spec sets only the required fields.
 const (
 	sLOFullSpec = `{
-  "description": "sample-description",
+  "description": "A brief description of my SLO",
   "labels": {
     "key": "sample-labels"
   },
-  "name": "sample-name",
+  "name": "Example Slo Name",
   "ownershipTags": {
     "environment": {
       "staticValues": [
@@ -76,7 +76,7 @@ const (
   }
 }`
 	sLOMinimalSpec = `{
-  "name": "sample-name",
+  "name": "Example Slo Name",
   "targetThresholdPercentage": 99,
   "sliType": {
     "requestBasedMetric": {
@@ -195,7 +195,6 @@ func removeSLOGenerated(ctx context.Context, apiClient *slosservice.SlosServiceA
 // newSLOGenerated returns a SLO with the spec that the JSON holds.
 func newSLOGenerated(name, spec string) *coralogixv1alpha1.SLO {
 	cr := &coralogixv1alpha1.SLO{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}}
-	spec = strings.ReplaceAll(spec, "sample-name", strings.ReplaceAll("@{run}", "@{run}", name))
 	decoder := json.NewDecoder(strings.NewReader(spec))
 	decoder.DisallowUnknownFields()
 	Expect(decoder.Decode(&cr.Spec)).To(Succeed())
@@ -223,11 +222,11 @@ func waitForSLOGenerated(ctx context.Context, crClient client.Client, name strin
 var sLOCoverageSteps = [][]string{
 	{
 		`{
-  "description": "sample-description",
+  "description": "A brief description of my SLO",
   "labels": {
     "key": "sample-labels"
   },
-  "name": "sample-name",
+  "name": "Example Slo Name",
   "ownershipTags": {
     "environment": {
       "staticValues": [
@@ -260,11 +259,11 @@ var sLOCoverageSteps = [][]string{
   }
 }`,
 		`{
-  "description": "sample-description",
+  "description": "A brief description of my SLO",
   "labels": {
     "key": "sample-labels"
   },
-  "name": "sample-name",
+  "name": "Example Slo Name",
   "ownershipTags": {
     "environment": {
       "staticValues": [
@@ -296,11 +295,11 @@ var sLOCoverageSteps = [][]string{
   }
 }`,
 		`{
-  "description": "sample-description",
+  "description": "A brief description of my SLO",
   "labels": {
     "key": "sample-labels"
   },
-  "name": "sample-name",
+  "name": "Example Slo Name",
   "ownershipTags": {
     "environment": {
       "staticValues": [
@@ -322,7 +321,7 @@ var sLOCoverageSteps = [][]string{
       "query": {
         "query": "sum(rate(coralogix_e2e_events_total{status=\"error\"}[5m]))"
       },
-      "threshold": 1,
+      "threshold": "0.95",
       "window": "5m"
     }
   },
@@ -331,11 +330,11 @@ var sLOCoverageSteps = [][]string{
   }
 }`,
 		`{
-  "description": "sample-description",
+  "description": "A brief description of my SLO",
   "labels": {
     "key": "sample-labels"
   },
-  "name": "sample-name",
+  "name": "Example Slo Name",
   "ownershipTags": {
     "environment": {
       "staticValues": [
@@ -357,7 +356,7 @@ var sLOCoverageSteps = [][]string{
       "query": {
         "query": "sum(rate(coralogix_e2e_events_total{status=\"error\"}[5m]))"
       },
-      "threshold": 1,
+      "threshold": "0.95",
       "window": "1m"
     }
   },
@@ -366,11 +365,11 @@ var sLOCoverageSteps = [][]string{
   }
 }`,
 		`{
-  "description": "sample-description",
+  "description": "A brief description of my SLO",
   "labels": {
     "key": "sample-labels"
   },
-  "name": "sample-name",
+  "name": "Example Slo Name",
   "ownershipTags": {
     "environment": {
       "staticValues": [
@@ -392,7 +391,7 @@ var sLOCoverageSteps = [][]string{
       "query": {
         "query": "sum(rate(coralogix_e2e_events_total{status=\"error\"}[5m]))"
       },
-      "threshold": 1,
+      "threshold": "0.95",
       "window": "1m"
     }
   },

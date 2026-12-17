@@ -58,12 +58,12 @@ var tCOLogsPoliciesCoverageSpecs = []tCOLogsPoliciesCoverageSpec{
           "name": "Default"
         }
       },
-      "description": "sample-description",
+      "description": "My Policy Description",
       "disabled": true,
       "severities": [
         "debug"
       ],
-      "name": "sample-name",
+      "name": "My Policy",
       "priority": "block",
       "priorityOverride": {
         "quotaBased": {
@@ -135,7 +135,7 @@ var tCOLogsPoliciesCoverageSpecs = []tCOLogsPoliciesCoverageSpec{
         "error",
         "critical"
       ],
-      "name": "sample-name",
+      "name": "My Policy",
       "priority": "low",
       "priorityOverride": {
         "quotaBased": {
@@ -189,12 +189,12 @@ var tCOLogsPoliciesCoverageSpecs = []tCOLogsPoliciesCoverageSpec{
           "name": "Default"
         }
       },
-      "description": "sample-description",
+      "description": "My Policy Description",
       "disabled": true,
       "severities": [
         "debug"
       ],
-      "name": "sample-name",
+      "name": "My Policy",
       "priority": "block",
       "priorityOverride": {
         "quotaBased": {

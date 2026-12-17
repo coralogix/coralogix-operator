@@ -102,6 +102,13 @@ type kindData struct {
 	// the resource (e2e.yaml deleteClears), in a Get response named got. Get then reads a resource
 	// with all of them empty as missing. GetResponseType is the SDK type of the Get response.
 	GetClearExprs []string
+	// ClearActiveOperation is the SDK method that reads the active resource of the team without an id
+	// (e2e.yaml clearActive), and ClearActiveID the Go path of the id in its response. The live tests
+	// delete the active resource before they start.
+	ClearActiveOperation, ClearActiveID string
+	// ClearActiveName is the Go path of the name of the active resource, and ClearActivePrefix the
+	// prefix of the names that the tests give. The test deletes only a resource with that prefix.
+	ClearActiveName, ClearActivePrefix string
 	// GoneStatus and GoneMessage are the status and the lower-case message text of the answer of
 	// a Get of a deleted resource that is not a 404 (e2e.yaml gone). GoneStatus is 0 otherwise.
 	GoneStatus  int
@@ -489,6 +496,7 @@ func bareMarkerString(value string) bool {
 
 type builder struct {
 	kind             string
+	plain            map[string][]any // the plain examples of the contract, by component.property
 	file             *overrides.File
 	used             map[overrides.Line]bool // the lines of the file that changed the output
 	usedEnums        map[string]bool
@@ -541,13 +549,13 @@ func (b *builder) out() string {
 
 // buildKind maps the resource and its SDK names to the data of the templates. It is also the
 // renderer check of check: an error is a contract that the renderer cannot write.
-func buildKind(r *model.Resource, refs []sdkcheck.Ref, entry kindEntry, module string, file *overrides.File, updateIDOutsideWrapper, createFlat bool, fields []wrapperField) (*kindData, error) {
+func buildKind(r *model.Resource, refs []sdkcheck.Ref, entry kindEntry, module string, file *overrides.File, updateIDOutsideWrapper, createFlat bool, fields []wrapperField, plain map[string][]any) (*kindData, error) {
 	ix, err := indexRefs(refs)
 	if err != nil {
 		return nil, err
 	}
 	b := &builder{kind: entry.Kind, file: file, used: map[overrides.Line]bool{}, usedEnums: map[string]bool{}, ix: ix, alias: sdkAlias(ix.pkg.Name), types: map[string]*crType{},
-		enums: map[string]*enumMap{}, usedGroups: map[string]bool{}, usedExactlyOne: map[string]bool{}, usedIgnored: map[string]bool{}, usedValidators: map[string]bool{}, convs: map[string]string{}}
+		enums: map[string]*enumMap{}, usedGroups: map[string]bool{}, usedExactlyOne: map[string]bool{}, usedIgnored: map[string]bool{}, usedValidators: map[string]bool{}, convs: map[string]string{}, plain: plain}
 	d := &kindData{
 		Kind: entry.Kind, Lower: strings.ToLower(entry.Kind), Plural: plural(entry.Kind), Version: entry.Version,
 		Finalizer: kebab(entry.Kind) + ".coralogix.com/finalizer", Module: module,

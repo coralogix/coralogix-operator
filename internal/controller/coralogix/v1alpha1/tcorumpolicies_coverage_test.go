@@ -60,9 +60,9 @@ var tCORumPoliciesCoverageSpecs = []tCORumPoliciesCoverageSpec{
           "name": "Default"
         }
       },
-      "description": "sample-description",
+      "description": "My Policy Description",
       "disabled": true,
-      "name": "sample-name",
+      "name": "My Policy",
       "priority": "block",
       "priorityOverride": {
         "quotaBased": {
@@ -128,9 +128,9 @@ var tCORumPoliciesCoverageSpecs = []tCORumPoliciesCoverageSpec{
           "name": "Default"
         }
       },
-      "description": "sample-description",
+      "description": "My Policy Description",
       "disabled": true,
-      "name": "sample-name",
+      "name": "My Policy",
       "priority": "block",
       "priorityOverride": {
         "quotaBased": {
@@ -172,9 +172,9 @@ var tCORumPoliciesCoverageSpecs = []tCORumPoliciesCoverageSpec{
           "name": "Default"
         }
       },
-      "description": "sample-description",
+      "description": "My Policy Description",
       "disabled": true,
-      "name": "sample-name",
+      "name": "My Policy",
       "priority": "block",
       "priorityOverride": {
         "quotaBased": {

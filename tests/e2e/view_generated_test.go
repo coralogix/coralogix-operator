@@ -57,25 +57,25 @@ const (
       "name": "view-folder-sample"
     }
   },
-  "name": "sample-name",
+  "name": "Logs view",
   "searchQuery": {
     "query": "sample-query",
     "syntaxType": "lucene"
   },
   "timeSelection": {
     "customSelection": {
-      "fromTime": "2024-01-01T00:00:00Z",
-      "toTime": "2024-01-01T01:00:00Z"
+      "fromTime": "2024-01-25T11:31:43.152Z",
+      "toTime": "2024-01-25T11:35:43.152Z"
     }
   },
   "viewType": "logs"
 }`
 	viewMinimalSpec = `{
-  "name": "sample-name",
+  "name": "Logs view",
   "timeSelection": {
     "customSelection": {
-      "fromTime": "2024-01-01T00:00:00Z",
-      "toTime": "2024-01-01T01:00:00Z"
+      "fromTime": "2024-01-25T11:31:43.152Z",
+      "toTime": "2024-01-25T11:35:43.152Z"
     }
   }
 }`
@@ -239,7 +239,7 @@ var viewCoverageSteps = [][]string{
       "name": "view-folder-sample"
     }
   },
-  "name": "sample-name",
+  "name": "Logs view",
   "searchQuery": {
     "query": "sample-query",
     "syntaxType": "dataprime"
@@ -267,15 +267,15 @@ var viewCoverageSteps = [][]string{
       "name": "view-folder-sample"
     }
   },
-  "name": "sample-name",
+  "name": "Logs view",
   "searchQuery": {
     "query": "sample-query",
     "syntaxType": "lucene"
   },
   "timeSelection": {
     "customSelection": {
-      "fromTime": "2024-01-01T00:00:00Z",
-      "toTime": "2024-01-01T01:00:00Z"
+      "fromTime": "2024-01-25T11:31:43.152Z",
+      "toTime": "2024-01-25T11:35:43.152Z"
     }
   },
   "viewType": "archiveLogs"
@@ -296,15 +296,15 @@ var viewCoverageSteps = [][]string{
       "name": "view-folder-sample"
     }
   },
-  "name": "sample-name",
+  "name": "Logs view",
   "searchQuery": {
     "query": "sample-query",
     "syntaxType": "lucene"
   },
   "timeSelection": {
     "customSelection": {
-      "fromTime": "2024-01-01T00:00:00Z",
-      "toTime": "2024-01-01T01:00:00Z"
+      "fromTime": "2024-01-25T11:31:43.152Z",
+      "toTime": "2024-01-25T11:35:43.152Z"
     }
   },
   "viewType": "archiveTemplates"

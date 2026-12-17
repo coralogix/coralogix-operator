@@ -45,7 +45,7 @@ var events2MetricCoverageSpecs = []events2MetricCoverageSpec{
 	{
 		name: "full spec",
 		spec: `{
-  "description": "sample-description",
+  "description": "avg and max the latency of catalog service",
   "metricFields": [
     {
       "aggregations": [
@@ -63,10 +63,10 @@ var events2MetricCoverageSpecs = []events2MetricCoverageSpec{
   "metricLabels": [
     {
       "sourceField": "status",
-      "targetLabel": "sample-target-label"
+      "targetLabel": "alias_label_name"
     }
   ],
-  "name": "sample-name",
+  "name": "Service_catalog_latency",
   "permutationsLimit": 1,
   "query": {
     "logs": {
@@ -82,7 +82,7 @@ var events2MetricCoverageSpecs = []events2MetricCoverageSpec{
 	{
 		name: "minimal spec",
 		spec: `{
-  "name": "sample-name",
+  "name": "Service_catalog_latency",
   "query": {
     "logs": {
       "lucene": "status:200"
@@ -93,7 +93,7 @@ var events2MetricCoverageSpecs = []events2MetricCoverageSpec{
 	{
 		name: "step 1 copy 1",
 		spec: `{
-  "description": "sample-description",
+  "description": "avg and max the latency of catalog service",
   "metricFields": [
     {
       "aggregations": [
@@ -163,10 +163,10 @@ var events2MetricCoverageSpecs = []events2MetricCoverageSpec{
   "metricLabels": [
     {
       "sourceField": "status",
-      "targetLabel": "sample-target-label"
+      "targetLabel": "alias_label_name"
     }
   ],
-  "name": "sample-name",
+  "name": "Service_catalog_latency",
   "permutationsLimit": 1,
   "query": {
     "logs": {
@@ -205,7 +205,7 @@ var events2MetricCoverageSpecs = []events2MetricCoverageSpec{
 	{
 		name: "step 1 copy 2",
 		spec: `{
-  "description": "sample-description",
+  "description": "avg and max the latency of catalog service",
   "metricFields": [
     {
       "aggregations": [
@@ -223,25 +223,25 @@ var events2MetricCoverageSpecs = []events2MetricCoverageSpec{
   "metricLabels": [
     {
       "sourceField": "serviceName",
-      "targetLabel": "sample-target-label"
+      "targetLabel": "alias_label_name"
     }
   ],
-  "name": "sample-name",
+  "name": "Service_catalog_latency",
   "permutationsLimit": 1,
   "query": {
     "spans": {
       "actionFilters": [
-        "sample-action-filters"
+        "myAction"
       ],
       "applicationNameFilters": [
-        "sample-applicationname-filters"
+        "myApp"
       ],
-      "lucene": "sample-lucene",
+      "lucene": "applicationName:myApp",
       "serviceFilters": [
-        "sample-service-filters"
+        "myService"
       ],
       "subsystemNameFilters": [
-        "sample-subsystemname-filters"
+        "mySubsystem"
       ]
     }
   }
@@ -282,7 +282,6 @@ var _ = Describe("Events2Metric coverage specs (generated)", func() {
 // that the e2e test sets.
 func newEvents2MetricCoverageCR(name, spec string) *coralogixv1alpha1.Events2Metric {
 	cr := &coralogixv1alpha1.Events2Metric{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "default"}}
-	spec = strings.ReplaceAll(spec, "sample-name", strings.ReplaceAll("@{run}", "@{run}", name))
 	spec = strings.ReplaceAll(spec, "sample-target-base-metric-name", strings.ReplaceAll("@{run}", "@{run}", name))
 	decoder := json.NewDecoder(strings.NewReader(spec))
 	decoder.DisallowUnknownFields()

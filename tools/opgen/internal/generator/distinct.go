@@ -3,6 +3,7 @@ package generator
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/coralogix/coralogix-management-sdk/iac/model"
@@ -68,8 +69,8 @@ func newDistinctPlan(root *crType, file *e2eFile, cov *coverage) (*distinctPlan,
 		if len(lists) == 0 {
 			return nil, &shapeError{code: codeE2EDistinctUnused, path: where, msg: fmt.Sprintf("%s is not below the items of a list; a single value has nothing to differ from", path)}
 		}
-		if field.enum == nil || field.typ == nil || field.typ.Kind != model.Enum || field.synthetic {
-			return nil, &shapeError{code: codeE2EDistinctInvalid, path: where, msg: fmt.Sprintf("%s is not an enum field: the key gives the items of a list distinct values of an enum", path)}
+		if !distinctField(field) {
+			return nil, &shapeError{code: codeE2EDistinctInvalid, path: where, msg: fmt.Sprintf("%s is not an enum or an integer field: the key gives the items of a list distinct values of it", path)}
 		}
 		if _, dup := plan.owner[path]; dup {
 			return nil, &shapeError{code: codeE2EDistinctInvalid, path: where, msg: fmt.Sprintf("%s is listed twice", path)}
@@ -131,10 +132,40 @@ func checkListPathFree(root *crType, file *e2eFile, cov *coverage, path, list, w
 	return nil
 }
 
+// maxDistinctIntegers is the number of values that an integer field offers to the items of a list:
+// the first ones from its minimum, or from 1, up to its maximum.
+const maxDistinctIntegers = 64
+
+// distinctField says that the key can give the items of a list distinct values of the field: a
+// scalar enum, or a plain integer, such as the display order that the API needs unique in a list.
+func distinctField(f *crField) bool {
+	if f.typ == nil || f.synthetic {
+		return false
+	}
+	return (f.enum != nil && f.typ.Kind == model.Enum) || (f.enum == nil && f.intNames == nil && f.typ.Kind == model.Integer)
+}
+
+// distinctIntegers returns the values of an integer field in the order that the items take them.
+// Every value is within the bounds of the field: the start is within the maximum, so the list always
+// holds at least the start.
+func distinctIntegers(f *crField) []enumValue {
+	// integerValue starts at the minimum, or at 1, and keeps the start within the maximum.
+	first := integerValue(f.typ)
+	var out []enumValue
+	for n := first; len(out) < maxDistinctIntegers && (f.typ.Maximum == nil || float64(n) <= *f.typ.Maximum); n++ {
+		name := strconv.FormatInt(n, 10)
+		out = append(out, enumValue{API: name, Name: name})
+	}
+	return out
+}
+
 // distinctValues returns the values that the items of a list can take, in contract order. A skipped
 // value is left out. The zero value is the API default and an API can reject it when it is sent, so it
 // is used only when the field has no other value.
 func distinctValues(f *crField, cov *coverage) []enumValue {
+	if f.enum == nil {
+		return distinctIntegers(f)
+	}
 	var usable, business []enumValue
 	for _, value := range f.enum.Values {
 		if (cov != nil && cov.skipped[coverageKey{"enum", f.enum.schema, value.sent()}]) || cov.skipsUntestable(f, value) {
@@ -214,6 +245,10 @@ func (v *sampleValues) pickDistinct(f *crField, path string, scope *distinctScop
 		return values[0].Name
 	}
 	chosen := free[0]
+	if f.enum == nil {
+		used[chosen.Name] = true
+		return chosen.Name
+	}
 	if v.sweeping && v.record {
 		for _, value := range free {
 			if v.cov.open(coverageKey{"enum", f.enum.schema, value.sent()}) {
@@ -258,6 +293,8 @@ func (v *sampleValues) padDistinct(path string, clone any, items []any) error {
 			if h := distinctHolder(item, segments); h != nil {
 				if name, ok := h.get(segments[len(segments)-1]).(string); ok {
 					used[name] = true
+				} else if n, ok := h.get(segments[len(segments)-1]).(int64); ok {
+					used[strconv.FormatInt(n, 10)] = true
 				}
 			}
 		}
@@ -265,7 +302,7 @@ func (v *sampleValues) padDistinct(path string, clone any, items []any) error {
 		for _, value := range distinctValues(field, v.cov) {
 			if !used[value.Name] {
 				next = value.Name
-				if v.record {
+				if v.record && field.enum != nil {
 					v.cov.mark(coverageKey{"enum", field.enum.schema, value.sent()})
 				}
 				break
@@ -273,6 +310,11 @@ func (v *sampleValues) padDistinct(path string, clone any, items []any) error {
 		}
 		if next == "" {
 			return &shapeError{code: codeE2EDistinctTooFew, path: e2eFileName + ":distinct", msg: fmt.Sprintf("%s needs more items than %s has usable values", path, fieldPath)}
+		}
+		if field.enum == nil {
+			n, _ := strconv.ParseInt(next, 10, 64)
+			holder.set(segments[len(segments)-1], n)
+			continue
 		}
 		holder.set(segments[len(segments)-1], next)
 	}

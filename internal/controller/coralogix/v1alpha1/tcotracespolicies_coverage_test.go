@@ -58,9 +58,9 @@ var tCOTracesPoliciesCoverageSpecs = []tCOTracesPoliciesCoverageSpec{
           "name": "Default"
         }
       },
-      "description": "sample-description",
+      "description": "My Policy Description",
       "disabled": true,
-      "name": "sample-name",
+      "name": "My Policy",
       "priority": "block",
       "priorityOverride": {
         "quotaBased": {
@@ -118,7 +118,7 @@ var tCOTracesPoliciesCoverageSpecs = []tCOTracesPoliciesCoverageSpec{
 		spec: `{
   "policies": [
     {
-      "name": "sample-name",
+      "name": "My Policy",
       "priority": "block"
     }
   ]
@@ -142,7 +142,7 @@ var tCOTracesPoliciesCoverageSpecs = []tCOTracesPoliciesCoverageSpec{
       },
       "description": "e2e low policy",
       "disabled": true,
-      "name": "sample-name",
+      "name": "My Policy",
       "priority": "low",
       "priorityOverride": {
         "quotaBased": {

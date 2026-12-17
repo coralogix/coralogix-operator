@@ -74,8 +74,8 @@ var connectorCoverageSpecs = []connectorCoverageSpec{
       }
     ]
   },
-  "description": "sample-description",
-  "name": "sample-name",
+  "description": "Connector for team notifications",
+  "name": "My Slack Connector",
   "type": "slack"
 }`,
 		expect: []string{
@@ -98,8 +98,8 @@ var connectorCoverageSpecs = []connectorCoverageSpec{
       }
     ]
   },
-  "description": "sample-description",
-  "name": "sample-name",
+  "description": "Connector for team notifications",
+  "name": "My Slack Connector",
   "type": "slack"
 }`,
 	},
@@ -119,8 +119,8 @@ var connectorCoverageSpecs = []connectorCoverageSpec{
       }
     ]
   },
-  "description": "sample-description",
-  "name": "sample-name",
+  "description": "Connector for team notifications",
+  "name": "My Slack Connector",
   "type": "genericHttps"
 }`,
 		expect: []string{
@@ -139,8 +139,8 @@ var connectorCoverageSpecs = []connectorCoverageSpec{
       }
     ]
   },
-  "description": "sample-description",
-  "name": "sample-name",
+  "description": "Connector for team notifications",
+  "name": "My Slack Connector",
   "type": "pagerDuty"
 }`,
 		expect: []string{
@@ -159,8 +159,8 @@ var connectorCoverageSpecs = []connectorCoverageSpec{
       }
     ]
   },
-  "description": "sample-description",
-  "name": "sample-name",
+  "description": "Connector for team notifications",
+  "name": "My Slack Connector",
   "type": "email"
 }`,
 		expect: []string{
@@ -179,8 +179,8 @@ var connectorCoverageSpecs = []connectorCoverageSpec{
       }
     ]
   },
-  "description": "sample-description",
-  "name": "sample-name",
+  "description": "Connector for team notifications",
+  "name": "My Slack Connector",
   "type": "incidentIo"
 }`,
 		expect: []string{
@@ -213,8 +213,8 @@ var connectorCoverageSpecs = []connectorCoverageSpec{
       }
     ]
   },
-  "description": "sample-description",
-  "name": "sample-name",
+  "description": "Connector for team notifications",
+  "name": "My Slack Connector",
   "type": "slack"
 }`,
 		expect: []string{

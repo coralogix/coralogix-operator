@@ -45,13 +45,13 @@ var viewFolderCoverageSpecs = []viewFolderCoverageSpec{
 	{
 		name: "full spec",
 		spec: `{
-  "name": "sample-name"
+  "name": "My Folder"
 }`,
 	},
 	{
 		name: "minimal spec",
 		spec: `{
-  "name": "sample-name"
+  "name": "My Folder"
 }`,
 	},
 }

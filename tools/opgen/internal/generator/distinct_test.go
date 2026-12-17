@@ -2,6 +2,7 @@ package generator
 
 import (
 	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -244,4 +245,20 @@ func TestDistinctRejectsAFixedOrSetAncestor(t *testing.T) {
 	}}}
 	_, _, err := specsOf(t, distinctSpec(), file)
 	wantShapeCode(t, err, codeE2EDistinctInvalid)
+}
+
+// A maximum below 1 with no minimum keeps every value within the maximum: the items never take a
+// value that admission rejects.
+func TestDistinctIntegersStayWithinTheMaximum(t *testing.T) {
+	for _, maximum := range []float64{0, -3, 1, 2} {
+		values := distinctIntegers(&crField{typ: &model.Type{Kind: model.Integer, Maximum: &maximum}})
+		if len(values) == 0 {
+			t.Fatalf("maximum %v: no values", maximum)
+		}
+		for _, value := range values {
+			if n, err := strconv.ParseFloat(value.API, 64); err != nil || n > maximum {
+				t.Errorf("maximum %v: value %s is above the maximum", maximum, value.API)
+			}
+		}
+	}
 }

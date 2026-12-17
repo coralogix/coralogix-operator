@@ -5,10 +5,10 @@ kind: ConfigurationGroup
 metadata:
   name: configuration-group-sample
 spec:
-  description: sample-description
+  description: Collector configuration for production Linux virtual machines.
   family:
     active: false
-    description: sample-description
+    description: Adds an OTLP logs pipeline for the production Linux VMs.
     raw:
       collectorVersion: 0.114.0
       metadata:
@@ -17,13 +17,13 @@ spec:
         - agentSelector:
             attributes:
               service.version: 0.114.0
-          name: sample-name
+          name: host-metrics
           rawConfiguration: |
             receivers:
               otlp:
                 protocols:
                   grpc: {}
-  name: sample-name
+  name: Production Linux VMs
   priorityOrder: 10
   tags:
-    - sample-tags
+    - production
