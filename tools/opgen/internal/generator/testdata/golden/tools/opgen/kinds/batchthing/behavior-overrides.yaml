@@ -10,4 +10,3 @@ api:
     update: BatchThingsService_ReplaceBatchThing
     delete: BatchThingsService_DeleteBatchThing
   getByIDs: ids
-  updateIDInBody: true

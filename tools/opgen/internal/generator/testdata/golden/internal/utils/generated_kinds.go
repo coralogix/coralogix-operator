@@ -33,6 +33,7 @@ const (
 	ListThingKind       = "ListThing"
 	MaskThingKind       = "MaskThing"
 	MemberThingKind     = "MemberThing"
+	MixedThingKind      = "MixedThing"
 	OwnPathThingKind    = "OwnPathThing"
 	PatchThingKind      = "PatchThing"
 	QueryIDThingKind    = "QueryIDThing"

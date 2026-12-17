@@ -12,8 +12,6 @@ api:
   idProperty: id
   # The id is set by the server, and the contract does not require it in the Get response.
   serverSetID: true
-  # Replace has no id in its path: it reads dashboard.id.
-  updateIDInBody: true
   # Create answers {dashboardId} without the dashboard.
   createResponseOnlyIDProperty: dashboardId
   requestValues:

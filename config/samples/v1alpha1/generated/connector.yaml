@@ -5,6 +5,7 @@ kind: Connector
 metadata:
   name: connector-sample
 spec:
+  allowDestinationOverrides: true
   configOverrides:
     - entityType: alerts
       fields:

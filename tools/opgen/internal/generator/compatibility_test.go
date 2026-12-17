@@ -157,7 +157,7 @@ func syntheticContract(t *testing.T) string {
 
 func TestReleasedFieldPresenceAndName(t *testing.T) {
 	t.Parallel()
-	file := "resource: BodyIDThing\nmode: existing\nvalidators: {inferred: false}\napi: {updateIDInBody: true}\ntypes:\n  BodyIDThing:\n    fields:\n      name: {name: title}\n      limit: {required: true}\n"
+	file := "resource: BodyIDThing\nmode: existing\nvalidators: {inferred: false}\ntypes:\n  BodyIDThing:\n    fields:\n      name: {name: title}\n      limit: {required: true}\n"
 	files := checkLifecycleFixture(t, "BodyIDThing", syntheticContract(t), file)
 	types := string(files["api/coralogix/v1alpha1/bodyidthing_types.go"])
 	convert := string(files["api/coralogix/v1alpha1/bodyidthing_convert.go"])
@@ -208,7 +208,7 @@ func TestReleasedRequiredScalarWithoutPresence(t *testing.T) {
 	if err := os.WriteFile(openAPI, []byte(contract), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	file := "resource: BodyIDThing\nmode: existing\nvalidators: {inferred: false}\napi: {updateIDInBody: true}\n"
+	file := "resource: BodyIDThing\nmode: existing\nvalidators: {inferred: false}\n"
 	if err := os.WriteFile(override, []byte(file), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -226,7 +226,7 @@ func TestReleasedRequiredScalarWithoutPresence(t *testing.T) {
 
 func TestReleasedFieldValidationOverride(t *testing.T) {
 	t.Parallel()
-	file := "resource: BodyIDThing\nmode: existing\napi: {updateIDInBody: true}\nvalidators:\n  inferred: true\n  fields:\n    spec.title: {inferred: false}\n    spec.limit:\n      remove: ['+kubebuilder:validation:Maximum=10']\n      add: ['+kubebuilder:validation:Maximum=9']\ntypes:\n  BodyIDThing:\n    fields:\n      name: {name: title}\n"
+	file := "resource: BodyIDThing\nmode: existing\nvalidators:\n  inferred: true\n  fields:\n    spec.title: {inferred: false}\n    spec.limit:\n      remove: ['+kubebuilder:validation:Maximum=10']\n      add: ['+kubebuilder:validation:Maximum=9']\ntypes:\n  BodyIDThing:\n    fields:\n      name: {name: title}\n"
 	files := checkLifecycleFixture(t, "BodyIDThing", syntheticContract(t), file)
 	types := string(files["api/coralogix/v1alpha1/bodyidthing_types.go"])
 	if !strings.Contains(types, "Title string `json:\"title\"`") {
@@ -313,7 +313,7 @@ func TestNestedAndGroupedValidationUsesCRPaths(t *testing.T) {
 		t.Error("the nested CR label must keep its released validation")
 	}
 
-	grouped := "resource: BodyIDThing\nmode: existing\napi: {updateIDInBody: true}\nvalidators:\n  inferred: true\n  fields:\n    spec.details.title: {inferred: false}\ngroups:\n  details: {fields: [name]}\ntypes:\n  BodyIDThing:\n    fields:\n      name: {name: title}\n"
+	grouped := "resource: BodyIDThing\nmode: existing\nvalidators:\n  inferred: true\n  fields:\n    spec.details.title: {inferred: false}\ngroups:\n  details: {fields: [name]}\ntypes:\n  BodyIDThing:\n    fields:\n      name: {name: title}\n"
 	files = checkLifecycleFixture(t, "BodyIDThing", syntheticContract(t), grouped)
 	types = string(files["api/coralogix/v1alpha1/bodyidthing_types.go"])
 	if !strings.Contains(types, "Title string `json:\"title\"`") || strings.Contains(types, "\t// +kubebuilder:validation:MaxLength=100\n\tTitle string `json:\"title\"`") {
@@ -428,7 +428,7 @@ func TestReleasedRequiredAndNameLinesMustChangeOutput(t *testing.T) {
 	t.Parallel()
 	for _, line := range []string{"name: {required: true}", "name: {name: name}", "limit: {optional: true}"} {
 		t.Run(line, func(t *testing.T) {
-			file := "resource: BodyIDThing\nmode: existing\nvalidators: {inferred: false}\napi: {updateIDInBody: true}\ntypes:\n  BodyIDThing:\n    fields:\n      " + line + "\n"
+			file := "resource: BodyIDThing\nmode: existing\nvalidators: {inferred: false}\ntypes:\n  BodyIDThing:\n    fields:\n      " + line + "\n"
 			dir := t.TempDir()
 			openAPI := filepath.Join(dir, "openapi.yaml")
 			override := filepath.Join(dir, "behavior-overrides.yaml")
@@ -445,7 +445,7 @@ func TestReleasedRequiredAndNameLinesMustChangeOutput(t *testing.T) {
 
 func TestReleasedOptionalField(t *testing.T) {
 	t.Parallel()
-	file := "resource: BodyIDThing\nmode: existing\nvalidators: {inferred: false}\napi: {updateIDInBody: true}\ntypes:\n  BodyIDThing:\n    fields:\n      name: {optional: true}\n"
+	file := "resource: BodyIDThing\nmode: existing\nvalidators: {inferred: false}\ntypes:\n  BodyIDThing:\n    fields:\n      name: {optional: true}\n"
 	files := checkLifecycleFixture(t, "BodyIDThing", syntheticContract(t), file)
 	if !strings.Contains(string(files["api/coralogix/v1alpha1/bodyidthing_types.go"]), "Name *string `json:\"name,omitempty\"`") {
 		t.Error("released name must be optional in the CR")
@@ -454,7 +454,7 @@ func TestReleasedOptionalField(t *testing.T) {
 
 func TestSkipReleasedTopLevelField(t *testing.T) {
 	t.Parallel()
-	file := "resource: BodyIDThing\nmode: existing\nvalidators: {inferred: false}\napi: {updateIDInBody: true}\ntypes:\n  BodyIDThing:\n    fields:\n      limit: {skip: true}\n"
+	file := "resource: BodyIDThing\nmode: existing\nvalidators: {inferred: false}\ntypes:\n  BodyIDThing:\n    fields:\n      limit: {skip: true}\n"
 	files := checkLifecycleFixture(t, "BodyIDThing", syntheticContract(t), file)
 	for path, absent := range map[string][]string{
 		"api/coralogix/v1alpha1/bodyidthing_types.go":        {"Limit", "json:\"limit"},
@@ -486,7 +486,7 @@ func TestSkipRejectsInvalidLines(t *testing.T) {
 			if tc.name == "nested field" {
 				fields = "types:\n  " + tc.field + "\n"
 			}
-			file := "resource: BodyIDThing\nmode: existing\nvalidators: {inferred: false}\napi: {updateIDInBody: true}\n" + fields
+			file := "resource: BodyIDThing\nmode: existing\nvalidators: {inferred: false}\n" + fields
 			dir := t.TempDir()
 			openAPI, override := filepath.Join(dir, "openapi.yaml"), filepath.Join(dir, "behavior-overrides.yaml")
 			contract := syntheticContract(t)
@@ -553,7 +553,7 @@ func TestCompatibilityLinesRejectInvalidValues(t *testing.T) {
 		t.Run(tc.resource+tc.fields, func(t *testing.T) {
 			head := "resource: " + tc.resource + "\nmode: existing\nvalidators: {inferred: true}\n"
 			if tc.resource == "BodyIDThing" {
-				head = "resource: BodyIDThing\nmode: existing\nvalidators: {inferred: false}\napi: {updateIDInBody: true}\n"
+				head = "resource: BodyIDThing\nmode: existing\nvalidators: {inferred: false}\n"
 			}
 			dir := t.TempDir()
 			openAPI, override := filepath.Join(dir, "openapi.yaml"), filepath.Join(dir, "behavior-overrides.yaml")

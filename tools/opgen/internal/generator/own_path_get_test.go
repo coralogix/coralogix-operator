@@ -138,7 +138,6 @@ func TestGetAtOwnPathIsRejectedWhereItDoesNotApply(t *testing.T) {
 	t.Parallel()
 	for name, test := range map[string]struct{ file, want string }{
 		"no operations":         {"resource: T\nmode: existing\nvalidators:\n  inferred: true\napi:\n  getAtOwnPath: true\n", "needs api.operations"},
-		"id in the body":        {"resource: T\nmode: existing\nvalidators:\n  inferred: true\napi:\n  operations: {create: C, get: G, update: U, delete: D}\n  updateIDInBody: true\n  getAtOwnPath: true\n", "cannot go with"},
 		"a new kind":            {"resource: T\nmode: new\napi:\n  getAtOwnPath: true\n", "mode new sets no api key"},
 		"batch get":             {"resource: T\nmode: existing\nvalidators:\n  inferred: true\napi:\n  operations: {create: C, get: G, update: U, delete: D}\n  getByIDs: ids\n  getAtOwnPath: true\n", "cannot go with"},
 		"an upsert":             {"resource: T\nmode: existing\nvalidators:\n  inferred: true\napi:\n  operations: {create: C, get: G, update: C, delete: none}\n  getAtOwnPath: true\n", "cannot go with"},

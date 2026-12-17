@@ -181,23 +181,8 @@ func (b *builder) operations(r *model.Resource, d *kindData) error {
 			return err
 		}
 	}
-	if r.Policy.RequestWrapper != "" {
-		for _, request := range []struct {
-			body  string
-			field *string
-			value *bool
-			inner *string
-		}{{d.CreateBody, &d.CreateWrapperField, &d.CreateWrapperValue, &d.CreateResourceBody}, {d.UpdateBody, &d.UpdateWrapperField, &d.UpdateWrapperValue, &d.UpdateResourceBody}} {
-			if d.CreateFlat && request.body == d.CreateBody && request.field == &d.CreateWrapperField {
-				continue // Create sends the fields of the resource itself, with no wrapper
-			}
-			ref, err := b.ix.field(request.body, r.Policy.RequestWrapper)
-			if err != nil {
-				return err
-			}
-			// The wrapper holds the resource, or a request component of its own.
-			*request.field, *request.value, *request.inner = ref.Name, !strings.HasPrefix(ref.Want, "*"), strings.TrimPrefix(ref.Want, "*")
-		}
+	if err := b.requestWrappers(r, d); err != nil {
+		return err
 	}
 	if r.Create.Response.Result != nil {
 		if err := b.batchResult(r, d); err != nil {
@@ -271,19 +256,30 @@ func (b *builder) singletonOperations(r *model.Resource, d *kindData) error {
 		}
 		*response.name, *response.value = field.Name, field.Want == resource.Name
 	}
-	if r.Policy.RequestWrapper != "" {
-		for _, request := range []struct {
-			body  string
-			field *string
-			value *bool
-			inner *string
-		}{{d.CreateBody, &d.CreateWrapperField, &d.CreateWrapperValue, &d.CreateResourceBody}, {d.UpdateBody, &d.UpdateWrapperField, &d.UpdateWrapperValue, &d.UpdateResourceBody}} {
-			ref, err := b.ix.field(request.body, r.Policy.RequestWrapper)
-			if err != nil {
-				return err
-			}
-			*request.field, *request.value, *request.inner = ref.Name, !strings.HasPrefix(ref.Want, "*"), strings.TrimPrefix(ref.Want, "*")
+	return b.requestWrappers(r, d)
+}
+
+// requestWrappers reads the SDK names of the request wrapper of each request. A body that has no
+// wrapper property is the resource itself: its names stay empty, and the conversion of the spec
+// builds the body.
+func (b *builder) requestWrappers(r *model.Resource, d *kindData) error {
+	for _, request := range []struct {
+		create bool
+		body   string
+		field  *string
+		value  *bool
+		inner  *string
+	}{{true, d.CreateBody, &d.CreateWrapperField, &d.CreateWrapperValue, &d.CreateResourceBody}, {false, d.UpdateBody, &d.UpdateWrapperField, &d.UpdateWrapperValue, &d.UpdateResourceBody}} {
+		wrapper := r.Policy.WrapperOf(request.create)
+		if wrapper == "" {
+			continue
 		}
+		ref, err := b.ix.field(request.body, wrapper)
+		if err != nil {
+			return err
+		}
+		// The wrapper holds the resource, or a request component of its own.
+		*request.field, *request.value, *request.inner = ref.Name, !strings.HasPrefix(ref.Want, "*"), strings.TrimPrefix(ref.Want, "*")
 	}
 	return nil
 }
@@ -404,15 +400,14 @@ func (b *builder) serverOwned(r *model.Resource, d *kindData) error {
 
 // specConversions writes the conversions of the spec fields to the Create and Update resources.
 func (b *builder) specConversions(d *kindData, create, update []*model.Field) error {
+	// A request with a wrapper converts the spec into the type inside it. A request without one is
+	// the resource itself, so the spec converts into the body.
 	createType, updateType := d.CreateBody, d.UpdateBody
 	createSuffix, updateSuffix := "", ""
 	if d.CreateResourceBody != "" {
-		createType, updateType = d.CreateResourceBody, d.UpdateResourceBody
-		createSuffix, updateSuffix = "Create", "Update"
+		createType, createSuffix = d.CreateResourceBody, "Create"
 	}
-	if d.CreateFlat {
-		// Only Update wraps the resource: Create is the body itself.
-		createType, createSuffix = d.CreateBody, ""
+	if d.UpdateResourceBody != "" {
 		updateType, updateSuffix = d.UpdateResourceBody, "Update"
 	}
 	var err error
@@ -1791,7 +1786,7 @@ func (b *builder) batchResult(r *model.Resource, d *kindData) error {
 		data.MatchField, data.MatchValue = match.Name, !strings.HasPrefix(match.Want, "*")
 		// The request item holds the username in the resource of the request wrapper.
 		owner, path := d.CreateBody, "body."
-		if r.Policy.RequestWrapper != "" {
+		if r.Policy.WrapperOf(true) != "" {
 			owner = d.CreateResourceBody
 			wrapper := "body." + d.CreateWrapperField
 			path = wrapper + "."

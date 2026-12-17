@@ -31,6 +31,9 @@ func wrapperFields(doc docType, r *model.Resource, file *overrides.File) ([]wrap
 		name string
 		op   model.Operation
 	}{{"create", r.Create}, {"update", r.Update}} {
+		if r.Policy.WrapperOf(request.name == "create") == "" {
+			continue // the body is the resource: it has no field beside a wrapper
+		}
 		body := requestBodySchema(doc, request.op)
 		properties := requestProperties(body)
 		for _, name := range sortedKeys(file.API.RequestValues[request.name]) {

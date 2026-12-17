@@ -4,6 +4,15 @@
 # and prints it as safe to remove, so it fails no later PR. An entry that the base does not hold
 # and no change uses still fails the check.
 changes:
+  - kind: Connector
+    path: spec.versions.v1alpha1.schema.openAPIV3Schema.properties.spec.properties.type
+    before: 95122632d3fa9550
+    after: 5e32fa6cffe66fdf
+    reason: >-
+      Same outcome, earlier. The Update is now a PATCH whose body has no type, so the CRD makes
+      type immutable. The API never allowed the change: a live probe of the old PUT with another
+      type answered 400 "Changing connector type is not allowed". A type change now fails at
+      admission instead of in the reconcile. A stored object stays valid.
   - kind: IPAccess
     path: spec.versions.v1alpha1.schema.openAPIV3Schema.properties.spec.properties.ipAccess
     before: 6a7f71a05a1d45ad

@@ -17,9 +17,8 @@ api:
     get: IpAccessService_GetCompanyIpAccessSettings
     update: IpAccessService_ReplaceCompanyIpAccessSettings
     delete: IpAccessService_DeleteCompanyIpAccessSettings
-  # The id of the settings is the team of the API key. Update takes it in the body.
+  # The id of the settings is the team of the API key.
   serverSetID: true
-  updateIDInBody: true
   customMethods: true
   # Get and Delete take the id in an optional query parameter.
   idInQuery: id

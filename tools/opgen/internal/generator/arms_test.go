@@ -204,7 +204,7 @@ func checkImmutableOnReplace(t *testing.T) error {
 	if err := os.WriteFile(openAPIPath, []byte(syntheticContract(t)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	file := "resource: BodyIDThing\nmode: existing\nvalidators: {inferred: false}\napi: {updateIDInBody: true}\ntypes:\n  BodyIDThing:\n    fields:\n      name: {immutable: true}\n"
+	file := "resource: BodyIDThing\nmode: existing\nvalidators: {inferred: false}\ntypes:\n  BodyIDThing:\n    fields:\n      name: {immutable: true}\n"
 	if err := os.WriteFile(overridePath, []byte(file), 0o644); err != nil {
 		t.Fatal(err)
 	}

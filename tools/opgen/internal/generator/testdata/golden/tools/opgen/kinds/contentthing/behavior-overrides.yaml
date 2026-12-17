@@ -8,7 +8,6 @@ api:
   requestWrapper: item
   idProperty: id
   serverSetID: true
-  updateIDInBody: true
   createResponseOnlyIDProperty: thingId
   requestValues:
     create:

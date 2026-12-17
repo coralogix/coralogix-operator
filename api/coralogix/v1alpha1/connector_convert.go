@@ -21,10 +21,12 @@ import (
 	"context"
 	"fmt"
 
-	"k8s.io/utils/ptr"
-
 	connectorsservice "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/connectors_service"
 )
+
+// ConnectorUpdateMask lists every field that Update sends. The operator keeps no prior spec, so
+// Update sets every field, and a field that the spec leaves out is cleared.
+const ConnectorUpdateMask = "allowDestinationOverrides,configOverrides,connectorConfig,description,name"
 
 // CreateRequest returns the body of the Create request of the Connector.
 func (in *Connector) CreateRequest(ctx context.Context) (*connectorsservice.CreateConnectorRequest, error) {
@@ -37,18 +39,9 @@ func (in *Connector) CreateRequest(ctx context.Context) (*connectorsservice.Crea
 	return out, nil
 }
 
-// UpdateRequest returns the body of the Update request of the Connector. The body
-// has the whole spec: the API replaces the resource.
-func (in *Connector) UpdateRequest(ctx context.Context) (*connectorsservice.ReplaceConnectorRequest, error) {
-	resource, err := in.Spec.toConnectorUpdate(ctx, in.Namespace)
-	if err != nil {
-		return nil, err
-	}
-	out := &connectorsservice.ReplaceConnectorRequest{}
-	out.Connector = *resource
-	// Update has no id in its path: the body holds the id of the status.
-	out.Connector.Id = ptr.To(ptr.Deref(in.Status.ID, ""))
-	return out, nil
+// UpdateRequest returns the body of the Update request of the Connector.
+func (in *Connector) UpdateRequest(ctx context.Context) (*connectorsservice.ConnectorUpdate, error) {
+	return in.Spec.toConnectorUpdate(ctx, in.Namespace)
 }
 
 // toTemplatedConnectorConfigFieldCreate converts the ConnectorTemplatedConnectorConfigField to the API type TemplatedConnectorConfigField.
@@ -131,6 +124,7 @@ func (in *ConnectorConfig) toConnectorConfigCreate(ctx context.Context, namespac
 // toConnectorCreate converts the ConnectorSpec to the API type Connector.
 func (in *ConnectorSpec) toConnectorCreate(ctx context.Context, namespace string) (*connectorsservice.Connector, error) {
 	out := &connectorsservice.Connector{}
+	out.AllowDestinationOverrides = in.AllowDestinationOverrides
 	if len(in.ConfigOverrides) != 0 {
 		v1 := make([]connectorsservice.EntityTypeConfigOverrides, 0, len(in.ConfigOverrides))
 		for _, e2 := range in.ConfigOverrides {
@@ -158,8 +152,8 @@ func (in *ConnectorSpec) toConnectorCreate(ctx context.Context, namespace string
 	return out, nil
 }
 
-// toTemplatedConnectorConfigFieldUpdate converts the ConnectorTemplatedConnectorConfigField to the API type TemplatedConnectorConfigField.
-func (in *ConnectorTemplatedConnectorConfigField) toTemplatedConnectorConfigFieldUpdate(ctx context.Context, namespace string) (*connectorsservice.TemplatedConnectorConfigField, error) {
+// toTemplatedConnectorConfigField converts the ConnectorTemplatedConnectorConfigField to the API type TemplatedConnectorConfigField.
+func (in *ConnectorTemplatedConnectorConfigField) toTemplatedConnectorConfigField(ctx context.Context, namespace string) (*connectorsservice.TemplatedConnectorConfigField, error) {
 	out := &connectorsservice.TemplatedConnectorConfigField{}
 	out.FieldName = in.FieldName
 	if in.Template != nil && in.TemplateSecretKeyRef != nil {
@@ -177,8 +171,8 @@ func (in *ConnectorTemplatedConnectorConfigField) toTemplatedConnectorConfigFiel
 	return out, nil
 }
 
-// toEntityTypeConfigOverridesUpdate converts the ConnectorEntityTypeConfigOverrides to the API type EntityTypeConfigOverrides.
-func (in *ConnectorEntityTypeConfigOverrides) toEntityTypeConfigOverridesUpdate(ctx context.Context, namespace string) (*connectorsservice.EntityTypeConfigOverrides, error) {
+// toEntityTypeConfigOverrides converts the ConnectorEntityTypeConfigOverrides to the API type EntityTypeConfigOverrides.
+func (in *ConnectorEntityTypeConfigOverrides) toEntityTypeConfigOverrides(ctx context.Context, namespace string) (*connectorsservice.EntityTypeConfigOverrides, error) {
 	out := &connectorsservice.EntityTypeConfigOverrides{}
 	v18, err := connectorNotificationCenterEntityTypeToAPI(in.EntityType)
 	if err != nil {
@@ -188,7 +182,7 @@ func (in *ConnectorEntityTypeConfigOverrides) toEntityTypeConfigOverridesUpdate(
 	if len(in.Fields) != 0 {
 		v19 := make([]connectorsservice.TemplatedConnectorConfigField, 0, len(in.Fields))
 		for _, e20 := range in.Fields {
-			v22, err := e20.toTemplatedConnectorConfigFieldUpdate(ctx, namespace)
+			v22, err := e20.toTemplatedConnectorConfigField(ctx, namespace)
 			if err != nil {
 				return nil, err
 			}
@@ -199,8 +193,8 @@ func (in *ConnectorEntityTypeConfigOverrides) toEntityTypeConfigOverridesUpdate(
 	return out, nil
 }
 
-// toNotificationCenterConnectorConfigFieldUpdate converts the ConnectorNotificationCenterConnectorConfigField to the API type NotificationCenterConnectorConfigField.
-func (in *ConnectorNotificationCenterConnectorConfigField) toNotificationCenterConnectorConfigFieldUpdate(ctx context.Context, namespace string) (*connectorsservice.NotificationCenterConnectorConfigField, error) {
+// toNotificationCenterConnectorConfigField converts the ConnectorNotificationCenterConnectorConfigField to the API type NotificationCenterConnectorConfigField.
+func (in *ConnectorNotificationCenterConnectorConfigField) toNotificationCenterConnectorConfigField(ctx context.Context, namespace string) (*connectorsservice.NotificationCenterConnectorConfigField, error) {
 	out := &connectorsservice.NotificationCenterConnectorConfigField{}
 	out.FieldName = in.FieldName
 	if in.Value != nil && in.SecretKeyRef != nil {
@@ -218,13 +212,13 @@ func (in *ConnectorNotificationCenterConnectorConfigField) toNotificationCenterC
 	return out, nil
 }
 
-// toConnectorConfigUpdate converts the ConnectorConfig to the API type ConnectorConfig.
-func (in *ConnectorConfig) toConnectorConfigUpdate(ctx context.Context, namespace string) (*connectorsservice.ConnectorConfig, error) {
+// toConnectorConfig converts the ConnectorConfig to the API type ConnectorConfig.
+func (in *ConnectorConfig) toConnectorConfig(ctx context.Context, namespace string) (*connectorsservice.ConnectorConfig, error) {
 	out := &connectorsservice.ConnectorConfig{}
 	if len(in.Fields) != 0 {
 		v24 := make([]connectorsservice.NotificationCenterConnectorConfigField, 0, len(in.Fields))
 		for _, e25 := range in.Fields {
-			v27, err := e25.toNotificationCenterConnectorConfigFieldUpdate(ctx, namespace)
+			v27, err := e25.toNotificationCenterConnectorConfigField(ctx, namespace)
 			if err != nil {
 				return nil, err
 			}
@@ -235,13 +229,14 @@ func (in *ConnectorConfig) toConnectorConfigUpdate(ctx context.Context, namespac
 	return out, nil
 }
 
-// toConnectorUpdate converts the ConnectorSpec to the API type Connector.
-func (in *ConnectorSpec) toConnectorUpdate(ctx context.Context, namespace string) (*connectorsservice.Connector, error) {
-	out := &connectorsservice.Connector{}
+// toConnectorUpdate converts the ConnectorSpec to the API type ConnectorUpdate.
+func (in *ConnectorSpec) toConnectorUpdate(ctx context.Context, namespace string) (*connectorsservice.ConnectorUpdate, error) {
+	out := &connectorsservice.ConnectorUpdate{}
+	out.AllowDestinationOverrides = in.AllowDestinationOverrides
 	if len(in.ConfigOverrides) != 0 {
 		v16 := make([]connectorsservice.EntityTypeConfigOverrides, 0, len(in.ConfigOverrides))
 		for _, e17 := range in.ConfigOverrides {
-			v23, err := e17.toEntityTypeConfigOverridesUpdate(ctx, namespace)
+			v23, err := e17.toEntityTypeConfigOverrides(ctx, namespace)
 			if err != nil {
 				return nil, err
 			}
@@ -249,19 +244,15 @@ func (in *ConnectorSpec) toConnectorUpdate(ctx context.Context, namespace string
 		}
 		out.ConfigOverrides = v16
 	}
-	v28, err := in.ConnectorConfig.toConnectorConfigUpdate(ctx, namespace)
+	v28, err := in.ConnectorConfig.toConnectorConfig(ctx, namespace)
 	if err != nil {
 		return nil, err
 	}
 	out.ConnectorConfig = v28
 	v29 := in.Description
 	out.Description = &v29
-	out.Name = in.Name
-	v30, err := connectorNotificationCenterConnectorTypeToAPI(in.Type)
-	if err != nil {
-		return nil, fmt.Errorf("spec.type: %w", err)
-	}
-	out.Type = v30
+	v30 := in.Name
+	out.Name = &v30
 	return out, nil
 }
 

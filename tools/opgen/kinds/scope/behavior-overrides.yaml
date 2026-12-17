@@ -22,8 +22,6 @@ api:
   customMethods: true
   # Get takes the id in its ids query list and answers a list.
   getByIDs: ids
-  # Update is a PUT on the Create path with the id in the body.
-  updateIDInBody: true
 types:
   v1.Scope:
     fields:

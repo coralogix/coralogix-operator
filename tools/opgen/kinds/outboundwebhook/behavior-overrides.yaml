@@ -32,7 +32,6 @@ validators:
 api:
   # Create and Update wrap the webhook in data. Update has the id beside it.
   requestWrapper: data
-  updateIDInBody: true
   # Create answers only the id.
   createResponseOnlyIDProperty: id
 # The released CR holds the type of the webhook in outboundWebhookType.

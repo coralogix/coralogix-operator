@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-const updateOnlyOverrides = "resource: BodyIDThing\nmode: existing\nvalidators: {inferred: false}\napi: {updateIDInBody: true}\n"
+const updateOnlyOverrides = "resource: BodyIDThing\nmode: existing\nvalidators: {inferred: false}\n"
 
 // updateOnlyContract has a limit field in the Replace body and the resource, but not in the Create
 // body. The Replace body gives it a default, as the views API does for isCompactMode. Without the

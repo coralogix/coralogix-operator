@@ -1,0 +1,25 @@
+{
+  "formatVersion": 1,
+  "component": "MixedThing",
+  "target": {"type":"object","apiVersion":"coralogix.com/v1alpha1","kind":"MixedThing"},
+  "fields": [
+    {"path":"enabled","target":"enabled","default":false},
+    {"path":"entries","target":"entries","collection":"list"},
+    {"path":"entries[].label","target":"entries[].label"},
+    {"path":"entries[].level","target":"entries[].level","enum":{"MIXED_THING_LEVEL_HIGH":"high","MIXED_THING_LEVEL_LOW":"low","MIXED_THING_LEVEL_UNSPECIFIED":null}},
+    {"path":"entries[].target","target":"entries[].target"},
+    {"path":"entries[].target.prefix","target":"entries[].target.prefix"},
+    {"path":"entries[].target.prefix.value","target":"entries[].target.prefix.value"},
+    {"path":"entries[].target.some","target":"entries[].target.some"},
+    {"path":"entries[].target.some.ids","target":"entries[].target.some.ids","collection":"list"},
+    {"path":"id","omit":"identity"},
+    {"path":"kind","target":"kind","enum":{"MIXED_THING_KIND_ONE":"one","MIXED_THING_KIND_TWO":"two","MIXED_THING_KIND_UNSPECIFIED":null}},
+    {"path":"name","target":"name"},
+    {"path":"note","target":"note"},
+    {"path":"target","target":"target"},
+    {"path":"target.prefix","target":"target.prefix"},
+    {"path":"target.prefix.value","target":"target.prefix.value"},
+    {"path":"target.some","target":"target.some"},
+    {"path":"target.some.ids","target":"target.some.ids","collection":"list"}
+  ]
+}

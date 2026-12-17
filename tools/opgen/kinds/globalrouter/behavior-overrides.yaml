@@ -19,7 +19,6 @@ validators:
     spec.rules[].targets: {inferred: false}
 api:
   requestWrapper: router
-  updateIDInBody: true
   clientSetID: true
 types:
   GlobalRouter:

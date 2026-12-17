@@ -90,7 +90,7 @@ func (r *ConnectorReconciler) HandleUpdate(ctx context.Context, log logr.Logger,
 		return fmt.Errorf("error on building the update request of Connector: %w", err)
 	}
 	log.Info("Updating remote Connector", "id", id)
-	_, httpResp, err := r.Client.ConnectorsServiceReplaceConnector(ctx).ReplaceConnectorRequest(*body).Execute()
+	_, httpResp, err := r.Client.ConnectorsServiceUpdateConnector(ctx, id).ConnectorUpdate(*body).UpdateMask(coralogixv1alpha1.ConnectorUpdateMask).Execute()
 	if err != nil {
 		return fmt.Errorf("error on updating remote Connector %s: %w", id, cxsdk.NewAPIError(httpResp, err))
 	}

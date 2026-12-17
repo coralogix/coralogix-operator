@@ -14,6 +14,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -140,7 +141,8 @@ func (s *Server) Records() []Record {
 }
 
 // route answers one method on one path pattern. A pattern segment "{id}" matches any segment.
-// handler answers one request: the status and the JSON body.
+// handler answers one request: the status and the JSON body. params holds the path segments by
+// name, and each query parameter under "?" and its name, such as "?update_mask".
 type handler = func(params map[string]string, body map[string]any) (int, any)
 
 type route struct {
@@ -179,7 +181,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	} else {
 		var params map[string]string
 		var found bool
-		rec.Status, response, params, found = s.dispatch(req.Method, RoutePath(rec.Path), body)
+		rec.Status, response, params, found = s.dispatch(req.Method, RoutePath(rec.Path), req.URL.Query(), body)
 		rec.Unsupported = !found
 		rec.ID = objectID(params, body, response)
 	}
@@ -196,12 +198,15 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	_, _ = w.Write(data)
 }
 
-func (s *Server) dispatch(method, path string, body map[string]any) (int, any, map[string]string, bool) {
+func (s *Server) dispatch(method, path string, query url.Values, body map[string]any) (int, any, map[string]string, bool) {
 	for _, r := range s.routes {
 		if r.method != method {
 			continue
 		}
 		if params, ok := match(r.pattern, path); ok {
+			for name := range query {
+				params["?"+name] = query.Get(name)
+			}
 			status, response := r.handle(params, body)
 			return status, response, params, true
 		}

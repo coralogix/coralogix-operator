@@ -305,7 +305,6 @@ validators:
     spec.alertType.metricThreshold.missingValues#type:
       remove: ['+kubebuilder:validation:XValidation:rule="(has(self.minNonNullValuesPct) ? 1 : 0) + (has(self.replaceWithZero) ? 1 : 0) <= 1",message="At most one of minNonNullValuesPct, replaceWithZero can be set"']
 api:
-  updateIDInBody: true
   serverSetID: true
   operations: {create: AlertDefsService_CreateAlertDef, get: AlertDefsService_GetAlertDef, update: AlertDefsService_ReplaceAlertDef, delete: AlertDefsService_DeleteAlertDef}
 enums:

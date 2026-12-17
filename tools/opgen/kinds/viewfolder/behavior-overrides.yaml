@@ -4,5 +4,3 @@ validators:
   inferred: true
   fields:
     spec.name: {inferred: false} # the released CRD has no 1-100 character limit
-api:
-  updateIDInBody: true   # PUT /view-folders sends the id in the body

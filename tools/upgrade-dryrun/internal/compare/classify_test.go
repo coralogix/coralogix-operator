@@ -123,6 +123,79 @@ func TestClassifyOldRoute(t *testing.T) {
 	}
 }
 
+// TestClassifyRemote: a stored object has no request of its own, so each side reads the last write
+// of its version. The old version wraps the object in one key and the new one sends it flat; each
+// finds the field at its own path.
+func TestClassifyRemote(t *testing.T) {
+	parse := func(src string) *contract.Contract {
+		c, err := contract.Parse([]byte(src))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	c := Classifier{To: "v2", Old: parse(`
+paths:
+  /things/v1:
+    put:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                thing:
+                  type: object
+                  properties:
+                    name: {type: string}
+                    description: {type: string}
+`), New: parse(`
+paths:
+  /things/v1/{id}:
+    patch:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: {type: string}
+                description: {type: string, x-coralogix-presence: true}
+                shared: {type: boolean, x-coralogix-presence: true}
+`)}
+	records := []fake.Record{
+		{Phase: "before", Method: "PUT", Path: "/mgmt/openapi/5/things/v1", ID: "7", Status: 200,
+			Body: json.RawMessage(`{"thing":{"name":"a"}}`)},
+		{Phase: "after", Method: "GET", Path: "/mgmt/openapi/5/things/v1/7", ID: "7", Status: 200},
+		{Phase: "after", Method: "PATCH", Path: "/mgmt/openapi/5/things/v1/7", ID: "7", Status: 200,
+			Body: json.RawMessage(`{"name":"b","description":"d","shared":false}`)},
+	}
+	changes := []RemoteChange{
+		{Kind: "thing", ID: "7", Status: RemoteChanged, Changes: []Change{
+			requestChange("shared", KindAdded, "", "false"),
+			requestChange("description", KindAdded, "", `"d"`),
+			requestChange("name", KindChanged, `"a"`, `"b"`),
+		}},
+		{Kind: "thing", ID: "8", Status: RemoteChanged, Changes: []Change{
+			requestChange("shared", KindAdded, "", "false"),
+		}},
+	}
+	c.ClassifyRemote(changes, records, []string{"before"}, "after")
+	got := changes[0].Changes
+	if got[0].Expected != "new in the API of v2" {
+		t.Errorf("a field that only the new contract has: %s", show(got))
+	}
+	if got[1].Expected != "" {
+		t.Errorf("a field that the old contract has below the wrapper is a finding: %s", show(got))
+	}
+	if got[2].Expected != "" {
+		t.Errorf("a changed value is a finding: %s", show(got))
+	}
+	if changes[1].Changes[0].Expected != "" {
+		t.Error("an object without a write on each side stays a finding")
+	}
+}
+
 func TestClassifyWithoutContracts(t *testing.T) {
 	alerts := []Alert{{Status: StatusChanged, Request: "PUT /x", Changes: []Change{requestChange("a", KindAdded, "", "1")}}}
 	Classifier{}.Classify(alerts)

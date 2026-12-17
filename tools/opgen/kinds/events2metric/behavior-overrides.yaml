@@ -36,9 +36,6 @@ validators:
     spec.query.spans.actionFilters[]: {inferred: false}
     spec.query.spans.serviceFilters: {inferred: false}
     spec.query.spans.serviceFilters[]: {inferred: false}
-api:
-  # Replace takes the whole E2M, with the server-set id in the body.
-  updateIDInBody: true
 groups:
   query: {fields: [spansQuery, logsQuery]}
 types:

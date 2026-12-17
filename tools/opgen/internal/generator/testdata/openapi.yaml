@@ -18,7 +18,7 @@
 # validate_only), and its Replace takes the flag as a query parameter. The request bodies are inline
 # schemas: the shared SDK check does not support a component as the body yet.
 # BodyIDThing: a kind that users already have, as the view folders API has it. Replace is a PUT on
-# the Create path with the id in the body (api.updateIDInBody), and the released kind has no
+# the Create path with the id in the body (the contract says so), and the released kind has no
 # contract limits (validators.inferred: false).
 # HookThing: a kind that users already have, with every hook except delete and with extra status
 # fields. Its Create takes an idempotency key (requestId) that Replace and the resource do not have, as
@@ -55,6 +55,9 @@
 # API cannot remove it (api.operations with delete: none). Get nests isActive and level in spec,
 # which the POST sends at the top level (inline on the resource). Get has an item or an otherItem,
 # and the POST sends only an item (otherItem is skipped).
+# MixedThing: a kind that users already have. Create wraps the resource in "thing", and Update is a
+# PATCH with the id in its path, an update mask, and a body that is a component of its own, with no
+# wrapper. The kinds file has requestWrapper, and the Create body is the only one that has the property.
 # BatchThing: a kind that users already have, as the team scopes API has it. Get takes the id in a
 # list of ids in its query and answers a list of the resource (api.getByIDs). Replace is a PUT on
 # the Create path with the id in the body, and Create and Replace wrap the resource in "thing".
@@ -389,6 +392,79 @@ paths:
     delete:
       tags: [Patch Things Service]
       operationId: PatchThingsService_DeletePatchThing
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema: {type: object}
+  /mixed-things:
+    post:
+      tags: [Mixed Things Service]
+      operationId: MixedThingsService_CreateMixedThing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              title: CreateMixedThingRequest
+              type: object
+              required: [thing]
+              properties:
+                thing: {$ref: '#/components/schemas/MixedThing'}
+      responses:
+        '200':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MixedThing'}
+  /mixed-things/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    get:
+      tags: [Mixed Things Service]
+      operationId: MixedThingsService_GetMixedThing
+      responses:
+        '200':
+          description: Found
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MixedThing'}
+    patch:
+      tags: [Mixed Things Service]
+      operationId: MixedThingsService_UpdateMixedThing
+      parameters:
+        - name: updateMask
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Za-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)*(,[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)*)*$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              title: MixedThingUpdate
+              type: object
+              properties:
+                name: {type: string, minLength: 1, x-coralogix-presence: true}
+                note: {type: string, x-coralogix-presence: true}
+                enabled: {type: boolean, default: false, x-coralogix-presence: true}
+                target: {$ref: '#/components/schemas/MixedThingTarget'}
+                entries:
+                  type: array
+                  maxItems: 10
+                  items: {$ref: '#/components/schemas/MixedThingEntry'}
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MixedThing'}
+    delete:
+      tags: [Mixed Things Service]
+      operationId: MixedThingsService_DeleteMixedThing
       responses:
         '200':
           description: Deleted
@@ -1718,6 +1794,51 @@ paths:
               schema: {$ref: '#/components/schemas/UpdateMemberThingStatusesResponse'}
 components:
   schemas:
+    MixedThing:
+      type: object
+      required: [id, name, kind]
+      properties:
+        id: {type: string, readOnly: true}
+        name: {type: string, minLength: 1}
+        note: {type: string, x-coralogix-presence: true}
+        enabled: {type: boolean, default: false, x-coralogix-presence: true}
+        kind: {$ref: '#/components/schemas/MixedThingKind'}
+        target: {$ref: '#/components/schemas/MixedThingTarget'}
+        entries:
+          type: array
+          maxItems: 10
+          items: {$ref: '#/components/schemas/MixedThingEntry'}
+    MixedThingEntry:
+      type: object
+      required: [label]
+      properties:
+        label: {type: string, minLength: 1}
+        level: {$ref: '#/components/schemas/MixedThingLevel'}
+        target: {$ref: '#/components/schemas/MixedThingTarget'}
+    MixedThingTarget:
+      type: object
+      properties:
+        some: {$ref: '#/components/schemas/MixedThingSome'}
+        prefix: {$ref: '#/components/schemas/MixedThingPrefix'}
+      oneOf:
+        - required: [some]
+        - required: [prefix]
+    MixedThingSome:
+      type: object
+      required: [ids]
+      properties:
+        ids: {type: array, minItems: 1, items: {type: string}}
+    MixedThingPrefix:
+      type: object
+      required: [value]
+      properties:
+        value: {type: string, minLength: 1}
+    MixedThingKind:
+      type: string
+      enum: [MIXED_THING_KIND_UNSPECIFIED, MIXED_THING_KIND_ONE, MIXED_THING_KIND_TWO]
+    MixedThingLevel:
+      type: string
+      enum: [MIXED_THING_LEVEL_UNSPECIFIED, MIXED_THING_LEVEL_LOW, MIXED_THING_LEVEL_HIGH]
     ListThing:
       type: object
       properties:

@@ -6,7 +6,6 @@ api:
   requestWrapper: item
   idProperty: id
   serverSetID: true
-  updateIDInBody: true
 types:
   SecretThing:
     fields:

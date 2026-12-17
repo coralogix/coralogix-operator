@@ -42,6 +42,7 @@ import (
 // The full spec sets every field. The minimal spec sets only the required fields.
 const (
 	connectorFullSpec = `{
+  "allowDestinationOverrides": true,
   "configOverrides": [
     {
       "entityType": "alerts",
@@ -132,7 +133,7 @@ var _ = Describe("Connector (generated)", Ordered, func() {
 		current := &coralogixv1alpha1.Connector{}
 		Expect(crClient.Get(ctx, types.NamespacedName{Name: fullName, Namespace: testNamespace}, current)).To(Succeed())
 		updated := current.DeepCopy()
-		updated.Spec.Description = "Connector for team notifications-updated"
+		updated.Spec.AllowDestinationOverrides = ptr.To(false)
 		Expect(crClient.Patch(ctx, updated, client.MergeFrom(current))).To(Succeed())
 
 		By("Reading the change from the API")
@@ -141,7 +142,7 @@ var _ = Describe("Connector (generated)", Ordered, func() {
 			g.Expect(cxsdk.NewAPIError(httpResp, err)).To(Succeed())
 			g.Expect(got).NotTo(BeNil())
 			g.Expect(got.Connector).NotTo(BeNil())
-			g.Expect(ptr.Deref(got.Connector.Description, "")).To(Equal("Connector for team notifications-updated"))
+			g.Expect(ptr.Deref(got.Connector.AllowDestinationOverrides, false)).To(Equal(false))
 		}, time.Minute, time.Second).Should(Succeed())
 	})
 
@@ -217,6 +218,7 @@ func waitForConnectorGenerated(ctx context.Context, crClient client.Client, name
 var connectorCoverageSteps = [][]string{
 	{
 		`{
+  "allowDestinationOverrides": true,
   "configOverrides": [],
   "connectorConfig": {
     "fields": [
@@ -235,6 +237,7 @@ var connectorCoverageSteps = [][]string{
   "type": "genericHttps"
 }`,
 		`{
+  "allowDestinationOverrides": true,
   "configOverrides": [],
   "connectorConfig": {
     "fields": [
@@ -249,6 +252,7 @@ var connectorCoverageSteps = [][]string{
   "type": "pagerDuty"
 }`,
 		`{
+  "allowDestinationOverrides": true,
   "configOverrides": [],
   "connectorConfig": {
     "fields": [
@@ -263,6 +267,7 @@ var connectorCoverageSteps = [][]string{
   "type": "email"
 }`,
 		`{
+  "allowDestinationOverrides": true,
   "configOverrides": [],
   "connectorConfig": {
     "fields": [
@@ -277,6 +282,7 @@ var connectorCoverageSteps = [][]string{
   "type": "incidentIo"
 }`,
 		`{
+  "allowDestinationOverrides": true,
   "configOverrides": [
     {
       "entityType": "cases",

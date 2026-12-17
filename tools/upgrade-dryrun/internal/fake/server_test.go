@@ -218,6 +218,35 @@ func TestRoutePath(t *testing.T) {
 	}
 }
 
+// TestConnectorPatch checks the PATCH of newer SDKs: it writes the store of the PUT, sets the
+// fields of the mask from the body, clears a masked field that the body leaves out, and keeps the rest.
+func TestConnectorPatch(t *testing.T) {
+	_, call := start(t, nil)
+	status, out := call(http.MethodPost, ncBase+"/connectors", map[string]any{"connector": map[string]any{"name": "a", "description": "d", "type": "SLACK"}})
+	created, _ := out["connector"].(map[string]any)
+	id, _ := created["id"].(string)
+	if status != http.StatusOK || id == "" {
+		t.Fatalf("create: %d %v", status, out)
+	}
+	status, out = call(http.MethodPatch, ncBase+"/connectors/"+id+"?update_mask=name,description", map[string]any{"name": "b"})
+	if status != http.StatusOK || out["name"] != "b" || out["description"] != nil || out["type"] != "SLACK" || out["id"] != id {
+		t.Fatalf("patch: %d %v", status, out)
+	}
+	status, out = call(http.MethodGet, ncBase+"/connectors/"+id, nil)
+	if got, _ := out["connector"].(map[string]any); status != http.StatusOK || got["name"] != "b" || got["description"] != nil {
+		t.Errorf("get after patch: %d %v", status, out)
+	}
+	if status, out := call(http.MethodPatch, ncBase+"/connectors/"+id+"?updateMask=name", map[string]any{"name": "c"}); status != http.StatusOK || out["name"] != "c" {
+		t.Errorf("patch with the JSON name of the mask: %d %v", status, out)
+	}
+	if status, _ := call(http.MethodPatch, ncBase+"/connectors/"+id, map[string]any{"name": "c"}); status != http.StatusBadRequest {
+		t.Errorf("patch without a mask: %d", status)
+	}
+	if status, _ := call(http.MethodPatch, ncBase+"/connectors/unknown?update_mask=name", map[string]any{"name": "c"}); status != http.StatusNotFound {
+		t.Errorf("patch of an unknown id: %d", status)
+	}
+}
+
 // TestWrappedResources checks the connector, preset, and SLO APIs, with a flat body (newer SDKs)
 // and a wrapped body (older SDKs).
 func TestWrappedResources(t *testing.T) {

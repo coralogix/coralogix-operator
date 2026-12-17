@@ -25,7 +25,6 @@ api:
     update: QueryIdThingsService_ReplaceQueryIdThing
     delete: QueryIdThingsService_DeleteQueryIdThing
   serverSetID: true
-  updateIDInBody: true
   customMethods: true
 `
 
@@ -216,11 +215,10 @@ func TestIDInQueryAndResponseMapAreRejectedWhereTheyDoNotApply(t *testing.T) {
 	const ops = "api:\n  operations: {create: C, get: G, update: U, delete: D}\n"
 	for name, test := range map[string]struct{ file, want string }{
 		"no operations":        {head + "api:\n  idInQuery: id\n", "needs api.operations"},
-		"no delete operation":  {head + "api:\n  operations: {create: C, get: G, update: U}\n  idInQuery: id\n  updateIDInBody: true\n  customMethods: true\n", "api.operations needs create, get, update, and delete"},
-		"no id in the body":    {head + ops + "  idInQuery: id\n", "set updateIDInBody and customMethods"},
-		"no custom methods":    {head + ops + "  idInQuery: id\n  updateIDInBody: true\n", "set updateIDInBody and customMethods"},
-		"get at its own path":  {head + ops + "  idInQuery: id\n  updateIDInBody: true\n  customMethods: true\n  getAtOwnPath: true\n", "cannot go with"},
-		"batch get":            {head + ops + "  idInQuery: id\n  updateIDInBody: true\n  customMethods: true\n  getByIDs: ids\n", "cannot go with"},
+		"no delete operation":  {head + "api:\n  operations: {create: C, get: G, update: U}\n  idInQuery: id\n  customMethods: true\n", "api.operations needs create, get, update, and delete"},
+		"no custom methods":    {head + ops + "  idInQuery: id\n", "set customMethods"},
+		"get at its own path":  {head + ops + "  idInQuery: id\n  customMethods: true\n  getAtOwnPath: true\n", "cannot go with"},
+		"batch get":            {head + ops + "  idInQuery: id\n  customMethods: true\n  getByIDs: ids\n", "cannot go with"},
 		"a new kind":           {"resource: T\nmode: new\napi:\n  idInQuery: id\n", "mode new sets no api key"},
 		"a new kind response":  {"resource: T\nmode: new\ntypes:\n  T:\n    fields:\n      a: {responseMap: true}\n", "a new kind follows the contract"},
 		"a nested response":    {head + "types:\n  Other:\n    fields:\n      a: {responseMap: true}\n", "only a top-level field of the resource"},

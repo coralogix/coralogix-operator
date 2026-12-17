@@ -509,6 +509,8 @@ func (d *dryRun) execute(ctx context.Context) (*report.Report, []fake.Record, er
 	upgrade, bridgeOnly := d.classifiers(ctx)
 	upgrade.Classify(alerts)
 	upgrade.Classify(creates)
+	upgrade.ClassifyRemote(remoteChanges, records,
+		[]string{phaseCreate, phaseBefore, phaseRepeat, phaseBridge, phaseBridgeRepeat}, phaseAfter)
 	bridgeOnly.Classify(bridgeAlerts)
 	all := append(append([]fake.Record(nil), records...), freshRecords...)
 	result := d.report(alerts, all)
