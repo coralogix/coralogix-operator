@@ -142,7 +142,7 @@ func (s *Server) Records() []Record {
 
 // route answers one method on one path pattern. A pattern segment "{id}" matches any segment.
 // handler answers one request: the status and the JSON body. params holds the path segments by
-// name, and each query parameter under "?" and its name, such as "?updateMask".
+// name, and each query parameter under "?" and its name, such as "?update_mask".
 type handler = func(params map[string]string, body map[string]any) (int, any)
 
 type route struct {

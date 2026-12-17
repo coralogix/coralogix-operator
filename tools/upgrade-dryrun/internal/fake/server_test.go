@@ -228,7 +228,7 @@ func TestConnectorPatch(t *testing.T) {
 	if status != http.StatusOK || id == "" {
 		t.Fatalf("create: %d %v", status, out)
 	}
-	status, out = call(http.MethodPatch, ncBase+"/connectors/"+id+"?updateMask=name,description", map[string]any{"name": "b"})
+	status, out = call(http.MethodPatch, ncBase+"/connectors/"+id+"?update_mask=name,description", map[string]any{"name": "b"})
 	if status != http.StatusOK || out["name"] != "b" || out["description"] != nil || out["type"] != "SLACK" || out["id"] != id {
 		t.Fatalf("patch: %d %v", status, out)
 	}
@@ -236,10 +236,13 @@ func TestConnectorPatch(t *testing.T) {
 	if got, _ := out["connector"].(map[string]any); status != http.StatusOK || got["name"] != "b" || got["description"] != nil {
 		t.Errorf("get after patch: %d %v", status, out)
 	}
+	if status, out := call(http.MethodPatch, ncBase+"/connectors/"+id+"?updateMask=name", map[string]any{"name": "c"}); status != http.StatusOK || out["name"] != "c" {
+		t.Errorf("patch with the JSON name of the mask: %d %v", status, out)
+	}
 	if status, _ := call(http.MethodPatch, ncBase+"/connectors/"+id, map[string]any{"name": "c"}); status != http.StatusBadRequest {
 		t.Errorf("patch without a mask: %d", status)
 	}
-	if status, _ := call(http.MethodPatch, ncBase+"/connectors/unknown?updateMask=name", map[string]any{"name": "c"}); status != http.StatusNotFound {
+	if status, _ := call(http.MethodPatch, ncBase+"/connectors/unknown?update_mask=name", map[string]any{"name": "c"}); status != http.StatusNotFound {
 		t.Errorf("patch of an unknown id: %d", status)
 	}
 }

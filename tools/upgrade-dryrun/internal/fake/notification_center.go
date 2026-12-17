@@ -11,7 +11,7 @@ import (
 //
 //	POST   /notifications/notification-center/v1/connectors             {connector} -> {connector}
 //	PUT    /notifications/notification-center/v1/connectors             {connector} -> {connector}
-//	PATCH  /notifications/notification-center/v1/connectors/{id}?updateMask=...  connector -> connector
+//	PATCH  /notifications/notification-center/v1/connectors/{id}?update_mask=...  connector -> connector
 //	GET    /notifications/notification-center/v1/connectors/{id}                    -> {connector}
 //	DELETE /notifications/notification-center/v1/connectors/{id}                    -> {}
 //	GET    /notifications/notification-center/v1/connectors                         -> {connectors}
@@ -81,7 +81,11 @@ func (w wrapped) patch(params map[string]string, body map[string]any) (int, any)
 	if !found {
 		return notFound()
 	}
-	mask := params["?updateMask"]
+	// The SDK sends the proto name; the gateway also accepts the JSON name.
+	mask := params["?update_mask"]
+	if mask == "" {
+		mask = params["?updateMask"]
+	}
 	if mask == "" || mask == "*" {
 		return badRequest("updateMask must name the fields to update")
 	}
