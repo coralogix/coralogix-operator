@@ -151,6 +151,10 @@ func notFound() (int, any) {
 	return http.StatusNotFound, map[string]any{"code": 5, "message": "not found"}
 }
 
+func badRequest(message string) (int, any) {
+	return http.StatusBadRequest, map[string]any{"code": 3, "message": message}
+}
+
 func ok(response any) (int, any) {
 	return http.StatusOK, response
 }
