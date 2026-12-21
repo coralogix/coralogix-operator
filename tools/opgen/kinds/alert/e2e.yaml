@@ -18,8 +18,8 @@ values:
   caseSettings.enrichmentQueries.query: source logs | limit 1
   alertType.metricThreshold.rules.condition.ofTheLast.dynamicDuration: 45m
   phantomMode: false
-  alertType.analyticsThreshold.dataprimeQuery.query: source logs | filter $m.severity == Severity.ERROR | aggregate count() as errors
-  alertType.analyticsThreshold.targetColumn: errors
+  alertType.dataprimeThreshold.dataprimeQuery.query: source logs | filter $m.severity == Severity.ERROR | aggregate count() as errors
+  alertType.dataprimeThreshold.rules.condition.targetExpression: errors
   notificationGroup.webhooks.integration.recipients: [example@coralogix.com]
 substitutions: {alert-sample: '@{run}', connector-sample: '@{run}-connector', webhook-sample: '@{run}-webhook', slo-sample: '@{run}-slo', alert-ref-sample: '@{run}-flow-member'}
 update: {field: description, value: updated}
@@ -29,8 +29,8 @@ distinct:
   - alertType.logsThreshold.rules.override.priority
   - alertType.logsRatioThreshold.rules.override.priority
   - alertType.logsTimeRelativeThreshold.rules.override.priority
-  - alertType.analyticsResultCount.rules.override.priority
-  - alertType.analyticsThreshold.rules.override.priority
+  - alertType.dataprimeResultCount.rules.override.priority
+  - alertType.dataprimeThreshold.rules.override.priority
   - alertType.sloThreshold.burnRate.rules.override.priority
   - alertType.sloThreshold.errorBudget.rules.override.priority
 sameGroup:
@@ -60,9 +60,13 @@ skipValues:
   MetricThresholdConditionType:
     values: [METRIC_THRESHOLD_CONDITION_TYPE_MORE_THAN_OR_EQUALS, METRIC_THRESHOLD_CONDITION_TYPE_EQUALS, METRIC_THRESHOLD_CONDITION_TYPE_NOT_EQUALS]
     reason: the API rejects a rule list that mixes moreThanOrEquals, equals or notEquals with lessThan ("Cannot mix thresholds less/more than condition types"), and rejects undetectedValuesManagement without a lessThan or lessThanOrEquals rule; the generated specs set undetectedValuesManagement
+skipChoices:
+  Alert:
+    choices: [analyticsResultCount, analyticsThreshold]
+    reason: Deprecated, replaced by dataprimeResultCount and dataprimeThreshold. The API refuses them next to evaluationSchedule, and this operator reads them back under the DataPrime names.
 when:
   # The API rejects webhooks on a DataPrime alert: it notifies through Cases only.
-  - match: {alertType: [analyticsResultCount, analyticsThreshold]}
+  - match: {alertType: [dataprimeResultCount, dataprimeThreshold]}
     set: {notificationGroup.webhooks: []}
   - match: {alertType: [logsImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, tracingImmediate, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold]}
     set: {enabled: true}

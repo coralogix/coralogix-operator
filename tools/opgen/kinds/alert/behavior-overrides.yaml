@@ -292,8 +292,8 @@ validators:
       add: ['+kubebuilder:validation:Enum=default;routingLabels']
     spec.alertType#type:
       add: ['+kubebuilder:validation:XValidation:rule="(has(self.logsImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly)
-          ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) == 1",message="Exactly one of logsImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, tracingImmediate, flow, logsAnomaly, metricAnomaly,
-          logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold must be set"']
+          ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) + (has(self.dataprimeResultCount) ? 1 : 0) + (has(self.dataprimeThreshold) ? 1 : 0) == 1",message="Exactly one of logsImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, tracingImmediate, flow, logsAnomaly, metricAnomaly,
+          logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold, dataprimeResultCount, dataprimeThreshold must be set"']
     spec.alertType.logsRatioThreshold#type:
       add: ['+kubebuilder:validation:XValidation:rule="!has(self.undetectedValuesManagement) || self.rules.exists(r, r.condition.conditionType == ''lessThan'')",message="undetectedValuesManagement requires at least one rule with a lessThan condition"']
     spec.notificationGroup#type:
@@ -320,6 +320,10 @@ enums:
     zero: moreThan
     names: {ANALYTICS_THRESHOLD_OPERATOR_LESS_THAN: lessThan, ANALYTICS_THRESHOLD_OPERATOR_MORE_THAN_OR_EQUALS: moreThanOrEquals, ANALYTICS_THRESHOLD_OPERATOR_LESS_THAN_OR_EQUALS: lessThanOrEquals, ANALYTICS_THRESHOLD_OPERATOR_EQUALS: equals, ANALYTICS_THRESHOLD_OPERATOR_NOT_EQUALS: notEquals}
     order: [ANALYTICS_THRESHOLD_OPERATOR_MORE_THAN_OR_UNSPECIFIED, ANALYTICS_THRESHOLD_OPERATOR_LESS_THAN, ANALYTICS_THRESHOLD_OPERATOR_MORE_THAN_OR_EQUALS, ANALYTICS_THRESHOLD_OPERATOR_LESS_THAN_OR_EQUALS, ANALYTICS_THRESHOLD_OPERATOR_EQUALS, ANALYTICS_THRESHOLD_OPERATOR_NOT_EQUALS]
+  DataprimeThresholdOperator:
+    zero: unspecified
+    names: {DATAPRIME_THRESHOLD_OPERATOR_LESS_THAN: lessThan, DATAPRIME_THRESHOLD_OPERATOR_MORE_THAN_OR_EQUALS: moreThanOrEquals, DATAPRIME_THRESHOLD_OPERATOR_LESS_THAN_OR_EQUALS: lessThanOrEquals, DATAPRIME_THRESHOLD_OPERATOR_EQUALS: equals, DATAPRIME_THRESHOLD_OPERATOR_NOT_EQUALS: notEquals, DATAPRIME_THRESHOLD_OPERATOR_MORE_THAN: moreThan}
+    order: [DATAPRIME_THRESHOLD_OPERATOR_UNSPECIFIED, DATAPRIME_THRESHOLD_OPERATOR_LESS_THAN, DATAPRIME_THRESHOLD_OPERATOR_MORE_THAN_OR_EQUALS, DATAPRIME_THRESHOLD_OPERATOR_LESS_THAN_OR_EQUALS, DATAPRIME_THRESHOLD_OPERATOR_EQUALS, DATAPRIME_THRESHOLD_OPERATOR_NOT_EQUALS, DATAPRIME_THRESHOLD_OPERATOR_MORE_THAN]
   LogFilterOperationType:
     zero: is
     names: {LOG_FILTER_OPERATION_TYPE_INCLUDES: includes, LOG_FILTER_OPERATION_TYPE_ENDS_WITH: endsWith, LOG_FILTER_OPERATION_TYPE_STARTS_WITH: startsWith}
@@ -429,6 +433,10 @@ types:
       id: {readOnly: true}
       accessPolicy: {skip: true}
       alertDefProperties: {inline: true, required: true}
+      # The contract texts name API enum values that the CR does not take, and their length puts the
+      # AlertSet CRD over the 256 KiB limit of a client-side apply.
+      analyticsResultCount: {description: 'Deprecated: use `dataprimeResultCount`, and move `evaluationPeriodMinutes` to `evaluationSchedule.periodic.evaluationPeriodMinutes`. Configuration for analytics result count alerts.'}
+      analyticsThreshold: {description: 'Deprecated: use `dataprimeThreshold`. Move `operator` and `targetColumn` into `condition.operator` and `condition.targetExpression` of each rule, move `evaluationPeriodMinutes` to `evaluationSchedule.periodic.evaluationPeriodMinutes`, and drop `useRowsAsPermutations`. Configuration for analytics threshold alerts.'}
       activeOn: {skip: true}
       deleted: {skip: true}
       description: {sendNullAsEmpty: true}
@@ -560,6 +568,21 @@ types:
     fields:
       condition: {required: true}
   AnalyticsThresholdRuleCondition:
+    fields:
+      threshold: {required: true}
+  DataprimeResultCountType:
+    fields:
+      timeframeMinutes: {required: true}
+      dataprimeQuery: {required: true}
+  DataprimeThresholdType:
+    fields:
+      timeframeMinutes: {required: true}
+      rules: {required: true}
+      dataprimeQuery: {required: true}
+  DataprimeThresholdRule:
+    fields:
+      condition: {required: true}
+  DataprimeThresholdRuleCondition:
     fields:
       threshold: {required: true}
   FlowType:
@@ -751,4 +774,4 @@ types:
       applicationName: {sendNullAsEmpty: true}
 groups:
   alertType:
-    fields: [analyticsResultCount, analyticsThreshold, flow, logsAnomaly, logsImmediate, logsNewValue, logsRatioThreshold, logsThreshold, logsTimeRelativeThreshold, logsUniqueCount, metricAnomaly, metricThreshold, sloThreshold, tracingImmediate, tracingThreshold]
+    fields: [analyticsResultCount, analyticsThreshold, dataprimeResultCount, dataprimeThreshold, flow, logsAnomaly, logsImmediate, logsNewValue, logsRatioThreshold, logsThreshold, logsTimeRelativeThreshold, logsUniqueCount, metricAnomaly, metricThreshold, sloThreshold, tracingImmediate, tracingThreshold]

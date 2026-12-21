@@ -94,6 +94,11 @@ const (
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -440,6 +445,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -612,6 +622,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -763,6 +778,11 @@ var alertCoverageSteps = [][]string{
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
   },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
@@ -953,6 +973,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -1126,6 +1151,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -1244,6 +1274,11 @@ var alertCoverageSteps = [][]string{
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
   },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
@@ -1401,6 +1436,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -1504,6 +1544,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -1517,12 +1562,11 @@ var alertCoverageSteps = [][]string{
   "phantomMode": false,
   "priority": "p1",
   "alertType": {
-    "analyticsResultCount": {
+    "dataprimeResultCount": {
       "dataprimeQuery": {
         "query": "source logs | groupby $l.applicationName aggregate count() as errors"
       },
       "evaluationDelayMs": 300000,
-      "evaluationPeriodMinutes": 10,
       "noDataPolicy": {
         "autoRetireSeconds": 60,
         "state": "keepLast"
@@ -1594,6 +1638,11 @@ var alertCoverageSteps = [][]string{
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
   },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
@@ -1718,6 +1767,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -1838,6 +1892,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -1851,30 +1910,58 @@ var alertCoverageSteps = [][]string{
   "phantomMode": false,
   "priority": "p1",
   "alertType": {
-    "analyticsThreshold": {
+    "dataprimeThreshold": {
       "dataprimeQuery": {
         "query": "source logs | filter $m.severity == Severity.ERROR | aggregate count() as errors"
       },
       "evaluationDelayMs": 300000,
-      "evaluationPeriodMinutes": 10,
       "noDataPolicy": {
         "autoRetireSeconds": 60,
         "state": "noData"
       },
-      "operator": "moreThanOrEquals",
       "rules": [
         {
           "condition": {
+            "operator": "moreThanOrEquals",
+            "targetExpression": "errors",
             "threshold": 100
           },
           "override": {
             "priority": "p1"
           }
+        },
+        {
+          "condition": {
+            "operator": "lessThanOrEquals",
+            "targetExpression": "errors",
+            "threshold": 100
+          },
+          "override": {
+            "priority": "p2"
+          }
+        },
+        {
+          "condition": {
+            "operator": "equals",
+            "targetExpression": "errors",
+            "threshold": 100
+          },
+          "override": {
+            "priority": "p3"
+          }
+        },
+        {
+          "condition": {
+            "operator": "notEquals",
+            "targetExpression": "errors",
+            "threshold": 100
+          },
+          "override": {
+            "priority": "p4"
+          }
         }
       ],
-      "targetColumn": "errors",
-      "timeframeMinutes": 60,
-      "useRowsAsPermutations": true
+      "timeframeMinutes": 60
     }
   }
 }`,
@@ -1929,6 +2016,11 @@ var alertCoverageSteps = [][]string{
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
   },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
@@ -2040,6 +2132,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -2148,6 +2245,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -2161,17 +2263,16 @@ var alertCoverageSteps = [][]string{
   "phantomMode": false,
   "priority": "p1",
   "alertType": {
-    "analyticsResultCount": {
+    "dataprimeResultCount": {
       "dataprimeQuery": {
         "query": "source logs | groupby $l.applicationName aggregate count() as errors"
       },
       "evaluationDelayMs": 300000,
-      "evaluationPeriodMinutes": 10,
       "noDataPolicy": {
         "autoRetireSeconds": 60,
         "state": "ok"
       },
-      "operator": "lessThanOrEquals",
+      "operator": "moreThan",
       "rules": [
         {
           "condition": {
@@ -2239,187 +2340,10 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
-  "incidentsSettings": {
-    "notifyOn": "triggeredAndResolved",
-    "retriggeringPeriod": {
-      "minutes": 10
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
     }
-  },
-  "name": "alert-sample",
-  "notificationGroup": {
-    "webhooks": []
-  },
-  "phantomMode": false,
-  "priority": "p1",
-  "alertType": {
-    "analyticsResultCount": {
-      "dataprimeQuery": {
-        "query": "source logs | groupby $l.applicationName aggregate count() as errors"
-      },
-      "evaluationDelayMs": 300000,
-      "evaluationPeriodMinutes": 10,
-      "noDataPolicy": {
-        "autoRetireSeconds": 60,
-        "state": "ok"
-      },
-      "operator": "equals",
-      "rules": [
-        {
-          "condition": {
-            "countThreshold": 10,
-            "expression": "errors \u003e 100"
-          },
-          "override": {
-            "priority": "p1"
-          }
-        }
-      ],
-      "timeframeMinutes": 60
-    }
-  }
-}`,
-		`{
-  "caseSettings": {
-    "autoResolveMode": "enabled",
-    "destinations": [
-      {
-        "condition": "true",
-        "connector": {
-          "resourceRef": {
-            "name": "connector-sample"
-          }
-        },
-        "preset": {
-          "backendRef": {
-            "id": "preset_system_generic_https_cases_empty"
-          }
-        }
-      }
-    ],
-    "enrichmentQueries": [
-      {
-        "query": "source logs | limit 1",
-        "type": "dataprime"
-      }
-    ],
-    "overrides": {
-      "kpi": {
-        "thresholds": [
-          {
-            "enabled": true,
-            "priority": "p1",
-            "threshold": "300s",
-            "type": "timeToAcknowledge"
-          }
-        ]
-      },
-      "priorityEscalation": {
-        "enabled": true,
-        "rules": [
-          {
-            "fromPriority": "p3",
-            "period": "36000s",
-            "toPriority": "p2"
-          }
-        ]
-      }
-    }
-  },
-  "description": "Alert description",
-  "enabled": true,
-  "entityLabels": {
-    "key": "sample-entity-labels"
-  },
-  "incidentsSettings": {
-    "notifyOn": "triggeredAndResolved",
-    "retriggeringPeriod": {
-      "minutes": 10
-    }
-  },
-  "name": "alert-sample",
-  "notificationGroup": {
-    "webhooks": []
-  },
-  "phantomMode": false,
-  "priority": "p1",
-  "alertType": {
-    "analyticsResultCount": {
-      "dataprimeQuery": {
-        "query": "source logs | groupby $l.applicationName aggregate count() as errors"
-      },
-      "evaluationDelayMs": 300000,
-      "evaluationPeriodMinutes": 10,
-      "noDataPolicy": {
-        "autoRetireSeconds": 60,
-        "state": "ok"
-      },
-      "operator": "notEquals",
-      "rules": [
-        {
-          "condition": {
-            "countThreshold": 10,
-            "expression": "errors \u003e 100"
-          },
-          "override": {
-            "priority": "p1"
-          }
-        }
-      ],
-      "timeframeMinutes": 60
-    }
-  }
-}`,
-		`{
-  "caseSettings": {
-    "autoResolveMode": "enabled",
-    "destinations": [
-      {
-        "condition": "true",
-        "connector": {
-          "resourceRef": {
-            "name": "connector-sample"
-          }
-        },
-        "preset": {
-          "backendRef": {
-            "id": "preset_system_generic_https_cases_empty"
-          }
-        }
-      }
-    ],
-    "enrichmentQueries": [
-      {
-        "query": "source logs | limit 1",
-        "type": "dataprime"
-      }
-    ],
-    "overrides": {
-      "kpi": {
-        "thresholds": [
-          {
-            "enabled": true,
-            "priority": "p1",
-            "threshold": "300s",
-            "type": "timeToAcknowledge"
-          }
-        ]
-      },
-      "priorityEscalation": {
-        "enabled": true,
-        "rules": [
-          {
-            "fromPriority": "p3",
-            "period": "36000s",
-            "toPriority": "p2"
-          }
-        ]
-      }
-    }
-  },
-  "description": "Alert description",
-  "enabled": true,
-  "entityLabels": {
-    "key": "sample-entity-labels"
   },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
@@ -2561,6 +2485,11 @@ var alertCoverageSteps = [][]string{
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
   },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
@@ -2714,6 +2643,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -2833,6 +2767,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -2933,8 +2872,6 @@ var alertCoverageSteps = [][]string{
     }
   }
 }`,
-	},
-	{
 		`{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -2986,6 +2923,11 @@ var alertCoverageSteps = [][]string{
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
   },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
@@ -3105,6 +3047,11 @@ var alertCoverageSteps = [][]string{
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
   },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
@@ -3231,6 +3178,8 @@ var alertCoverageSteps = [][]string{
     }
   }
 }`,
+	},
+	{
 		`{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -3282,6 +3231,11 @@ var alertCoverageSteps = [][]string{
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
   },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
@@ -3435,6 +3389,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -3553,6 +3512,11 @@ var alertCoverageSteps = [][]string{
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
   },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
@@ -3706,6 +3670,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -3824,6 +3793,11 @@ var alertCoverageSteps = [][]string{
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
   },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
@@ -3980,6 +3954,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -4131,6 +4110,11 @@ var alertCoverageSteps = [][]string{
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
   },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
@@ -4251,6 +4235,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -4351,8 +4340,6 @@ var alertCoverageSteps = [][]string{
     }
   }
 }`,
-	},
-	{
 		`{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -4404,6 +4391,11 @@ var alertCoverageSteps = [][]string{
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
   },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
@@ -4523,6 +4515,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -4590,6 +4587,8 @@ var alertCoverageSteps = [][]string{
     }
   }
 }`,
+	},
+	{
 		`{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -4641,6 +4640,11 @@ var alertCoverageSteps = [][]string{
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
   },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
@@ -4794,6 +4798,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -4911,6 +4920,11 @@ var alertCoverageSteps = [][]string{
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
   },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
@@ -5030,6 +5044,11 @@ var alertCoverageSteps = [][]string{
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
   },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
@@ -5170,6 +5189,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -5322,6 +5346,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -5439,6 +5468,11 @@ var alertCoverageSteps = [][]string{
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
   },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
@@ -5559,6 +5593,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -5662,8 +5701,6 @@ var alertCoverageSteps = [][]string{
     }
   }
 }`,
-	},
-	{
 		`{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -5715,6 +5752,11 @@ var alertCoverageSteps = [][]string{
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
   },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
@@ -5893,6 +5935,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -5993,6 +6040,8 @@ var alertCoverageSteps = [][]string{
     }
   }
 }`,
+	},
+	{
 		`{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -6044,6 +6093,11 @@ var alertCoverageSteps = [][]string{
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
   },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
@@ -6163,6 +6217,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -6281,6 +6340,11 @@ var alertCoverageSteps = [][]string{
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
   },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
@@ -6434,6 +6498,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -6551,6 +6620,11 @@ var alertCoverageSteps = [][]string{
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
   },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
@@ -6671,6 +6745,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -6772,6 +6851,11 @@ var alertCoverageSteps = [][]string{
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
   },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
@@ -6899,6 +6983,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -6960,8 +7049,6 @@ var alertCoverageSteps = [][]string{
     }
   }
 }`,
-	},
-	{
 		`{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -7013,6 +7100,11 @@ var alertCoverageSteps = [][]string{
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
   },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
@@ -7166,6 +7258,11 @@ var alertCoverageSteps = [][]string{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
     "retriggeringPeriod": {
@@ -7232,6 +7329,8 @@ var alertCoverageSteps = [][]string{
     }
   }
 }`,
+	},
+	{
 		`{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -7283,6 +7382,11 @@ var alertCoverageSteps = [][]string{
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
   },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",
@@ -7402,6 +7506,11 @@ var alertCoverageSteps = [][]string{
   "enabled": true,
   "entityLabels": {
     "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
   },
   "incidentsSettings": {
     "notifyOn": "triggeredAndResolved",

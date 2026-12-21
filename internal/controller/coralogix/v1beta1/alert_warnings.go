@@ -32,6 +32,8 @@ const ReasonEvaluationPeriodExceedsTimeframe = "EvaluationPeriodExceedsTimeframe
 // evaluationPeriodWarning returns a warning message when an analytics alert sets an
 // evaluation period longer than its time frame. The API accepts such an alert, but data
 // between evaluations is not covered by any evaluation.
+//
+//nolint:staticcheck // deprecated on purpose: released CRs still set the analytics alert types
 func evaluationPeriodWarning(spec *coralogixv1beta1.AlertSpec) (string, bool) {
 	var timeframe int32
 	var period *int32
@@ -42,6 +44,12 @@ func evaluationPeriodWarning(spec *coralogixv1beta1.AlertSpec) (string, bool) {
 	case spec.AlertType.AnalyticsThreshold != nil:
 		timeframe = spec.AlertType.AnalyticsThreshold.TimeframeMinutes
 		period = spec.AlertType.AnalyticsThreshold.EvaluationPeriodMinutes
+	case spec.AlertType.DataprimeResultCount != nil:
+		timeframe = spec.AlertType.DataprimeResultCount.TimeframeMinutes
+		period = scheduledPeriod(spec)
+	case spec.AlertType.DataprimeThreshold != nil:
+		timeframe = spec.AlertType.DataprimeThreshold.TimeframeMinutes
+		period = scheduledPeriod(spec)
 	default:
 		return "", false
 	}
@@ -53,6 +61,14 @@ func evaluationPeriodWarning(spec *coralogixv1beta1.AlertSpec) (string, bool) {
 			"data between evaluations is not covered by any evaluation, so events can be missed",
 		*period, timeframe,
 	), true
+}
+
+// scheduledPeriod is the evaluation period of a periodic schedule, or nil.
+func scheduledPeriod(spec *coralogixv1beta1.AlertSpec) *int32 {
+	if spec.EvaluationSchedule == nil {
+		return nil
+	}
+	return &spec.EvaluationSchedule.Periodic.EvaluationPeriodMinutes
 }
 
 // warnEvaluationPeriod records a Warning event when the alert's evaluation period exceeds

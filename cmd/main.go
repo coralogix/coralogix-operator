@@ -143,6 +143,9 @@ func main() {
 		WithURL(cfg.CoralogixOpenApiUrl).
 		WithAPIKey(cfg.CoralogixApiKey).
 		WithOperatorVersion(OperatorVersion).
+		// alerts-api answers with the DataPrime alert type names. The operator never reads its spec
+		// back from a response, so the names of the response do not change what it sends.
+		WithHeader("Grpc-Metadata-x-cx-alerts-schema", "dataprime").
 		Build())
 
 	config.InitClient(mgr.GetClient())

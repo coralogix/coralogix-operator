@@ -2336,7 +2336,7 @@ Spec defines the alert.
         <td>
           AlertSpecAlertType holds the alertType fields of the released CR.<br/>
           <br/>
-            <i>Validations</i>:<li>(has(self.logsImmediate) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) <= 1: At most one of logsImmediate, tracingImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold can be set</li><li>(has(self.logsImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) == 1: Exactly one of logsImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, tracingImmediate, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold must be set</li>
+            <i>Validations</i>:<li>(has(self.logsImmediate) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) + (has(self.dataprimeResultCount) ? 1 : 0) + (has(self.dataprimeThreshold) ? 1 : 0) <= 1: At most one of logsImmediate, tracingImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold, dataprimeResultCount, dataprimeThreshold can be set</li><li>(has(self.logsImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) + (has(self.dataprimeResultCount) ? 1 : 0) + (has(self.dataprimeThreshold) ? 1 : 0) == 1: Exactly one of logsImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, tracingImmediate, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold, dataprimeResultCount, dataprimeThreshold must be set</li>
         </td>
         <td>true</td>
       </tr><tr>
@@ -2398,6 +2398,13 @@ Spec defines the alert.
         <td>map[string]string</td>
         <td>
           Labels used to identify and categorize the alert entity<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#alertsetspecalertsindexspecevaluationschedule">evaluationSchedule</a></b></td>
+        <td>object</td>
+        <td>
+          When the alert is evaluated. When omitted, the alert is evaluated continuously, at the evaluation period of its type. Supported on the DataPrime alert types, and on the deprecated analytics ones, only: a request that sets it on another alert type is rejected. The schedule carries its own evaluation period: on an analytics alert type, a request that sets `evaluationPeriodMinutes` on the alert type together with this field is rejected. `effectiveEvaluationPeriodMinutes` of a DataPrime alert type returns the evaluation period in use. Independent of `activeOn`, which decides when the alert may notify and does not stop evaluation: an alert may set both. Replace is a full overwrite: omitting this field on replace removes the evaluation schedule. In read responses, this field is absent when the alert has no evaluation schedule.<br/>
         </td>
         <td>false</td>
       </tr><tr>
@@ -2470,14 +2477,28 @@ AlertSpecAlertType holds the alertType fields of the released CR.
         <td><b><a href="#alertsetspecalertsindexspecalerttypeanalyticsresultcount">analyticsResultCount</a></b></td>
         <td>object</td>
         <td>
-          Configuration for analytics result count alerts<br/>
+          Deprecated: use `dataprimeResultCount`, and move `evaluationPeriodMinutes` to `evaluationSchedule.periodic.evaluationPeriodMinutes`. Configuration for analytics result count alerts.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspecalerttypeanalyticsthreshold">analyticsThreshold</a></b></td>
         <td>object</td>
         <td>
-          Configuration for analytics threshold alerts<br/>
+          Deprecated: use `dataprimeThreshold`. Move `operator` and `targetColumn` into `condition.operator` and `condition.targetExpression` of each rule, move `evaluationPeriodMinutes` to `evaluationSchedule.periodic.evaluationPeriodMinutes`, and drop `useRowsAsPermutations`. Configuration for analytics threshold alerts.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#alertsetspecalertsindexspecalerttypedataprimeresultcount">dataprimeResultCount</a></b></td>
+        <td>object</td>
+        <td>
+          Configuration for DataPrime result count alerts<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#alertsetspecalertsindexspecalerttypedataprimethreshold">dataprimeThreshold</a></b></td>
+        <td>object</td>
+        <td>
+          Configuration for DataPrime threshold alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
@@ -2584,7 +2605,7 @@ AlertSpecAlertType holds the alertType fields of the released CR.
 
 
 
-Configuration for analytics result count alerts
+Deprecated: use `dataprimeResultCount`, and move `evaluationPeriodMinutes` to `evaluationSchedule.periodic.evaluationPeriodMinutes`. Configuration for analytics result count alerts.
 
 <table>
     <thead>
@@ -2828,7 +2849,7 @@ The priority the alert triggers at when the rule holds. A rule that sets no prio
 
 
 
-Configuration for analytics threshold alerts
+Deprecated: use `dataprimeThreshold`. Move `operator` and `targetColumn` into `condition.operator` and `condition.targetExpression` of each rule, move `evaluationPeriodMinutes` to `evaluationSchedule.periodic.evaluationPeriodMinutes`, and drop `useRowsAsPermutations`. Configuration for analytics threshold alerts.
 
 <table>
     <thead>
@@ -3066,6 +3087,483 @@ Configuration for how to treat and what state to give to an alert with no data
           The timeframe in seconds for auto retiring values that were detected as no-data. accepts only multiples of 60 seconds<br/>
           <br/>
             <i>Format</i>: int32<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### AlertSet.spec.alerts[index].spec.alertType.dataprimeResultCount
+<sup><sup>[↩ Parent](#alertsetspecalertsindexspecalerttype)</sup></sup>
+
+
+
+Configuration for DataPrime result count alerts
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#alertsetspecalertsindexspecalerttypedataprimeresultcountdataprimequery">dataprimeQuery</a></b></td>
+        <td>object</td>
+        <td>
+          The DataPrime query to evaluate<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>timeframeMinutes</b></td>
+        <td>integer</td>
+        <td>
+          The evaluation window duration in minutes<br/>
+          <br/>
+            <i>Format</i>: int32<br/>
+            <i>Minimum</i>: 1<br/>
+            <i>Maximum</i>: 2.147483647e+09<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>evaluationDelayMs</b></td>
+        <td>integer</td>
+        <td>
+          The delay in milliseconds before evaluating the alert condition<br/>
+          <br/>
+            <i>Format</i>: int32<br/>
+            <i>Minimum</i>: 0<br/>
+            <i>Maximum</i>: 1.08e+07<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#alertsetspecalertsindexspecalerttypedataprimeresultcountnodatapolicy">noDataPolicy</a></b></td>
+        <td>object</td>
+        <td>
+          Configuration for how to treat and what state to give to an alert with no data<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>operator</b></td>
+        <td>enum</td>
+        <td>
+          The comparison operator applied to the row count of every rule. With grouping, rows are counted per group. When omitted, `DATAPRIME_THRESHOLD_OPERATOR_MORE_THAN`.<br/>
+          <br/>
+            <i>Enum</i>: unspecified, lessThan, moreThanOrEquals, lessThanOrEquals, equals, notEquals, moreThan<br/>
+            <i>Default</i>: moreThan<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#alertsetspecalertsindexspecalerttypedataprimeresultcountrulesindex">rules</a></b></td>
+        <td>[]object</td>
+        <td>
+          The per-priority trigger rules. Each rule compares the number of result rows meeting its condition to its count threshold. When several rules hold for the same result, the highest priority wins. When omitted or empty, the alert has one rule at its own priority with a count threshold of 0.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### AlertSet.spec.alerts[index].spec.alertType.dataprimeResultCount.dataprimeQuery
+<sup><sup>[↩ Parent](#alertsetspecalertsindexspecalerttypedataprimeresultcount)</sup></sup>
+
+
+
+The DataPrime query to evaluate
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>query</b></td>
+        <td>string</td>
+        <td>
+          The DataPrime query string<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### AlertSet.spec.alerts[index].spec.alertType.dataprimeResultCount.noDataPolicy
+<sup><sup>[↩ Parent](#alertsetspecalertsindexspecalerttypedataprimeresultcount)</sup></sup>
+
+
+
+Configuration for how to treat and what state to give to an alert with no data
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>state</b></td>
+        <td>enum</td>
+        <td>
+          The state to which the alert falls back to when theres no data (replaces UndetectedValuesManagement - this feature is being released gradually and might not be available for all customers yet)<br/>
+          <br/>
+            <i>Enum</i>: ok, alerting, keepLast, noData<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>autoRetireSeconds</b></td>
+        <td>integer</td>
+        <td>
+          The timeframe in seconds for auto retiring values that were detected as no-data. accepts only multiples of 60 seconds<br/>
+          <br/>
+            <i>Format</i>: int32<br/>
+            <i>Minimum</i>: 60<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### AlertSet.spec.alerts[index].spec.alertType.dataprimeResultCount.rules[index]
+<sup><sup>[↩ Parent](#alertsetspecalertsindexspecalerttypedataprimeresultcount)</sup></sup>
+
+
+
+AlertDataprimeResultCountRule is the DataprimeResultCountRule object of the API.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#alertsetspecalertsindexspecalerttypedataprimeresultcountrulesindexoverride">override</a></b></td>
+        <td>object</td>
+        <td>
+          The priority the alert triggers at when the rule holds. A rule that sets no priority triggers at P5, the lowest.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b><a href="#alertsetspecalertsindexspecalerttypedataprimeresultcountrulesindexcondition">condition</a></b></td>
+        <td>object</td>
+        <td>
+          Which result rows the rule counts and the count it is compared against. When omitted, every result row counts and the count threshold is 0.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### AlertSet.spec.alerts[index].spec.alertType.dataprimeResultCount.rules[index].override
+<sup><sup>[↩ Parent](#alertsetspecalertsindexspecalerttypedataprimeresultcountrulesindex)</sup></sup>
+
+
+
+The priority the alert triggers at when the rule holds. A rule that sets no priority triggers at P5, the lowest.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>priority</b></td>
+        <td>enum</td>
+        <td>
+          The priority of the alert definition<br/>
+          <br/>
+            <i>Enum</i>: p1, p2, p3, p4, p5<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### AlertSet.spec.alerts[index].spec.alertType.dataprimeResultCount.rules[index].condition
+<sup><sup>[↩ Parent](#alertsetspecalertsindexspecalerttypedataprimeresultcountrulesindex)</sup></sup>
+
+
+
+Which result rows the rule counts and the count it is compared against. When omitted, every result row counts and the count threshold is 0.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>countThreshold</b></td>
+        <td>integer</td>
+        <td>
+          The number of result rows meeting the rule that the alert's operator compares against. With the default operator the rule triggers when more rows than this meet it. When omitted, 0.<br/>
+          <br/>
+            <i>Format</i>: int64<br/>
+            <i>Default</i>: 0<br/>
+            <i>Minimum</i>: 0<br/>
+            <i>Maximum</i>: 4.294967295e+09<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>expression</b></td>
+        <td>string</td>
+        <td>
+          A DataPrime boolean expression over the columns of the query result. Only rows it holds for are counted. When omitted or empty, every result row counts.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### AlertSet.spec.alerts[index].spec.alertType.dataprimeThreshold
+<sup><sup>[↩ Parent](#alertsetspecalertsindexspecalerttype)</sup></sup>
+
+
+
+Configuration for DataPrime threshold alerts
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#alertsetspecalertsindexspecalerttypedataprimethresholddataprimequery">dataprimeQuery</a></b></td>
+        <td>object</td>
+        <td>
+          The DataPrime query to evaluate<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b><a href="#alertsetspecalertsindexspecalerttypedataprimethresholdrulesindex">rules</a></b></td>
+        <td>[]object</td>
+        <td>
+          The per-priority threshold rules<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>timeframeMinutes</b></td>
+        <td>integer</td>
+        <td>
+          The evaluation window duration in minutes<br/>
+          <br/>
+            <i>Format</i>: int32<br/>
+            <i>Minimum</i>: 1<br/>
+            <i>Maximum</i>: 2.147483647e+09<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>evaluationDelayMs</b></td>
+        <td>integer</td>
+        <td>
+          The delay in milliseconds before evaluating the alert condition<br/>
+          <br/>
+            <i>Format</i>: int32<br/>
+            <i>Minimum</i>: 0<br/>
+            <i>Maximum</i>: 1.08e+07<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#alertsetspecalertsindexspecalerttypedataprimethresholdnodatapolicy">noDataPolicy</a></b></td>
+        <td>object</td>
+        <td>
+          Configuration for how to treat and what state to give to an alert with no data<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### AlertSet.spec.alerts[index].spec.alertType.dataprimeThreshold.dataprimeQuery
+<sup><sup>[↩ Parent](#alertsetspecalertsindexspecalerttypedataprimethreshold)</sup></sup>
+
+
+
+The DataPrime query to evaluate
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>query</b></td>
+        <td>string</td>
+        <td>
+          The DataPrime query string<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### AlertSet.spec.alerts[index].spec.alertType.dataprimeThreshold.rules[index]
+<sup><sup>[↩ Parent](#alertsetspecalertsindexspecalerttypedataprimethreshold)</sup></sup>
+
+
+
+AlertDataprimeThresholdRule is the DataprimeThresholdRule object of the API.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#alertsetspecalertsindexspecalerttypedataprimethresholdrulesindexcondition">condition</a></b></td>
+        <td>object</td>
+        <td>
+          The condition for the threshold rule<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b><a href="#alertsetspecalertsindexspecalerttypedataprimethresholdrulesindexoverride">override</a></b></td>
+        <td>object</td>
+        <td>
+          The override settings for the alert<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### AlertSet.spec.alerts[index].spec.alertType.dataprimeThreshold.rules[index].condition
+<sup><sup>[↩ Parent](#alertsetspecalertsindexspecalerttypedataprimethresholdrulesindex)</sup></sup>
+
+
+
+The condition for the threshold rule
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>threshold</b></td>
+        <td>int or string</td>
+        <td>
+          The threshold value to compare against<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>operator</b></td>
+        <td>enum</td>
+        <td>
+          Specifies the comparison operator for this threshold condition. When omitted, `DATAPRIME_THRESHOLD_OPERATOR_MORE_THAN`.<br/>
+          <br/>
+            <i>Enum</i>: unspecified, lessThan, moreThanOrEquals, lessThanOrEquals, equals, notEquals, moreThan<br/>
+            <i>Default</i>: moreThan<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>targetExpression</b></td>
+        <td>string</td>
+        <td>
+          A DataPrime expression over the query result that returns the number to compare to the threshold, for example a result column name. Returned as it was set<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### AlertSet.spec.alerts[index].spec.alertType.dataprimeThreshold.rules[index].override
+<sup><sup>[↩ Parent](#alertsetspecalertsindexspecalerttypedataprimethresholdrulesindex)</sup></sup>
+
+
+
+The override settings for the alert
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>priority</b></td>
+        <td>enum</td>
+        <td>
+          The priority of the alert definition<br/>
+          <br/>
+            <i>Enum</i>: p1, p2, p3, p4, p5<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### AlertSet.spec.alerts[index].spec.alertType.dataprimeThreshold.noDataPolicy
+<sup><sup>[↩ Parent](#alertsetspecalertsindexspecalerttypedataprimethreshold)</sup></sup>
+
+
+
+Configuration for how to treat and what state to give to an alert with no data
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>state</b></td>
+        <td>enum</td>
+        <td>
+          The state to which the alert falls back to when theres no data (replaces UndetectedValuesManagement - this feature is being released gradually and might not be available for all customers yet)<br/>
+          <br/>
+            <i>Enum</i>: ok, alerting, keepLast, noData<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>autoRetireSeconds</b></td>
+        <td>integer</td>
+        <td>
+          The timeframe in seconds for auto retiring values that were detected as no-data. accepts only multiples of 60 seconds<br/>
+          <br/>
+            <i>Format</i>: int32<br/>
+            <i>Minimum</i>: 60<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -8651,6 +9149,64 @@ AlertDefDataSource is the AlertDefDataSource object of the API.
         <td>string</td>
         <td>
           Folder name of the datasource<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### AlertSet.spec.alerts[index].spec.evaluationSchedule
+<sup><sup>[↩ Parent](#alertsetspecalertsindexspec)</sup></sup>
+
+
+
+When the alert is evaluated. When omitted, the alert is evaluated continuously, at the evaluation period of its type. Supported on the DataPrime alert types, and on the deprecated analytics ones, only: a request that sets it on another alert type is rejected. The schedule carries its own evaluation period: on an analytics alert type, a request that sets `evaluationPeriodMinutes` on the alert type together with this field is rejected. `effectiveEvaluationPeriodMinutes` of a DataPrime alert type returns the evaluation period in use. Independent of `activeOn`, which decides when the alert may notify and does not stop evaluation: an alert may set both. Replace is a full overwrite: omitting this field on replace removes the evaluation schedule. In read responses, this field is absent when the alert has no evaluation schedule.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#alertsetspecalertsindexspecevaluationscheduleperiodic">periodic</a></b></td>
+        <td>object</td>
+        <td>
+          Evaluate the alert at an evaluation period.<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### AlertSet.spec.alerts[index].spec.evaluationSchedule.periodic
+<sup><sup>[↩ Parent](#alertsetspecalertsindexspecevaluationschedule)</sup></sup>
+
+
+
+Evaluate the alert at an evaluation period.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>evaluationPeriodMinutes</b></td>
+        <td>integer</td>
+        <td>
+          How often the alert is evaluated, in minutes. Required. May exceed the timeframe of the alert, in which case data between evaluations is not covered by any evaluation.<br/>
+          <br/>
+            <i>Format</i>: int32<br/>
+            <i>Minimum</i>: 1<br/>
+            <i>Maximum</i>: 1440<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -30318,7 +30874,7 @@ AlertSpec defines the desired state of a Alert.
         <td>
           AlertSpecAlertType holds the alertType fields of the released CR.<br/>
           <br/>
-            <i>Validations</i>:<li>(has(self.logsImmediate) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) <= 1: At most one of logsImmediate, tracingImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold can be set</li><li>(has(self.logsImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) == 1: Exactly one of logsImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, tracingImmediate, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold must be set</li>
+            <i>Validations</i>:<li>(has(self.logsImmediate) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) + (has(self.dataprimeResultCount) ? 1 : 0) + (has(self.dataprimeThreshold) ? 1 : 0) <= 1: At most one of logsImmediate, tracingImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold, dataprimeResultCount, dataprimeThreshold can be set</li><li>(has(self.logsImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) + (has(self.dataprimeResultCount) ? 1 : 0) + (has(self.dataprimeThreshold) ? 1 : 0) == 1: Exactly one of logsImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, tracingImmediate, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold, dataprimeResultCount, dataprimeThreshold must be set</li>
         </td>
         <td>true</td>
       </tr><tr>
@@ -30380,6 +30936,13 @@ AlertSpec defines the desired state of a Alert.
         <td>map[string]string</td>
         <td>
           Labels used to identify and categorize the alert entity<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#alertspecevaluationschedule">evaluationSchedule</a></b></td>
+        <td>object</td>
+        <td>
+          When the alert is evaluated. When omitted, the alert is evaluated continuously, at the evaluation period of its type. Supported on the DataPrime alert types, and on the deprecated analytics ones, only: a request that sets it on another alert type is rejected. The schedule carries its own evaluation period: on an analytics alert type, a request that sets `evaluationPeriodMinutes` on the alert type together with this field is rejected. `effectiveEvaluationPeriodMinutes` of a DataPrime alert type returns the evaluation period in use. Independent of `activeOn`, which decides when the alert may notify and does not stop evaluation: an alert may set both. Replace is a full overwrite: omitting this field on replace removes the evaluation schedule. In read responses, this field is absent when the alert has no evaluation schedule.<br/>
         </td>
         <td>false</td>
       </tr><tr>
@@ -30452,14 +31015,28 @@ AlertSpecAlertType holds the alertType fields of the released CR.
         <td><b><a href="#alertspecalerttypeanalyticsresultcount">analyticsResultCount</a></b></td>
         <td>object</td>
         <td>
-          Configuration for analytics result count alerts<br/>
+          Deprecated: use `dataprimeResultCount`, and move `evaluationPeriodMinutes` to `evaluationSchedule.periodic.evaluationPeriodMinutes`. Configuration for analytics result count alerts.<br/>
         </td>
         <td>false</td>
       </tr><tr>
         <td><b><a href="#alertspecalerttypeanalyticsthreshold">analyticsThreshold</a></b></td>
         <td>object</td>
         <td>
-          Configuration for analytics threshold alerts<br/>
+          Deprecated: use `dataprimeThreshold`. Move `operator` and `targetColumn` into `condition.operator` and `condition.targetExpression` of each rule, move `evaluationPeriodMinutes` to `evaluationSchedule.periodic.evaluationPeriodMinutes`, and drop `useRowsAsPermutations`. Configuration for analytics threshold alerts.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#alertspecalerttypedataprimeresultcount">dataprimeResultCount</a></b></td>
+        <td>object</td>
+        <td>
+          Configuration for DataPrime result count alerts<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#alertspecalerttypedataprimethreshold">dataprimeThreshold</a></b></td>
+        <td>object</td>
+        <td>
+          Configuration for DataPrime threshold alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
@@ -30566,7 +31143,7 @@ AlertSpecAlertType holds the alertType fields of the released CR.
 
 
 
-Configuration for analytics result count alerts
+Deprecated: use `dataprimeResultCount`, and move `evaluationPeriodMinutes` to `evaluationSchedule.periodic.evaluationPeriodMinutes`. Configuration for analytics result count alerts.
 
 <table>
     <thead>
@@ -30810,7 +31387,7 @@ The priority the alert triggers at when the rule holds. A rule that sets no prio
 
 
 
-Configuration for analytics threshold alerts
+Deprecated: use `dataprimeThreshold`. Move `operator` and `targetColumn` into `condition.operator` and `condition.targetExpression` of each rule, move `evaluationPeriodMinutes` to `evaluationSchedule.periodic.evaluationPeriodMinutes`, and drop `useRowsAsPermutations`. Configuration for analytics threshold alerts.
 
 <table>
     <thead>
@@ -31048,6 +31625,483 @@ Configuration for how to treat and what state to give to an alert with no data
           The timeframe in seconds for auto retiring values that were detected as no-data. accepts only multiples of 60 seconds<br/>
           <br/>
             <i>Format</i>: int32<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Alert.spec.alertType.dataprimeResultCount
+<sup><sup>[↩ Parent](#alertspecalerttype)</sup></sup>
+
+
+
+Configuration for DataPrime result count alerts
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#alertspecalerttypedataprimeresultcountdataprimequery">dataprimeQuery</a></b></td>
+        <td>object</td>
+        <td>
+          The DataPrime query to evaluate<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>timeframeMinutes</b></td>
+        <td>integer</td>
+        <td>
+          The evaluation window duration in minutes<br/>
+          <br/>
+            <i>Format</i>: int32<br/>
+            <i>Minimum</i>: 1<br/>
+            <i>Maximum</i>: 2.147483647e+09<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>evaluationDelayMs</b></td>
+        <td>integer</td>
+        <td>
+          The delay in milliseconds before evaluating the alert condition<br/>
+          <br/>
+            <i>Format</i>: int32<br/>
+            <i>Minimum</i>: 0<br/>
+            <i>Maximum</i>: 1.08e+07<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#alertspecalerttypedataprimeresultcountnodatapolicy">noDataPolicy</a></b></td>
+        <td>object</td>
+        <td>
+          Configuration for how to treat and what state to give to an alert with no data<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>operator</b></td>
+        <td>enum</td>
+        <td>
+          The comparison operator applied to the row count of every rule. With grouping, rows are counted per group. When omitted, `DATAPRIME_THRESHOLD_OPERATOR_MORE_THAN`.<br/>
+          <br/>
+            <i>Enum</i>: unspecified, lessThan, moreThanOrEquals, lessThanOrEquals, equals, notEquals, moreThan<br/>
+            <i>Default</i>: moreThan<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#alertspecalerttypedataprimeresultcountrulesindex">rules</a></b></td>
+        <td>[]object</td>
+        <td>
+          The per-priority trigger rules. Each rule compares the number of result rows meeting its condition to its count threshold. When several rules hold for the same result, the highest priority wins. When omitted or empty, the alert has one rule at its own priority with a count threshold of 0.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Alert.spec.alertType.dataprimeResultCount.dataprimeQuery
+<sup><sup>[↩ Parent](#alertspecalerttypedataprimeresultcount)</sup></sup>
+
+
+
+The DataPrime query to evaluate
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>query</b></td>
+        <td>string</td>
+        <td>
+          The DataPrime query string<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### Alert.spec.alertType.dataprimeResultCount.noDataPolicy
+<sup><sup>[↩ Parent](#alertspecalerttypedataprimeresultcount)</sup></sup>
+
+
+
+Configuration for how to treat and what state to give to an alert with no data
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>state</b></td>
+        <td>enum</td>
+        <td>
+          The state to which the alert falls back to when theres no data (replaces UndetectedValuesManagement - this feature is being released gradually and might not be available for all customers yet)<br/>
+          <br/>
+            <i>Enum</i>: ok, alerting, keepLast, noData<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>autoRetireSeconds</b></td>
+        <td>integer</td>
+        <td>
+          The timeframe in seconds for auto retiring values that were detected as no-data. accepts only multiples of 60 seconds<br/>
+          <br/>
+            <i>Format</i>: int32<br/>
+            <i>Minimum</i>: 60<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Alert.spec.alertType.dataprimeResultCount.rules[index]
+<sup><sup>[↩ Parent](#alertspecalerttypedataprimeresultcount)</sup></sup>
+
+
+
+AlertDataprimeResultCountRule is the DataprimeResultCountRule object of the API.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#alertspecalerttypedataprimeresultcountrulesindexoverride">override</a></b></td>
+        <td>object</td>
+        <td>
+          The priority the alert triggers at when the rule holds. A rule that sets no priority triggers at P5, the lowest.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b><a href="#alertspecalerttypedataprimeresultcountrulesindexcondition">condition</a></b></td>
+        <td>object</td>
+        <td>
+          Which result rows the rule counts and the count it is compared against. When omitted, every result row counts and the count threshold is 0.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Alert.spec.alertType.dataprimeResultCount.rules[index].override
+<sup><sup>[↩ Parent](#alertspecalerttypedataprimeresultcountrulesindex)</sup></sup>
+
+
+
+The priority the alert triggers at when the rule holds. A rule that sets no priority triggers at P5, the lowest.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>priority</b></td>
+        <td>enum</td>
+        <td>
+          The priority of the alert definition<br/>
+          <br/>
+            <i>Enum</i>: p1, p2, p3, p4, p5<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### Alert.spec.alertType.dataprimeResultCount.rules[index].condition
+<sup><sup>[↩ Parent](#alertspecalerttypedataprimeresultcountrulesindex)</sup></sup>
+
+
+
+Which result rows the rule counts and the count it is compared against. When omitted, every result row counts and the count threshold is 0.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>countThreshold</b></td>
+        <td>integer</td>
+        <td>
+          The number of result rows meeting the rule that the alert's operator compares against. With the default operator the rule triggers when more rows than this meet it. When omitted, 0.<br/>
+          <br/>
+            <i>Format</i>: int64<br/>
+            <i>Default</i>: 0<br/>
+            <i>Minimum</i>: 0<br/>
+            <i>Maximum</i>: 4.294967295e+09<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>expression</b></td>
+        <td>string</td>
+        <td>
+          A DataPrime boolean expression over the columns of the query result. Only rows it holds for are counted. When omitted or empty, every result row counts.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Alert.spec.alertType.dataprimeThreshold
+<sup><sup>[↩ Parent](#alertspecalerttype)</sup></sup>
+
+
+
+Configuration for DataPrime threshold alerts
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#alertspecalerttypedataprimethresholddataprimequery">dataprimeQuery</a></b></td>
+        <td>object</td>
+        <td>
+          The DataPrime query to evaluate<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b><a href="#alertspecalerttypedataprimethresholdrulesindex">rules</a></b></td>
+        <td>[]object</td>
+        <td>
+          The per-priority threshold rules<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>timeframeMinutes</b></td>
+        <td>integer</td>
+        <td>
+          The evaluation window duration in minutes<br/>
+          <br/>
+            <i>Format</i>: int32<br/>
+            <i>Minimum</i>: 1<br/>
+            <i>Maximum</i>: 2.147483647e+09<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>evaluationDelayMs</b></td>
+        <td>integer</td>
+        <td>
+          The delay in milliseconds before evaluating the alert condition<br/>
+          <br/>
+            <i>Format</i>: int32<br/>
+            <i>Minimum</i>: 0<br/>
+            <i>Maximum</i>: 1.08e+07<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#alertspecalerttypedataprimethresholdnodatapolicy">noDataPolicy</a></b></td>
+        <td>object</td>
+        <td>
+          Configuration for how to treat and what state to give to an alert with no data<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Alert.spec.alertType.dataprimeThreshold.dataprimeQuery
+<sup><sup>[↩ Parent](#alertspecalerttypedataprimethreshold)</sup></sup>
+
+
+
+The DataPrime query to evaluate
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>query</b></td>
+        <td>string</td>
+        <td>
+          The DataPrime query string<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### Alert.spec.alertType.dataprimeThreshold.rules[index]
+<sup><sup>[↩ Parent](#alertspecalerttypedataprimethreshold)</sup></sup>
+
+
+
+AlertDataprimeThresholdRule is the DataprimeThresholdRule object of the API.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#alertspecalerttypedataprimethresholdrulesindexcondition">condition</a></b></td>
+        <td>object</td>
+        <td>
+          The condition for the threshold rule<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b><a href="#alertspecalerttypedataprimethresholdrulesindexoverride">override</a></b></td>
+        <td>object</td>
+        <td>
+          The override settings for the alert<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Alert.spec.alertType.dataprimeThreshold.rules[index].condition
+<sup><sup>[↩ Parent](#alertspecalerttypedataprimethresholdrulesindex)</sup></sup>
+
+
+
+The condition for the threshold rule
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>threshold</b></td>
+        <td>int or string</td>
+        <td>
+          The threshold value to compare against<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>operator</b></td>
+        <td>enum</td>
+        <td>
+          Specifies the comparison operator for this threshold condition. When omitted, `DATAPRIME_THRESHOLD_OPERATOR_MORE_THAN`.<br/>
+          <br/>
+            <i>Enum</i>: unspecified, lessThan, moreThanOrEquals, lessThanOrEquals, equals, notEquals, moreThan<br/>
+            <i>Default</i>: moreThan<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>targetExpression</b></td>
+        <td>string</td>
+        <td>
+          A DataPrime expression over the query result that returns the number to compare to the threshold, for example a result column name. Returned as it was set<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Alert.spec.alertType.dataprimeThreshold.rules[index].override
+<sup><sup>[↩ Parent](#alertspecalerttypedataprimethresholdrulesindex)</sup></sup>
+
+
+
+The override settings for the alert
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>priority</b></td>
+        <td>enum</td>
+        <td>
+          The priority of the alert definition<br/>
+          <br/>
+            <i>Enum</i>: p1, p2, p3, p4, p5<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### Alert.spec.alertType.dataprimeThreshold.noDataPolicy
+<sup><sup>[↩ Parent](#alertspecalerttypedataprimethreshold)</sup></sup>
+
+
+
+Configuration for how to treat and what state to give to an alert with no data
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>state</b></td>
+        <td>enum</td>
+        <td>
+          The state to which the alert falls back to when theres no data (replaces UndetectedValuesManagement - this feature is being released gradually and might not be available for all customers yet)<br/>
+          <br/>
+            <i>Enum</i>: ok, alerting, keepLast, noData<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>autoRetireSeconds</b></td>
+        <td>integer</td>
+        <td>
+          The timeframe in seconds for auto retiring values that were detected as no-data. accepts only multiples of 60 seconds<br/>
+          <br/>
+            <i>Format</i>: int32<br/>
+            <i>Minimum</i>: 60<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -36633,6 +37687,64 @@ AlertDefDataSource is the AlertDefDataSource object of the API.
         <td>string</td>
         <td>
           Folder name of the datasource<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### Alert.spec.evaluationSchedule
+<sup><sup>[↩ Parent](#alertspec)</sup></sup>
+
+
+
+When the alert is evaluated. When omitted, the alert is evaluated continuously, at the evaluation period of its type. Supported on the DataPrime alert types, and on the deprecated analytics ones, only: a request that sets it on another alert type is rejected. The schedule carries its own evaluation period: on an analytics alert type, a request that sets `evaluationPeriodMinutes` on the alert type together with this field is rejected. `effectiveEvaluationPeriodMinutes` of a DataPrime alert type returns the evaluation period in use. Independent of `activeOn`, which decides when the alert may notify and does not stop evaluation: an alert may set both. Replace is a full overwrite: omitting this field on replace removes the evaluation schedule. In read responses, this field is absent when the alert has no evaluation schedule.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#alertspecevaluationscheduleperiodic">periodic</a></b></td>
+        <td>object</td>
+        <td>
+          Evaluate the alert at an evaluation period.<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### Alert.spec.evaluationSchedule.periodic
+<sup><sup>[↩ Parent](#alertspecevaluationschedule)</sup></sup>
+
+
+
+Evaluate the alert at an evaluation period.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>evaluationPeriodMinutes</b></td>
+        <td>integer</td>
+        <td>
+          How often the alert is evaluated, in minutes. Required. May exceed the timeframe of the alert, in which case data between evaluations is not covered by any evaluation.<br/>
+          <br/>
+            <i>Format</i>: int32<br/>
+            <i>Minimum</i>: 1<br/>
+            <i>Maximum</i>: 1440<br/>
         </td>
         <td>true</td>
       </tr></tbody>
