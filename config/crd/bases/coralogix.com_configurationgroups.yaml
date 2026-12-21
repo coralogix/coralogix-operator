@@ -195,8 +195,11 @@ spec:
                         - stepPercent
                         type: object
                       simple:
+                        additionalProperties:
+                          type: string
                         description: Offers the upgrade to every matching agent at
                           once.
+                        maxProperties: 0
                         type: object
                     type: object
                     x-kubernetes-validations:

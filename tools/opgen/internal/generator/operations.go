@@ -103,11 +103,10 @@ func redundantOperationPin(doc docType, entry kindEntry, file *overrides.File, p
 	}
 	probe := policy
 	probe.Operations = model.OperationIDs{}
-	found, err := model.BuildWithPolicy(doc, entry.Resource, model.OperationIDs{}, probe)
-	if err != nil {
-		return nil
-	}
-	same := found.Create.OperationID == r.Create.OperationID && found.Get.OperationID == r.Get.OperationID &&
+	// A build without the pin that fails means that the pin is needed, so its error is not an issue.
+	found, buildErr := model.BuildWithPolicy(doc, entry.Resource, model.OperationIDs{}, probe)
+	same := buildErr == nil &&
+		found.Create.OperationID == r.Create.OperationID && found.Get.OperationID == r.Get.OperationID &&
 		found.Update.OperationID == r.Update.OperationID && found.Delete.OperationID == r.Delete.OperationID
 	if !same || policy.Operations.List != "" {
 		return nil

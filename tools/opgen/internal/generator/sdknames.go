@@ -233,7 +233,7 @@ func idQuerySDKNames(refs []sdkcheck.Ref, file *overrides.File) []sdkcheck.Ref {
 	for _, ref := range refs {
 		// The method of the client takes the context and the id. The Execute method of the builder
 		// has the same path and rule, and takes nothing.
-		if ref.Kind != sdkcheck.KindMethod || ref.Rule != sdkcheck.RuleOperationID || (ref.Path != "get" && ref.Path != "delete" && !(ref.Path == "update" && file.UpdateIDInQuery)) || !strings.HasPrefix(ref.Want, "func(ctx ") {
+		if ref.Kind != sdkcheck.KindMethod || ref.Rule != sdkcheck.RuleOperationID || (ref.Path != "get" && ref.Path != "delete" && (ref.Path != "update" || !file.UpdateIDInQuery)) || !strings.HasPrefix(ref.Want, "func(ctx ") {
 			continue
 		}
 		args, builder, ok := strings.Cut(strings.TrimPrefix(ref.Want, "func("), ") ")

@@ -14031,7 +14031,7 @@ Collector upgrade setting of this family; absent when the family does not upgrad
         <td>false</td>
       </tr><tr>
         <td><b>simple</b></td>
-        <td>object</td>
+        <td>map[string]string</td>
         <td>
           Offers the upgrade to every matching agent at once.<br/>
         </td>

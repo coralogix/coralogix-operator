@@ -156,7 +156,8 @@ type ConfigurationGroupCollectorUpgrade struct {
 
 	// Offers the upgrade to every matching agent at once.
 	// +optional
-	Simple *ConfigurationGroupSimpleCollectorRollout `json:"simple,omitempty"`
+	// +kubebuilder:validation:MaxProperties=0
+	Simple *map[string]string `json:"simple,omitempty"`
 }
 
 // ConfigurationGroupBatchedCollectorRollout is the BatchedCollectorRollout object of the API.
@@ -165,10 +166,6 @@ type ConfigurationGroupBatchedCollectorRollout struct {
 	// +kubebuilder:validation:Minimum=1
 	// +kubebuilder:validation:Maximum=100
 	StepPercent int32 `json:"stepPercent"`
-}
-
-// ConfigurationGroupSimpleCollectorRollout is the SimpleCollectorRollout object of the API.
-type ConfigurationGroupSimpleCollectorRollout struct {
 }
 
 // ConfigurationGroupStatus defines the observed state of a ConfigurationGroup.
