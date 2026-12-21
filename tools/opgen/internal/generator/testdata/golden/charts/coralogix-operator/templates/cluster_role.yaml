@@ -33,6 +33,7 @@ rules:
       - patchthings
       - queryidthings
       - querykeythings
+      - querypatchthings
       - refthings
       - secretthings
       - settingthings
@@ -71,6 +72,7 @@ rules:
       - patchthings/finalizers
       - queryidthings/finalizers
       - querykeythings/finalizers
+      - querypatchthings/finalizers
       - refthings/finalizers
       - secretthings/finalizers
       - settingthings/finalizers
@@ -103,6 +105,7 @@ rules:
       - patchthings/status
       - queryidthings/status
       - querykeythings/status
+      - querypatchthings/status
       - refthings/status
       - secretthings/status
       - settingthings/status

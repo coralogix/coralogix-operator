@@ -1,0 +1,15 @@
+# QueryPatchThing: Get, Update, and Delete take the id in the same optional query parameter
+# (api.idInQuery). Update is a PATCH whose mask names every field. The operations follow the names
+# of the contract, so the file pins none.
+resource: QueryPatchThing
+mode: existing
+validators:
+  inferred: true
+api:
+  serverSetID: true
+  customMethods: true
+  idInQuery: id
+types:
+  QueryPatchThing:
+    fields:
+      id: {readOnly: true}

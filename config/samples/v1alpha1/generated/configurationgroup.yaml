@@ -10,19 +10,22 @@ spec:
     active: false
     description: Adds an OTLP logs pipeline for the production Linux VMs.
     raw:
-      collectorVersion: 0.114.0
+      collectorVersion: 0.161.0
       metadata:
         key: sample-metadata
       remoteConfigurations:
         - agentSelector:
             attributes:
-              service.version: 0.114.0
+              cx.agent.type: e2e
           name: host-metrics
           rawConfiguration: |
             receivers:
               otlp:
                 protocols:
                   grpc: {}
+    upgrade:
+      batched:
+        stepPercent: 25
   name: Production Linux VMs
   priorityOrder: 10
   tags:

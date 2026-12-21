@@ -14,11 +14,6 @@ const methodThingOverrides = `resource: MethodThing
 mode: existing
 validators: {inferred: true}
 api:
-  operations:
-    create: MethodThingsService_CreateMethodThing
-    get: MethodThingsService_GetMethodThing
-    update: MethodThingsService_UpdateMethodThing
-    delete: MethodThingsService_DeleteMethodThing
   methods: {create: PUT, update: POST}
   idProperty: thingId
   createResponseOnlyIDProperty: id

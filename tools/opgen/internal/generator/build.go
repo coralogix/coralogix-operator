@@ -98,6 +98,9 @@ type kindData struct {
 	// IDQuerySetter is the builder method of Get and Delete that sets the id in a query parameter
 	// (api.idInQuery). The methods take only the context.
 	IDQuerySetter string
+	// UpdateIDQuerySetter is the builder method of Update that sets the id in the same query
+	// parameter, when Update takes it there. Update then sets the id after its body, as Delete does.
+	UpdateIDQuerySetter string
 	// GetClearExprs are the Go expressions of the fields that a Delete clears while the API keeps
 	// the resource (e2e.yaml deleteClears), in a Get response named got. Get then reads a resource
 	// with all of them empty as missing. GetResponseType is the SDK type of the Get response.

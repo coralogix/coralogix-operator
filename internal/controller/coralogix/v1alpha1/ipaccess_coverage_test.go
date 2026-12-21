@@ -50,12 +50,16 @@ var iPAccessCoverageSpecs = []iPAccessCoverageSpec{
     {
       "enabled": false,
       "ipRange": "198.51.100.0/24",
-      "name": "Office"
+      "name": "Office",
+      "scopes": [
+        "webApp"
+      ]
     }
   ]
 }`,
 		expect: []string{
 			"\"CORALOGIX_CUSTOMER_SUPPORT_ACCESS_DISABLED\"",
+			"\"IP_ACCESS_SCOPE_WEB_APP\"",
 		},
 	},
 	{
@@ -72,12 +76,20 @@ var iPAccessCoverageSpecs = []iPAccessCoverageSpec{
     {
       "enabled": false,
       "ipRange": "198.51.100.0/24",
-      "name": "Office"
+      "name": "Office",
+      "scopes": [
+        "teamApiKey",
+        "personalApiKey",
+        "oauth2"
+      ]
     }
   ]
 }`,
 		expect: []string{
 			"\"CORALOGIX_CUSTOMER_SUPPORT_ACCESS_ENABLED\"",
+			"\"IP_ACCESS_SCOPE_TEAM_API_KEY\"",
+			"\"IP_ACCESS_SCOPE_PERSONAL_API_KEY\"",
+			"\"IP_ACCESS_SCOPE_OAUTH2\"",
 		},
 	},
 }

@@ -35,11 +35,6 @@ validators:
     spec.subgroups[].rules[].parseJsonField.sourceField: {inferred: false}
     spec.subgroups[].rules[].parseJsonField.destinationField: {inferred: false}
 api:
-  operations:
-    create: RuleGroupsService_CreateRuleGroup
-    get: RuleGroupsService_GetRuleGroup
-    update: RuleGroupsService_UpdateRuleGroup
-    delete: RuleGroupsService_DeleteRuleGroup
   customMethods: true
   # The id of Get, Update, and Delete is the group_id path parameter.
   idProperty: id

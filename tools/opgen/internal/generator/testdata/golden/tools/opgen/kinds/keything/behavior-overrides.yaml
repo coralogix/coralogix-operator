@@ -6,11 +6,6 @@ mode: existing
 validators:
   inferred: true
 api:
-  operations:
-    create: KeyThingsService_CreateKeyThing
-    get: KeyThingsService_GetKeyThing
-    update: KeyThingsService_UpdateKeyThing
-    delete: KeyThingsService_DeleteKeyThing
   idProperty: id
   createResponseOnlyIDProperty: keyId
 unwrap: [KeyThingPresets, KeyThingPermissions]

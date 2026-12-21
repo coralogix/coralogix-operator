@@ -123,6 +123,15 @@ type File struct {
 	// PrunedArms is set by the generator: the skipped arms of the oneOf group of the resource that
 	// it removed from the response, because no request has them.
 	PrunedArms []string `yaml:"-"`
+	// OperationsResolved is set by the generator after it reads the operations of the kind: the
+	// file's api.operations hold the pinned operations, and the ones that the contract names by
+	// operationId suffix when the file pins none.
+	OperationsResolved bool `yaml:"-"`
+	// OperationsPinned is set with OperationsResolved: the file states api.operations itself.
+	OperationsPinned bool `yaml:"-"`
+	// UpdateIDInQuery is set by the generator when it reshapes the contract: Update takes the id in
+	// the query parameter that api.idInQuery names, as Get and Delete do.
+	UpdateIDInQuery bool `yaml:"-"`
 
 	// hooksNode is the hooks key as the file writes it, nil without one. A written empty list is an
 	// error, and a Go slice cannot tell it from a missing key.
@@ -335,9 +344,11 @@ type API struct {
 	// operations by name and never by path.
 	GetAtOwnPath bool `yaml:"getAtOwnPath"`
 	// IDInQuery names the query parameter of Get and Delete that takes the id, such as
-	// GET /things?id=<id>, while Update takes it in the body. opgen gives the shared module a
-	// contract where the id is a path parameter of Get and Delete, and the generated code sets it
-	// with the query setter of the SDK. Mode existing only, with customMethods. The contract must have Update take the id in the body.
+	// GET /things?id=<id>. Update takes the id in the body, or in the same optional query parameter.
+	// opgen gives the shared module a contract where the id is a path parameter of Get and Delete
+	// (and of Update, when it has the query parameter), and the generated code sets it with the
+	// query setter of the SDK. Mode existing only, with customMethods. The operations are the ones
+	// that api.operations pin, or that the contract names by operationId suffix.
 	IDInQuery string `yaml:"idInQuery"`
 
 	// DeleteAtGetPath says that Delete is a call with no id and no body, such as POST /things/disable,
@@ -378,20 +389,16 @@ func (a API) Check() error {
 	}
 	if a.GetAtOwnPath {
 		switch {
-		case a.Operations == nil:
-			return errors.New("api.getAtOwnPath needs api.operations, which name Get and Update")
-		case a.GetByIDs != "" || a.GetFromList != nil || a.Overwrite != nil || a.Operations.Delete == UpsertDelete:
+		case a.GetByIDs != "" || a.GetFromList != nil || a.Overwrite != nil || a.Operations != nil && a.Operations.Delete == UpsertDelete:
 			return errors.New("api.getAtOwnPath is for a resource with the id in the path of Get and Update; it cannot go with getByIDs, getFromList, overwrite, or delete: none")
 		}
 	}
 	if a.IDInQuery != "" {
 		switch {
-		case a.Operations == nil:
-			return errors.New("api.idInQuery needs api.operations, which name Get and Delete")
 		case !a.CustomMethods:
-			return errors.New("api.idInQuery is for a resource whose Update takes the id in the body: set customMethods")
+			return errors.New("api.idInQuery is for a resource whose Update takes no id in its path: set customMethods")
 		// The shared check above requires a delete operation, so an empty one never reaches here.
-		case a.GetAtOwnPath || a.GetByIDs != "" || a.GetFromList != nil || a.Overwrite != nil || a.Operations.Delete == UpsertDelete:
+		case a.GetAtOwnPath || a.GetByIDs != "" || a.GetFromList != nil || a.Overwrite != nil || a.Operations != nil && a.Operations.Delete == UpsertDelete:
 			return errors.New("api.idInQuery cannot go with getAtOwnPath, getByIDs, getFromList, overwrite, or delete: none")
 		}
 	}
@@ -1585,12 +1592,13 @@ func (f *File) checkAPI() error {
 
 // CheckUpdateID checks the keys that depend on where Update takes the id. The contract decides it,
 // so the generator calls this after it reads the contract. inBody is true when Update has no id in
-// its path.
+// its path. The reshape of api.idInQuery moves an Update that takes the id in the query to the item
+// path, so UpdateIDInQuery tells that case from a real id in the path.
 func (f *File) CheckUpdateID(inBody bool) error {
 	a := f.API
 	switch {
-	case !inBody && a.IDInQuery != "":
-		return errors.New("api.idInQuery is for a resource whose Update takes the id in the body, but the contract has the id in the path of Update")
+	case !inBody && a.IDInQuery != "" && !f.UpdateIDInQuery:
+		return errors.New("api.idInQuery is for a resource whose Update takes the id in the body or in the query parameter that it names, but the contract has the id in the path of Update")
 	case inBody && a.GetAtOwnPath:
 		return errors.New("api.getAtOwnPath is for a resource with the id in the path of Update, but the contract has no id in that path")
 	case inBody && a.DeleteAtGetPath:

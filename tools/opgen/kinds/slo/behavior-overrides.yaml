@@ -41,11 +41,6 @@ validators:
     spec:
       add: ['+kubebuilder:validation:XValidation:rule="!(has(self.productType) && self.productType == ''apm'') || has(self.sliDefinition) || (has(self.sliType) && has(self.sliType.apmSli))",message="productType ''apm'' requires sliType.apmSli"']
 api:
-  operations:
-    create: SlosService_CreateSlo
-    get: SlosService_GetSlo
-    update: SlosService_ReplaceSlo
-    delete: SlosService_DeleteSlo
   customMethods: true
   # The Slo schema is shared with the requests, so the contract cannot require the id in Get.
   serverSetID: true

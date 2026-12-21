@@ -21,26 +21,21 @@ import (
 	"context"
 	"fmt"
 
-	"k8s.io/utils/ptr"
-
 	ipaccessservice "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/ip_access_service"
 )
+
+// IPAccessUpdateMask lists every field that Update sends. The operator keeps no prior spec, so
+// Update sets every field, and a field that the spec leaves out is cleared.
+const IPAccessUpdateMask = "enableCoralogixCustomerSupportAccess,ipAccess"
 
 // CreateRequest returns the body of the Create request of the IPAccess.
 func (in *IPAccess) CreateRequest(ctx context.Context) (*ipaccessservice.CreateCompanyIPAccessSettingsRequest, error) {
 	return in.Spec.toCreateCompanyIPAccessSettingsRequest(ctx, in.Namespace)
 }
 
-// UpdateRequest returns the body of the Update request of the IPAccess. The body
-// has the whole spec: the API replaces the resource.
-func (in *IPAccess) UpdateRequest(ctx context.Context) (*ipaccessservice.ReplaceCompanyIPAccessSettingsRequest, error) {
-	out, err := in.Spec.toReplaceCompanyIPAccessSettingsRequest(ctx, in.Namespace)
-	if err != nil {
-		return nil, err
-	}
-	// Update has no id in its path: the body holds the id of the status.
-	out.Id = ptr.To(ptr.Deref(in.Status.ID, ""))
-	return out, nil
+// UpdateRequest returns the body of the Update request of the IPAccess.
+func (in *IPAccess) UpdateRequest(ctx context.Context) (*ipaccessservice.CompanyIPAccessSettingsUpdate, error) {
+	return in.Spec.toCompanyIPAccessSettingsUpdate(ctx, in.Namespace)
 }
 
 // toIpAccess converts the IPAccessIpAccess to the API type IpAccess.
@@ -50,6 +45,17 @@ func (in *IPAccessIpAccess) toIpAccess(ctx context.Context, namespace string) (*
 	v4 := in.IpRange
 	out.IpRange = &v4
 	out.Name = in.Name
+	if len(in.Scopes) != 0 {
+		v5 := make([]ipaccessservice.IpAccessScope, 0, len(in.Scopes))
+		for _, e6 := range in.Scopes {
+			v7, err := iPAccessIpAccessScopeToAPI(e6)
+			if err != nil {
+				return nil, fmt.Errorf("spec.ipAccess[].scopes[]: %w", err)
+			}
+			v5 = append(v5, v7)
+		}
+		out.Scopes = v5
+	}
 	return out, nil
 }
 
@@ -64,35 +70,35 @@ func (in *IPAccessSpec) toCreateCompanyIPAccessSettingsRequest(ctx context.Conte
 	if len(in.IpAccess) != 0 {
 		v2 := make([]ipaccessservice.IpAccess, 0, len(in.IpAccess))
 		for _, e3 := range in.IpAccess {
-			v5, err := e3.toIpAccess(ctx, namespace)
+			v8, err := e3.toIpAccess(ctx, namespace)
 			if err != nil {
 				return nil, err
 			}
-			v2 = append(v2, *v5)
+			v2 = append(v2, *v8)
 		}
 		out.IpAccess = v2
 	}
 	return out, nil
 }
 
-// toReplaceCompanyIPAccessSettingsRequest converts the IPAccessSpec to the API type ReplaceCompanyIPAccessSettingsRequest.
-func (in *IPAccessSpec) toReplaceCompanyIPAccessSettingsRequest(ctx context.Context, namespace string) (*ipaccessservice.ReplaceCompanyIPAccessSettingsRequest, error) {
-	out := &ipaccessservice.ReplaceCompanyIPAccessSettingsRequest{}
-	v6, err := iPAccessCoralogixCustomerSupportAccessToAPI(in.EnableCoralogixCustomerSupportAccess)
+// toCompanyIPAccessSettingsUpdate converts the IPAccessSpec to the API type CompanyIPAccessSettingsUpdate.
+func (in *IPAccessSpec) toCompanyIPAccessSettingsUpdate(ctx context.Context, namespace string) (*ipaccessservice.CompanyIPAccessSettingsUpdate, error) {
+	out := &ipaccessservice.CompanyIPAccessSettingsUpdate{}
+	v9, err := iPAccessCoralogixCustomerSupportAccessToAPI(in.EnableCoralogixCustomerSupportAccess)
 	if err != nil {
 		return nil, fmt.Errorf("spec.enableCoralogixCustomerSupportAccess: %w", err)
 	}
-	out.EnableCoralogixCustomerSupportAccess = &v6
+	out.EnableCoralogixCustomerSupportAccess = &v9
 	if len(in.IpAccess) != 0 {
-		v7 := make([]ipaccessservice.IpAccess, 0, len(in.IpAccess))
-		for _, e8 := range in.IpAccess {
-			v9, err := e8.toIpAccess(ctx, namespace)
+		v10 := make([]ipaccessservice.IpAccess, 0, len(in.IpAccess))
+		for _, e11 := range in.IpAccess {
+			v12, err := e11.toIpAccess(ctx, namespace)
 			if err != nil {
 				return nil, err
 			}
-			v7 = append(v7, *v9)
+			v10 = append(v10, *v12)
 		}
-		out.IpAccess = v7
+		out.IpAccess = v10
 	}
 	return out, nil
 }
@@ -107,6 +113,23 @@ var iPAccessCoralogixCustomerSupportAccessValues = map[string]ipaccessservice.Co
 // iPAccessCoralogixCustomerSupportAccessToAPI returns the API value of a spec value.
 func iPAccessCoralogixCustomerSupportAccessToAPI(value string) (ipaccessservice.CoralogixCustomerSupportAccess, error) {
 	v, ok := iPAccessCoralogixCustomerSupportAccessValues[value]
+	if !ok {
+		return "", fmt.Errorf("unknown value %q", value)
+	}
+	return v, nil
+}
+
+// iPAccessIpAccessScopeValues maps each value of the spec to the API value.
+var iPAccessIpAccessScopeValues = map[string]ipaccessservice.IpAccessScope{
+	"webApp":         ipaccessservice.IPACCESSSCOPE_IP_ACCESS_SCOPE_WEB_APP,
+	"teamApiKey":     ipaccessservice.IPACCESSSCOPE_IP_ACCESS_SCOPE_TEAM_API_KEY,
+	"personalApiKey": ipaccessservice.IPACCESSSCOPE_IP_ACCESS_SCOPE_PERSONAL_API_KEY,
+	"oauth2":         ipaccessservice.IPACCESSSCOPE_IP_ACCESS_SCOPE_OAUTH2,
+}
+
+// iPAccessIpAccessScopeToAPI returns the API value of a spec value.
+func iPAccessIpAccessScopeToAPI(value string) (ipaccessservice.IpAccessScope, error) {
+	v, ok := iPAccessIpAccessScopeValues[value]
 	if !ok {
 		return "", fmt.Errorf("unknown value %q", value)
 	}

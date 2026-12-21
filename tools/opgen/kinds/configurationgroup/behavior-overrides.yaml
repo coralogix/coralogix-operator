@@ -33,6 +33,9 @@ validators:
     spec.family.raw.metadata{}: {inferred: false}
     # The released CRD has no limit on the selector values.
     spec.family.raw.remoteConfigurations[].agentSelector.attributes{}: {inferred: false}
+# A oneOf arm with no fields is a map with no properties: the struct form fails the exactly-one
+# rule on Kubernetes 1.28 and older. A stored {} is valid in both forms.
+emptyArms: map
 api:
   customMethods: true
   # The API has no DELETE. Archive is a POST, and an archived group answers 404.

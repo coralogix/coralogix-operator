@@ -68,6 +68,10 @@ type ConfigurationGroupConfigurationFamily struct {
 	// Inputs of a configuration family defined directly by its remote configurations; present when the family has no chartName.
 	// +optional
 	Raw *ConfigurationGroupRawConfigurationFamily `json:"raw,omitempty"`
+
+	// Collector upgrade setting of this family; absent when the family does not upgrade agents.
+	// +optional
+	Upgrade *ConfigurationGroupCollectorUpgrade `json:"upgrade,omitempty"`
 }
 
 // ConfigurationGroupPresetConfigurationFamily is the PresetConfigurationFamily object of the API.
@@ -141,6 +145,27 @@ type ConfigurationGroupAgentSelectorResponse struct {
 	// Attributes of the stored selector. A remote configuration saved with an omitted or empty selector is returned without agentSelector, so the empty match-all selection is preserved; attributes are not expanded to the currently matched agents. Example: `{"cx.agent.type":"docker","host.name":"collector-host-01","service.version":"0.160.0"}`.
 	// +optional
 	Attributes map[string]string `json:"attributes,omitempty"`
+}
+
+// ConfigurationGroupCollectorUpgrade is the CollectorUpgrade object of the API.
+// +kubebuilder:validation:XValidation:rule="(has(self.batched) ? 1 : 0) + (has(self.simple) ? 1 : 0) == 1",message="Exactly one of batched, simple must be set"
+type ConfigurationGroupCollectorUpgrade struct {
+	// Offers the upgrade to a percentage of matching agents per batch.
+	// +optional
+	Batched *ConfigurationGroupBatchedCollectorRollout `json:"batched,omitempty"`
+
+	// Offers the upgrade to every matching agent at once.
+	// +optional
+	// +kubebuilder:validation:MaxProperties=0
+	Simple *map[string]string `json:"simple,omitempty"`
+}
+
+// ConfigurationGroupBatchedCollectorRollout is the BatchedCollectorRollout object of the API.
+type ConfigurationGroupBatchedCollectorRollout struct {
+	// Percentage of matching agents admitted per batch.
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=100
+	StepPercent int32 `json:"stepPercent"`
 }
 
 // ConfigurationGroupStatus defines the observed state of a ConfigurationGroup.

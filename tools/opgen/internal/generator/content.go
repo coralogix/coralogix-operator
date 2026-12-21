@@ -119,7 +119,26 @@ type documents struct {
 	shared docType
 }
 
+// sharedDocument returns the contract that the kinds without a reshape share.
+func (d *documents) sharedDocument() (docType, error) {
+	if d.shared == nil {
+		raw, err := exclusiveBoundsExact(d.raw)
+		if err != nil {
+			return nil, err
+		}
+		doc, err := loadDocument(raw)
+		if err != nil {
+			return nil, err
+		}
+		d.shared = doc
+	}
+	return d.shared, nil
+}
+
 func (d *documents) forKind(entry kindEntry, file *overrides.File) (docType, error) {
+	if err := d.resolveOperations(entry, file); err != nil {
+		return nil, err
+	}
 	if needsReshape(file) && file.Content != nil {
 		// The content key cuts the resource down to its id; a reshape line changes the full resource.
 		return nil, &shapeError{code: "OPERATOR_SHAPE_UNSUPPORTED", path: overrides.FileName + ":content",
@@ -148,18 +167,7 @@ func (d *documents) forKind(entry kindEntry, file *overrides.File) (docType, err
 		return loadDocument(raw)
 	}
 	if file == nil || file.Content == nil {
-		if d.shared == nil {
-			raw, err := exclusiveBoundsExact(d.raw)
-			if err != nil {
-				return nil, err
-			}
-			doc, err := loadDocument(raw)
-			if err != nil {
-				return nil, err
-			}
-			d.shared = doc
-		}
-		return d.shared, nil
+		return d.sharedDocument()
 	}
 	return opaqueDocument(d.raw, entry.Resource, file)
 }

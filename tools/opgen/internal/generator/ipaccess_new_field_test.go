@@ -3,6 +3,7 @@ package generator
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -49,7 +50,11 @@ func TestIPAccessNewFieldWithoutOverrides(t *testing.T) {
 	before := render(input.OpenAPI)
 	after := render(withIPAccessProbeNote(t, input.OpenAPI))
 	for name, content := range after {
-		if removed := removedLines(string(before[name]), string(content)); len(removed) != 0 {
+		removed := slices.DeleteFunc(removedLines(string(before[name]), string(content)), func(line string) bool {
+			// The mask lists every field, so a new field changes the one line of the constant.
+			return strings.HasPrefix(line, "const IPAccessUpdateMask = ")
+		})
+		if len(removed) != 0 {
 			t.Errorf("%s: a new field changed existing lines: %s", name, strings.Join(removed, "; "))
 		}
 	}
@@ -57,6 +62,7 @@ func TestIPAccessNewFieldWithoutOverrides(t *testing.T) {
 		{"api/coralogix/v1alpha1/ipaccess_types.go", "ProbeNote *string `json:\"probeNote,omitempty\"`"},
 		{"api/coralogix/v1alpha1/ipaccess_types.go", "+kubebuilder:validation:MaxLength=20"},
 		{"api/coralogix/v1alpha1/ipaccess_convert.go", "out.ProbeNote = in.ProbeNote"},
+		{"api/coralogix/v1alpha1/ipaccess_convert.go", "const IPAccessUpdateMask = \"enableCoralogixCustomerSupportAccess,ipAccess,probeNote\""},
 		{"config/samples/v1alpha1/generated/ipaccess.yaml", "probeNote:"},
 		{"tests/e2e/ipaccess_generated_test.go", `"probeNote":`},
 	} {
@@ -88,7 +94,7 @@ func withIPAccessProbeNote(t *testing.T, spec []byte) []byte {
 	}
 	field := map[string]any{"type": "string", "maxLength": 20}
 	create := object(doc, "paths", "/aaa/team-sec-ip-access/v1", "post", "requestBody", "content", "application/json", "schema", "properties")
-	update := object(doc, "paths", "/aaa/team-sec-ip-access/v1", "put", "requestBody", "content", "application/json", "schema", "properties")
+	update := object(doc, "paths", "/aaa/team-sec-ip-access/v1", "patch", "requestBody", "content", "application/json", "schema", "properties")
 	resource := object(doc, "components", "schemas", "CompanyIpAccessSettings", "properties")
 	create["probeNote"] = field
 	update["probeNote"] = field

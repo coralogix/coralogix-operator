@@ -33,6 +33,7 @@ import (
 	coralogixv1alpha1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1alpha1"
 	"github.com/coralogix/coralogix-operator/v2/internal/config"
 	coralogixreconciler "github.com/coralogix/coralogix-operator/v2/internal/controller/coralogix/coralogix-reconciler"
+	"github.com/coralogix/coralogix-operator/v2/internal/validateonly"
 )
 
 // IPAccessReconciler reconciles a IPAccess object.
@@ -88,7 +89,7 @@ func (r *IPAccessReconciler) HandleUpdate(ctx context.Context, log logr.Logger, 
 		return fmt.Errorf("error on building the update request of IPAccess: %w", err)
 	}
 	log.Info("Updating remote IPAccess", "id", id)
-	_, httpResp, err := r.Client.IpAccessServiceReplaceCompanyIpAccessSettings(ctx).ReplaceCompanyIPAccessSettingsRequest(*body).Execute()
+	_, httpResp, err := r.Client.IpAccessServiceUpdateCompanyIpAccessSettings(ctx).CompanyIPAccessSettingsUpdate(*body).UpdateMask(coralogixv1alpha1.IPAccessUpdateMask).Id(id).Execute()
 	if err != nil {
 		return fmt.Errorf("error on updating remote IPAccess %s: %w", id, cxsdk.NewAPIError(httpResp, err))
 	}
@@ -117,4 +118,32 @@ func (r *IPAccessReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		For(&coralogixv1alpha1.IPAccess{}).
 		WithEventFilter(config.GetConfig().Selector.Predicate()).
 		Complete(r)
+}
+
+// CheckWrite sends the write that the next reconcile of the IPAccess would send, with
+// validate_only=true (AIP-163): the API runs every check of the real call and stores nothing. The
+// validation webhook calls it before Kubernetes stores the IPAccess (internal/validateonly). The
+// hooks run on the checked body, with a context for which validateonly.PlanCheck is true. It
+// returns the validateonly.Answer of the API, nil when it sends nothing, and another error when it
+// cannot build the write: the reconcile reports that one.
+func (r *IPAccessReconciler) CheckWrite(ctx context.Context, log logr.Logger, obj client.Object) error {
+	ctx = validateonly.WithPlanCheck(ctx)
+	cr := obj.(*coralogixv1alpha1.IPAccess)
+	if !cr.HasIDInStatus() {
+		// The Create call of the API has no validate_only.
+		return nil
+	}
+	return r.checkUpdate(ctx, log, cr)
+}
+
+// checkUpdate builds the Update body as HandleUpdate does, and sends it with validate_only=true.
+func (r *IPAccessReconciler) checkUpdate(ctx context.Context, log logr.Logger, cr *coralogixv1alpha1.IPAccess) error {
+	id := ptr.Deref(cr.Status.ID, "")
+	body, err := cr.UpdateRequest(ctx)
+	if err != nil {
+		return fmt.Errorf("error on building the update request of IPAccess: %w", err)
+	}
+	log.V(1).Info("Checking the Update of remote IPAccess with validate_only", "id", id)
+	_, httpResp, err := r.Client.IpAccessServiceUpdateCompanyIpAccessSettings(ctx).CompanyIPAccessSettingsUpdate(*body).UpdateMask(coralogixv1alpha1.IPAccessUpdateMask).Id(id).ValidateOnly(true).Execute()
+	return validateonly.Answer(httpResp, err)
 }

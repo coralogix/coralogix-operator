@@ -22,9 +22,11 @@ import (
 	"time"
 
 	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/coralogix/coralogix-management-sdk/go/openapi/cxsdk"
 
+	coralogixv1alpha1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1alpha1"
 	"github.com/coralogix/coralogix-operator/v2/internal/utils"
 	"github.com/coralogix/coralogix-operator/v2/internal/validateonly"
 )
@@ -288,5 +290,12 @@ func SetupGeneratedControllers(mgr ctrl.Manager, clientSet *cxsdk.ClientSet, int
 // clients of the one of SetupGeneratedControllers, and no event recorder: an event is a Kubernetes
 // write, and the check writes nothing for a spec that Kubernetes may never admit.
 func GeneratedValidateOnlyKinds(clientSet *cxsdk.ClientSet) []validateonly.Kind {
-	return nil
+	return []validateonly.Kind{
+		{
+			Object: func() client.Object { return &coralogixv1alpha1.IPAccess{} },
+			Check: (&IPAccessReconciler{
+				Client: clientSet.IPAccess(),
+			}).CheckWrite,
+		},
+	}
 }

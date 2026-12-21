@@ -47,7 +47,7 @@ const (
     "active": false,
     "description": "Adds an OTLP logs pipeline for the production Linux VMs.",
     "raw": {
-      "collectorVersion": "0.114.0",
+      "collectorVersion": "0.161.0",
       "metadata": {
         "key": "sample-metadata"
       },
@@ -55,13 +55,18 @@ const (
         {
           "agentSelector": {
             "attributes": {
-              "service.version": "0.114.0"
+              "cx.agent.type": "e2e"
             }
           },
           "name": "host-metrics",
           "rawConfiguration": "receivers:\n  otlp:\n    protocols:\n      grpc: {}\n"
         }
       ]
+    },
+    "upgrade": {
+      "batched": {
+        "stepPercent": 25
+      }
     }
   },
   "name": "Production Linux VMs",
@@ -223,6 +228,9 @@ var configurationGroupCoverageSteps = [][]string{
         "KubernetesRunningOn": "e2e"
       },
       "observabilityFeatures": "{\"apm\":{\"enabled\":false,\"transactions\":{\"enabled\":false}},\"logs\":{\"enabled\":false}}"
+    },
+    "upgrade": {
+      "simple": {}
     }
   },
   "name": "Production Linux VMs",
@@ -245,6 +253,11 @@ var configurationGroupCoverageSteps = [][]string{
         "SubsystemName": "e2e"
       },
       "observabilityFeatures": "{\"apm\":{\"enabled\":false,\"transactions\":{\"enabled\":false}},\"logs\":{\"enabled\":false}}"
+    },
+    "upgrade": {
+      "batched": {
+        "stepPercent": 25
+      }
     }
   },
   "name": "Production Linux VMs",
@@ -267,6 +280,11 @@ var configurationGroupCoverageSteps = [][]string{
         "SubsystemName": "e2e"
       },
       "observabilityFeatures": "{\"apm\":{\"enabled\":false,\"transactions\":{\"enabled\":false}},\"logs\":{\"enabled\":false}}"
+    },
+    "upgrade": {
+      "batched": {
+        "stepPercent": 25
+      }
     }
   },
   "name": "Production Linux VMs",
@@ -289,6 +307,11 @@ var configurationGroupCoverageSteps = [][]string{
         "SubsystemName": "e2e"
       },
       "observabilityFeatures": "{\"apm\":{\"enabled\":false,\"transactions\":{\"enabled\":false}},\"logs\":{\"enabled\":false}}"
+    },
+    "upgrade": {
+      "batched": {
+        "stepPercent": 25
+      }
     }
   },
   "name": "Production Linux VMs",
@@ -304,11 +327,16 @@ var configurationGroupCoverageSteps = [][]string{
     "description": "Adds an OTLP logs pipeline for the production Linux VMs.",
     "preset": {
       "chartName": "CHART_NAME_OTEL_ECS_EC2",
-      "chartVersion": "0.0.2",
+      "chartVersion": "0.0.20",
       "metadata": {
         "ClusterName": "e2e"
       },
       "observabilityFeatures": "{\"apm\":{\"enabled\":false,\"transactions\":{\"enabled\":false}},\"logs\":{\"enabled\":false}}"
+    },
+    "upgrade": {
+      "batched": {
+        "stepPercent": 25
+      }
     }
   },
   "name": "Production Linux VMs",

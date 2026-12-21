@@ -1,13 +1,16 @@
 values:
-  # A collector configuration that the API accepts. The selector's service.version must equal
-  # collectorVersion.
-  family.raw.collectorVersion: 0.114.0
+  # A collector configuration that the API accepts. With an upgrade, the API needs a
+  # collectorVersion that has a package in the collector catalog.
+  family.raw.collectorVersion: 0.161.0
   family.raw.remoteConfigurations.rawConfiguration: |
     receivers:
       otlp:
         protocols:
           grpc: {}
-  family.raw.remoteConfigurations.agentSelector.attributes: {service.version: 0.114.0}
+  # Without an upgrade, the API needs the selector to pin service.version to collectorVersion.
+  # With an upgrade, a pinned service.version misses the agents that the upgrade moves, so the
+  # selector names an agent attribute instead.
+  family.raw.remoteConfigurations.agentSelector.attributes: {cx.agent.type: e2e}
   # Features that a live probe accepted for every template.
   family.preset.observabilityFeatures: '{"apm":{"enabled":false,"transactions":{"enabled":false}},"logs":{"enabled":false}}'
   priorityOrder: 10
@@ -26,9 +29,11 @@ when:
     set:
       family.preset.chartVersion: 0.0.25
       family.preset.metadata: {ApplicationName: e2e, SubsystemName: e2e, HostRunningOn: on_premise}
+  # With an upgrade, the collector of the chart version needs a package in the collector catalog:
+  # 0.0.2 has none. 0.0.20 uses the same collector chart as 0.0.25 of the host templates.
   - match: {family.preset.chartName: CHART_NAME_OTEL_ECS_EC2}
     set:
-      family.preset.chartVersion: 0.0.2
+      family.preset.chartVersion: 0.0.20
       family.preset.metadata: {ClusterName: e2e}
 update:
   field: description

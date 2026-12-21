@@ -15,11 +15,6 @@ mode: existing
 validators:
   inferred: true
 api:
-  operations:
-    create: WrappedThingsService_CreateFlatCreateThing
-    get: WrappedThingsService_GetFlatCreateThing
-    update: WrappedThingsService_ReplaceFlatCreateThing
-    delete: WrappedThingsService_DeleteFlatCreateThing
   requestWrapper: item
   serverSetID: true
 types:

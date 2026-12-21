@@ -14,17 +14,12 @@ import (
 )
 
 // The API holds the id inside a one-property object, as the id of a team is. The behavior file has
-// the two lines that the contract does not state: the operations, and the property that holds only
+// the two lines that the contract does not state: the id property, and the property that holds only
 // the id in the Create response.
 const boxedIDThingOverrides = `resource: BoxedIdThing
 mode: existing
 validators: {inferred: true}
 api:
-  operations:
-    create: BoxedIdThingsService_CreateBoxedIdThing
-    get: BoxedIdThingsService_GetBoxedIdThing
-    update: BoxedIdThingsService_UpdateBoxedIdThing
-    delete: BoxedIdThingsService_DeleteBoxedIdThing
   idProperty: thingId
   createResponseOnlyIDProperty: thingId
 unwrap: [BoxedId]

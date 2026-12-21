@@ -1719,6 +1719,74 @@ paths:
             application/json:
               schema: {type: object}
 
+# QueryPatchThing: a kind with one resource per team. Get, Update, and Delete take the id in the
+# same optional query parameter of the Create path (api.idInQuery). Update is a PATCH with a
+# required update mask, and its body has no id.
+  /query-patch-things:
+    get:
+      tags: [Query Patch Things Service]
+      operationId: QueryPatchThingsService_GetQueryPatchThing
+      parameters:
+        - {name: id, in: query, required: false, schema: {type: string, x-coralogix-presence: true}}
+      responses:
+        '200':
+          description: Found
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GetQueryPatchThingResponse'}
+    post:
+      tags: [Query Patch Things Service]
+      operationId: QueryPatchThingsService_CreateQueryPatchThing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              title: CreateQueryPatchThingRequest
+              type: object
+              properties:
+                name: {type: string, x-coralogix-presence: true}
+                enabled: {type: boolean, x-coralogix-presence: true}
+      responses:
+        '200':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CreateQueryPatchThingResponse'}
+    patch:
+      tags: [Query Patch Things Service]
+      operationId: QueryPatchThingsService_UpdateQueryPatchThing
+      parameters:
+        - {name: update_mask, in: query, required: true, schema: {type: string, pattern: '^[a-z][A-Za-z0-9]*(,[a-z][A-Za-z0-9]*)*$'}}
+        - {name: id, in: query, required: false, schema: {type: string, x-coralogix-presence: true}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              title: QueryPatchThingUpdate
+              type: object
+              properties:
+                name: {type: string, x-coralogix-presence: true}
+                enabled: {type: boolean, x-coralogix-presence: true}
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UpdateQueryPatchThingResponse'}
+    delete:
+      tags: [Query Patch Things Service]
+      operationId: QueryPatchThingsService_DeleteQueryPatchThing
+      parameters:
+        - {name: id, in: query, required: false, schema: {type: string, x-coralogix-presence: true}}
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema: {type: object}
+
   /member-things:
     get:
       tags: [Member Things Service]
@@ -2574,6 +2642,24 @@ components:
       type: object
       properties:
         thing: {$ref: '#/components/schemas/QueryIdThing'}
+    QueryPatchThing:
+      type: object
+      properties:
+        id: {type: string, minLength: 1}
+        name: {type: string, x-coralogix-presence: true, description: The name.}
+        enabled: {type: boolean, x-coralogix-presence: true, description: Whether the thing is on.}
+    GetQueryPatchThingResponse:
+      type: object
+      properties:
+        thing: {$ref: '#/components/schemas/QueryPatchThing'}
+    CreateQueryPatchThingResponse:
+      type: object
+      properties:
+        thing: {$ref: '#/components/schemas/QueryPatchThing'}
+    UpdateQueryPatchThingResponse:
+      type: object
+      properties:
+        thing: {$ref: '#/components/schemas/QueryPatchThing'}
     DisableThing:
       type: object
       oneOf:

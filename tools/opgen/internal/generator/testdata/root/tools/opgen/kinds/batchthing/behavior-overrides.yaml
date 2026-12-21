@@ -4,9 +4,4 @@ mode: existing
 validators:
   inferred: true
 api:
-  operations:
-    create: BatchThingsService_CreateBatchThing
-    get: BatchThingsService_GetBatchThingsByIds
-    update: BatchThingsService_ReplaceBatchThing
-    delete: BatchThingsService_DeleteBatchThing
   getByIDs: ids

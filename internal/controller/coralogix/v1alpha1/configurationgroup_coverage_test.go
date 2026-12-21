@@ -50,7 +50,7 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
     "active": false,
     "description": "Adds an OTLP logs pipeline for the production Linux VMs.",
     "raw": {
-      "collectorVersion": "0.114.0",
+      "collectorVersion": "0.161.0",
       "metadata": {
         "key": "sample-metadata"
       },
@@ -58,13 +58,18 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
         {
           "agentSelector": {
             "attributes": {
-              "service.version": "0.114.0"
+              "cx.agent.type": "e2e"
             }
           },
           "name": "host-metrics",
           "rawConfiguration": "receivers:\n  otlp:\n    protocols:\n      grpc: {}\n"
         }
       ]
+    },
+    "upgrade": {
+      "batched": {
+        "stepPercent": 25
+      }
     }
   },
   "name": "Production Linux VMs",
@@ -75,6 +80,7 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
 }`,
 		expect: []string{
 			"\"raw\":",
+			"\"batched\":",
 		},
 	},
 	{
@@ -107,6 +113,9 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
         "KubernetesRunningOn": "e2e"
       },
       "observabilityFeatures": "{\"apm\":{\"enabled\":false,\"transactions\":{\"enabled\":false}},\"logs\":{\"enabled\":false}}"
+    },
+    "upgrade": {
+      "simple": {}
     }
   },
   "name": "Production Linux VMs",
@@ -118,6 +127,7 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
 		expect: []string{
 			"\"preset\":",
 			"\"CHART_NAME_OTEL_INTEGRATION\"",
+			"\"simple\":",
 		},
 	},
 	{
@@ -136,6 +146,11 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
         "SubsystemName": "e2e"
       },
       "observabilityFeatures": "{\"apm\":{\"enabled\":false,\"transactions\":{\"enabled\":false}},\"logs\":{\"enabled\":false}}"
+    },
+    "upgrade": {
+      "batched": {
+        "stepPercent": 25
+      }
     }
   },
   "name": "Production Linux VMs",
@@ -147,6 +162,7 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
 		expect: []string{
 			"\"preset\":",
 			"\"CHART_NAME_OTEL_LINUX_STANDALONE\"",
+			"\"batched\":",
 		},
 	},
 	{
@@ -165,6 +181,11 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
         "SubsystemName": "e2e"
       },
       "observabilityFeatures": "{\"apm\":{\"enabled\":false,\"transactions\":{\"enabled\":false}},\"logs\":{\"enabled\":false}}"
+    },
+    "upgrade": {
+      "batched": {
+        "stepPercent": 25
+      }
     }
   },
   "name": "Production Linux VMs",
@@ -176,6 +197,7 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
 		expect: []string{
 			"\"preset\":",
 			"\"CHART_NAME_OTEL_WINDOWS_STANDALONE\"",
+			"\"batched\":",
 		},
 	},
 	{
@@ -194,6 +216,11 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
         "SubsystemName": "e2e"
       },
       "observabilityFeatures": "{\"apm\":{\"enabled\":false,\"transactions\":{\"enabled\":false}},\"logs\":{\"enabled\":false}}"
+    },
+    "upgrade": {
+      "batched": {
+        "stepPercent": 25
+      }
     }
   },
   "name": "Production Linux VMs",
@@ -205,6 +232,7 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
 		expect: []string{
 			"\"preset\":",
 			"\"CHART_NAME_OTEL_MACOS_STANDALONE\"",
+			"\"batched\":",
 		},
 	},
 	{
@@ -216,11 +244,16 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
     "description": "Adds an OTLP logs pipeline for the production Linux VMs.",
     "preset": {
       "chartName": "CHART_NAME_OTEL_ECS_EC2",
-      "chartVersion": "0.0.2",
+      "chartVersion": "0.0.20",
       "metadata": {
         "ClusterName": "e2e"
       },
       "observabilityFeatures": "{\"apm\":{\"enabled\":false,\"transactions\":{\"enabled\":false}},\"logs\":{\"enabled\":false}}"
+    },
+    "upgrade": {
+      "batched": {
+        "stepPercent": 25
+      }
     }
   },
   "name": "Production Linux VMs",
@@ -232,6 +265,7 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
 		expect: []string{
 			"\"preset\":",
 			"\"CHART_NAME_OTEL_ECS_EC2\"",
+			"\"batched\":",
 		},
 	},
 }

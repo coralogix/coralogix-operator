@@ -145,5 +145,15 @@ webhooks:
       {{- toYaml .Values.coralogixOperator.labelSelector | nindent 6 }}
     rules:
       # BEGIN generated kinds
+      - apiGroups:
+          - coralogix.com
+        apiVersions:
+          - v1alpha1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - ipaccesses
+        scope: Namespaced
       # END generated kinds
 {{- end }}

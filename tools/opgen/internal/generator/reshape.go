@@ -37,8 +37,9 @@ import (
 //     one item path. The generated code calls each operation by its SDK name, never by its path.
 //   - api.idInQuery: Get and Delete take the id in an optional query parameter of the Create path,
 //     such as GET /things?id=<id>. Both operations move to the path /things/{id}, and the query
-//     parameter becomes a path parameter, so the shared module sees the usual id resource. The
-//     generated code sets the id with the query setter of the SDK.
+//     parameter becomes a path parameter, so the shared module sees the usual id resource. An
+//     Update on the Create path with the same query parameter moves too. The generated code sets
+//     the id with the query setter of the SDK.
 //   - responseMap: true on a field of the resource: the requests send a list, and the response holds
 //     the same items as a map from an id that the server makes. The response property becomes a list
 //     of the same items, so the shared module sees one type. The operator never reads the field from
@@ -652,10 +653,13 @@ func responseMapIssue(field, format string, args ...any) error {
 // moveIDToPath moves Get and Delete from the Create path to the item path, the Create path plus the
 // id, and turns the optional query parameter of the id into a required path parameter. Both
 // operations must be on the path of Create, and each must have the query parameter that idInQuery
-// names.
+// names. An Update on the path of Create that has the same query parameter moves too, so the shared
+// module sees one id in the path of Get, Update, and Delete. An Update without the parameter takes
+// the id in its body, and it stays.
 func moveIDToPath(doc *yaml.Node, file *overrides.File) error {
 	ops := file.API.Operations
 	name := file.API.IDInQuery
+	file.UpdateIDInQuery = false
 	createPath, _, create := findOperation(doc, ops.Create)
 	if create == nil {
 		return idQueryIssue("the contract has no operation %s", ops.Create)
@@ -666,11 +670,19 @@ func moveIDToPath(doc *yaml.Node, file *overrides.File) error {
 		return idQueryIssue("the contract already has the path %s", itemPath)
 	}
 	item := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
-	for _, role := range []struct{ id, method string }{{ops.Get, "get"}, {ops.Delete, "delete"}} {
+	for _, role := range []struct {
+		id, method string
+		optional   bool
+	}{{ops.Get, "get", false}, {ops.Delete, "delete", false}, {ops.Update, "", true}} {
 		path, method, op := findOperation(doc, role.id)
 		switch {
 		case op == nil:
 			return idQueryIssue("the contract has no operation %s", role.id)
+		case role.optional:
+			if path != createPath {
+				continue
+			}
+			role.method = method
 		case path != createPath || method != role.method:
 			return idQueryIssue("%s is %s %s, want %s on the path of Create, %s", role.id, strings.ToUpper(method), path, strings.ToUpper(role.method), createPath)
 		}
@@ -683,9 +695,13 @@ func moveIDToPath(doc *yaml.Node, file *overrides.File) error {
 			}
 			kept = append(kept, p)
 		}
+		if query == nil && role.optional {
+			continue // Update takes the id in its body
+		}
 		if query == nil {
 			return idQueryIssue("%s has no query parameter %s", role.id, name)
 		}
+		file.UpdateIDInQuery = file.UpdateIDInQuery || role.optional
 		param := cloneMapping(query)
 		setMap(param, "in", scalar("path"))
 		setMap(param, "required", &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: "true"})
