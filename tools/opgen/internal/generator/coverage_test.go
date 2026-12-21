@@ -478,8 +478,7 @@ func TestOfflineCoverageSendsASkippedArmOfACoupledField(t *testing.T) {
 }
 
 // The full spec and the sample take the data of the when entries that their own values match, as a
-// sweep copy does, and a null in set leaves the optional field out. Here every spec that sends the
-// arm http, the full spec included, leaves ratio out.
+// sweep copy does. Here every spec that sends the arm http, the full spec included, sends quota 7.
 func TestFullSpecTakesTheWhenDataThatItMatches(t *testing.T) {
 	t.Parallel()
 	root, input := syntheticRoot(t)
@@ -488,7 +487,7 @@ func TestFullSpecTakesTheWhenDataThatItMatches(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	when := "when:\n  - match: {config: http}\n    set: {ratio: null}\n"
+	when := "when:\n  - match: {config: http}\n    set: {quota: 7}\n"
 	if err := os.WriteFile(path, append(data, when...), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -496,13 +495,30 @@ func TestFullSpecTakesTheWhenDataThatItMatches(t *testing.T) {
 		t.Fatal(err)
 	}
 	sample := readGenerated(t, root, "config/samples/v1alpha1/generated/thing.yaml")
-	if !strings.Contains(sample, "http:") || strings.Contains(sample, "ratio:") {
-		t.Errorf("the sample sends http, so it must leave ratio out:\n%s", sample)
+	if !strings.Contains(sample, "http:") || !strings.Contains(sample, "quota: 7") {
+		t.Errorf("the sample sends http, so it must send quota 7:\n%s", sample)
 	}
-	live := readGenerated(t, root, "tests/e2e/thing_generated_test.go")
-	if strings.Contains(live, `"ratio"`) || strings.Contains(live, "null") {
-		t.Error("a spec of the e2e test sends ratio, or writes the null of the entry")
+	for _, spec := range generatedSpecs(t, readGenerated(t, root, "tests/e2e/thing_generated_test.go")) {
+		if config, ok := spec["config"].(map[string]any); ok && config["http"] != nil && spec["quota"] != nil && spec["quota"] != float64(7) {
+			t.Errorf("a spec sends http without the data of its entry: %v", spec)
+		}
 	}
+}
+
+// generatedSpecs returns the JSON specs of a generated test file.
+func generatedSpecs(t *testing.T, source string) []map[string]any {
+	t.Helper()
+	var out []map[string]any
+	for _, part := range strings.Split(source, "`")[1:] {
+		if !strings.HasPrefix(part, "{") {
+			continue
+		}
+		var spec map[string]any
+		if json.Unmarshal([]byte(part), &spec) == nil {
+			out = append(out, spec)
+		}
+	}
+	return out
 }
 
 // A kind without a skip gets no offline copy.

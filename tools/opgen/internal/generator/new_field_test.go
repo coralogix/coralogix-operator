@@ -1628,3 +1628,92 @@ func between(t *testing.T, text, start, end string) string {
 	}
 	return rest[:j]
 }
+
+// A new alert type of the contract reaches the Alert with no line in its files: it joins the group of
+// the alert types, the exactly-one rule counts it, a when entry that names other alert types does not
+// stop the run, and its specs leave out evaluationSchedule, which onlyWithChoices allows only with
+// the DataPrime types.
+func TestAlertTakesANewAlertTypeWithoutALine(t *testing.T) {
+	t.Parallel()
+	input, err := source.Resolve(".")
+	if err != nil {
+		if os.Getenv("CI") != "" {
+			t.Fatal(err)
+		}
+		t.Skipf("the pinned SDK is not in the module cache: %v", err)
+	}
+	entry := kindEntry{Kind: "Alert", Resource: "AlertDef", Version: "v1beta1"}
+	dir := filepath.Join(input.ModuleRoot, entry.dir())
+	file, err := readOverrides(filepath.Join(dir, "behavior-overrides.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e2e, err := readE2E(filepath.Join(dir, e2eFileName))
+	if err != nil {
+		t.Fatal(err)
+	}
+	docs := &documents{raw: withNewAlertType(t, input.OpenAPI)}
+	doc, err := docs.forKind(entry, file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, err := validate(doc, entry, input.SDKModule, input.Module, e2e, file)
+	if err != nil {
+		t.Fatalf("a new alert type must generate with no new line: %v", err)
+	}
+	out, err := renderAll([]*validated{v}, input.SDKModule, input.Module)
+	if err != nil {
+		t.Fatal(err)
+	}
+	types := string(out.files["api/coralogix/v1beta1/alert_types.go"])
+	if !strings.Contains(types, "ProbeType *") || !strings.Contains(types, "dataprimeThreshold, probeType must be set") {
+		t.Error("the alert type group or its exactly-one rule does not hold probeType")
+	}
+	sent := false
+	for _, name := range []string{"tests/e2e/alert_generated_test.go", "internal/controller/coralogix/v1beta1/alert_coverage_test.go"} {
+		for _, spec := range generatedSpecs(t, string(out.files[name])) {
+			alertType, _ := spec["alertType"].(map[string]any)
+			if alertType["probeType"] == nil {
+				continue
+			}
+			sent = true
+			if spec["evaluationSchedule"] != nil {
+				t.Errorf("%s: a spec sends evaluationSchedule with probeType", name)
+			}
+		}
+	}
+	if !sent {
+		t.Error("no generated spec sends probeType")
+	}
+	// An entry whose copy adds nothing, such as an alert type whose open values only the sameGroup
+	// plan holds back, must not stop the offline sweep before the operators of the analytics types.
+	if coverage := string(out.files["internal/controller/coralogix/v1beta1/alert_coverage_test.go"]); strings.Contains(coverage, "the value ANALYTICS_THRESHOLD_OPERATOR") {
+		t.Error("the offline sweep stopped before it sent every analytics operator")
+	}
+}
+
+// withNewAlertType adds the alert type probeType to the alert properties of the contract.
+func withNewAlertType(t *testing.T, spec []byte) []byte {
+	t.Helper()
+	var doc map[string]any
+	if err := yaml.Unmarshal(spec, &doc); err != nil {
+		t.Fatal(err)
+	}
+	schemas := doc["components"].(map[string]any)["schemas"].(map[string]any)
+	schemas["ProbeAlertType"] = map[string]any{"type": "object", "required": []any{"note"},
+		"properties": map[string]any{"note": map[string]any{"type": "string", "minLength": 1, "description": "A note."}}}
+	props := schemas["AlertDefProperties"].(map[string]any)
+	props["properties"].(map[string]any)["probeType"] = map[string]any{
+		"allOf": []any{map[string]any{"$ref": "#/components/schemas/ProbeAlertType"}}, "description": "Configuration for probe alerts"}
+	arm := map[string]any{"type": "object", "required": []any{"probeType"}}
+	oneOf := props["oneOf"].([]any)
+	none := oneOf[len(oneOf)-1].(map[string]any)
+	anyOf := none["not"].(map[string]any)["anyOf"].([]any)
+	none["not"].(map[string]any)["anyOf"] = append(anyOf, arm)
+	props["oneOf"] = append(append(oneOf[:len(oneOf)-1:len(oneOf)-1], arm), none)
+	out, err := yaml.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}

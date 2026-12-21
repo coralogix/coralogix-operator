@@ -156,7 +156,6 @@ var thingCoverageSpecs = []thingCoverageSpec{
   "kind": "standard",
   "priority": "pagerDutyIncidents",
   "quota": 1,
-  "ratio": 1,
   "buckets": [
     "1.5",
     2

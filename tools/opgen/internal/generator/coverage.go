@@ -51,9 +51,14 @@ type coverage struct {
 	// untestable holds the reason of each value that the untestable knob of the contract skips.
 	untestable map[coverageKey]string
 	// whenNamed holds the keys that a when entry of e2e.yaml names.
-	whenNamed   map[coverageKey]bool
-	owner       map[*crType]string // the contract component of each struct
-	whens       []*whenEntry
+	whenNamed map[coverageKey]bool
+	owner     map[*crType]string // the contract component of each struct
+	whens     []*whenEntry
+	// gates holds the onlyWithChoices lines of e2e.yaml.
+	gates []*choiceGate
+	// spent holds the when entries, by index, whose copy added nothing in the running sweep: the
+	// open values that they count cannot be sent, so the planner passes them over.
+	spent       map[int]bool
 	coupled     map[string]bool // the CR paths that a when entry matches
 	coupledKeys map[coverageKey]bool
 	// live holds the keys that a test can reach: the ones that are not only below a skipped arm.
@@ -86,9 +91,10 @@ func newCoverage(d *kindData, file *e2eFile) (*coverage, error) {
 		return nil, err
 	}
 	c.markCoupledKeys(d.Spec)
-	if err := c.checkWhenCoverage(); err != nil {
-		return nil, err
-	}
+	// when entries are rules for the values and arms that they name. Each other value or arm of a
+	// field that an entry matches gets an entry of its own that sets nothing, so a new contract value
+	// or arm needs no new line: the sweep sends it with the base values.
+	c.whens = append(c.aloneEntries(d.Spec), c.whens...)
 	return c, nil
 }
 
@@ -240,9 +246,8 @@ func (c *coverage) offlineSweep(v *sampleValues, d *kindData) ([]sweepCopy, []st
 	if len(c.fileSkipped) == 0 {
 		return nil, nil, nil
 	}
-	skipped, live, covered, whens := maps.Clone(c.skipped), c.live, maps.Clone(c.covered), c.whens
-	defer func() { c.skipped, c.live, c.covered, c.whens = skipped, live, covered, whens }()
-	c.whens = append(c.aloneEntries(d.Spec), whens...)
+	skipped, live, covered := maps.Clone(c.skipped), c.live, maps.Clone(c.covered)
+	defer func() { c.skipped, c.live, c.covered = skipped, live, covered }()
 	for key := range c.fileSkipped {
 		delete(c.skipped, key)
 	}
@@ -462,6 +467,7 @@ func (c *coverage) pickArm(t *crType, g model.OneOfGroup, allowed func(arm strin
 		if i := slices.IndexFunc(t.Fields, func(f *crField) bool { return f.API == arm }); i >= 0 {
 			score += c.openBelow(t.Fields[i], map[*crType]bool{})
 		}
+		score += c.gateOpen(key)
 		if score > bestScore {
 			best, bestScore = arm, score
 		}
@@ -509,36 +515,59 @@ func (c *coverage) sweep(v *sampleValues, d *kindData) ([][]sweepCopy, error) {
 		copiesPerStep, stepLimit = 1, maxSweepSteps*maxCopiesPerStep
 	}
 	var steps [][]sweepCopy
+	c.spent = map[int]bool{}
+	defer func() { c.spent = nil }()
 	for len(c.missing()) != 0 {
 		if len(steps) == stepLimit {
 			return nil, &shapeError{code: codeE2ECoverageMissing, path: e2eFileName, msg: fmt.Sprintf("the sweep did not finish in %d steps", stepLimit)}
 		}
 		c.extra = 0
 		var step []sweepCopy
+		spent := false
 		for len(step) < copiesPerStep {
 			before := len(c.covered)
-			global, items := c.planCopy()
+			global, items, used := c.planCopy()
 			trial, extra := c.snapshot(), c.extra
 			spec, keys, lines, err := v.sweepCopy(d, global, items)
 			if err != nil {
 				return nil, err
 			}
 			// A copy whose own values match a when entry that it did not plan, such as the default arm
-			// of a coupled field, takes the data of that entry, as the full spec does.
-			if matched := c.matchedEntries(spec); !global.conflicts(matched) && !global.holds(matched) {
+			// of a coupled field, takes the data of that entry, as the full spec does. A field that an
+			// onlyWithChoices line allows only with arms that the copy does not take is left out. Both
+			// read the finished copy, so the copy is made again, without what the first one recorded.
+			for range 3 {
+				matched, closed := c.matchedEntries(spec), closedGates(c.gates, spec)
+				merge := !global.conflicts(matched) && !global.holds(matched)
+				if !merge && len(closed) == 0 {
+					break
+				}
 				c.restore(trial)
 				c.extra = extra
-				global.merge(matched)
+				if merge {
+					global.merge(matched)
+				}
+				for path := range closed {
+					v.gatedOut[path] = true
+				}
 				if spec, keys, lines, err = v.sweepCopy(d, global, items); err != nil {
 					return nil, err
 				}
 			}
+			v.gatedOut = map[string]bool{}
 			if len(c.covered) == before {
+				for index := range used {
+					c.spent[index] = true
+				}
+				spent = len(used) != 0
 				break
 			}
 			step = append(step, sweepCopy{spec: spec, keys: keys, lines: lines})
 		}
 		if len(step) == 0 {
+			if spent {
+				continue // the entries of the copy are passed over now: plan the step again
+			}
 			break // the rest cannot be sent: the guard names it
 		}
 		steps = append(steps, step)

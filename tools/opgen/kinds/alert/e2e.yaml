@@ -68,9 +68,9 @@ when:
   # The API rejects webhooks on a DataPrime alert: it notifies through Cases only.
   - match: {alertType: [dataprimeResultCount, dataprimeThreshold]}
     set: {notificationGroup.webhooks: []}
-  # The API takes evaluationSchedule only on a DataPrime alert.
-  - match: {alertType: [logsImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, tracingImmediate, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold]}
-    set: {enabled: true, evaluationSchedule: null}
+# The API takes evaluationSchedule only on a DataPrime alert.
+onlyWithChoices:
+  evaluationSchedule: [dataprimeResultCount, dataprimeThreshold]
 minimal:
   alertType:
     logsImmediate:

@@ -11,7 +11,6 @@ import (
 
 // Issue codes of the when key of e2e.yaml.
 const (
-	codeE2EWhenMissing  = "E2E_WHEN_MISSING"
 	codeE2EWhenUnused   = "E2E_WHEN_UNUSED"
 	codeE2EWhenConflict = "E2E_WHEN_CONFLICT"
 	codeE2EWhenInvalid  = "E2E_WHEN_INVALID"
@@ -270,33 +269,10 @@ func (c *coverage) parseChoice(f *crField, path string, raw any, where string) (
 	return choice, nil
 }
 
-// checkWhenCoverage fails when a coupled path has an accepted value or arm that no entry names and no skip covers.
-func (c *coverage) checkWhenCoverage() error {
-	named := map[coverageKey]bool{}
-	for _, entry := range c.whens {
-		for _, choice := range entry.choices {
-			for _, option := range choice.options {
-				named[option.key] = true
-			}
-		}
-	}
-	var missing []string
-	for _, key := range c.universe {
-		if c.coupledKeys[key] && c.live[key] && !named[key] && !c.skipped[key] {
-			missing = append(missing, c.label[key])
-		}
-	}
-	if len(missing) == 0 {
-		return nil
-	}
-	return &shapeError{code: codeE2EWhenMissing, path: e2eFileName,
-		msg: fmt.Sprintf("a when entry matches the field of %d accepted values or arms below, so each one needs its own when entry or a skip:\n  %s", len(missing), strings.Join(missing, "\n  "))}
-}
-
-// aloneEntries gives each value or arm that e2e.yaml skips at a field that a when entry matches,
-// and that no entry names, an entry of its own that sets nothing. Only the offline sweep uses them:
-// such a value needs no data of the live API, and the offline test and the upgrade dry run, which
-// read the offline copies, still check it.
+// aloneEntries gives each accepted value or arm of a field that a when entry matches, and that no
+// entry names, an entry of its own that sets nothing. The sweep picks whole entries at such a field,
+// so these entries let it send the other values with the base values of the spec. A skipped value
+// gets one too: only the offline sweep, which lifts the skips, takes it.
 func (c *coverage) aloneEntries(root *crType) []*whenEntry {
 	next := 0
 	for _, entry := range c.whens {
@@ -312,14 +288,14 @@ func (c *coverage) aloneEntries(root *crType) []*whenEntry {
 		switch {
 		case field.enum != nil && field.typ != nil && field.typ.Kind == model.Enum:
 			for _, v := range field.enum.Values {
-				if key := (coverageKey{"enum", field.enum.schema, v.sent()}); v.API != enumZero(field) && c.fileSkipped[key] && !c.whenNamed[key] {
+				if key := (coverageKey{"enum", field.enum.schema, v.sent()}); v.API != enumZero(field) && !c.whenNamed[key] {
 					names = append(names, v.Name)
 				}
 			}
 		case field.object != nil:
 			for _, g := range field.object.groups {
 				for _, arm := range g.Arms {
-					if key := (coverageKey{"arm", c.owner[field.object], arm}); c.fileSkipped[key] && !c.whenNamed[key] {
+					if key := (coverageKey{"arm", c.owner[field.object], arm}); !c.whenNamed[key] {
 						names = append(names, armJSON(field.object, arm))
 					}
 				}
@@ -445,6 +421,7 @@ func (c *coverage) choose(entry *whenEntry, planned map[coverageKey]bool) (assig
 			if option.field != nil {
 				score += c.openBelow(option.field, map[*crType]bool{})
 			}
+			score += c.gateOpen(option.key)
 			if score > best {
 				picked, best = option, score
 			}
@@ -457,7 +434,7 @@ func (c *coverage) choose(entry *whenEntry, planned map[coverageKey]bool) (assig
 			assign.armNames[choice.path] = picked.name
 			// Automatic arm choice is off at a coupled path, so the entry is the only way to reach the
 			// values below its arm. Keep it in play while any of them is open.
-			below += c.openBelow(picked.field, map[*crType]bool{})
+			below += c.openBelow(picked.field, map[*crType]bool{}) + c.gateOpen(picked.key)
 		} else {
 			assign.values[choice.path] = picked.name
 		}
@@ -480,16 +457,16 @@ func (c *coverage) choose(entry *whenEntry, planned map[coverageKey]bool) (assig
 // planCopy picks the entries that one copy applies. It takes the entry with the most open keys
 // first, and skips an entry that forces another value than one already chosen: that entry waits
 // for a later copy. An entry in a list gets its own item.
-func (c *coverage) planCopy() (global *overlay, items map[string][]*overlay) {
+func (c *coverage) planCopy() (global *overlay, items map[string][]*overlay, used map[int]bool) {
 	global, items = newOverlay(), map[string][]*overlay{}
 	planned := map[coverageKey]bool{}
-	used := map[int]bool{}
+	used = map[int]bool{}
 	for {
 		var best *whenEntry
 		var bestAssign *overlay
 		bestOpen := 0
 		for _, entry := range c.whens {
-			if used[entry.index] {
+			if used[entry.index] || c.spent[entry.index] {
 				continue
 			}
 			assign, open, ok := c.choose(entry, planned)
@@ -511,7 +488,7 @@ func (c *coverage) planCopy() (global *overlay, items map[string][]*overlay) {
 			best, bestAssign, bestOpen = entry, assign, open
 		}
 		if best == nil {
-			return global, items
+			return global, items, used
 		}
 		used[best.index] = true
 		for _, choice := range best.choices {
