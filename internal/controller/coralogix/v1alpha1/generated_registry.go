@@ -297,5 +297,29 @@ func GeneratedValidateOnlyKinds(clientSet *cxsdk.ClientSet) []validateonly.Kind 
 				Client: clientSet.IPAccess(),
 			}).CheckWrite,
 		},
+		{
+			Object: func() client.Object { return &coralogixv1alpha1.ProductAnalyticsSettings{} },
+			Check: (&ProductAnalyticsSettingsReconciler{
+				Client: clientSet.ProductAnalyticsSettings(),
+			}).CheckWrite,
+		},
+		{
+			Object: func() client.Object { return &coralogixv1alpha1.SavedFunnel{} },
+			Check: (&SavedFunnelReconciler{
+				Client: clientSet.ProductAnalyticsFunnels(),
+			}).CheckWrite,
+		},
+		{
+			Object: func() client.Object { return &coralogixv1alpha1.SavedHeatmap{} },
+			Check: (&SavedHeatmapReconciler{
+				Client: clientSet.ProductAnalyticsHeatmaps(),
+			}).CheckWrite,
+		},
+		{
+			Object: func() client.Object { return &coralogixv1alpha1.SavedPathway{} },
+			Check: (&SavedPathwayReconciler{
+				Client: clientSet.ProductAnalyticsPathways(),
+			}).CheckWrite,
+		},
 	}
 }

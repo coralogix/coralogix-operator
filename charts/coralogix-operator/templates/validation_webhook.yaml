@@ -154,6 +154,10 @@ webhooks:
           - UPDATE
         resources:
           - ipaccesses
+          - productanalyticssettings
+          - savedfunnels
+          - savedheatmaps
+          - savedpathways
         scope: Namespaced
       # END generated kinds
 {{- end }}
