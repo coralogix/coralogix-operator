@@ -877,6 +877,185 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "phantomMode": false,
   "priority": "p1",
   "alertType": {
+    "metricThreshold": {
+      "evaluationDelayMs": 60000,
+      "metricFilter": {
+        "promql": "avg_over_time(metric_name[5m]) \u003e 10"
+      },
+      "missingValues": {
+        "replaceWithZero": true
+      },
+      "noDataPolicy": {
+        "autoRetireSeconds": 60,
+        "state": "keepLast"
+      },
+      "rules": [
+        {
+          "condition": {
+            "conditionType": "lessThanOrEquals",
+            "forOverPct": 80,
+            "ofTheLast": {
+              "specificValue": "5m"
+            },
+            "threshold": 100
+          },
+          "override": {
+            "priority": "p1"
+          }
+        },
+        {
+          "condition": {
+            "conditionType": "lessThanOrEquals",
+            "forOverPct": 80,
+            "ofTheLast": {
+              "specificValue": "10m"
+            },
+            "threshold": 100
+          },
+          "override": {
+            "priority": "p2"
+          }
+        },
+        {
+          "condition": {
+            "conditionType": "lessThanOrEquals",
+            "forOverPct": 80,
+            "ofTheLast": {
+              "specificValue": "15m"
+            },
+            "threshold": 100
+          },
+          "override": {
+            "priority": "p3"
+          }
+        },
+        {
+          "condition": {
+            "conditionType": "lessThanOrEquals",
+            "forOverPct": 80,
+            "ofTheLast": {
+              "specificValue": "20m"
+            },
+            "threshold": 100
+          },
+          "override": {
+            "priority": "p4"
+          }
+        }
+      ],
+      "undetectedValuesManagement": {
+        "autoRetireTimeframe": "2h",
+        "triggerUndetectedValues": true
+      }
+    }
+  }
+}`,
+		expect: []string{
+			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
+			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
+			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
+			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
+			"\"integrationId\":",
+			"\"ALERT_DEF_PRIORITY_P1\"",
+			"\"ALERT_DEF_PRIORITY_P2\"",
+			"\"ALERT_DEF_PRIORITY_P3\"",
+			"\"ALERT_DEF_PRIORITY_P4\"",
+			"\"metricThreshold\":",
+			"\"NO_DATA_POLICY_STATE_KEEP_LAST\"",
+			"\"AUTO_RETIRE_TIMEFRAME_HOURS_2\"",
+			"\"metricTimeWindowSpecificValue\":",
+			"\"METRIC_TIME_WINDOW_VALUE_MINUTES_5\"",
+			"\"METRIC_TIME_WINDOW_VALUE_MINUTES_10\"",
+			"\"METRIC_TIME_WINDOW_VALUE_MINUTES_15\"",
+			"\"METRIC_TIME_WINDOW_VALUE_MINUTES_20\"",
+			"\"replaceWithZero\":",
+			"\"METRIC_THRESHOLD_CONDITION_TYPE_LESS_THAN_OR_EQUALS\"",
+		},
+	},
+	{
+		name: "step 1 copy 5",
+		spec: `{
+  "caseSettings": {
+    "autoResolveMode": "enabled",
+    "destinations": [
+      {
+        "condition": "true",
+        "connector": {
+          "resourceRef": {
+            "name": "connector-sample"
+          }
+        },
+        "preset": {
+          "backendRef": {
+            "id": "preset_system_generic_https_cases_empty"
+          }
+        }
+      }
+    ],
+    "enrichmentQueries": [
+      {
+        "query": "source logs | limit 1",
+        "type": "dataprime"
+      }
+    ],
+    "overrides": {
+      "kpi": {
+        "thresholds": [
+          {
+            "enabled": true,
+            "priority": "p1",
+            "threshold": "300s",
+            "type": "timeToAcknowledge"
+          }
+        ]
+      },
+      "priorityEscalation": {
+        "enabled": true,
+        "rules": [
+          {
+            "fromPriority": "p3",
+            "period": "36000s",
+            "toPriority": "p2"
+          }
+        ]
+      }
+    }
+  },
+  "description": "Alert description",
+  "enabled": true,
+  "entityLabels": {
+    "key": "sample-entity-labels"
+  },
+  "incidentsSettings": {
+    "notifyOn": "triggeredAndResolved",
+    "retriggeringPeriod": {
+      "minutes": 10
+    }
+  },
+  "name": "alert-sample",
+  "notificationGroup": {
+    "webhooks": [
+      {
+        "integration": {
+          "integrationRef": {
+            "resourceRef": {
+              "name": "webhook-sample"
+            }
+          }
+        },
+        "notifyOn": "triggeredAndResolved",
+        "retriggeringPeriod": {
+          "minutes": 10
+        }
+      }
+    ]
+  },
+  "phantomMode": false,
+  "priority": "p1",
+  "alertType": {
     "tracingThreshold": {
       "notificationPayloadFilter": [
         "obj.field"
@@ -990,7 +1169,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 1 copy 5",
+		name: "step 1 copy 6",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -1127,188 +1306,6 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 1 copy 6",
-		spec: `{
-  "caseSettings": {
-    "autoResolveMode": "enabled",
-    "destinations": [
-      {
-        "condition": "true",
-        "connector": {
-          "resourceRef": {
-            "name": "connector-sample"
-          }
-        },
-        "preset": {
-          "backendRef": {
-            "id": "preset_system_generic_https_cases_empty"
-          }
-        }
-      }
-    ],
-    "enrichmentQueries": [
-      {
-        "query": "source logs | limit 1",
-        "type": "dataprime"
-      }
-    ],
-    "overrides": {
-      "kpi": {
-        "thresholds": [
-          {
-            "enabled": true,
-            "priority": "p1",
-            "threshold": "300s",
-            "type": "timeToAcknowledge"
-          }
-        ]
-      },
-      "priorityEscalation": {
-        "enabled": true,
-        "rules": [
-          {
-            "fromPriority": "p3",
-            "period": "36000s",
-            "toPriority": "p2"
-          }
-        ]
-      }
-    }
-  },
-  "description": "Alert description",
-  "enabled": true,
-  "entityLabels": {
-    "key": "sample-entity-labels"
-  },
-  "incidentsSettings": {
-    "notifyOn": "triggeredAndResolved",
-    "retriggeringPeriod": {
-      "minutes": 10
-    }
-  },
-  "name": "alert-sample",
-  "notificationGroup": {
-    "webhooks": [
-      {
-        "integration": {
-          "integrationRef": {
-            "resourceRef": {
-              "name": "webhook-sample"
-            }
-          }
-        },
-        "notifyOn": "triggeredAndResolved",
-        "retriggeringPeriod": {
-          "minutes": 10
-        }
-      }
-    ]
-  },
-  "phantomMode": false,
-  "priority": "p1",
-  "alertType": {
-    "logsTimeRelativeThreshold": {
-      "evaluationDelayMs": 60000,
-      "ignoreInfinity": true,
-      "logsFilter": {
-        "simpleFilter": {
-          "labelFilters": {
-            "applicationName": [
-              {
-                "operation": "includes",
-                "value": "my-app"
-              }
-            ],
-            "severity": [
-              "debug"
-            ],
-            "subsystemName": [
-              {
-                "operation": "includes",
-                "value": "my-app"
-              }
-            ]
-          },
-          "luceneQuery": "sample-lucene-query"
-        }
-      },
-      "notificationPayloadFilter": [
-        "obj.field"
-      ],
-      "rules": [
-        {
-          "condition": {
-            "comparedTo": "sameHourYesterday",
-            "conditionType": "lessThan",
-            "threshold": 1
-          },
-          "override": {
-            "priority": "p1"
-          }
-        },
-        {
-          "condition": {
-            "comparedTo": "sameHourLastWeek",
-            "conditionType": "lessThan",
-            "threshold": 1
-          },
-          "override": {
-            "priority": "p2"
-          }
-        },
-        {
-          "condition": {
-            "comparedTo": "yesterday",
-            "conditionType": "lessThan",
-            "threshold": 1
-          },
-          "override": {
-            "priority": "p3"
-          }
-        },
-        {
-          "condition": {
-            "comparedTo": "sameDayLastWeek",
-            "conditionType": "lessThan",
-            "threshold": 1
-          },
-          "override": {
-            "priority": "p4"
-          }
-        }
-      ],
-      "undetectedValuesManagement": {
-        "autoRetireTimeframe": "2h",
-        "triggerUndetectedValues": true
-      }
-    }
-  }
-}`,
-		expect: []string{
-			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
-			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
-			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
-			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
-			"\"integrationId\":",
-			"\"ALERT_DEF_PRIORITY_P1\"",
-			"\"ALERT_DEF_PRIORITY_P2\"",
-			"\"ALERT_DEF_PRIORITY_P3\"",
-			"\"ALERT_DEF_PRIORITY_P4\"",
-			"\"logsTimeRelativeThreshold\":",
-			"\"LOG_FILTER_OPERATION_TYPE_INCLUDES\"",
-			"\"LOG_SEVERITY_DEBUG\"",
-			"\"AUTO_RETIRE_TIMEFRAME_HOURS_2\"",
-			"\"LOGS_TIME_RELATIVE_COMPARED_TO_SAME_HOUR_YESTERDAY\"",
-			"\"LOGS_TIME_RELATIVE_COMPARED_TO_SAME_HOUR_LAST_WEEK\"",
-			"\"LOGS_TIME_RELATIVE_COMPARED_TO_YESTERDAY\"",
-			"\"LOGS_TIME_RELATIVE_COMPARED_TO_SAME_DAY_LAST_WEEK\"",
-			"\"LOGS_TIME_RELATIVE_CONDITION_TYPE_LESS_THAN\"",
-		},
-	},
-	{
 		name: "step 1 copy 7",
 		spec: `{
   "caseSettings": {
@@ -1389,238 +1386,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "phantomMode": false,
   "priority": "p1",
   "alertType": {
-    "metricAnomaly": {
-      "anomalyAlertSettings": {
-        "percentageOfDeviation": 1
-      },
-      "evaluationDelayMs": 60000,
-      "metricFilter": {
-        "promql": "avg_over_time(metric_name[5m]) \u003e 10"
-      },
-      "rules": [
-        {
-          "condition": {
-            "conditionType": "lessThanUsual",
-            "forOverPct": 20,
-            "minNonNullValuesPct": 10,
-            "ofTheLast": {
-              "specificValue": "5m"
-            },
-            "threshold": 10
-          }
-        }
-      ]
-    }
-  }
-}`,
-		expect: []string{
-			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
-			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
-			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
-			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
-			"\"integrationId\":",
-			"\"ALERT_DEF_PRIORITY_P1\"",
-			"\"metricAnomaly\":",
-			"\"METRIC_ANOMALY_CONDITION_TYPE_LESS_THAN_USUAL\"",
-			"\"metricTimeWindowSpecificValue\":",
-			"\"METRIC_TIME_WINDOW_VALUE_MINUTES_5\"",
-		},
-	},
-	{
-		name: "step 1 copy 8",
-		spec: `{
-  "caseSettings": {
-    "autoResolveMode": "enabled",
-    "destinations": [
-      {
-        "condition": "true",
-        "connector": {
-          "resourceRef": {
-            "name": "connector-sample"
-          }
-        },
-        "preset": {
-          "backendRef": {
-            "id": "preset_system_generic_https_cases_empty"
-          }
-        }
-      }
-    ],
-    "enrichmentQueries": [
-      {
-        "query": "source logs | limit 1",
-        "type": "dataprime"
-      }
-    ],
-    "overrides": {
-      "kpi": {
-        "thresholds": [
-          {
-            "enabled": true,
-            "priority": "p1",
-            "threshold": "300s",
-            "type": "timeToAcknowledge"
-          }
-        ]
-      },
-      "priorityEscalation": {
-        "enabled": true,
-        "rules": [
-          {
-            "fromPriority": "p3",
-            "period": "36000s",
-            "toPriority": "p2"
-          }
-        ]
-      }
-    }
-  },
-  "description": "Alert description",
-  "enabled": true,
-  "entityLabels": {
-    "key": "sample-entity-labels"
-  },
-  "incidentsSettings": {
-    "notifyOn": "triggeredAndResolved",
-    "retriggeringPeriod": {
-      "minutes": 10
-    }
-  },
-  "name": "alert-sample",
-  "notificationGroup": {
-    "webhooks": []
-  },
-  "phantomMode": false,
-  "priority": "p1",
-  "alertType": {
-    "analyticsResultCount": {
-      "dataprimeQuery": {
-        "query": "source logs | groupby $l.applicationName aggregate count() as errors"
-      },
-      "evaluationDelayMs": 300000,
-      "evaluationPeriodMinutes": 10,
-      "noDataPolicy": {
-        "autoRetireSeconds": 60,
-        "state": "keepLast"
-      },
-      "operator": "lessThan",
-      "rules": [
-        {
-          "condition": {
-            "countThreshold": 10,
-            "expression": "errors \u003e 100"
-          },
-          "override": {
-            "priority": "p1"
-          }
-        }
-      ],
-      "timeframeMinutes": 60
-    }
-  }
-}`,
-		expect: []string{
-			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
-			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
-			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
-			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
-			"\"ALERT_DEF_PRIORITY_P1\"",
-			"\"analyticsResultCount\":",
-			"\"NO_DATA_POLICY_STATE_KEEP_LAST\"",
-			"\"ANALYTICS_THRESHOLD_OPERATOR_LESS_THAN\"",
-		},
-	},
-	{
-		name: "step 1 copy 9",
-		spec: `{
-  "caseSettings": {
-    "autoResolveMode": "enabled",
-    "destinations": [
-      {
-        "condition": "true",
-        "connector": {
-          "resourceRef": {
-            "name": "connector-sample"
-          }
-        },
-        "preset": {
-          "backendRef": {
-            "id": "preset_system_generic_https_cases_empty"
-          }
-        }
-      }
-    ],
-    "enrichmentQueries": [
-      {
-        "query": "source logs | limit 1",
-        "type": "dataprime"
-      }
-    ],
-    "overrides": {
-      "kpi": {
-        "thresholds": [
-          {
-            "enabled": true,
-            "priority": "p1",
-            "threshold": "300s",
-            "type": "timeToAcknowledge"
-          }
-        ]
-      },
-      "priorityEscalation": {
-        "enabled": true,
-        "rules": [
-          {
-            "fromPriority": "p3",
-            "period": "36000s",
-            "toPriority": "p2"
-          }
-        ]
-      }
-    }
-  },
-  "description": "Alert description",
-  "enabled": true,
-  "entityLabels": {
-    "key": "sample-entity-labels"
-  },
-  "incidentsSettings": {
-    "notifyOn": "triggeredAndResolved",
-    "retriggeringPeriod": {
-      "minutes": 10
-    }
-  },
-  "name": "alert-sample",
-  "notificationGroup": {
-    "webhooks": [
-      {
-        "integration": {
-          "integrationRef": {
-            "resourceRef": {
-              "name": "webhook-sample"
-            }
-          }
-        },
-        "notifyOn": "triggeredAndResolved",
-        "retriggeringPeriod": {
-          "minutes": 10
-        }
-      }
-    ]
-  },
-  "phantomMode": false,
-  "priority": "p1",
-  "alertType": {
-    "logsAnomaly": {
-      "anomalyAlertSettings": {
-        "percentageOfDeviation": 1
-      },
+    "logsThreshold": {
       "evaluationDelayMs": 60000,
       "logsFilter": {
         "simpleFilter": {
@@ -1644,1117 +1410,21 @@ var alertCoverageSpecs = []alertCoverageSpec{
           "luceneQuery": "sample-lucene-query"
         }
       },
-      "notificationPayloadFilter": [
-        "obj.field"
-      ],
-      "rules": [
-        {
-          "condition": {
-            "conditionType": "moreThanUsual",
-            "minimumThreshold": 10,
-            "timeWindow": {
-              "specificValue": "1h"
-            }
-          }
-        }
-      ]
-    }
-  }
-}`,
-		expect: []string{
-			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
-			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
-			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
-			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
-			"\"integrationId\":",
-			"\"ALERT_DEF_PRIORITY_P1\"",
-			"\"logsAnomaly\":",
-			"\"LOG_FILTER_OPERATION_TYPE_INCLUDES\"",
-			"\"LOG_SEVERITY_DEBUG\"",
-			"\"LOGS_TIME_WINDOW_VALUE_HOUR_1\"",
-		},
-	},
-	{
-		name: "step 1 copy 10",
-		spec: `{
-  "caseSettings": {
-    "autoResolveMode": "enabled",
-    "destinations": [
-      {
-        "condition": "true",
-        "connector": {
-          "resourceRef": {
-            "name": "connector-sample"
-          }
-        },
-        "preset": {
-          "backendRef": {
-            "id": "preset_system_generic_https_cases_empty"
-          }
-        }
-      }
-    ],
-    "enrichmentQueries": [
-      {
-        "query": "source logs | limit 1",
-        "type": "dataprime"
-      }
-    ],
-    "overrides": {
-      "kpi": {
-        "thresholds": [
-          {
-            "enabled": true,
-            "priority": "p1",
-            "threshold": "300s",
-            "type": "timeToAcknowledge"
-          }
-        ]
-      },
-      "priorityEscalation": {
-        "enabled": true,
-        "rules": [
-          {
-            "fromPriority": "p3",
-            "period": "36000s",
-            "toPriority": "p2"
-          }
-        ]
-      }
-    }
-  },
-  "description": "Alert description",
-  "enabled": true,
-  "entityLabels": {
-    "key": "sample-entity-labels"
-  },
-  "incidentsSettings": {
-    "notifyOn": "triggeredAndResolved",
-    "retriggeringPeriod": {
-      "minutes": 10
-    }
-  },
-  "name": "alert-sample",
-  "notificationGroup": {
-    "webhooks": [
-      {
-        "integration": {
-          "integrationRef": {
-            "resourceRef": {
-              "name": "webhook-sample"
-            }
-          }
-        },
-        "notifyOn": "triggeredAndResolved",
-        "retriggeringPeriod": {
-          "minutes": 10
-        }
-      }
-    ]
-  },
-  "phantomMode": false,
-  "priority": "p1",
-  "alertType": {
-    "logsNewValue": {
-      "logsFilter": {
-        "simpleFilter": {
-          "labelFilters": {
-            "applicationName": [
-              {
-                "operation": "includes",
-                "value": "my-app"
-              }
-            ],
-            "severity": [
-              "debug"
-            ],
-            "subsystemName": [
-              {
-                "operation": "includes",
-                "value": "my-app"
-              }
-            ]
-          },
-          "luceneQuery": "sample-lucene-query"
-        }
-      },
-      "notificationPayloadFilter": [
-        "obj.field"
-      ],
-      "rules": [
-        {
-          "condition": {
-            "keypathToTrack": "metadata.field",
-            "timeWindow": {
-              "specificValue": "24h"
-            }
-          }
-        }
-      ]
-    }
-  }
-}`,
-		expect: []string{
-			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
-			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
-			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
-			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
-			"\"integrationId\":",
-			"\"ALERT_DEF_PRIORITY_P1\"",
-			"\"logsNewValue\":",
-			"\"LOG_FILTER_OPERATION_TYPE_INCLUDES\"",
-			"\"LOG_SEVERITY_DEBUG\"",
-			"\"LOGS_NEW_VALUE_TIME_WINDOW_VALUE_HOURS_24\"",
-		},
-	},
-	{
-		name: "step 2 copy 1",
-		spec: `{
-  "caseSettings": {
-    "autoResolveMode": "enabled",
-    "destinations": [
-      {
-        "condition": "true",
-        "connector": {
-          "resourceRef": {
-            "name": "connector-sample"
-          }
-        },
-        "preset": {
-          "backendRef": {
-            "id": "preset_system_generic_https_cases_empty"
-          }
-        }
-      }
-    ],
-    "enrichmentQueries": [
-      {
-        "query": "source logs | limit 1",
-        "type": "dataprime"
-      }
-    ],
-    "overrides": {
-      "kpi": {
-        "thresholds": [
-          {
-            "enabled": true,
-            "priority": "p1",
-            "threshold": "300s",
-            "type": "timeToAcknowledge"
-          }
-        ]
-      },
-      "priorityEscalation": {
-        "enabled": true,
-        "rules": [
-          {
-            "fromPriority": "p3",
-            "period": "36000s",
-            "toPriority": "p2"
-          }
-        ]
-      }
-    }
-  },
-  "description": "Alert description",
-  "enabled": true,
-  "entityLabels": {
-    "key": "sample-entity-labels"
-  },
-  "incidentsSettings": {
-    "notifyOn": "triggeredAndResolved",
-    "retriggeringPeriod": {
-      "minutes": 10
-    }
-  },
-  "name": "alert-sample",
-  "notificationGroup": {
-    "webhooks": []
-  },
-  "phantomMode": false,
-  "priority": "p1",
-  "alertType": {
-    "analyticsThreshold": {
-      "dataprimeQuery": {
-        "query": "source logs | filter $m.severity == Severity.ERROR | aggregate count() as errors"
-      },
-      "evaluationDelayMs": 300000,
-      "evaluationPeriodMinutes": 10,
       "noDataPolicy": {
         "autoRetireSeconds": 60,
         "state": "noData"
       },
-      "operator": "moreThanOrEquals",
-      "rules": [
-        {
-          "condition": {
-            "threshold": 100
-          },
-          "override": {
-            "priority": "p1"
-          }
-        }
-      ],
-      "targetColumn": "errors",
-      "timeframeMinutes": 60,
-      "useRowsAsPermutations": true
-    }
-  }
-}`,
-		expect: []string{
-			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
-			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
-			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
-			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
-			"\"ALERT_DEF_PRIORITY_P1\"",
-			"\"analyticsThreshold\":",
-			"\"NO_DATA_POLICY_STATE_NO_DATA\"",
-			"\"ANALYTICS_THRESHOLD_OPERATOR_MORE_THAN_OR_EQUALS\"",
-		},
-	},
-	{
-		name: "step 2 copy 2",
-		spec: `{
-  "caseSettings": {
-    "autoResolveMode": "enabled",
-    "destinations": [
-      {
-        "condition": "true",
-        "connector": {
-          "resourceRef": {
-            "name": "connector-sample"
-          }
-        },
-        "preset": {
-          "backendRef": {
-            "id": "preset_system_generic_https_cases_empty"
-          }
-        }
-      }
-    ],
-    "enrichmentQueries": [
-      {
-        "query": "source logs | limit 1",
-        "type": "dataprime"
-      }
-    ],
-    "overrides": {
-      "kpi": {
-        "thresholds": [
-          {
-            "enabled": true,
-            "priority": "p1",
-            "threshold": "300s",
-            "type": "timeToAcknowledge"
-          }
-        ]
-      },
-      "priorityEscalation": {
-        "enabled": true,
-        "rules": [
-          {
-            "fromPriority": "p3",
-            "period": "36000s",
-            "toPriority": "p2"
-          }
-        ]
-      }
-    }
-  },
-  "description": "Alert description",
-  "enabled": true,
-  "entityLabels": {
-    "key": "sample-entity-labels"
-  },
-  "incidentsSettings": {
-    "notifyOn": "triggeredAndResolved",
-    "retriggeringPeriod": {
-      "minutes": 10
-    }
-  },
-  "name": "alert-sample",
-  "notificationGroup": {
-    "webhooks": [
-      {
-        "integration": {
-          "integrationRef": {
-            "resourceRef": {
-              "name": "webhook-sample"
-            }
-          }
-        },
-        "notifyOn": "triggeredAndResolved",
-        "retriggeringPeriod": {
-          "minutes": 10
-        }
-      }
-    ]
-  },
-  "phantomMode": false,
-  "priority": "p1",
-  "alertType": {
-    "sloThreshold": {
-      "burnRate": {
-        "rules": [
-          {
-            "condition": {
-              "threshold": 1
-            },
-            "override": {
-              "priority": "p1"
-            }
-          }
-        ],
-        "type": {
-          "dual": {
-            "timeDuration": {
-              "duration": 1,
-              "unit": "hours"
-            }
-          }
-        }
-      },
-      "sloDefinition": {
-        "sloRef": {
-          "resourceRef": {
-            "name": "slo-sample"
-          }
-        }
-      }
-    }
-  }
-}`,
-		expect: []string{
-			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
-			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
-			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
-			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
-			"\"integrationId\":",
-			"\"ALERT_DEF_PRIORITY_P1\"",
-			"\"sloThreshold\":",
-			"\"burnRate\":",
-			"\"dual\":",
-			"\"DURATION_UNIT_HOURS\"",
-		},
-	},
-	{
-		name: "step 2 copy 3",
-		spec: `{
-  "caseSettings": {
-    "autoResolveMode": "enabled",
-    "destinations": [
-      {
-        "condition": "true",
-        "connector": {
-          "resourceRef": {
-            "name": "connector-sample"
-          }
-        },
-        "preset": {
-          "backendRef": {
-            "id": "preset_system_generic_https_cases_empty"
-          }
-        }
-      }
-    ],
-    "enrichmentQueries": [
-      {
-        "query": "source logs | limit 1",
-        "type": "dataprime"
-      }
-    ],
-    "overrides": {
-      "kpi": {
-        "thresholds": [
-          {
-            "enabled": true,
-            "priority": "p1",
-            "threshold": "300s",
-            "type": "timeToAcknowledge"
-          }
-        ]
-      },
-      "priorityEscalation": {
-        "enabled": true,
-        "rules": [
-          {
-            "fromPriority": "p3",
-            "period": "36000s",
-            "toPriority": "p2"
-          }
-        ]
-      }
-    }
-  },
-  "description": "Alert description",
-  "enabled": true,
-  "entityLabels": {
-    "key": "sample-entity-labels"
-  },
-  "incidentsSettings": {
-    "notifyOn": "triggeredAndResolved",
-    "retriggeringPeriod": {
-      "minutes": 10
-    }
-  },
-  "name": "alert-sample",
-  "notificationGroup": {
-    "webhooks": [
-      {
-        "integration": {
-          "integrationRef": {
-            "resourceRef": {
-              "name": "webhook-sample"
-            }
-          }
-        },
-        "notifyOn": "triggeredAndResolved",
-        "retriggeringPeriod": {
-          "minutes": 10
-        }
-      }
-    ]
-  },
-  "phantomMode": false,
-  "priority": "p1",
-  "alertType": {
-    "flow": {
-      "enforceSuppression": true,
-      "stages": [
-        {
-          "flowStagesType": {
-            "groups": [
-              {
-                "alertDefs": [
-                  {
-                    "alertRef": {
-                      "resourceRef": {
-                        "name": "alert-ref-sample"
-                      }
-                    },
-                    "not": true
-                  }
-                ],
-                "alertsOp": "or",
-                "nextOp": "or"
-              }
-            ]
-          },
-          "timeframeMs": 1,
-          "timeframeType": "upTo"
-        }
-      ]
-    }
-  }
-}`,
-		expect: []string{
-			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
-			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
-			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
-			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
-			"\"integrationId\":",
-			"\"ALERT_DEF_PRIORITY_P1\"",
-			"\"flow\":",
-			"\"ALERTS_OP_OR\"",
-			"\"NEXT_OP_OR\"",
-			"\"TIMEFRAME_TYPE_UP_TO\"",
-		},
-	},
-	{
-		name: "step 2 copy 4",
-		spec: `{
-  "caseSettings": {
-    "autoResolveMode": "enabled",
-    "destinations": [
-      {
-        "condition": "true",
-        "connector": {
-          "resourceRef": {
-            "name": "connector-sample"
-          }
-        },
-        "preset": {
-          "backendRef": {
-            "id": "preset_system_generic_https_cases_empty"
-          }
-        }
-      }
-    ],
-    "enrichmentQueries": [
-      {
-        "query": "source logs | limit 1",
-        "type": "dataprime"
-      }
-    ],
-    "overrides": {
-      "kpi": {
-        "thresholds": [
-          {
-            "enabled": true,
-            "priority": "p1",
-            "threshold": "300s",
-            "type": "timeToAcknowledge"
-          }
-        ]
-      },
-      "priorityEscalation": {
-        "enabled": true,
-        "rules": [
-          {
-            "fromPriority": "p3",
-            "period": "36000s",
-            "toPriority": "p2"
-          }
-        ]
-      }
-    }
-  },
-  "description": "Alert description",
-  "enabled": true,
-  "entityLabels": {
-    "key": "sample-entity-labels"
-  },
-  "incidentsSettings": {
-    "notifyOn": "triggeredAndResolved",
-    "retriggeringPeriod": {
-      "minutes": 10
-    }
-  },
-  "name": "alert-sample",
-  "notificationGroup": {
-    "webhooks": []
-  },
-  "phantomMode": false,
-  "priority": "p1",
-  "alertType": {
-    "analyticsResultCount": {
-      "dataprimeQuery": {
-        "query": "source logs | groupby $l.applicationName aggregate count() as errors"
-      },
-      "evaluationDelayMs": 300000,
-      "evaluationPeriodMinutes": 10,
-      "noDataPolicy": {
-        "autoRetireSeconds": 60,
-        "state": "ok"
-      },
-      "operator": "lessThanOrEquals",
-      "rules": [
-        {
-          "condition": {
-            "countThreshold": 10,
-            "expression": "errors \u003e 100"
-          },
-          "override": {
-            "priority": "p1"
-          }
-        }
-      ],
-      "timeframeMinutes": 60
-    }
-  }
-}`,
-		expect: []string{
-			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
-			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
-			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
-			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
-			"\"ALERT_DEF_PRIORITY_P1\"",
-			"\"analyticsResultCount\":",
-			"\"NO_DATA_POLICY_STATE_OK\"",
-			"\"ANALYTICS_THRESHOLD_OPERATOR_LESS_THAN_OR_EQUALS\"",
-		},
-	},
-	{
-		name: "step 2 copy 5",
-		spec: `{
-  "caseSettings": {
-    "autoResolveMode": "enabled",
-    "destinations": [
-      {
-        "condition": "true",
-        "connector": {
-          "resourceRef": {
-            "name": "connector-sample"
-          }
-        },
-        "preset": {
-          "backendRef": {
-            "id": "preset_system_generic_https_cases_empty"
-          }
-        }
-      }
-    ],
-    "enrichmentQueries": [
-      {
-        "query": "source logs | limit 1",
-        "type": "dataprime"
-      }
-    ],
-    "overrides": {
-      "kpi": {
-        "thresholds": [
-          {
-            "enabled": true,
-            "priority": "p1",
-            "threshold": "300s",
-            "type": "timeToAcknowledge"
-          }
-        ]
-      },
-      "priorityEscalation": {
-        "enabled": true,
-        "rules": [
-          {
-            "fromPriority": "p3",
-            "period": "36000s",
-            "toPriority": "p2"
-          }
-        ]
-      }
-    }
-  },
-  "description": "Alert description",
-  "enabled": true,
-  "entityLabels": {
-    "key": "sample-entity-labels"
-  },
-  "incidentsSettings": {
-    "notifyOn": "triggeredAndResolved",
-    "retriggeringPeriod": {
-      "minutes": 10
-    }
-  },
-  "name": "alert-sample",
-  "notificationGroup": {
-    "webhooks": []
-  },
-  "phantomMode": false,
-  "priority": "p1",
-  "alertType": {
-    "analyticsResultCount": {
-      "dataprimeQuery": {
-        "query": "source logs | groupby $l.applicationName aggregate count() as errors"
-      },
-      "evaluationDelayMs": 300000,
-      "evaluationPeriodMinutes": 10,
-      "noDataPolicy": {
-        "autoRetireSeconds": 60,
-        "state": "ok"
-      },
-      "operator": "equals",
-      "rules": [
-        {
-          "condition": {
-            "countThreshold": 10,
-            "expression": "errors \u003e 100"
-          },
-          "override": {
-            "priority": "p1"
-          }
-        }
-      ],
-      "timeframeMinutes": 60
-    }
-  }
-}`,
-		expect: []string{
-			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
-			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
-			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
-			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
-			"\"ALERT_DEF_PRIORITY_P1\"",
-			"\"analyticsResultCount\":",
-			"\"NO_DATA_POLICY_STATE_OK\"",
-			"\"ANALYTICS_THRESHOLD_OPERATOR_EQUALS\"",
-		},
-	},
-	{
-		name: "step 2 copy 6",
-		spec: `{
-  "caseSettings": {
-    "autoResolveMode": "enabled",
-    "destinations": [
-      {
-        "condition": "true",
-        "connector": {
-          "resourceRef": {
-            "name": "connector-sample"
-          }
-        },
-        "preset": {
-          "backendRef": {
-            "id": "preset_system_generic_https_cases_empty"
-          }
-        }
-      }
-    ],
-    "enrichmentQueries": [
-      {
-        "query": "source logs | limit 1",
-        "type": "dataprime"
-      }
-    ],
-    "overrides": {
-      "kpi": {
-        "thresholds": [
-          {
-            "enabled": true,
-            "priority": "p1",
-            "threshold": "300s",
-            "type": "timeToAcknowledge"
-          }
-        ]
-      },
-      "priorityEscalation": {
-        "enabled": true,
-        "rules": [
-          {
-            "fromPriority": "p3",
-            "period": "36000s",
-            "toPriority": "p2"
-          }
-        ]
-      }
-    }
-  },
-  "description": "Alert description",
-  "enabled": true,
-  "entityLabels": {
-    "key": "sample-entity-labels"
-  },
-  "incidentsSettings": {
-    "notifyOn": "triggeredAndResolved",
-    "retriggeringPeriod": {
-      "minutes": 10
-    }
-  },
-  "name": "alert-sample",
-  "notificationGroup": {
-    "webhooks": []
-  },
-  "phantomMode": false,
-  "priority": "p1",
-  "alertType": {
-    "analyticsResultCount": {
-      "dataprimeQuery": {
-        "query": "source logs | groupby $l.applicationName aggregate count() as errors"
-      },
-      "evaluationDelayMs": 300000,
-      "evaluationPeriodMinutes": 10,
-      "noDataPolicy": {
-        "autoRetireSeconds": 60,
-        "state": "ok"
-      },
-      "operator": "notEquals",
-      "rules": [
-        {
-          "condition": {
-            "countThreshold": 10,
-            "expression": "errors \u003e 100"
-          },
-          "override": {
-            "priority": "p1"
-          }
-        }
-      ],
-      "timeframeMinutes": 60
-    }
-  }
-}`,
-		expect: []string{
-			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
-			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
-			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
-			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
-			"\"ALERT_DEF_PRIORITY_P1\"",
-			"\"analyticsResultCount\":",
-			"\"NO_DATA_POLICY_STATE_OK\"",
-			"\"ANALYTICS_THRESHOLD_OPERATOR_NOT_EQUALS\"",
-		},
-	},
-	{
-		name: "step 2 copy 7",
-		spec: `{
-  "caseSettings": {
-    "autoResolveMode": "enabled",
-    "destinations": [
-      {
-        "condition": "true",
-        "connector": {
-          "resourceRef": {
-            "name": "connector-sample"
-          }
-        },
-        "preset": {
-          "backendRef": {
-            "id": "preset_system_generic_https_cases_empty"
-          }
-        }
-      }
-    ],
-    "enrichmentQueries": [
-      {
-        "query": "source logs | limit 1",
-        "type": "dataprime"
-      }
-    ],
-    "overrides": {
-      "kpi": {
-        "thresholds": [
-          {
-            "enabled": true,
-            "priority": "p1",
-            "threshold": "300s",
-            "type": "timeToAcknowledge"
-          }
-        ]
-      },
-      "priorityEscalation": {
-        "enabled": true,
-        "rules": [
-          {
-            "fromPriority": "p3",
-            "period": "36000s",
-            "toPriority": "p2"
-          }
-        ]
-      }
-    }
-  },
-  "description": "Alert description",
-  "enabled": true,
-  "entityLabels": {
-    "key": "sample-entity-labels"
-  },
-  "incidentsSettings": {
-    "notifyOn": "triggeredAndResolved",
-    "retriggeringPeriod": {
-      "minutes": 10
-    }
-  },
-  "name": "alert-sample",
-  "notificationGroup": {
-    "webhooks": [
-      {
-        "integration": {
-          "integrationRef": {
-            "resourceRef": {
-              "name": "webhook-sample"
-            }
-          }
-        },
-        "notifyOn": "triggeredAndResolved",
-        "retriggeringPeriod": {
-          "minutes": 10
-        }
-      }
-    ]
-  },
-  "phantomMode": false,
-  "priority": "p1",
-  "alertType": {
-    "tracingImmediate": {
       "notificationPayloadFilter": [
         "obj.field"
       ],
-      "tracingFilter": {
-        "simple": {
-          "latencyThresholdMs": 1,
-          "tracingLabelFilters": {
-            "applicationName": [
-              {
-                "operation": "includes",
-                "values": [
-                  "value1",
-                  "value2"
-                ]
-              }
-            ],
-            "operationName": [
-              {
-                "operation": "includes",
-                "values": [
-                  "value1",
-                  "value2"
-                ]
-              }
-            ],
-            "serviceName": [
-              {
-                "operation": "includes",
-                "values": [
-                  "value1",
-                  "value2"
-                ]
-              }
-            ],
-            "spanFields": [
-              {
-                "filterType": {
-                  "operation": "includes",
-                  "values": [
-                    "value1",
-                    "value2"
-                  ]
-                },
-                "key": "span.field.key"
-              }
-            ],
-            "subsystemName": [
-              {
-                "operation": "includes",
-                "values": [
-                  "value1",
-                  "value2"
-                ]
-              }
-            ]
-          }
-        }
-      }
-    }
-  }
-}`,
-		expect: []string{
-			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
-			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
-			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
-			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
-			"\"integrationId\":",
-			"\"ALERT_DEF_PRIORITY_P1\"",
-			"\"tracingImmediate\":",
-			"\"TRACING_FILTER_OPERATION_TYPE_INCLUDES\"",
-		},
-	},
-	{
-		name: "step 2 copy 8",
-		spec: `{
-  "caseSettings": {
-    "autoResolveMode": "enabled",
-    "destinations": [
-      {
-        "condition": "true",
-        "connector": {
-          "resourceRef": {
-            "name": "connector-sample"
-          }
-        },
-        "preset": {
-          "backendRef": {
-            "id": "preset_system_generic_https_cases_empty"
-          }
-        }
-      }
-    ],
-    "enrichmentQueries": [
-      {
-        "query": "source logs | limit 1",
-        "type": "dataprime"
-      }
-    ],
-    "overrides": {
-      "kpi": {
-        "thresholds": [
-          {
-            "enabled": true,
-            "priority": "p1",
-            "threshold": "300s",
-            "type": "timeToAcknowledge"
-          }
-        ]
-      },
-      "priorityEscalation": {
-        "enabled": true,
-        "rules": [
-          {
-            "fromPriority": "p3",
-            "period": "36000s",
-            "toPriority": "p2"
-          }
-        ]
-      }
-    }
-  },
-  "description": "Alert description",
-  "enabled": true,
-  "entityLabels": {
-    "key": "sample-entity-labels"
-  },
-  "incidentsSettings": {
-    "notifyOn": "triggeredAndResolved",
-    "retriggeringPeriod": {
-      "minutes": 10
-    }
-  },
-  "name": "alert-sample",
-  "notificationGroup": {
-    "webhooks": [
-      {
-        "integration": {
-          "integrationRef": {
-            "resourceRef": {
-              "name": "webhook-sample"
-            }
-          }
-        },
-        "notifyOn": "triggeredAndResolved",
-        "retriggeringPeriod": {
-          "minutes": 10
-        }
-      }
-    ]
-  },
-  "phantomMode": false,
-  "priority": "p1",
-  "alertType": {
-    "metricThreshold": {
-      "evaluationDelayMs": 60000,
-      "metricFilter": {
-        "promql": "avg_over_time(metric_name[5m]) \u003e 10"
-      },
-      "missingValues": {
-        "replaceWithZero": true
-      },
-      "noDataPolicy": {
-        "autoRetireSeconds": 60,
-        "state": "ok"
-      },
       "rules": [
         {
           "condition": {
-            "conditionType": "lessThanOrEquals",
-            "forOverPct": 80,
-            "ofTheLast": {
-              "specificValue": "10m"
-            },
-            "threshold": 100
+            "logsThresholdConditionType": "lessThan",
+            "threshold": 100,
+            "timeWindow": {
+              "specificValue": "1h"
+            }
           },
           "override": {
             "priority": "p1"
@@ -2762,12 +1432,11 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         {
           "condition": {
-            "conditionType": "lessThanOrEquals",
-            "forOverPct": 80,
-            "ofTheLast": {
-              "specificValue": "15m"
-            },
-            "threshold": 100
+            "logsThresholdConditionType": "lessThan",
+            "threshold": 100,
+            "timeWindow": {
+              "specificValue": "2h"
+            }
           },
           "override": {
             "priority": "p2"
@@ -2775,12 +1444,11 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         {
           "condition": {
-            "conditionType": "lessThanOrEquals",
-            "forOverPct": 80,
-            "ofTheLast": {
-              "specificValue": "20m"
-            },
-            "threshold": 100
+            "logsThresholdConditionType": "lessThan",
+            "threshold": 100,
+            "timeWindow": {
+              "specificValue": "4h"
+            }
           },
           "override": {
             "priority": "p3"
@@ -2788,12 +1456,11 @@ var alertCoverageSpecs = []alertCoverageSpec{
         },
         {
           "condition": {
-            "conditionType": "lessThanOrEquals",
-            "forOverPct": 80,
-            "ofTheLast": {
-              "specificValue": "30m"
-            },
-            "threshold": 100
+            "logsThresholdConditionType": "lessThan",
+            "threshold": 100,
+            "timeWindow": {
+              "specificValue": "6h"
+            }
           },
           "override": {
             "priority": "p4"
@@ -2820,20 +1487,20 @@ var alertCoverageSpecs = []alertCoverageSpec{
 			"\"ALERT_DEF_PRIORITY_P2\"",
 			"\"ALERT_DEF_PRIORITY_P3\"",
 			"\"ALERT_DEF_PRIORITY_P4\"",
-			"\"metricThreshold\":",
-			"\"NO_DATA_POLICY_STATE_OK\"",
+			"\"logsThreshold\":",
+			"\"NO_DATA_POLICY_STATE_NO_DATA\"",
+			"\"LOG_FILTER_OPERATION_TYPE_INCLUDES\"",
+			"\"LOG_SEVERITY_DEBUG\"",
+			"\"LOGS_TIME_WINDOW_VALUE_HOUR_1\"",
+			"\"LOGS_TIME_WINDOW_VALUE_HOURS_2\"",
+			"\"LOGS_TIME_WINDOW_VALUE_HOURS_4\"",
+			"\"LOGS_TIME_WINDOW_VALUE_HOURS_6\"",
 			"\"AUTO_RETIRE_TIMEFRAME_HOURS_6\"",
-			"\"metricTimeWindowSpecificValue\":",
-			"\"METRIC_TIME_WINDOW_VALUE_MINUTES_10\"",
-			"\"METRIC_TIME_WINDOW_VALUE_MINUTES_15\"",
-			"\"METRIC_TIME_WINDOW_VALUE_MINUTES_20\"",
-			"\"METRIC_TIME_WINDOW_VALUE_MINUTES_30\"",
-			"\"replaceWithZero\":",
-			"\"METRIC_THRESHOLD_CONDITION_TYPE_LESS_THAN_OR_EQUALS\"",
+			"\"LOGS_THRESHOLD_CONDITION_TYPE_LESS_THAN\"",
 		},
 	},
 	{
-		name: "step 2 copy 9",
+		name: "step 1 copy 8",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -2970,7 +1637,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 2 copy 10",
+		name: "step 1 copy 9",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -3139,7 +1806,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 3 copy 1",
+		name: "step 1 copy 10",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -3276,7 +1943,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 3 copy 2",
+		name: "step 2 copy 1",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -3478,7 +2145,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 3 copy 3",
+		name: "step 2 copy 2",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -3647,7 +2314,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 3 copy 4",
+		name: "step 2 copy 3",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -3784,7 +2451,189 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 3 copy 5",
+		name: "step 2 copy 4",
+		spec: `{
+  "caseSettings": {
+    "autoResolveMode": "enabled",
+    "destinations": [
+      {
+        "condition": "true",
+        "connector": {
+          "resourceRef": {
+            "name": "connector-sample"
+          }
+        },
+        "preset": {
+          "backendRef": {
+            "id": "preset_system_generic_https_cases_empty"
+          }
+        }
+      }
+    ],
+    "enrichmentQueries": [
+      {
+        "query": "source logs | limit 1",
+        "type": "dataprime"
+      }
+    ],
+    "overrides": {
+      "kpi": {
+        "thresholds": [
+          {
+            "enabled": true,
+            "priority": "p1",
+            "threshold": "300s",
+            "type": "timeToAcknowledge"
+          }
+        ]
+      },
+      "priorityEscalation": {
+        "enabled": true,
+        "rules": [
+          {
+            "fromPriority": "p3",
+            "period": "36000s",
+            "toPriority": "p2"
+          }
+        ]
+      }
+    }
+  },
+  "description": "Alert description",
+  "enabled": true,
+  "entityLabels": {
+    "key": "sample-entity-labels"
+  },
+  "incidentsSettings": {
+    "notifyOn": "triggeredAndResolved",
+    "retriggeringPeriod": {
+      "minutes": 10
+    }
+  },
+  "name": "alert-sample",
+  "notificationGroup": {
+    "webhooks": [
+      {
+        "integration": {
+          "integrationRef": {
+            "resourceRef": {
+              "name": "webhook-sample"
+            }
+          }
+        },
+        "notifyOn": "triggeredAndResolved",
+        "retriggeringPeriod": {
+          "minutes": 10
+        }
+      }
+    ]
+  },
+  "phantomMode": false,
+  "priority": "p1",
+  "alertType": {
+    "logsTimeRelativeThreshold": {
+      "evaluationDelayMs": 60000,
+      "ignoreInfinity": true,
+      "logsFilter": {
+        "simpleFilter": {
+          "labelFilters": {
+            "applicationName": [
+              {
+                "operation": "includes",
+                "value": "my-app"
+              }
+            ],
+            "severity": [
+              "debug"
+            ],
+            "subsystemName": [
+              {
+                "operation": "includes",
+                "value": "my-app"
+              }
+            ]
+          },
+          "luceneQuery": "sample-lucene-query"
+        }
+      },
+      "notificationPayloadFilter": [
+        "obj.field"
+      ],
+      "rules": [
+        {
+          "condition": {
+            "comparedTo": "sameHourYesterday",
+            "conditionType": "lessThan",
+            "threshold": 1
+          },
+          "override": {
+            "priority": "p1"
+          }
+        },
+        {
+          "condition": {
+            "comparedTo": "sameHourLastWeek",
+            "conditionType": "lessThan",
+            "threshold": 1
+          },
+          "override": {
+            "priority": "p2"
+          }
+        },
+        {
+          "condition": {
+            "comparedTo": "yesterday",
+            "conditionType": "lessThan",
+            "threshold": 1
+          },
+          "override": {
+            "priority": "p3"
+          }
+        },
+        {
+          "condition": {
+            "comparedTo": "sameDayLastWeek",
+            "conditionType": "lessThan",
+            "threshold": 1
+          },
+          "override": {
+            "priority": "p4"
+          }
+        }
+      ],
+      "undetectedValuesManagement": {
+        "autoRetireTimeframe": "24h",
+        "triggerUndetectedValues": true
+      }
+    }
+  }
+}`,
+		expect: []string{
+			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
+			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
+			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
+			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
+			"\"integrationId\":",
+			"\"ALERT_DEF_PRIORITY_P1\"",
+			"\"ALERT_DEF_PRIORITY_P2\"",
+			"\"ALERT_DEF_PRIORITY_P3\"",
+			"\"ALERT_DEF_PRIORITY_P4\"",
+			"\"logsTimeRelativeThreshold\":",
+			"\"LOG_FILTER_OPERATION_TYPE_INCLUDES\"",
+			"\"LOG_SEVERITY_DEBUG\"",
+			"\"AUTO_RETIRE_TIMEFRAME_HOURS_24\"",
+			"\"LOGS_TIME_RELATIVE_COMPARED_TO_SAME_HOUR_YESTERDAY\"",
+			"\"LOGS_TIME_RELATIVE_COMPARED_TO_SAME_HOUR_LAST_WEEK\"",
+			"\"LOGS_TIME_RELATIVE_COMPARED_TO_YESTERDAY\"",
+			"\"LOGS_TIME_RELATIVE_COMPARED_TO_SAME_DAY_LAST_WEEK\"",
+			"\"LOGS_TIME_RELATIVE_CONDITION_TYPE_LESS_THAN\"",
+		},
+	},
+	{
+		name: "step 2 copy 5",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -3953,7 +2802,143 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 3 copy 6",
+		name: "step 2 copy 6",
+		spec: `{
+  "caseSettings": {
+    "autoResolveMode": "enabled",
+    "destinations": [
+      {
+        "condition": "true",
+        "connector": {
+          "resourceRef": {
+            "name": "connector-sample"
+          }
+        },
+        "preset": {
+          "backendRef": {
+            "id": "preset_system_generic_https_cases_empty"
+          }
+        }
+      }
+    ],
+    "enrichmentQueries": [
+      {
+        "query": "source logs | limit 1",
+        "type": "dataprime"
+      }
+    ],
+    "overrides": {
+      "kpi": {
+        "thresholds": [
+          {
+            "enabled": true,
+            "priority": "p1",
+            "threshold": "300s",
+            "type": "timeToAcknowledge"
+          }
+        ]
+      },
+      "priorityEscalation": {
+        "enabled": true,
+        "rules": [
+          {
+            "fromPriority": "p3",
+            "period": "36000s",
+            "toPriority": "p2"
+          }
+        ]
+      }
+    }
+  },
+  "description": "Alert description",
+  "enabled": true,
+  "entityLabels": {
+    "key": "sample-entity-labels"
+  },
+  "incidentsSettings": {
+    "notifyOn": "triggeredAndResolved",
+    "retriggeringPeriod": {
+      "minutes": 10
+    }
+  },
+  "name": "alert-sample",
+  "notificationGroup": {
+    "webhooks": [
+      {
+        "integration": {
+          "integrationRef": {
+            "resourceRef": {
+              "name": "webhook-sample"
+            }
+          }
+        },
+        "notifyOn": "triggeredAndResolved",
+        "retriggeringPeriod": {
+          "minutes": 10
+        }
+      }
+    ]
+  },
+  "phantomMode": false,
+  "priority": "p1",
+  "alertType": {
+    "logsNewValue": {
+      "logsFilter": {
+        "simpleFilter": {
+          "labelFilters": {
+            "applicationName": [
+              {
+                "operation": "includes",
+                "value": "my-app"
+              }
+            ],
+            "severity": [
+              "debug"
+            ],
+            "subsystemName": [
+              {
+                "operation": "includes",
+                "value": "my-app"
+              }
+            ]
+          },
+          "luceneQuery": "sample-lucene-query"
+        }
+      },
+      "notificationPayloadFilter": [
+        "obj.field"
+      ],
+      "rules": [
+        {
+          "condition": {
+            "keypathToTrack": "metadata.field",
+            "timeWindow": {
+              "specificValue": "24h"
+            }
+          }
+        }
+      ]
+    }
+  }
+}`,
+		expect: []string{
+			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
+			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
+			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
+			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
+			"\"integrationId\":",
+			"\"ALERT_DEF_PRIORITY_P1\"",
+			"\"logsNewValue\":",
+			"\"LOG_FILTER_OPERATION_TYPE_INCLUDES\"",
+			"\"LOG_SEVERITY_DEBUG\"",
+			"\"LOGS_NEW_VALUE_TIME_WINDOW_VALUE_HOURS_24\"",
+		},
+	},
+	{
+		name: "step 2 copy 7",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -4090,187 +3075,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 3 copy 7",
-		spec: `{
-  "caseSettings": {
-    "autoResolveMode": "enabled",
-    "destinations": [
-      {
-        "condition": "true",
-        "connector": {
-          "resourceRef": {
-            "name": "connector-sample"
-          }
-        },
-        "preset": {
-          "backendRef": {
-            "id": "preset_system_generic_https_cases_empty"
-          }
-        }
-      }
-    ],
-    "enrichmentQueries": [
-      {
-        "query": "source logs | limit 1",
-        "type": "dataprime"
-      }
-    ],
-    "overrides": {
-      "kpi": {
-        "thresholds": [
-          {
-            "enabled": true,
-            "priority": "p1",
-            "threshold": "300s",
-            "type": "timeToAcknowledge"
-          }
-        ]
-      },
-      "priorityEscalation": {
-        "enabled": true,
-        "rules": [
-          {
-            "fromPriority": "p3",
-            "period": "36000s",
-            "toPriority": "p2"
-          }
-        ]
-      }
-    }
-  },
-  "description": "Alert description",
-  "enabled": true,
-  "entityLabels": {
-    "key": "sample-entity-labels"
-  },
-  "incidentsSettings": {
-    "notifyOn": "triggeredAndResolved",
-    "retriggeringPeriod": {
-      "minutes": 10
-    }
-  },
-  "name": "alert-sample",
-  "notificationGroup": {
-    "webhooks": [
-      {
-        "integration": {
-          "integrationRef": {
-            "resourceRef": {
-              "name": "webhook-sample"
-            }
-          }
-        },
-        "notifyOn": "triggeredAndResolved",
-        "retriggeringPeriod": {
-          "minutes": 10
-        }
-      }
-    ]
-  },
-  "phantomMode": false,
-  "priority": "p1",
-  "alertType": {
-    "logsThreshold": {
-      "evaluationDelayMs": 60000,
-      "logsFilter": {
-        "simpleFilter": {
-          "labelFilters": {
-            "applicationName": [
-              {
-                "operation": "includes",
-                "value": "my-app"
-              }
-            ],
-            "severity": [
-              "debug"
-            ],
-            "subsystemName": [
-              {
-                "operation": "includes",
-                "value": "my-app"
-              }
-            ]
-          },
-          "luceneQuery": "sample-lucene-query"
-        }
-      },
-      "noDataPolicy": {
-        "autoRetireSeconds": 60,
-        "state": "ok"
-      },
-      "notificationPayloadFilter": [
-        "obj.field"
-      ],
-      "rules": [
-        {
-          "condition": {
-            "logsThresholdConditionType": "lessThan",
-            "threshold": 100,
-            "timeWindow": {
-              "specificValue": "2h"
-            }
-          },
-          "override": {
-            "priority": "p1"
-          }
-        },
-        {
-          "condition": {
-            "logsThresholdConditionType": "lessThan",
-            "threshold": 100,
-            "timeWindow": {
-              "specificValue": "4h"
-            }
-          },
-          "override": {
-            "priority": "p2"
-          }
-        },
-        {
-          "condition": {
-            "logsThresholdConditionType": "lessThan",
-            "threshold": 100,
-            "timeWindow": {
-              "specificValue": "6h"
-            }
-          },
-          "override": {
-            "priority": "p3"
-          }
-        }
-      ],
-      "undetectedValuesManagement": {
-        "autoRetireTimeframe": "24h",
-        "triggerUndetectedValues": true
-      }
-    }
-  }
-}`,
-		expect: []string{
-			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
-			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
-			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
-			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
-			"\"integrationId\":",
-			"\"ALERT_DEF_PRIORITY_P1\"",
-			"\"ALERT_DEF_PRIORITY_P2\"",
-			"\"ALERT_DEF_PRIORITY_P3\"",
-			"\"logsThreshold\":",
-			"\"NO_DATA_POLICY_STATE_OK\"",
-			"\"LOG_FILTER_OPERATION_TYPE_INCLUDES\"",
-			"\"LOG_SEVERITY_DEBUG\"",
-			"\"LOGS_TIME_WINDOW_VALUE_HOURS_2\"",
-			"\"LOGS_TIME_WINDOW_VALUE_HOURS_4\"",
-			"\"LOGS_TIME_WINDOW_VALUE_HOURS_6\"",
-			"\"AUTO_RETIRE_TIMEFRAME_HOURS_24\"",
-			"\"LOGS_THRESHOLD_CONDITION_TYPE_LESS_THAN\"",
-		},
-	},
-	{
-		name: "step 3 copy 8",
+		name: "step 2 copy 8",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -4439,7 +3244,128 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 3 copy 9",
+		name: "step 2 copy 9",
+		spec: `{
+  "caseSettings": {
+    "autoResolveMode": "enabled",
+    "destinations": [
+      {
+        "condition": "true",
+        "connector": {
+          "resourceRef": {
+            "name": "connector-sample"
+          }
+        },
+        "preset": {
+          "backendRef": {
+            "id": "preset_system_generic_https_cases_empty"
+          }
+        }
+      }
+    ],
+    "enrichmentQueries": [
+      {
+        "query": "source logs | limit 1",
+        "type": "dataprime"
+      }
+    ],
+    "overrides": {
+      "kpi": {
+        "thresholds": [
+          {
+            "enabled": true,
+            "priority": "p1",
+            "threshold": "300s",
+            "type": "timeToAcknowledge"
+          }
+        ]
+      },
+      "priorityEscalation": {
+        "enabled": true,
+        "rules": [
+          {
+            "fromPriority": "p3",
+            "period": "36000s",
+            "toPriority": "p2"
+          }
+        ]
+      }
+    }
+  },
+  "description": "Alert description",
+  "enabled": true,
+  "entityLabels": {
+    "key": "sample-entity-labels"
+  },
+  "incidentsSettings": {
+    "notifyOn": "triggeredAndResolved",
+    "retriggeringPeriod": {
+      "minutes": 10
+    }
+  },
+  "name": "alert-sample",
+  "notificationGroup": {
+    "webhooks": [
+      {
+        "integration": {
+          "integrationRef": {
+            "resourceRef": {
+              "name": "webhook-sample"
+            }
+          }
+        },
+        "notifyOn": "triggeredAndResolved",
+        "retriggeringPeriod": {
+          "minutes": 10
+        }
+      }
+    ]
+  },
+  "phantomMode": false,
+  "priority": "p1",
+  "alertType": {
+    "metricAnomaly": {
+      "anomalyAlertSettings": {
+        "percentageOfDeviation": 1
+      },
+      "evaluationDelayMs": 60000,
+      "metricFilter": {
+        "promql": "avg_over_time(metric_name[5m]) \u003e 10"
+      },
+      "rules": [
+        {
+          "condition": {
+            "conditionType": "lessThanUsual",
+            "forOverPct": 20,
+            "minNonNullValuesPct": 10,
+            "ofTheLast": {
+              "specificValue": "30m"
+            },
+            "threshold": 10
+          }
+        }
+      ]
+    }
+  }
+}`,
+		expect: []string{
+			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
+			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
+			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
+			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
+			"\"integrationId\":",
+			"\"ALERT_DEF_PRIORITY_P1\"",
+			"\"metricAnomaly\":",
+			"\"METRIC_ANOMALY_CONDITION_TYPE_LESS_THAN_USUAL\"",
+			"\"metricTimeWindowSpecificValue\":",
+			"\"METRIC_TIME_WINDOW_VALUE_MINUTES_30\"",
+		},
+	},
+	{
+		name: "step 2 copy 10",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -4576,7 +3502,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 3 copy 10",
+		name: "step 3 copy 1",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -4745,7 +3671,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 4 copy 1",
+		name: "step 3 copy 2",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -4881,7 +3807,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 4 copy 2",
+		name: "step 3 copy 3",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -5018,7 +3944,135 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 4 copy 3",
+		name: "step 3 copy 4",
+		spec: `{
+  "caseSettings": {
+    "autoResolveMode": "enabled",
+    "destinations": [
+      {
+        "condition": "true",
+        "connector": {
+          "resourceRef": {
+            "name": "connector-sample"
+          }
+        },
+        "preset": {
+          "backendRef": {
+            "id": "preset_system_generic_https_cases_empty"
+          }
+        }
+      }
+    ],
+    "enrichmentQueries": [
+      {
+        "query": "source logs | limit 1",
+        "type": "dataprime"
+      }
+    ],
+    "overrides": {
+      "kpi": {
+        "thresholds": [
+          {
+            "enabled": true,
+            "priority": "p1",
+            "threshold": "300s",
+            "type": "timeToAcknowledge"
+          }
+        ]
+      },
+      "priorityEscalation": {
+        "enabled": true,
+        "rules": [
+          {
+            "fromPriority": "p3",
+            "period": "36000s",
+            "toPriority": "p2"
+          }
+        ]
+      }
+    }
+  },
+  "description": "Alert description",
+  "enabled": true,
+  "entityLabels": {
+    "key": "sample-entity-labels"
+  },
+  "incidentsSettings": {
+    "notifyOn": "triggeredAndResolved",
+    "retriggeringPeriod": {
+      "minutes": 10
+    }
+  },
+  "name": "alert-sample",
+  "notificationGroup": {
+    "webhooks": [
+      {
+        "integration": {
+          "integrationRef": {
+            "resourceRef": {
+              "name": "webhook-sample"
+            }
+          }
+        },
+        "notifyOn": "triggeredAndResolved",
+        "retriggeringPeriod": {
+          "minutes": 10
+        }
+      }
+    ]
+  },
+  "phantomMode": false,
+  "priority": "p1",
+  "alertType": {
+    "sloThreshold": {
+      "burnRate": {
+        "rules": [
+          {
+            "condition": {
+              "threshold": 1
+            },
+            "override": {
+              "priority": "p1"
+            }
+          }
+        ],
+        "type": {
+          "dual": {
+            "timeDuration": {
+              "duration": 1,
+              "unit": "hours"
+            }
+          }
+        }
+      },
+      "sloDefinition": {
+        "sloRef": {
+          "resourceRef": {
+            "name": "slo-sample"
+          }
+        }
+      }
+    }
+  }
+}`,
+		expect: []string{
+			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
+			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
+			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
+			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
+			"\"integrationId\":",
+			"\"ALERT_DEF_PRIORITY_P1\"",
+			"\"sloThreshold\":",
+			"\"burnRate\":",
+			"\"dual\":",
+			"\"DURATION_UNIT_HOURS\"",
+		},
+	},
+	{
+		name: "step 3 copy 5",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -5187,7 +4241,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 4 copy 4",
+		name: "step 3 copy 6",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -5323,7 +4377,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 4 copy 5",
+		name: "step 3 copy 7",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -5460,7 +4514,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 4 copy 6",
+		name: "step 3 copy 8",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -5624,7 +4678,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 4 copy 7",
+		name: "step 3 copy 9",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -5793,7 +4847,274 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 4 copy 8",
+		name: "step 3 copy 10",
+		spec: `{
+  "caseSettings": {
+    "autoResolveMode": "enabled",
+    "destinations": [
+      {
+        "condition": "true",
+        "connector": {
+          "resourceRef": {
+            "name": "connector-sample"
+          }
+        },
+        "preset": {
+          "backendRef": {
+            "id": "preset_system_generic_https_cases_empty"
+          }
+        }
+      }
+    ],
+    "enrichmentQueries": [
+      {
+        "query": "source logs | limit 1",
+        "type": "dataprime"
+      }
+    ],
+    "overrides": {
+      "kpi": {
+        "thresholds": [
+          {
+            "enabled": true,
+            "priority": "p1",
+            "threshold": "300s",
+            "type": "timeToAcknowledge"
+          }
+        ]
+      },
+      "priorityEscalation": {
+        "enabled": true,
+        "rules": [
+          {
+            "fromPriority": "p3",
+            "period": "36000s",
+            "toPriority": "p2"
+          }
+        ]
+      }
+    }
+  },
+  "description": "Alert description",
+  "enabled": true,
+  "entityLabels": {
+    "key": "sample-entity-labels"
+  },
+  "incidentsSettings": {
+    "notifyOn": "triggeredAndResolved",
+    "retriggeringPeriod": {
+      "minutes": 10
+    }
+  },
+  "name": "alert-sample",
+  "notificationGroup": {
+    "webhooks": [
+      {
+        "integration": {
+          "integrationRef": {
+            "resourceRef": {
+              "name": "webhook-sample"
+            }
+          }
+        },
+        "notifyOn": "triggeredAndResolved",
+        "retriggeringPeriod": {
+          "minutes": 10
+        }
+      }
+    ]
+  },
+  "phantomMode": false,
+  "priority": "p1",
+  "alertType": {
+    "flow": {
+      "enforceSuppression": true,
+      "stages": [
+        {
+          "flowStagesType": {
+            "groups": [
+              {
+                "alertDefs": [
+                  {
+                    "alertRef": {
+                      "resourceRef": {
+                        "name": "alert-ref-sample"
+                      }
+                    },
+                    "not": true
+                  }
+                ],
+                "alertsOp": "or",
+                "nextOp": "or"
+              }
+            ]
+          },
+          "timeframeMs": 1,
+          "timeframeType": "upTo"
+        }
+      ]
+    }
+  }
+}`,
+		expect: []string{
+			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
+			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
+			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
+			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
+			"\"integrationId\":",
+			"\"ALERT_DEF_PRIORITY_P1\"",
+			"\"flow\":",
+			"\"ALERTS_OP_OR\"",
+			"\"NEXT_OP_OR\"",
+			"\"TIMEFRAME_TYPE_UP_TO\"",
+		},
+	},
+	{
+		name: "step 4 copy 1",
+		spec: `{
+  "caseSettings": {
+    "autoResolveMode": "enabled",
+    "destinations": [
+      {
+        "condition": "true",
+        "connector": {
+          "resourceRef": {
+            "name": "connector-sample"
+          }
+        },
+        "preset": {
+          "backendRef": {
+            "id": "preset_system_generic_https_cases_empty"
+          }
+        }
+      }
+    ],
+    "enrichmentQueries": [
+      {
+        "query": "source logs | limit 1",
+        "type": "dataprime"
+      }
+    ],
+    "overrides": {
+      "kpi": {
+        "thresholds": [
+          {
+            "enabled": true,
+            "priority": "p1",
+            "threshold": "300s",
+            "type": "timeToAcknowledge"
+          }
+        ]
+      },
+      "priorityEscalation": {
+        "enabled": true,
+        "rules": [
+          {
+            "fromPriority": "p3",
+            "period": "36000s",
+            "toPriority": "p2"
+          }
+        ]
+      }
+    }
+  },
+  "description": "Alert description",
+  "enabled": true,
+  "entityLabels": {
+    "key": "sample-entity-labels"
+  },
+  "incidentsSettings": {
+    "notifyOn": "triggeredAndResolved",
+    "retriggeringPeriod": {
+      "minutes": 10
+    }
+  },
+  "name": "alert-sample",
+  "notificationGroup": {
+    "webhooks": [
+      {
+        "integration": {
+          "integrationRef": {
+            "resourceRef": {
+              "name": "webhook-sample"
+            }
+          }
+        },
+        "notifyOn": "triggeredAndResolved",
+        "retriggeringPeriod": {
+          "minutes": 10
+        }
+      }
+    ]
+  },
+  "phantomMode": false,
+  "priority": "p1",
+  "alertType": {
+    "logsAnomaly": {
+      "anomalyAlertSettings": {
+        "percentageOfDeviation": 1
+      },
+      "evaluationDelayMs": 60000,
+      "logsFilter": {
+        "simpleFilter": {
+          "labelFilters": {
+            "applicationName": [
+              {
+                "operation": "includes",
+                "value": "my-app"
+              }
+            ],
+            "severity": [
+              "debug"
+            ],
+            "subsystemName": [
+              {
+                "operation": "includes",
+                "value": "my-app"
+              }
+            ]
+          },
+          "luceneQuery": "sample-lucene-query"
+        }
+      },
+      "notificationPayloadFilter": [
+        "obj.field"
+      ],
+      "rules": [
+        {
+          "condition": {
+            "conditionType": "moreThanUsual",
+            "minimumThreshold": 10,
+            "timeWindow": {
+              "specificValue": "12h"
+            }
+          }
+        }
+      ]
+    }
+  }
+}`,
+		expect: []string{
+			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
+			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
+			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
+			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
+			"\"integrationId\":",
+			"\"ALERT_DEF_PRIORITY_P1\"",
+			"\"logsAnomaly\":",
+			"\"LOG_FILTER_OPERATION_TYPE_INCLUDES\"",
+			"\"LOG_SEVERITY_DEBUG\"",
+			"\"LOGS_TIME_WINDOW_VALUE_HOURS_12\"",
+		},
+	},
+	{
+		name: "step 4 copy 2",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -5929,7 +5250,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 4 copy 9",
+		name: "step 4 copy 3",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -6066,187 +5387,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 4 copy 10",
-		spec: `{
-  "caseSettings": {
-    "autoResolveMode": "enabled",
-    "destinations": [
-      {
-        "condition": "true",
-        "connector": {
-          "resourceRef": {
-            "name": "connector-sample"
-          }
-        },
-        "preset": {
-          "backendRef": {
-            "id": "preset_system_generic_https_cases_empty"
-          }
-        }
-      }
-    ],
-    "enrichmentQueries": [
-      {
-        "query": "source logs | limit 1",
-        "type": "dataprime"
-      }
-    ],
-    "overrides": {
-      "kpi": {
-        "thresholds": [
-          {
-            "enabled": true,
-            "priority": "p1",
-            "threshold": "300s",
-            "type": "timeToAcknowledge"
-          }
-        ]
-      },
-      "priorityEscalation": {
-        "enabled": true,
-        "rules": [
-          {
-            "fromPriority": "p3",
-            "period": "36000s",
-            "toPriority": "p2"
-          }
-        ]
-      }
-    }
-  },
-  "description": "Alert description",
-  "enabled": true,
-  "entityLabels": {
-    "key": "sample-entity-labels"
-  },
-  "incidentsSettings": {
-    "notifyOn": "triggeredAndResolved",
-    "retriggeringPeriod": {
-      "minutes": 10
-    }
-  },
-  "name": "alert-sample",
-  "notificationGroup": {
-    "webhooks": [
-      {
-        "integration": {
-          "integrationRef": {
-            "resourceRef": {
-              "name": "webhook-sample"
-            }
-          }
-        },
-        "notifyOn": "triggeredAndResolved",
-        "retriggeringPeriod": {
-          "minutes": 10
-        }
-      }
-    ]
-  },
-  "phantomMode": false,
-  "priority": "p1",
-  "alertType": {
-    "logsThreshold": {
-      "evaluationDelayMs": 60000,
-      "logsFilter": {
-        "simpleFilter": {
-          "labelFilters": {
-            "applicationName": [
-              {
-                "operation": "includes",
-                "value": "my-app"
-              }
-            ],
-            "severity": [
-              "debug"
-            ],
-            "subsystemName": [
-              {
-                "operation": "includes",
-                "value": "my-app"
-              }
-            ]
-          },
-          "luceneQuery": "sample-lucene-query"
-        }
-      },
-      "noDataPolicy": {
-        "autoRetireSeconds": 60,
-        "state": "ok"
-      },
-      "notificationPayloadFilter": [
-        "obj.field"
-      ],
-      "rules": [
-        {
-          "condition": {
-            "logsThresholdConditionType": "lessThan",
-            "threshold": 100,
-            "timeWindow": {
-              "specificValue": "12h"
-            }
-          },
-          "override": {
-            "priority": "p1"
-          }
-        },
-        {
-          "condition": {
-            "logsThresholdConditionType": "lessThan",
-            "threshold": 100,
-            "timeWindow": {
-              "specificValue": "24h"
-            }
-          },
-          "override": {
-            "priority": "p2"
-          }
-        },
-        {
-          "condition": {
-            "logsThresholdConditionType": "lessThan",
-            "threshold": 100,
-            "timeWindow": {
-              "specificValue": "36h"
-            }
-          },
-          "override": {
-            "priority": "p3"
-          }
-        }
-      ],
-      "undetectedValuesManagement": {
-        "autoRetireTimeframe": "5m",
-        "triggerUndetectedValues": true
-      }
-    }
-  }
-}`,
-		expect: []string{
-			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
-			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
-			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
-			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
-			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
-			"\"integrationId\":",
-			"\"ALERT_DEF_PRIORITY_P1\"",
-			"\"ALERT_DEF_PRIORITY_P2\"",
-			"\"ALERT_DEF_PRIORITY_P3\"",
-			"\"logsThreshold\":",
-			"\"NO_DATA_POLICY_STATE_OK\"",
-			"\"LOG_FILTER_OPERATION_TYPE_INCLUDES\"",
-			"\"LOG_SEVERITY_DEBUG\"",
-			"\"LOGS_TIME_WINDOW_VALUE_HOURS_12\"",
-			"\"LOGS_TIME_WINDOW_VALUE_HOURS_24\"",
-			"\"LOGS_TIME_WINDOW_VALUE_HOURS_36\"",
-			"\"AUTO_RETIRE_TIMEFRAME_MINUTES_5\"",
-			"\"LOGS_THRESHOLD_CONDITION_TYPE_LESS_THAN\"",
-		},
-	},
-	{
-		name: "step 5 copy 1",
+		name: "step 4 copy 4",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -6448,7 +5589,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 5 copy 2",
+		name: "step 4 copy 5",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -6617,7 +5758,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 5 copy 3",
+		name: "step 4 copy 6",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -6753,7 +5894,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 5 copy 4",
+		name: "step 4 copy 7",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -6890,7 +6031,173 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 5 copy 5",
+		name: "step 4 copy 8",
+		spec: `{
+  "caseSettings": {
+    "autoResolveMode": "enabled",
+    "destinations": [
+      {
+        "condition": "true",
+        "connector": {
+          "resourceRef": {
+            "name": "connector-sample"
+          }
+        },
+        "preset": {
+          "backendRef": {
+            "id": "preset_system_generic_https_cases_empty"
+          }
+        }
+      }
+    ],
+    "enrichmentQueries": [
+      {
+        "query": "source logs | limit 1",
+        "type": "dataprime"
+      }
+    ],
+    "overrides": {
+      "kpi": {
+        "thresholds": [
+          {
+            "enabled": true,
+            "priority": "p1",
+            "threshold": "300s",
+            "type": "timeToAcknowledge"
+          }
+        ]
+      },
+      "priorityEscalation": {
+        "enabled": true,
+        "rules": [
+          {
+            "fromPriority": "p3",
+            "period": "36000s",
+            "toPriority": "p2"
+          }
+        ]
+      }
+    }
+  },
+  "description": "Alert description",
+  "enabled": true,
+  "entityLabels": {
+    "key": "sample-entity-labels"
+  },
+  "incidentsSettings": {
+    "notifyOn": "triggeredAndResolved",
+    "retriggeringPeriod": {
+      "minutes": 10
+    }
+  },
+  "name": "alert-sample",
+  "notificationGroup": {
+    "webhooks": [
+      {
+        "integration": {
+          "integrationRef": {
+            "resourceRef": {
+              "name": "webhook-sample"
+            }
+          }
+        },
+        "notifyOn": "triggeredAndResolved",
+        "retriggeringPeriod": {
+          "minutes": 10
+        }
+      }
+    ]
+  },
+  "phantomMode": false,
+  "priority": "p1",
+  "alertType": {
+    "logsThreshold": {
+      "evaluationDelayMs": 60000,
+      "logsFilter": {
+        "simpleFilter": {
+          "labelFilters": {
+            "applicationName": [
+              {
+                "operation": "includes",
+                "value": "my-app"
+              }
+            ],
+            "severity": [
+              "debug"
+            ],
+            "subsystemName": [
+              {
+                "operation": "includes",
+                "value": "my-app"
+              }
+            ]
+          },
+          "luceneQuery": "sample-lucene-query"
+        }
+      },
+      "noDataPolicy": {
+        "autoRetireSeconds": 60,
+        "state": "ok"
+      },
+      "notificationPayloadFilter": [
+        "obj.field"
+      ],
+      "rules": [
+        {
+          "condition": {
+            "logsThresholdConditionType": "lessThan",
+            "threshold": 100,
+            "timeWindow": {
+              "specificValue": "24h"
+            }
+          },
+          "override": {
+            "priority": "p1"
+          }
+        },
+        {
+          "condition": {
+            "logsThresholdConditionType": "lessThan",
+            "threshold": 100,
+            "timeWindow": {
+              "specificValue": "36h"
+            }
+          },
+          "override": {
+            "priority": "p2"
+          }
+        }
+      ],
+      "undetectedValuesManagement": {
+        "autoRetireTimeframe": "5m",
+        "triggerUndetectedValues": true
+      }
+    }
+  }
+}`,
+		expect: []string{
+			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
+			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
+			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
+			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
+			"\"integrationId\":",
+			"\"ALERT_DEF_PRIORITY_P1\"",
+			"\"ALERT_DEF_PRIORITY_P2\"",
+			"\"logsThreshold\":",
+			"\"NO_DATA_POLICY_STATE_OK\"",
+			"\"LOG_FILTER_OPERATION_TYPE_INCLUDES\"",
+			"\"LOG_SEVERITY_DEBUG\"",
+			"\"LOGS_TIME_WINDOW_VALUE_HOURS_24\"",
+			"\"LOGS_TIME_WINDOW_VALUE_HOURS_36\"",
+			"\"AUTO_RETIRE_TIMEFRAME_MINUTES_5\"",
+			"\"LOGS_THRESHOLD_CONDITION_TYPE_LESS_THAN\"",
+		},
+	},
+	{
+		name: "step 4 copy 9",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -7059,7 +6366,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 5 copy 6",
+		name: "step 4 copy 10",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -7195,7 +6502,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 5 copy 7",
+		name: "step 5 copy 1",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -7332,7 +6639,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 5 copy 8",
+		name: "step 5 copy 2",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -7450,7 +6757,164 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 5 copy 9",
+		name: "step 5 copy 3",
+		spec: `{
+  "caseSettings": {
+    "autoResolveMode": "enabled",
+    "destinations": [
+      {
+        "condition": "true",
+        "connector": {
+          "resourceRef": {
+            "name": "connector-sample"
+          }
+        },
+        "preset": {
+          "backendRef": {
+            "id": "preset_system_generic_https_cases_empty"
+          }
+        }
+      }
+    ],
+    "enrichmentQueries": [
+      {
+        "query": "source logs | limit 1",
+        "type": "dataprime"
+      }
+    ],
+    "overrides": {
+      "kpi": {
+        "thresholds": [
+          {
+            "enabled": true,
+            "priority": "p1",
+            "threshold": "300s",
+            "type": "timeToAcknowledge"
+          }
+        ]
+      },
+      "priorityEscalation": {
+        "enabled": true,
+        "rules": [
+          {
+            "fromPriority": "p3",
+            "period": "36000s",
+            "toPriority": "p2"
+          }
+        ]
+      }
+    }
+  },
+  "description": "Alert description",
+  "enabled": true,
+  "entityLabels": {
+    "key": "sample-entity-labels"
+  },
+  "incidentsSettings": {
+    "notifyOn": "triggeredAndResolved",
+    "retriggeringPeriod": {
+      "minutes": 10
+    }
+  },
+  "name": "alert-sample",
+  "notificationGroup": {
+    "webhooks": [
+      {
+        "integration": {
+          "integrationRef": {
+            "resourceRef": {
+              "name": "webhook-sample"
+            }
+          }
+        },
+        "notifyOn": "triggeredAndResolved",
+        "retriggeringPeriod": {
+          "minutes": 10
+        }
+      }
+    ]
+  },
+  "phantomMode": false,
+  "priority": "p1",
+  "alertType": {
+    "tracingImmediate": {
+      "notificationPayloadFilter": [
+        "obj.field"
+      ],
+      "tracingFilter": {
+        "simple": {
+          "latencyThresholdMs": 1,
+          "tracingLabelFilters": {
+            "applicationName": [
+              {
+                "operation": "includes",
+                "values": [
+                  "value1",
+                  "value2"
+                ]
+              }
+            ],
+            "operationName": [
+              {
+                "operation": "includes",
+                "values": [
+                  "value1",
+                  "value2"
+                ]
+              }
+            ],
+            "serviceName": [
+              {
+                "operation": "includes",
+                "values": [
+                  "value1",
+                  "value2"
+                ]
+              }
+            ],
+            "spanFields": [
+              {
+                "filterType": {
+                  "operation": "includes",
+                  "values": [
+                    "value1",
+                    "value2"
+                  ]
+                },
+                "key": "span.field.key"
+              }
+            ],
+            "subsystemName": [
+              {
+                "operation": "includes",
+                "values": [
+                  "value1",
+                  "value2"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}`,
+		expect: []string{
+			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
+			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
+			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
+			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
+			"\"integrationId\":",
+			"\"ALERT_DEF_PRIORITY_P1\"",
+			"\"tracingImmediate\":",
+			"\"TRACING_FILTER_OPERATION_TYPE_INCLUDES\"",
+		},
+	},
+	{
+		name: "step 5 copy 4",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -7596,7 +7060,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 5 copy 10",
+		name: "step 5 copy 5",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -7730,7 +7194,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 6 copy 1",
+		name: "step 5 copy 6",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -7899,7 +7363,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 6 copy 2",
+		name: "step 5 copy 7",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -8035,7 +7499,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 6 copy 3",
+		name: "step 5 copy 8",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -8172,7 +7636,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 6 copy 4",
+		name: "step 5 copy 9",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -8297,6 +7761,986 @@ var alertCoverageSpecs = []alertCoverageSpec{
 			"\"burnRate\":",
 			"\"single\":",
 			"\"DURATION_UNIT_HOURS\"",
+		},
+	},
+	{
+		name: "step 5 copy 10",
+		spec: `{
+  "caseSettings": {
+    "autoResolveMode": "enabled",
+    "destinations": [
+      {
+        "condition": "true",
+        "connector": {
+          "resourceRef": {
+            "name": "connector-sample"
+          }
+        },
+        "preset": {
+          "backendRef": {
+            "id": "preset_system_generic_https_cases_empty"
+          }
+        }
+      }
+    ],
+    "enrichmentQueries": [
+      {
+        "query": "source logs | limit 1",
+        "type": "dataprime"
+      }
+    ],
+    "overrides": {
+      "kpi": {
+        "thresholds": [
+          {
+            "enabled": true,
+            "priority": "p1",
+            "threshold": "300s",
+            "type": "timeToAcknowledge"
+          }
+        ]
+      },
+      "priorityEscalation": {
+        "enabled": true,
+        "rules": [
+          {
+            "fromPriority": "p3",
+            "period": "36000s",
+            "toPriority": "p2"
+          }
+        ]
+      }
+    }
+  },
+  "description": "Alert description",
+  "enabled": true,
+  "entityLabels": {
+    "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
+  "incidentsSettings": {
+    "notifyOn": "triggeredAndResolved",
+    "retriggeringPeriod": {
+      "minutes": 10
+    }
+  },
+  "name": "alert-sample",
+  "notificationGroup": {
+    "webhooks": []
+  },
+  "phantomMode": false,
+  "priority": "p1",
+  "alertType": {
+    "dataprimeResultCount": {
+      "dataprimeQuery": {
+        "query": "source logs | groupby $l.applicationName aggregate count() as errors"
+      },
+      "evaluationDelayMs": 300000,
+      "noDataPolicy": {
+        "autoRetireSeconds": 60,
+        "state": "ok"
+      },
+      "operator": "lessThan",
+      "rules": [
+        {
+          "condition": {
+            "countThreshold": 10,
+            "expression": "errors \u003e 100"
+          },
+          "override": {
+            "priority": "p1"
+          }
+        }
+      ],
+      "timeframeMinutes": 60
+    }
+  }
+}`,
+		expect: []string{
+			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
+			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
+			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
+			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
+			"\"ALERT_DEF_PRIORITY_P1\"",
+			"\"dataprimeResultCount\":",
+			"\"NO_DATA_POLICY_STATE_OK\"",
+			"\"DATAPRIME_THRESHOLD_OPERATOR_LESS_THAN\"",
+		},
+	},
+	{
+		name: "step 6 copy 1",
+		spec: `{
+  "caseSettings": {
+    "autoResolveMode": "enabled",
+    "destinations": [
+      {
+        "condition": "true",
+        "connector": {
+          "resourceRef": {
+            "name": "connector-sample"
+          }
+        },
+        "preset": {
+          "backendRef": {
+            "id": "preset_system_generic_https_cases_empty"
+          }
+        }
+      }
+    ],
+    "enrichmentQueries": [
+      {
+        "query": "source logs | limit 1",
+        "type": "dataprime"
+      }
+    ],
+    "overrides": {
+      "kpi": {
+        "thresholds": [
+          {
+            "enabled": true,
+            "priority": "p1",
+            "threshold": "300s",
+            "type": "timeToAcknowledge"
+          }
+        ]
+      },
+      "priorityEscalation": {
+        "enabled": true,
+        "rules": [
+          {
+            "fromPriority": "p3",
+            "period": "36000s",
+            "toPriority": "p2"
+          }
+        ]
+      }
+    }
+  },
+  "description": "Alert description",
+  "enabled": true,
+  "entityLabels": {
+    "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
+  "incidentsSettings": {
+    "notifyOn": "triggeredAndResolved",
+    "retriggeringPeriod": {
+      "minutes": 10
+    }
+  },
+  "name": "alert-sample",
+  "notificationGroup": {
+    "webhooks": []
+  },
+  "phantomMode": false,
+  "priority": "p1",
+  "alertType": {
+    "dataprimeThreshold": {
+      "dataprimeQuery": {
+        "query": "source logs | filter $m.severity == Severity.ERROR | aggregate count() as errors"
+      },
+      "evaluationDelayMs": 300000,
+      "noDataPolicy": {
+        "autoRetireSeconds": 60,
+        "state": "ok"
+      },
+      "rules": [
+        {
+          "condition": {
+            "operator": "moreThanOrEquals",
+            "targetExpression": "errors",
+            "threshold": 100
+          },
+          "override": {
+            "priority": "p1"
+          }
+        },
+        {
+          "condition": {
+            "operator": "lessThanOrEquals",
+            "targetExpression": "errors",
+            "threshold": 100
+          },
+          "override": {
+            "priority": "p2"
+          }
+        },
+        {
+          "condition": {
+            "operator": "equals",
+            "targetExpression": "errors",
+            "threshold": 100
+          },
+          "override": {
+            "priority": "p3"
+          }
+        },
+        {
+          "condition": {
+            "operator": "notEquals",
+            "targetExpression": "errors",
+            "threshold": 100
+          },
+          "override": {
+            "priority": "p4"
+          }
+        }
+      ],
+      "timeframeMinutes": 60
+    }
+  }
+}`,
+		expect: []string{
+			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
+			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
+			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
+			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
+			"\"ALERT_DEF_PRIORITY_P1\"",
+			"\"ALERT_DEF_PRIORITY_P2\"",
+			"\"ALERT_DEF_PRIORITY_P3\"",
+			"\"ALERT_DEF_PRIORITY_P4\"",
+			"\"dataprimeThreshold\":",
+			"\"NO_DATA_POLICY_STATE_OK\"",
+			"\"DATAPRIME_THRESHOLD_OPERATOR_MORE_THAN_OR_EQUALS\"",
+			"\"DATAPRIME_THRESHOLD_OPERATOR_LESS_THAN_OR_EQUALS\"",
+			"\"DATAPRIME_THRESHOLD_OPERATOR_EQUALS\"",
+			"\"DATAPRIME_THRESHOLD_OPERATOR_NOT_EQUALS\"",
+		},
+	},
+	{
+		name: "step 6 copy 2",
+		spec: `{
+  "caseSettings": {
+    "autoResolveMode": "enabled",
+    "destinations": [
+      {
+        "condition": "true",
+        "connector": {
+          "resourceRef": {
+            "name": "connector-sample"
+          }
+        },
+        "preset": {
+          "backendRef": {
+            "id": "preset_system_generic_https_cases_empty"
+          }
+        }
+      }
+    ],
+    "enrichmentQueries": [
+      {
+        "query": "source logs | limit 1",
+        "type": "dataprime"
+      }
+    ],
+    "overrides": {
+      "kpi": {
+        "thresholds": [
+          {
+            "enabled": true,
+            "priority": "p1",
+            "threshold": "300s",
+            "type": "timeToAcknowledge"
+          }
+        ]
+      },
+      "priorityEscalation": {
+        "enabled": true,
+        "rules": [
+          {
+            "fromPriority": "p3",
+            "period": "36000s",
+            "toPriority": "p2"
+          }
+        ]
+      }
+    }
+  },
+  "description": "Alert description",
+  "enabled": true,
+  "entityLabels": {
+    "key": "sample-entity-labels"
+  },
+  "evaluationSchedule": {
+    "periodic": {
+      "evaluationPeriodMinutes": 10
+    }
+  },
+  "incidentsSettings": {
+    "notifyOn": "triggeredAndResolved",
+    "retriggeringPeriod": {
+      "minutes": 10
+    }
+  },
+  "name": "alert-sample",
+  "notificationGroup": {
+    "webhooks": []
+  },
+  "phantomMode": false,
+  "priority": "p1",
+  "alertType": {
+    "dataprimeResultCount": {
+      "dataprimeQuery": {
+        "query": "source logs | groupby $l.applicationName aggregate count() as errors"
+      },
+      "evaluationDelayMs": 300000,
+      "noDataPolicy": {
+        "autoRetireSeconds": 60,
+        "state": "ok"
+      },
+      "operator": "moreThan",
+      "rules": [
+        {
+          "condition": {
+            "countThreshold": 10,
+            "expression": "errors \u003e 100"
+          },
+          "override": {
+            "priority": "p1"
+          }
+        }
+      ],
+      "timeframeMinutes": 60
+    }
+  }
+}`,
+		expect: []string{
+			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
+			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
+			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
+			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
+			"\"ALERT_DEF_PRIORITY_P1\"",
+			"\"dataprimeResultCount\":",
+			"\"NO_DATA_POLICY_STATE_OK\"",
+			"\"DATAPRIME_THRESHOLD_OPERATOR_MORE_THAN\"",
+		},
+	},
+	{
+		name: "offline copy 1",
+		spec: `{
+  "caseSettings": {
+    "autoResolveMode": "enabled",
+    "destinations": [
+      {
+        "condition": "true",
+        "connector": {
+          "resourceRef": {
+            "name": "connector-sample"
+          }
+        },
+        "preset": {
+          "backendRef": {
+            "id": "preset_system_generic_https_cases_empty"
+          }
+        }
+      }
+    ],
+    "enrichmentQueries": [
+      {
+        "query": "source logs | limit 1",
+        "type": "dataprime"
+      }
+    ],
+    "overrides": {
+      "kpi": {
+        "thresholds": [
+          {
+            "enabled": true,
+            "priority": "p1",
+            "threshold": "300s",
+            "type": "timeToAcknowledge"
+          }
+        ]
+      },
+      "priorityEscalation": {
+        "enabled": true,
+        "rules": [
+          {
+            "fromPriority": "p3",
+            "period": "36000s",
+            "toPriority": "p2"
+          }
+        ]
+      }
+    }
+  },
+  "description": "Alert description",
+  "enabled": true,
+  "entityLabels": {
+    "key": "sample-entity-labels"
+  },
+  "incidentsSettings": {
+    "notifyOn": "triggeredAndResolved",
+    "retriggeringPeriod": {
+      "minutes": 10
+    }
+  },
+  "name": "alert-sample",
+  "notificationGroup": {
+    "webhooks": [
+      {
+        "integration": {
+          "integrationRef": {
+            "resourceRef": {
+              "name": "webhook-sample"
+            }
+          }
+        },
+        "notifyOn": "triggeredAndResolved",
+        "retriggeringPeriod": {
+          "minutes": 10
+        }
+      }
+    ]
+  },
+  "phantomMode": false,
+  "priority": "p1",
+  "alertType": {
+    "analyticsResultCount": {
+      "dataprimeQuery": {
+        "query": "source logs | groupby $l.applicationName aggregate count() as errors"
+      },
+      "evaluationDelayMs": 300000,
+      "evaluationPeriodMinutes": 10,
+      "noDataPolicy": {
+        "autoRetireSeconds": 60,
+        "state": "ok"
+      },
+      "operator": "lessThan",
+      "rules": [
+        {
+          "condition": {
+            "countThreshold": 10,
+            "expression": "errors \u003e 100"
+          },
+          "override": {
+            "priority": "p1"
+          }
+        }
+      ],
+      "timeframeMinutes": 60
+    }
+  }
+}`,
+		expect: []string{
+			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
+			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
+			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
+			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
+			"\"integrationId\":",
+			"\"ALERT_DEF_PRIORITY_P1\"",
+			"\"analyticsResultCount\":",
+			"\"NO_DATA_POLICY_STATE_OK\"",
+			"\"ANALYTICS_THRESHOLD_OPERATOR_LESS_THAN\"",
+		},
+	},
+	{
+		name: "offline copy 2",
+		spec: `{
+  "caseSettings": {
+    "autoResolveMode": "enabled",
+    "destinations": [
+      {
+        "condition": "true",
+        "connector": {
+          "resourceRef": {
+            "name": "connector-sample"
+          }
+        },
+        "preset": {
+          "backendRef": {
+            "id": "preset_system_generic_https_cases_empty"
+          }
+        }
+      }
+    ],
+    "enrichmentQueries": [
+      {
+        "query": "source logs | limit 1",
+        "type": "dataprime"
+      }
+    ],
+    "overrides": {
+      "kpi": {
+        "thresholds": [
+          {
+            "enabled": true,
+            "priority": "p1",
+            "threshold": "300s",
+            "type": "timeToAcknowledge"
+          }
+        ]
+      },
+      "priorityEscalation": {
+        "enabled": true,
+        "rules": [
+          {
+            "fromPriority": "p3",
+            "period": "36000s",
+            "toPriority": "p2"
+          }
+        ]
+      }
+    }
+  },
+  "description": "Alert description",
+  "enabled": true,
+  "entityLabels": {
+    "key": "sample-entity-labels"
+  },
+  "incidentsSettings": {
+    "notifyOn": "triggeredAndResolved",
+    "retriggeringPeriod": {
+      "minutes": 10
+    }
+  },
+  "name": "alert-sample",
+  "notificationGroup": {
+    "webhooks": [
+      {
+        "integration": {
+          "integrationRef": {
+            "resourceRef": {
+              "name": "webhook-sample"
+            }
+          }
+        },
+        "notifyOn": "triggeredAndResolved",
+        "retriggeringPeriod": {
+          "minutes": 10
+        }
+      }
+    ]
+  },
+  "phantomMode": false,
+  "priority": "p1",
+  "alertType": {
+    "analyticsThreshold": {
+      "dataprimeQuery": {
+        "query": "source logs | groupby $l.applicationName aggregate count() as errors"
+      },
+      "evaluationDelayMs": 300000,
+      "evaluationPeriodMinutes": 10,
+      "noDataPolicy": {
+        "autoRetireSeconds": 60,
+        "state": "ok"
+      },
+      "operator": "moreThanOrEquals",
+      "rules": [
+        {
+          "condition": {
+            "threshold": 100
+          },
+          "override": {
+            "priority": "p1"
+          }
+        }
+      ],
+      "targetColumn": "errors",
+      "timeframeMinutes": 60,
+      "useRowsAsPermutations": true
+    }
+  }
+}`,
+		expect: []string{
+			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
+			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
+			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
+			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
+			"\"integrationId\":",
+			"\"ALERT_DEF_PRIORITY_P1\"",
+			"\"analyticsThreshold\":",
+			"\"NO_DATA_POLICY_STATE_OK\"",
+			"\"ANALYTICS_THRESHOLD_OPERATOR_MORE_THAN_OR_EQUALS\"",
+		},
+	},
+	{
+		name: "offline copy 3",
+		spec: `{
+  "caseSettings": {
+    "autoResolveMode": "enabled",
+    "destinations": [
+      {
+        "condition": "true",
+        "connector": {
+          "resourceRef": {
+            "name": "connector-sample"
+          }
+        },
+        "preset": {
+          "backendRef": {
+            "id": "preset_system_generic_https_cases_empty"
+          }
+        }
+      }
+    ],
+    "enrichmentQueries": [
+      {
+        "query": "source logs | limit 1",
+        "type": "dataprime"
+      }
+    ],
+    "overrides": {
+      "kpi": {
+        "thresholds": [
+          {
+            "enabled": true,
+            "priority": "p1",
+            "threshold": "300s",
+            "type": "timeToAcknowledge"
+          }
+        ]
+      },
+      "priorityEscalation": {
+        "enabled": true,
+        "rules": [
+          {
+            "fromPriority": "p3",
+            "period": "36000s",
+            "toPriority": "p2"
+          }
+        ]
+      }
+    }
+  },
+  "description": "Alert description",
+  "enabled": true,
+  "entityLabels": {
+    "key": "sample-entity-labels"
+  },
+  "incidentsSettings": {
+    "notifyOn": "triggeredAndResolved",
+    "retriggeringPeriod": {
+      "minutes": 10
+    }
+  },
+  "name": "alert-sample",
+  "notificationGroup": {
+    "webhooks": [
+      {
+        "integration": {
+          "integrationRef": {
+            "resourceRef": {
+              "name": "webhook-sample"
+            }
+          }
+        },
+        "notifyOn": "triggeredAndResolved",
+        "retriggeringPeriod": {
+          "minutes": 10
+        }
+      }
+    ]
+  },
+  "phantomMode": false,
+  "priority": "p1",
+  "alertType": {
+    "analyticsResultCount": {
+      "dataprimeQuery": {
+        "query": "source logs | groupby $l.applicationName aggregate count() as errors"
+      },
+      "evaluationDelayMs": 300000,
+      "evaluationPeriodMinutes": 10,
+      "noDataPolicy": {
+        "autoRetireSeconds": 60,
+        "state": "ok"
+      },
+      "operator": "lessThanOrEquals",
+      "rules": [
+        {
+          "condition": {
+            "countThreshold": 10,
+            "expression": "errors \u003e 100"
+          },
+          "override": {
+            "priority": "p1"
+          }
+        }
+      ],
+      "timeframeMinutes": 60
+    }
+  }
+}`,
+		expect: []string{
+			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
+			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
+			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
+			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
+			"\"integrationId\":",
+			"\"ALERT_DEF_PRIORITY_P1\"",
+			"\"analyticsResultCount\":",
+			"\"NO_DATA_POLICY_STATE_OK\"",
+			"\"ANALYTICS_THRESHOLD_OPERATOR_LESS_THAN_OR_EQUALS\"",
+		},
+	},
+	{
+		name: "offline copy 4",
+		spec: `{
+  "caseSettings": {
+    "autoResolveMode": "enabled",
+    "destinations": [
+      {
+        "condition": "true",
+        "connector": {
+          "resourceRef": {
+            "name": "connector-sample"
+          }
+        },
+        "preset": {
+          "backendRef": {
+            "id": "preset_system_generic_https_cases_empty"
+          }
+        }
+      }
+    ],
+    "enrichmentQueries": [
+      {
+        "query": "source logs | limit 1",
+        "type": "dataprime"
+      }
+    ],
+    "overrides": {
+      "kpi": {
+        "thresholds": [
+          {
+            "enabled": true,
+            "priority": "p1",
+            "threshold": "300s",
+            "type": "timeToAcknowledge"
+          }
+        ]
+      },
+      "priorityEscalation": {
+        "enabled": true,
+        "rules": [
+          {
+            "fromPriority": "p3",
+            "period": "36000s",
+            "toPriority": "p2"
+          }
+        ]
+      }
+    }
+  },
+  "description": "Alert description",
+  "enabled": true,
+  "entityLabels": {
+    "key": "sample-entity-labels"
+  },
+  "incidentsSettings": {
+    "notifyOn": "triggeredAndResolved",
+    "retriggeringPeriod": {
+      "minutes": 10
+    }
+  },
+  "name": "alert-sample",
+  "notificationGroup": {
+    "webhooks": [
+      {
+        "integration": {
+          "integrationRef": {
+            "resourceRef": {
+              "name": "webhook-sample"
+            }
+          }
+        },
+        "notifyOn": "triggeredAndResolved",
+        "retriggeringPeriod": {
+          "minutes": 10
+        }
+      }
+    ]
+  },
+  "phantomMode": false,
+  "priority": "p1",
+  "alertType": {
+    "analyticsResultCount": {
+      "dataprimeQuery": {
+        "query": "source logs | groupby $l.applicationName aggregate count() as errors"
+      },
+      "evaluationDelayMs": 300000,
+      "evaluationPeriodMinutes": 10,
+      "noDataPolicy": {
+        "autoRetireSeconds": 60,
+        "state": "ok"
+      },
+      "operator": "equals",
+      "rules": [
+        {
+          "condition": {
+            "countThreshold": 10,
+            "expression": "errors \u003e 100"
+          },
+          "override": {
+            "priority": "p1"
+          }
+        }
+      ],
+      "timeframeMinutes": 60
+    }
+  }
+}`,
+		expect: []string{
+			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
+			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
+			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
+			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
+			"\"integrationId\":",
+			"\"ALERT_DEF_PRIORITY_P1\"",
+			"\"analyticsResultCount\":",
+			"\"NO_DATA_POLICY_STATE_OK\"",
+			"\"ANALYTICS_THRESHOLD_OPERATOR_EQUALS\"",
+		},
+	},
+	{
+		name: "offline copy 5",
+		spec: `{
+  "caseSettings": {
+    "autoResolveMode": "enabled",
+    "destinations": [
+      {
+        "condition": "true",
+        "connector": {
+          "resourceRef": {
+            "name": "connector-sample"
+          }
+        },
+        "preset": {
+          "backendRef": {
+            "id": "preset_system_generic_https_cases_empty"
+          }
+        }
+      }
+    ],
+    "enrichmentQueries": [
+      {
+        "query": "source logs | limit 1",
+        "type": "dataprime"
+      }
+    ],
+    "overrides": {
+      "kpi": {
+        "thresholds": [
+          {
+            "enabled": true,
+            "priority": "p1",
+            "threshold": "300s",
+            "type": "timeToAcknowledge"
+          }
+        ]
+      },
+      "priorityEscalation": {
+        "enabled": true,
+        "rules": [
+          {
+            "fromPriority": "p3",
+            "period": "36000s",
+            "toPriority": "p2"
+          }
+        ]
+      }
+    }
+  },
+  "description": "Alert description",
+  "enabled": true,
+  "entityLabels": {
+    "key": "sample-entity-labels"
+  },
+  "incidentsSettings": {
+    "notifyOn": "triggeredAndResolved",
+    "retriggeringPeriod": {
+      "minutes": 10
+    }
+  },
+  "name": "alert-sample",
+  "notificationGroup": {
+    "webhooks": [
+      {
+        "integration": {
+          "integrationRef": {
+            "resourceRef": {
+              "name": "webhook-sample"
+            }
+          }
+        },
+        "notifyOn": "triggeredAndResolved",
+        "retriggeringPeriod": {
+          "minutes": 10
+        }
+      }
+    ]
+  },
+  "phantomMode": false,
+  "priority": "p1",
+  "alertType": {
+    "analyticsResultCount": {
+      "dataprimeQuery": {
+        "query": "source logs | groupby $l.applicationName aggregate count() as errors"
+      },
+      "evaluationDelayMs": 300000,
+      "evaluationPeriodMinutes": 10,
+      "noDataPolicy": {
+        "autoRetireSeconds": 60,
+        "state": "ok"
+      },
+      "operator": "notEquals",
+      "rules": [
+        {
+          "condition": {
+            "countThreshold": 10,
+            "expression": "errors \u003e 100"
+          },
+          "override": {
+            "priority": "p1"
+          }
+        }
+      ],
+      "timeframeMinutes": 60
+    }
+  }
+}`,
+		expect: []string{
+			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
+			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
+			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
+			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
+			"\"integrationId\":",
+			"\"ALERT_DEF_PRIORITY_P1\"",
+			"\"analyticsResultCount\":",
+			"\"NO_DATA_POLICY_STATE_OK\"",
+			"\"ANALYTICS_THRESHOLD_OPERATOR_NOT_EQUALS\"",
 		},
 	},
 }

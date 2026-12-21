@@ -399,13 +399,19 @@ func specHasName(spec string) bool {
 	return found
 }
 
-// Build makes the scenario set of the Alert: the scenarios of the generated e2e test, the Alerts
-// of the snapshot files, and a variant for each field, enum value, and presence item that none of
-// them covers. It returns the items that no scenario can carry.
-func Build(e2eSource []byte, snapshots [][]byte, specSchema map[string]any) (*Set, []coverage.Item, error) {
+// Build makes the scenario set of the Alert: the scenarios of the generated e2e test, the offline
+// copies of the generated offline coverage test (nil for none), the Alerts of the snapshot files, and
+// a variant for each field, enum value, and presence item that none of them covers. It returns the
+// items that no scenario can carry.
+func Build(e2eSource, offlineSource []byte, snapshots [][]byte, specSchema map[string]any) (*Set, []coverage.Item, error) {
 	set, err := Parse(e2eSource)
 	if err != nil {
 		return nil, nil, err
+	}
+	if offlineSource != nil {
+		if err := set.AddOffline(offlineSource); err != nil {
+			return nil, nil, err
+		}
 	}
 	for _, data := range snapshots {
 		if err := set.AddSnapshot(data); err != nil {

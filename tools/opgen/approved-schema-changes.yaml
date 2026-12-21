@@ -93,3 +93,20 @@ changes:
       and the CRD takes that rule (listType set). A duplicate priority now fails at admission
       instead of in the reconcile. A stored object stays valid on Kubernetes 1.30 and newer
       (validation ratcheting) until its list changes.
+  - kind: Alert
+    path: spec.versions.v1beta1.schema.openAPIV3Schema.properties.spec.properties.alertType
+    before: d9663d5423e0d6f4
+    after: bda1040ff2a32c7b
+    reason: >-
+      Looser only. The API adds the alert types dataprimeResultCount and dataprimeThreshold. The
+      handwritten "at most one" rule and the generated "exactly one" rule become one generated
+      "exactly one" rule that counts the new arms too. Every object that the old rules accepted
+      sets one of the old arms and none of the new ones, so it stays valid.
+  - kind: AlertSet
+    path: spec.versions.v1alpha1.schema.openAPIV3Schema.properties.spec.properties.alerts[].properties.spec.properties.alertType
+    before: d9663d5423e0d6f4
+    after: bda1040ff2a32c7b
+    reason: >-
+      Looser only. An AlertSet item holds the spec of an Alert, and takes the same change: one
+      "exactly one alert type" rule that counts dataprimeResultCount and dataprimeThreshold too
+      replaces the two old rules. A stored object stays valid.

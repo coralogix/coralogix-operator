@@ -324,3 +324,41 @@ func TestReleasedShapeRequestValueBySyntheticKind(t *testing.T) {
 	}
 	wantCode(t, generateFromInput(input, root, root), codeOverrideInvalid)
 }
+
+// A groups line that names only some arms of a oneOf, such as a released list before the contract
+// added an arm, takes the other arms too: a new arm joins the group of its oneOf with no new line.
+// Arms of one oneOf in two groups stay an error.
+func TestGroupTakesTheArmsThatItsLineLeavesOut(t *testing.T) {
+	t.Parallel()
+	partial := "resource: Thing\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  ThingConfig:\n    groups:\n      choice: {fields: [http]}\n"
+	if err := checkG14(t, "Thing", partial); err != nil {
+		t.Fatalf("a group that names one arm: %v", err)
+	}
+	split := "resource: Thing\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  ThingConfig:\n    groups:\n      left: {fields: [http]}\n      right: {fields: [queue]}\n"
+	wantCode(t, checkG14(t, "Thing", split), codeShapeUnsupported)
+
+	root, input := syntheticRoot(t)
+	writeOverrides(t, root, partial)
+	if err := generateFromInput(input, root, root); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(root, apiDir, "thing_types.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	types := string(data)
+	start := strings.Index(types, "Choice struct {")
+	if start < 0 {
+		t.Fatalf("thing_types.go has no choice group:\n%s", types)
+	}
+	group := types[start:]
+	group = group[:strings.Index(group, "\n}")]
+	for _, want := range []string{"Http *", "Queue *"} {
+		if !strings.Contains(group, want) {
+			t.Errorf("the choice group omits %q:\n%s", want, group)
+		}
+	}
+	if !strings.Contains(types, "of http, queue") {
+		t.Error("the oneOf rule of the group does not count the arm that joined it")
+	}
+}

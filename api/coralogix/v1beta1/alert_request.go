@@ -71,7 +71,7 @@ func setReleasedRequestShape(props *alerts.AlertDefProperties) {
 			t.MissingValues = nil
 		}
 	}
-	if t := props.AnalyticsThreshold; t != nil {
+	if t := props.AnalyticsThreshold; t != nil { //nolint:staticcheck // deprecated on purpose: the operator still sends the released analytics alert types
 		t.UseRowsAsPermutations = nil //nolint:staticcheck // deprecated on purpose: the request never sends it
 	}
 }
@@ -200,6 +200,10 @@ func alertDefType(t *AlertSpecAlertType) alerts.AlertDefType {
 		return alerts.ALERTDEFTYPE_ALERT_DEF_TYPE_ANALYTICS_RESULT_COUNT
 	case t.AnalyticsThreshold != nil:
 		return alerts.ALERTDEFTYPE_ALERT_DEF_TYPE_ANALYTICS_THRESHOLD
+	case t.DataprimeResultCount != nil:
+		return alerts.ALERTDEFTYPE_ALERT_DEF_TYPE_DATAPRIME_RESULT_COUNT
+	case t.DataprimeThreshold != nil:
+		return alerts.ALERTDEFTYPE_ALERT_DEF_TYPE_DATAPRIME_THRESHOLD
 	default:
 		return alerts.ALERTDEFTYPE_ALERT_DEF_TYPE_LOGS_IMMEDIATE_OR_UNSPECIFIED
 	}
@@ -237,12 +241,24 @@ func setRuleOverrides(props *alerts.AlertDefProperties) {
 			fill(&t.Rules[i].Override, priority)
 		}
 	}
-	if t := props.AnalyticsThreshold; t != nil {
+	if t := props.AnalyticsThreshold; t != nil { //nolint:staticcheck // deprecated on purpose: the operator still sends the released analytics alert types
 		for i := range t.Rules {
 			fill(&t.Rules[i].Override, priority)
 		}
 	}
-	if t := props.AnalyticsResultCount; t != nil {
+	if t := props.AnalyticsResultCount; t != nil { //nolint:staticcheck // deprecated on purpose: the operator still sends the released analytics alert types
+		for i := range t.Rules {
+			if t.Rules[i].Override.Priority == nil {
+				t.Rules[i].Override.Priority = priority
+			}
+		}
+	}
+	if t := props.DataprimeThreshold; t != nil {
+		for i := range t.Rules {
+			fill(&t.Rules[i].Override, priority)
+		}
+	}
+	if t := props.DataprimeResultCount; t != nil {
 		for i := range t.Rules {
 			if t.Rules[i].Override.Priority == nil {
 				t.Rules[i].Override.Priority = priority

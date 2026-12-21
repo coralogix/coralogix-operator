@@ -443,6 +443,84 @@ func TestOfflineCoverageSendsWhatE2ESkips(t *testing.T) {
 	}
 }
 
+// A when entry couples the field that holds a oneOf: the sweep picks its arms only through entries.
+// An arm that e2e.yaml skips and that no entry names still reaches an offline copy, alone, so the
+// offline test and the upgrade dry run, which reads the offline copies, check it.
+func TestOfflineCoverageSendsASkippedArmOfACoupledField(t *testing.T) {
+	t.Parallel()
+	root, input := syntheticRoot(t)
+	path := filepath.Join(root, kindsDir, "thing", e2eFileName)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	when := "when:\n  - match: {config: http}\n    set: {config.http.endpoint: https://example.com/hook}\n"
+	if err := os.WriteFile(path, append(data, when...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := generateFromInput(input, root, root); err != nil {
+		t.Fatal(err)
+	}
+	coverage := readGenerated(t, root, controllerDir+"/thing_coverage_test.go")
+	i := strings.Index(coverage, `name: "offline copy 1"`)
+	if i < 0 {
+		t.Fatal("the coverage test has no offline copy")
+	}
+	if !strings.Contains(coverage[i:], `"queue": {`) {
+		t.Error("no offline copy sends the skipped arm queue")
+	}
+	if strings.Contains(coverage, "the oneOf arm queue") {
+		t.Error("the coverage test lists queue as a value that no offline copy can send")
+	}
+	if live := readGenerated(t, root, "tests/e2e/thing_generated_test.go"); strings.Contains(live, `"queue"`) {
+		t.Error("the live test sends queue, which e2e.yaml skips")
+	}
+}
+
+// The full spec and the sample take the data of the when entries that their own values match, as a
+// sweep copy does. Here every spec that sends the arm http, the full spec included, sends quota 7.
+func TestFullSpecTakesTheWhenDataThatItMatches(t *testing.T) {
+	t.Parallel()
+	root, input := syntheticRoot(t)
+	path := filepath.Join(root, kindsDir, "thing", e2eFileName)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	when := "when:\n  - match: {config: http}\n    set: {quota: 7}\n"
+	if err := os.WriteFile(path, append(data, when...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := generateFromInput(input, root, root); err != nil {
+		t.Fatal(err)
+	}
+	sample := readGenerated(t, root, "config/samples/v1alpha1/generated/thing.yaml")
+	if !strings.Contains(sample, "http:") || !strings.Contains(sample, "quota: 7") {
+		t.Errorf("the sample sends http, so it must send quota 7:\n%s", sample)
+	}
+	for _, spec := range generatedSpecs(t, readGenerated(t, root, "tests/e2e/thing_generated_test.go")) {
+		if config, ok := spec["config"].(map[string]any); ok && config["http"] != nil && spec["quota"] != nil && spec["quota"] != float64(7) {
+			t.Errorf("a spec sends http without the data of its entry: %v", spec)
+		}
+	}
+}
+
+// generatedSpecs returns the JSON specs of a generated test file.
+func generatedSpecs(t *testing.T, source string) []map[string]any {
+	t.Helper()
+	var out []map[string]any
+	for _, part := range strings.Split(source, "`")[1:] {
+		if !strings.HasPrefix(part, "{") {
+			continue
+		}
+		var spec map[string]any
+		if json.Unmarshal([]byte(part), &spec) == nil {
+			out = append(out, spec)
+		}
+	}
+	return out
+}
+
 // A kind without a skip gets no offline copy.
 func TestOfflineCoverageNeedsASkip(t *testing.T) {
 	t.Parallel()

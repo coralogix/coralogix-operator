@@ -90,6 +90,9 @@ type e2eFile struct {
 	// read such an item as a missing resource. It needs api.getFromList. The field is a field of the
 	// List item, by API name, and the value is an API enum value.
 	RemovedWhen *removedWhen `yaml:"removedWhen"`
+	// OnlyWithChoices maps the CR path of an optional field to the oneOf arms that the API takes it
+	// with. A spec sets the field only when it takes one of the arms (gates.go).
+	OnlyWithChoices map[string][]string `yaml:"onlyWithChoices"`
 	// Gone states how the API answers a Get of a resource that was deleted, when it is not a 404.
 	// The live tests then also read that answer as a missing resource, besides a 404.
 	Gone *e2eGone `yaml:"gone"`
@@ -383,6 +386,8 @@ type sampleValues struct {
 	root     *crType
 	distinct *distinctPlan
 	scopes   map[string]*distinctScope
+	// gatedOut holds the onlyWithChoices fields that the spec in the making leaves out.
+	gatedOut map[string]bool
 }
 
 // buildValues makes up the full and the minimal spec from the contract and e2e.yaml.
@@ -441,6 +446,11 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 	offline, offlineMissing, err := v.cov.offlineSweep(v, d)
 	if err != nil {
 		return nil, nil, nil, err
+	}
+	for i, c := range offline {
+		if err := checkGates(v.cov.gates, fmt.Sprintf("offline copy %d", i+1), c.spec); err != nil {
+			return nil, nil, nil, err
+		}
 	}
 	for i, c := range offline {
 		e2e.CoverageSpecs = append(e2e.CoverageSpecs, coverageSpecData{
@@ -680,16 +690,38 @@ func (v *sampleValues) specs(d *kindData) (full, minimal *omap, steps [][]sweepC
 	if err = refuseListKeys(d.Spec, v.file); err != nil {
 		return nil, nil, nil, err
 	}
-	v.record = true
-	v.cov.startSpec()
-	if full, err = v.object(d.Spec, "", true); err != nil {
+	if v.cov.gates, err = newChoiceGates(d.Spec, v.file, v.cov); err != nil {
 		return nil, nil, nil, err
 	}
+	v.gatedOut = map[string]bool{}
+	// The full spec takes the data of the when entries that its own values match, as a sweep copy
+	// does, and leaves out a field whose onlyWithChoices arms it does not take: a draft finds its
+	// values, and the spec is made again.
+	draft, err := v.object(d.Spec, "", true)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	global := v.cov.matchedEntries(draft)
+	v.gatedOut = closedGates(v.cov.gates, draft)
+	v.layers, v.applied = []*overlay{global}, []*overlay{global}
+	v.record = true
+	v.cov.startSpec()
+	full, err = v.object(d.Spec, "", true)
 	v.fullKeys = v.cov.finishSpec()
+	v.layers, v.applied, v.gatedOut = nil, nil, map[string]bool{}
+	if err != nil {
+		return nil, nil, nil, err
+	}
 	v.record = false
 	if minimal, err = v.object(d.Spec, "", false); err != nil {
 		return nil, nil, nil, err
 	}
+	if v.gatedOut = closedGates(v.cov.gates, minimal); len(v.gatedOut) != 0 {
+		if minimal, err = v.object(d.Spec, "", false); err != nil {
+			return nil, nil, nil, err
+		}
+	}
+	v.gatedOut = map[string]bool{}
 	v.record, v.sweeping = true, true
 	if steps, err = v.cov.sweep(v, d); err != nil {
 		return nil, nil, nil, err
@@ -850,7 +882,7 @@ func (v *sampleValues) leftOut(f *crField, prefix string, full bool, skip map[st
 		}
 	}
 	_, inGroup := skip[f.API]
-	return skip[f.API] || (full && slices.Contains(v.file.Omit, prefix+f.JSON)) ||
+	return skip[f.API] || (full && slices.Contains(v.file.Omit, prefix+f.JSON)) || v.gatedOut[prefix+f.JSON] ||
 		(!full && f.Optional && !inGroup && (f.secret == nil || !f.secret.required) && !f.secretExactlyOne && !requiredByAPI(f))
 }
 

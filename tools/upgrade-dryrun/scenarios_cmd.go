@@ -25,6 +25,10 @@ var alertScenarioFiles = []string{
 	"tools/upgrade-dryrun/testdata/t5-secrets.yaml",
 }
 
+// alertOfflineCoverageTest is the generated offline coverage test of the Alert. Its offline copies
+// send the values and arms that the live e2e test skips.
+const alertOfflineCoverageTest = "internal/controller/coralogix/v1beta1/alert_coverage_test.go"
+
 // scenarioResult is the snapshot of every Alert scenario of a version.
 type scenarioResult struct {
 	data     []byte
@@ -46,6 +50,11 @@ func buildAlertScenarios(ctx context.Context, repo string, version *build.Versio
 	if err != nil {
 		return nil, err
 	}
+	// The offline copies of a skipped value or arm. A version that has no such file has none.
+	offline, err := gitShow(ctx, repo, ref, alertOfflineCoverageTest)
+	if err != nil {
+		offline = nil
+	}
 	crd, err := os.ReadFile(filepath.Join(version.CRDsDir, "coralogix.com_alerts.yaml"))
 	if err != nil {
 		return nil, fmt.Errorf("read the Alert CRD: %w", err)
@@ -62,7 +71,7 @@ func buildAlertScenarios(ctx context.Context, repo string, version *build.Versio
 		}
 		snapshots = append(snapshots, data)
 	}
-	set, left, err := scenarios.Build(source, snapshots, specSchema)
+	set, left, err := scenarios.Build(source, offline, snapshots, specSchema)
 	if err != nil {
 		return nil, err
 	}

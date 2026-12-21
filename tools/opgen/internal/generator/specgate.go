@@ -36,6 +36,9 @@ func (v *sampleValues) checkSpecs(root *crType, full, minimal *omap, steps [][]s
 		}
 	}
 	for _, s := range specs {
+		if err := checkGates(v.cov.gates, s.name, s.value); err != nil {
+			return err
+		}
 		g := v.gate(s.name, s.minimal, s.when)
 		if err := g.object(root, v.asSent(s.value), ""); err != nil {
 			return err

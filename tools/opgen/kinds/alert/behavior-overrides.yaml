@@ -290,10 +290,6 @@ validators:
     spec.notificationGroupExcess[].router.mode:
       inferred: false
       add: ['+kubebuilder:validation:Enum=default;routingLabels']
-    spec.alertType#type:
-      add: ['+kubebuilder:validation:XValidation:rule="(has(self.logsImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly)
-          ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) == 1",message="Exactly one of logsImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, tracingImmediate, flow, logsAnomaly, metricAnomaly,
-          logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold must be set"']
     spec.alertType.logsRatioThreshold#type:
       add: ['+kubebuilder:validation:XValidation:rule="!has(self.undetectedValuesManagement) || self.rules.exists(r, r.condition.conditionType == ''lessThan'')",message="undetectedValuesManagement requires at least one rule with a lessThan condition"']
     spec.notificationGroup#type:
@@ -429,6 +425,10 @@ types:
       id: {readOnly: true}
       accessPolicy: {skip: true}
       alertDefProperties: {inline: true, required: true}
+      # The contract texts name API enum values that the CR does not take, and their length puts the
+      # AlertSet CRD over the 256 KiB limit of a client-side apply.
+      analyticsResultCount: {description: 'Deprecated: use `dataprimeResultCount`, and move `evaluationPeriodMinutes` to `evaluationSchedule.periodic.evaluationPeriodMinutes`. Configuration for analytics result count alerts.'}
+      analyticsThreshold: {description: 'Deprecated: use `dataprimeThreshold`. Move `operator` and `targetColumn` into `condition.operator` and `condition.targetExpression` of each rule, move `evaluationPeriodMinutes` to `evaluationSchedule.periodic.evaluationPeriodMinutes`, and drop `useRowsAsPermutations`. Configuration for analytics threshold alerts.'}
       activeOn: {skip: true}
       deleted: {skip: true}
       description: {sendNullAsEmpty: true}
@@ -751,4 +751,6 @@ types:
       applicationName: {sendNullAsEmpty: true}
 groups:
   alertType:
+    # The arms of the alert type that this list leaves out, such as a new one, join it from the contract.
+    requireOne: true
     fields: [analyticsResultCount, analyticsThreshold, flow, logsAnomaly, logsImmediate, logsNewValue, logsRatioThreshold, logsThreshold, logsTimeRelativeThreshold, logsUniqueCount, metricAnomaly, metricThreshold, sloThreshold, tracingImmediate, tracingThreshold]

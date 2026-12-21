@@ -47,6 +47,10 @@ type AlertSpec struct {
 	// +optional
 	EntityLabels map[string]string `json:"entityLabels,omitempty"`
 
+	// When the alert is evaluated. When omitted, the alert is evaluated continuously, at the evaluation period of its type. Supported on the DataPrime alert types, and on the deprecated analytics ones, only: a request that sets it on another alert type is rejected. The schedule carries its own evaluation period: on an analytics alert type, a request that sets `evaluationPeriodMinutes` on the alert type together with this field is rejected. `effectiveEvaluationPeriodMinutes` of a DataPrime alert type returns the evaluation period in use. Independent of `activeOn`, which decides when the alert may notify and does not stop evaluation: an alert may set both. Replace is a full overwrite: omitting this field on replace removes the evaluation schedule. In read responses, this field is absent when the alert has no evaluation schedule.
+	// +optional
+	EvaluationSchedule *AlertEvaluationSchedule `json:"evaluationSchedule,omitempty"`
+
 	// Keys used to group and aggregate alert data
 	// +optional
 	GroupByKeys []string `json:"groupByKeys,omitempty"`
@@ -367,6 +371,162 @@ type AlertDefDataSource struct {
 	// Folder name of the datasource
 	// +kubebuilder:validation:MinLength=1
 	DataSpace string `json:"dataSpace"`
+}
+
+// AlertDataprimeResultCountType is the DataprimeResultCountType object of the API.
+type AlertDataprimeResultCountType struct {
+	// The DataPrime query to evaluate
+	// +optional
+	DataprimeQuery *AlertDataprimeAlertQuery `json:"dataprimeQuery,omitempty"`
+
+	// The delay in milliseconds before evaluating the alert condition
+	// +optional
+	// +kubebuilder:validation:Minimum=0
+	// +kubebuilder:validation:Maximum=10800000
+	EvaluationDelayMs *int32 `json:"evaluationDelayMs,omitempty"`
+
+	// Configuration for how to treat and what state to give to an alert with no data
+	// +optional
+	NoDataPolicy *AlertNoDataPolicyAtSpecAlertTypeDataprimeResultCountNoDataPolicy0cba5e08448c `json:"noDataPolicy,omitempty"`
+
+	// The comparison operator applied to the row count of every rule. With grouping, rows are counted per group. When omitted, `DATAPRIME_THRESHOLD_OPERATOR_MORE_THAN`.
+	// +optional
+	// +kubebuilder:validation:Enum=lessThan;moreThanOrEquals;lessThanOrEquals;equals;notEquals;moreThan
+	// +kubebuilder:default=`moreThan`
+	Operator *string `json:"operator,omitempty"`
+
+	// The per-priority trigger rules. Each rule compares the number of result rows meeting its condition to its count threshold. When several rules hold for the same result, the highest priority wins. When omitted or empty, the alert has one rule at its own priority with a count threshold of 0.
+	// +optional
+	// +kubebuilder:validation:MaxItems=5
+	Rules []AlertDataprimeResultCountRule `json:"rules,omitempty"`
+
+	// The evaluation window duration in minutes
+	// +optional
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=2147483647
+	TimeframeMinutes *int32 `json:"timeframeMinutes,omitempty"`
+}
+
+// AlertNoDataPolicyAtSpecAlertTypeDataprimeResultCountNoDataPolicy0cba5e08448c is the NoDataPolicy object of the API.
+type AlertNoDataPolicyAtSpecAlertTypeDataprimeResultCountNoDataPolicy0cba5e08448c struct {
+	// The timeframe in seconds for auto retiring values that were detected as no-data. accepts only multiples of 60 seconds
+	// +optional
+	// +kubebuilder:validation:Minimum=60
+	AutoRetireSeconds *int32 `json:"autoRetireSeconds,omitempty"`
+
+	// The state to which the alert falls back to when theres no data (replaces UndetectedValuesManagement - this feature is being released gradually and might not be available for all customers yet)
+	// +kubebuilder:validation:Enum=ok;alerting;keepLast;noData
+	State string `json:"state"`
+}
+
+// AlertDataprimeResultCountRule is the DataprimeResultCountRule object of the API.
+type AlertDataprimeResultCountRule struct {
+	// Which result rows the rule counts and the count it is compared against. When omitted, every result row counts and the count threshold is 0.
+	// +optional
+	Condition *AlertDataprimeResultCountRuleCondition `json:"condition,omitempty"`
+
+	// The priority the alert triggers at when the rule holds. A rule that sets no priority triggers at P5, the lowest.
+	Override AlertDefOverride `json:"override"`
+}
+
+// AlertDataprimeResultCountRuleCondition is the DataprimeResultCountRuleCondition object of the API.
+type AlertDataprimeResultCountRuleCondition struct {
+	// The number of result rows meeting the rule that the alert's operator compares against. With the default operator the rule triggers when more rows than this meet it. When omitted, 0.
+	// +optional
+	// +kubebuilder:validation:Minimum=0
+	// +kubebuilder:validation:Maximum=4294967295
+	// +kubebuilder:default=0
+	CountThreshold *int64 `json:"countThreshold,omitempty"`
+
+	// A DataPrime boolean expression over the columns of the query result. Only rows it holds for are counted. When omitted or empty, every result row counts.
+	// +optional
+	// +kubebuilder:validation:MaxLength=4096
+	Expression *string `json:"expression,omitempty"`
+}
+
+// AlertDataprimeThresholdType is the DataprimeThresholdType object of the API.
+type AlertDataprimeThresholdType struct {
+	// The DataPrime query to evaluate
+	// +optional
+	DataprimeQuery *AlertDataprimeAlertQuery `json:"dataprimeQuery,omitempty"`
+
+	// The delay in milliseconds before evaluating the alert condition
+	// +optional
+	// +kubebuilder:validation:Minimum=0
+	// +kubebuilder:validation:Maximum=10800000
+	EvaluationDelayMs *int32 `json:"evaluationDelayMs,omitempty"`
+
+	// Configuration for how to treat and what state to give to an alert with no data
+	// +optional
+	NoDataPolicy *AlertNoDataPolicyAtSpecAlertTypeDataprimeThresholdNoDataPolicy5d79777a604f `json:"noDataPolicy,omitempty"`
+
+	// The per-priority threshold rules
+	// +optional
+	// +kubebuilder:validation:MinItems=1
+	// +kubebuilder:validation:MaxItems=5
+	Rules []AlertDataprimeThresholdRule `json:"rules,omitempty"`
+
+	// The evaluation window duration in minutes
+	// +optional
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=2147483647
+	TimeframeMinutes *int32 `json:"timeframeMinutes,omitempty"`
+}
+
+// AlertNoDataPolicyAtSpecAlertTypeDataprimeThresholdNoDataPolicy5d79777a604f is the NoDataPolicy object of the API.
+type AlertNoDataPolicyAtSpecAlertTypeDataprimeThresholdNoDataPolicy5d79777a604f struct {
+	// The timeframe in seconds for auto retiring values that were detected as no-data. accepts only multiples of 60 seconds
+	// +optional
+	// +kubebuilder:validation:Minimum=60
+	AutoRetireSeconds *int32 `json:"autoRetireSeconds,omitempty"`
+
+	// The state to which the alert falls back to when theres no data (replaces UndetectedValuesManagement - this feature is being released gradually and might not be available for all customers yet)
+	// +kubebuilder:validation:Enum=ok;alerting;keepLast;noData
+	State string `json:"state"`
+}
+
+// AlertDataprimeThresholdRule is the DataprimeThresholdRule object of the API.
+type AlertDataprimeThresholdRule struct {
+	// The condition for the threshold rule
+	// +optional
+	Condition *AlertDataprimeThresholdRuleCondition `json:"condition,omitempty"`
+
+	// The override settings for the alert
+	// +optional
+	Override *AlertDefOverride `json:"override,omitempty"`
+}
+
+// AlertDataprimeThresholdRuleCondition is the DataprimeThresholdRuleCondition object of the API.
+type AlertDataprimeThresholdRuleCondition struct {
+	// Specifies the comparison operator for this threshold condition. When omitted, `DATAPRIME_THRESHOLD_OPERATOR_MORE_THAN`.
+	// +optional
+	// +kubebuilder:validation:Enum=lessThan;moreThanOrEquals;lessThanOrEquals;equals;notEquals;moreThan
+	// +kubebuilder:default=`moreThan`
+	Operator *string `json:"operator,omitempty"`
+
+	// A DataPrime expression over the query result that returns the number to compare to the threshold, for example a result column name. Returned as it was set
+	// +optional
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=255
+	TargetExpression *string `json:"targetExpression,omitempty"`
+
+	// The threshold value to compare against
+	// +optional
+	Threshold *resource.Quantity `json:"threshold,omitempty"`
+}
+
+// AlertEvaluationSchedule is the EvaluationSchedule object of the API.
+type AlertEvaluationSchedule struct {
+	// Evaluate the alert at an evaluation period.
+	Periodic AlertPeriodicSchedule `json:"periodic"`
+}
+
+// AlertPeriodicSchedule is the PeriodicSchedule object of the API.
+type AlertPeriodicSchedule struct {
+	// How often the alert is evaluated, in minutes. Required. May exceed the timeframe of the alert, in which case data between evaluations is not covered by any evaluation.
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=1440
+	EvaluationPeriodMinutes int32 `json:"evaluationPeriodMinutes"`
 }
 
 // AlertFlowType is the FlowType object of the API.
@@ -1298,14 +1458,13 @@ type AlertTracingTimeWindow struct {
 }
 
 // AlertSpecAlertType holds the alertType fields of the released CR.
-// +kubebuilder:validation:XValidation:rule="(has(self.logsImmediate) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) <= 1",message="At most one of logsImmediate, tracingImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold can be set"
-// +kubebuilder:validation:XValidation:rule="(has(self.logsImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) == 1",message="Exactly one of logsImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, tracingImmediate, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold must be set"
+// +kubebuilder:validation:XValidation:rule="(has(self.logsImmediate) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) + (has(self.dataprimeResultCount) ? 1 : 0) + (has(self.dataprimeThreshold) ? 1 : 0) == 1",message="Exactly one of logsImmediate, tracingImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold, dataprimeResultCount, dataprimeThreshold must be set"
 type AlertSpecAlertType struct {
-	// Configuration for analytics result count alerts
+	// Deprecated: use `dataprimeResultCount`, and move `evaluationPeriodMinutes` to `evaluationSchedule.periodic.evaluationPeriodMinutes`. Configuration for analytics result count alerts.
 	// +optional
 	AnalyticsResultCount *AlertAnalyticsResultCountType `json:"analyticsResultCount,omitempty"`
 
-	// Configuration for analytics threshold alerts
+	// Deprecated: use `dataprimeThreshold`. Move `operator` and `targetColumn` into `condition.operator` and `condition.targetExpression` of each rule, move `evaluationPeriodMinutes` to `evaluationSchedule.periodic.evaluationPeriodMinutes`, and drop `useRowsAsPermutations`. Configuration for analytics threshold alerts.
 	// +optional
 	AnalyticsThreshold *AlertAnalyticsThresholdType `json:"analyticsThreshold,omitempty"`
 
@@ -1360,6 +1519,14 @@ type AlertSpecAlertType struct {
 	// Configuration for tracing-based threshold alerts
 	// +optional
 	TracingThreshold *AlertTracingThresholdType `json:"tracingThreshold,omitempty"`
+
+	// Configuration for DataPrime result count alerts
+	// +optional
+	DataprimeResultCount *AlertDataprimeResultCountType `json:"dataprimeResultCount,omitempty"`
+
+	// Configuration for DataPrime threshold alerts
+	// +optional
+	DataprimeThreshold *AlertDataprimeThresholdType `json:"dataprimeThreshold,omitempty"`
 }
 
 // AlertStatus defines the observed state of a Alert.

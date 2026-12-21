@@ -11,7 +11,6 @@ import (
 
 // Issue codes of the when key of e2e.yaml.
 const (
-	codeE2EWhenMissing  = "E2E_WHEN_MISSING"
 	codeE2EWhenUnused   = "E2E_WHEN_UNUSED"
 	codeE2EWhenConflict = "E2E_WHEN_CONFLICT"
 	codeE2EWhenInvalid  = "E2E_WHEN_INVALID"
@@ -32,9 +31,12 @@ type whenEntry struct {
 	anchor string // the list that holds the matched fields, "" for the whole CR
 	// anchorMax is the contract limit of the items of the anchor list, 0 for none.
 	anchorMax int
-	choices   []whenChoice
-	set       map[string]any
-	fields    map[string]*crField // the field of each set path
+	// alone marks an entry of aloneEntries: it goes first in a copy, because the open values that
+	// another entry counts can be ones that only a skip held back, which no copy may send.
+	alone   bool
+	choices []whenChoice
+	set     map[string]any
+	fields  map[string]*crField // the field of each set path
 }
 
 type whenChoice struct {
@@ -110,6 +112,21 @@ func (o *overlay) conflicts(other *overlay) bool {
 		}
 	}
 	return false
+}
+
+// holds reports whether this overlay forces everything that the other one forces, the same way.
+func (o *overlay) holds(other *overlay) bool {
+	for path, value := range other.values {
+		if current, ok := o.values[path]; !ok || !reflect.DeepEqual(current, value) {
+			return false
+		}
+	}
+	for path, arm := range other.arms {
+		if o.arms[path] != arm {
+			return false
+		}
+	}
+	return true
 }
 
 func (o *overlay) merge(other *overlay) {
@@ -252,27 +269,110 @@ func (c *coverage) parseChoice(f *crField, path string, raw any, where string) (
 	return choice, nil
 }
 
-// checkWhenCoverage fails when a coupled path has an accepted value or arm that no entry names and no skip covers.
-func (c *coverage) checkWhenCoverage() error {
-	named := map[coverageKey]bool{}
+// aloneEntries gives each accepted value or arm of a field that a when entry matches, and that no
+// entry names, an entry of its own that sets nothing. The sweep picks whole entries at such a field,
+// so these entries let it send the other values with the base values of the spec. A skipped value
+// gets one too: only the offline sweep, which lifts the skips, takes it.
+func (c *coverage) aloneEntries(root *crType) []*whenEntry {
+	next := 0
 	for _, entry := range c.whens {
-		for _, choice := range entry.choices {
-			for _, option := range choice.options {
-				named[option.key] = true
+		next = max(next, entry.index+1)
+	}
+	var out []*whenEntry
+	for _, path := range sortedKeys(c.coupled) {
+		field, lists, ok := resolvePath(root, path)
+		if !ok {
+			continue
+		}
+		var names []string
+		switch {
+		case field.enum != nil && field.typ != nil && field.typ.Kind == model.Enum:
+			for _, v := range field.enum.Values {
+				if key := (coverageKey{"enum", field.enum.schema, v.sent()}); v.API != enumZero(field) && !c.whenNamed[key] {
+					names = append(names, v.Name)
+				}
+			}
+		case field.object != nil:
+			for _, g := range field.object.groups {
+				for _, arm := range g.Arms {
+					if key := (coverageKey{"arm", c.owner[field.object], arm}); !c.whenNamed[key] {
+						names = append(names, armJSON(field.object, arm))
+					}
+				}
 			}
 		}
-	}
-	var missing []string
-	for _, key := range c.universe {
-		if c.coupledKeys[key] && c.live[key] && !named[key] && !c.skipped[key] {
-			missing = append(missing, c.label[key])
+		for _, name := range names {
+			choice, err := c.parseChoice(field, path, name, e2eFileName)
+			if err != nil {
+				continue // not an accepted value or arm of the CR: nothing can send it
+			}
+			entry := &whenEntry{index: next, anchor: commonList(lists, []string{path}), choices: []whenChoice{choice}, set: map[string]any{}, fields: map[string]*crField{}, alone: true}
+			if entry.anchor != "" {
+				if list, _, ok := resolvePath(root, entry.anchor); ok && list.typ != nil && list.typ.MaxItems != nil {
+					entry.anchorMax = int(*list.typ.MaxItems)
+				}
+			}
+			out = append(out, entry)
+			next++
 		}
 	}
-	if len(missing) == 0 {
-		return nil
+	return out
+}
+
+// matchedEntries returns the data of the when entries outside a list whose match a spec meets: the
+// arm or the value at each match path. The full spec takes it, as a sweep copy takes the data of the
+// entries that it plans. An entry that conflicts with an earlier one is left out.
+func (c *coverage) matchedEntries(spec *omap) *overlay {
+	global := newOverlay()
+	for _, entry := range c.whens {
+		if entry.anchor != "" || entry.alone {
+			continue
+		}
+		assign := newOverlay()
+		matched := true
+		for _, choice := range entry.choices {
+			value := valueAt(spec, choice.path)
+			i := slices.IndexFunc(choice.options, func(option whenOption) bool {
+				if !choice.arm {
+					return value == option.name
+				}
+				object, ok := value.(*omap)
+				return ok && object.get(option.name) != nil
+			})
+			if i < 0 {
+				matched = false
+				break
+			}
+			if option := choice.options[i]; choice.arm {
+				assign.arms[choice.path], assign.armNames[choice.path] = option.arm, option.name
+			} else {
+				assign.values[choice.path] = option.name
+			}
+		}
+		if !matched {
+			continue
+		}
+		for path, value := range entry.set {
+			assign.values[path] = value
+		}
+		if !global.conflicts(assign) {
+			global.merge(assign)
+		}
 	}
-	return &shapeError{code: codeE2EWhenMissing, path: e2eFileName,
-		msg: fmt.Sprintf("a when entry matches the field of %d accepted values or arms below, so each one needs its own when entry or a skip:\n  %s", len(missing), strings.Join(missing, "\n  "))}
+	return global
+}
+
+// valueAt returns the value at a dotted path of a spec outside any list, nil for none.
+func valueAt(spec *omap, path string) any {
+	var value any = spec
+	for _, segment := range strings.Split(path, ".") {
+		object, ok := value.(*omap)
+		if !ok {
+			return nil
+		}
+		value = object.get(segment)
+	}
+	return value
 }
 
 // markCoupledKeys lists the keys of the fields that a when entry matches, whatever entry names them.
@@ -321,6 +421,7 @@ func (c *coverage) choose(entry *whenEntry, planned map[coverageKey]bool) (assig
 			if option.field != nil {
 				score += c.openBelow(option.field, map[*crType]bool{})
 			}
+			score += c.gateOpen(option.key)
 			if score > best {
 				picked, best = option, score
 			}
@@ -333,7 +434,7 @@ func (c *coverage) choose(entry *whenEntry, planned map[coverageKey]bool) (assig
 			assign.armNames[choice.path] = picked.name
 			// Automatic arm choice is off at a coupled path, so the entry is the only way to reach the
 			// values below its arm. Keep it in play while any of them is open.
-			below += c.openBelow(picked.field, map[*crType]bool{})
+			below += c.openBelow(picked.field, map[*crType]bool{}) + c.gateOpen(picked.key)
 		} else {
 			assign.values[choice.path] = picked.name
 		}
@@ -356,20 +457,23 @@ func (c *coverage) choose(entry *whenEntry, planned map[coverageKey]bool) (assig
 // planCopy picks the entries that one copy applies. It takes the entry with the most open keys
 // first, and skips an entry that forces another value than one already chosen: that entry waits
 // for a later copy. An entry in a list gets its own item.
-func (c *coverage) planCopy() (global *overlay, items map[string][]*overlay) {
+func (c *coverage) planCopy() (global *overlay, items map[string][]*overlay, used map[int]bool) {
 	global, items = newOverlay(), map[string][]*overlay{}
 	planned := map[coverageKey]bool{}
-	used := map[int]bool{}
+	used = map[int]bool{}
 	for {
 		var best *whenEntry
 		var bestAssign *overlay
 		bestOpen := 0
 		for _, entry := range c.whens {
-			if used[entry.index] {
+			if used[entry.index] || c.spent[entry.index] {
 				continue
 			}
 			assign, open, ok := c.choose(entry, planned)
-			if !ok || open == 0 || open <= bestOpen {
+			if !ok || open == 0 || (best != nil && best.alone && !entry.alone) {
+				continue
+			}
+			if open <= bestOpen && (best == nil || entry.alone == best.alone) {
 				continue
 			}
 			if entry.anchor == "" && (global.conflicts(assign) || conflictsWithAnyItem(items, assign)) {
@@ -384,7 +488,7 @@ func (c *coverage) planCopy() (global *overlay, items map[string][]*overlay) {
 			best, bestAssign, bestOpen = entry, assign, open
 		}
 		if best == nil {
-			return global, items
+			return global, items, used
 		}
 		used[best.index] = true
 		for _, choice := range best.choices {

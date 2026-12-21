@@ -4,6 +4,9 @@ values:
 # The API keeps a tag unique across the account, so each CR of a test run gets a new one.
 substitutions:
   sample-tags: '@{uuid}'
+# The API takes ratio only with the http config: the specs that take the arm queue leave it out.
+onlyWithChoices:
+  ratio: [http]
 # A skip leaves the value or arm out of the live tests. The offline coverage test still sends it.
 skipValues:
   ThingPriority:

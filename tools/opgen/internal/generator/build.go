@@ -528,6 +528,14 @@ type builder struct {
 	specType *crType
 	// outVar names the SDK value that assignFrom sets. It is "out" when empty.
 	outVar string
+	// joinedArms lists, by component, the oneOf arms that no groups line names while another arm of
+	// their oneOf is in a group: each joins that group (joinGroupArms).
+	joinedArms map[string][]joinedArm
+}
+
+// joinedArm is a oneOf arm that joins the group of its sibling arms.
+type joinedArm struct {
+	Arm, Group string
 }
 
 // foldOrigin names the object and the property that a flat createAs field comes from.
@@ -592,6 +600,7 @@ func buildKind(r *model.Resource, refs []sdkcheck.Ref, entry kindEntry, module s
 	if !r.Replace && hasGroups {
 		return nil, unsupported("groups", "groups need a full-replace Update; PATCH nested mask paths are not supported")
 	}
+	b.joinGroupArms(r)
 	if d.Spec, err = b.spec(r); err != nil {
 		return nil, err
 	}

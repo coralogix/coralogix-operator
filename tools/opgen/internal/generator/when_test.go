@@ -184,33 +184,40 @@ func TestWhenListInMatchCoversEachValue(t *testing.T) {
 	}
 }
 
-func TestWhenCoupledPathNeedsAnEntryForEveryValue(t *testing.T) {
+// A when entry is a rule for the values that it names. Another value of the same field needs no
+// entry: the sweep still sends it, with the base values of the spec and none of the data of the
+// entry, so a new contract value never stops a regeneration.
+func TestWhenCoupledValueWithoutAnEntryIsSentWithTheBaseValues(t *testing.T) {
 	t.Parallel()
-	entries := kindEntries()[:1]
-	_, _, err := specsOf(t, whenSpec(), &e2eFile{When: entries})
-	shape := shapeOf(t, err, codeE2EWhenMissing)
-	for _, want := range []string{"the value HTTP of kind", "the value MAIL of kind"} {
-		if !strings.Contains(shape.msg, want) {
-			t.Errorf("the guard must name %q:\n%s", want, shape.msg)
+	steps, v, err := specsOf(t, whenSpec(), &e2eFile{When: kindEntries()[:1]})
+	if err != nil {
+		t.Fatalf("a value without an entry must not stop the run: %v", err)
+	}
+	for _, api := range []string{"SLACK", "HTTP", "MAIL"} {
+		if !v.cov.covered[coverageKey{"enum", "Conn", api}] {
+			t.Errorf("%s was not sent", api)
 		}
 	}
-	if strings.Contains(shape.msg, "the value SLACK") {
-		t.Errorf("slack has an entry:\n%s", shape.msg)
-	}
-	// A skip covers a value that has no entry.
-	file := &e2eFile{When: entries, SkipValues: map[string]e2eSkipValues{"Conn": {Values: []string{"HTTP", "MAIL"}, Reason: "no parent"}},
-		Values: map[string]any{"kind": "slack", "parent": "p-slack"}}
-	if _, _, err := specsOf(t, whenSpec(), file); err != nil {
-		t.Fatalf("a skip must cover the values without an entry: %v", err)
+	for _, copy := range copiesOf(t, steps) {
+		if copy["kind"] != "slack" && copy["parent"] == "p-slack" {
+			t.Errorf("a copy sends the data of the slack entry with another kind: %v", copy)
+		}
 	}
 }
 
-func TestWhenCoupledArmNeedsAnEntry(t *testing.T) {
+func TestWhenCoupledArmWithoutAnEntryIsSentWithTheBaseValues(t *testing.T) {
 	t.Parallel()
-	_, _, err := specsOf(t, whenSpec(), &e2eFile{When: queryEntries()[:1]})
-	shape := shapeOf(t, err, codeE2EWhenMissing)
-	if !strings.Contains(shape.msg, "the oneOf arm spans of query") {
-		t.Errorf("the guard must name the arm:\n%s", shape.msg)
+	steps, v, err := specsOf(t, whenSpec(), &e2eFile{When: queryEntries()[:1]})
+	if err != nil {
+		t.Fatalf("an arm without an entry must not stop the run: %v", err)
+	}
+	if !v.cov.covered[coverageKey{"arm", "Query", "spans"}] {
+		t.Error("the arm spans was not sent")
+	}
+	for _, copy := range copiesOf(t, steps) {
+		if query, ok := copy["query"].(map[string]any); ok && query["spans"] != nil && copy["source"] == "s-logs" {
+			t.Errorf("a copy sends the data of the logs entry with the arm spans: %v", copy)
+		}
 	}
 }
 
