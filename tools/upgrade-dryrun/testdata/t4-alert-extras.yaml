@@ -551,3 +551,58 @@ spec:
       notifyOn: triggeredAndResolved
   priority: p3
   name: router-chosen-by-id
+---
+# The deprecated analytics alert types. The generated e2e test no longer sends them, because the
+# API refuses them next to evaluationSchedule, but released CRs still set them.
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  name: analytics-result-count
+  namespace: extras
+spec:
+  alertType:
+    analyticsResultCount:
+      dataprimeQuery:
+        query: source logs | groupby $l.applicationName aggregate count() as errors
+      evaluationDelayMs: 300000
+      evaluationPeriodMinutes: 10
+      noDataPolicy:
+        autoRetireSeconds: 60
+        state: keepLast
+      operator: lessThan
+      rules:
+      - condition:
+          countThreshold: 10
+          expression: errors > 100
+        override:
+          priority: p1
+      timeframeMinutes: 60
+  priority: p1
+  name: analytics-result-count
+---
+apiVersion: coralogix.com/v1beta1
+kind: Alert
+metadata:
+  name: analytics-threshold
+  namespace: extras
+spec:
+  alertType:
+    analyticsThreshold:
+      dataprimeQuery:
+        query: source logs | filter $m.severity == Severity.ERROR | aggregate count() as errors
+      evaluationDelayMs: 300000
+      evaluationPeriodMinutes: 10
+      noDataPolicy:
+        autoRetireSeconds: 60
+        state: noData
+      operator: moreThanOrEquals
+      rules:
+      - condition:
+          threshold: 100
+        override:
+          priority: p1
+      targetColumn: errors
+      timeframeMinutes: 60
+      useRowsAsPermutations: true
+  priority: p1
+  name: analytics-threshold
