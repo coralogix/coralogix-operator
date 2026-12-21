@@ -55,7 +55,7 @@ import (
 	//+kubebuilder:scaffold:imports
 )
 
-const OperatorVersion = "2.27.0"
+const OperatorVersion = "2.28.0"
 
 var (
 	scheme   = k8sruntime.NewScheme()
