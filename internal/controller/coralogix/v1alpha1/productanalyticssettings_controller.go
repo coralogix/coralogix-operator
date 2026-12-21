@@ -32,6 +32,7 @@ import (
 	coralogixv1alpha1 "github.com/coralogix/coralogix-operator/v2/api/coralogix/v1alpha1"
 	"github.com/coralogix/coralogix-operator/v2/internal/config"
 	coralogixreconciler "github.com/coralogix/coralogix-operator/v2/internal/controller/coralogix/coralogix-reconciler"
+	"github.com/coralogix/coralogix-operator/v2/internal/validateonly"
 )
 
 // ProductAnalyticsSettingsReconciler reconciles a ProductAnalyticsSettings object.
@@ -98,4 +99,32 @@ func (r *ProductAnalyticsSettingsReconciler) SetupWithManager(mgr ctrl.Manager) 
 		For(&coralogixv1alpha1.ProductAnalyticsSettings{}).
 		WithEventFilter(config.GetConfig().Selector.Predicate()).
 		Complete(r)
+}
+
+// CheckWrite sends the write that the next reconcile of the ProductAnalyticsSettings would send, with
+// validate_only=true (AIP-163): the API runs every check of the real call and stores nothing. The
+// validation webhook calls it before Kubernetes stores the ProductAnalyticsSettings (internal/validateonly). The
+// hooks run on the checked body, with a context for which validateonly.PlanCheck is true. It
+// returns the validateonly.Answer of the API, nil when it sends nothing, and another error when it
+// cannot build the write: the reconcile reports that one.
+func (r *ProductAnalyticsSettingsReconciler) CheckWrite(ctx context.Context, log logr.Logger, obj client.Object) error {
+	ctx = validateonly.WithPlanCheck(ctx)
+	cr := obj.(*coralogixv1alpha1.ProductAnalyticsSettings)
+	return r.checkUpdate(ctx, log, cr)
+}
+
+// checkUpdate builds the Update body as HandleUpdate does, and sends it with validate_only=true.
+func (r *ProductAnalyticsSettingsReconciler) checkUpdate(ctx context.Context, log logr.Logger, cr *coralogixv1alpha1.ProductAnalyticsSettings) error {
+	body, err := cr.UpdateRequest(ctx)
+	if err != nil {
+		return fmt.Errorf("error on building the update request of ProductAnalyticsSettings: %w", err)
+	}
+	mask := cr.UpdateMask()
+	if mask == "" {
+		// No field is set, so the reconcile sends nothing.
+		return nil
+	}
+	log.V(1).Info("Checking the Update of remote ProductAnalyticsSettings with validate_only")
+	_, httpResp, err := r.Client.SettingsServiceUpdateSettings(ctx).SettingsServiceUpdateSettingsRequest(*body).UpdateMask(mask).ValidateOnly(true).Execute()
+	return validateonly.Answer(httpResp, err)
 }
