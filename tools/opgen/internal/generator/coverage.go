@@ -240,8 +240,9 @@ func (c *coverage) offlineSweep(v *sampleValues, d *kindData) ([]sweepCopy, []st
 	if len(c.fileSkipped) == 0 {
 		return nil, nil, nil
 	}
-	skipped, live, covered := maps.Clone(c.skipped), c.live, maps.Clone(c.covered)
-	defer func() { c.skipped, c.live, c.covered = skipped, live, covered }()
+	skipped, live, covered, whens := maps.Clone(c.skipped), c.live, maps.Clone(c.covered), c.whens
+	defer func() { c.skipped, c.live, c.covered, c.whens = skipped, live, covered, whens }()
+	c.whens = append(c.aloneEntries(d.Spec), whens...)
 	for key := range c.fileSkipped {
 		delete(c.skipped, key)
 	}
@@ -517,14 +518,20 @@ func (c *coverage) sweep(v *sampleValues, d *kindData) ([][]sweepCopy, error) {
 		for len(step) < copiesPerStep {
 			before := len(c.covered)
 			global, items := c.planCopy()
-			v.layers, v.items, v.virtual, v.applied = []*overlay{global}, items, nil, []*overlay{global}
-			c.startSpec()
-			spec, err := v.object(d.Spec, "", true)
-			keys := c.finishSpec()
-			lines := overlayPaths(v.applied)
-			v.layers, v.items, v.applied = nil, nil, nil
+			trial, extra := c.snapshot(), c.extra
+			spec, keys, lines, err := v.sweepCopy(d, global, items)
 			if err != nil {
 				return nil, err
+			}
+			// A copy whose own values match a when entry that it did not plan, such as the default arm
+			// of a coupled field, takes the data of that entry, as the full spec does.
+			if matched := c.matchedEntries(spec); !global.conflicts(matched) && !global.holds(matched) {
+				c.restore(trial)
+				c.extra = extra
+				global.merge(matched)
+				if spec, keys, lines, err = v.sweepCopy(d, global, items); err != nil {
+					return nil, err
+				}
 			}
 			if len(c.covered) == before {
 				break
@@ -537,6 +544,17 @@ func (c *coverage) sweep(v *sampleValues, d *kindData) ([][]sweepCopy, error) {
 		steps = append(steps, step)
 	}
 	return steps, nil
+}
+
+// sweepCopy builds one copy of the spec with the planned overlays.
+func (v *sampleValues) sweepCopy(d *kindData, global *overlay, items map[string][]*overlay) (*omap, []coverageKey, []string, error) {
+	v.layers, v.items, v.virtual, v.applied = []*overlay{global}, items, nil, []*overlay{global}
+	v.cov.startSpec()
+	spec, err := v.object(d.Spec, "", true)
+	keys := v.cov.finishSpec()
+	lines := overlayPaths(v.applied)
+	v.layers, v.items, v.applied = nil, nil, nil
+	return spec, keys, lines, err
 }
 
 // overlayPaths lists the paths that the overlays set or match: values and arms.

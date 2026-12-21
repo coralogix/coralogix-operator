@@ -376,7 +376,8 @@ type AlertDefDataSource struct {
 // AlertDataprimeResultCountType is the DataprimeResultCountType object of the API.
 type AlertDataprimeResultCountType struct {
 	// The DataPrime query to evaluate
-	DataprimeQuery AlertDataprimeAlertQuery `json:"dataprimeQuery"`
+	// +optional
+	DataprimeQuery *AlertDataprimeAlertQuery `json:"dataprimeQuery,omitempty"`
 
 	// The delay in milliseconds before evaluating the alert condition
 	// +optional
@@ -390,7 +391,7 @@ type AlertDataprimeResultCountType struct {
 
 	// The comparison operator applied to the row count of every rule. With grouping, rows are counted per group. When omitted, `DATAPRIME_THRESHOLD_OPERATOR_MORE_THAN`.
 	// +optional
-	// +kubebuilder:validation:Enum=unspecified;lessThan;moreThanOrEquals;lessThanOrEquals;equals;notEquals;moreThan
+	// +kubebuilder:validation:Enum=lessThan;moreThanOrEquals;lessThanOrEquals;equals;notEquals;moreThan
 	// +kubebuilder:default=`moreThan`
 	Operator *string `json:"operator,omitempty"`
 
@@ -400,9 +401,10 @@ type AlertDataprimeResultCountType struct {
 	Rules []AlertDataprimeResultCountRule `json:"rules,omitempty"`
 
 	// The evaluation window duration in minutes
+	// +optional
 	// +kubebuilder:validation:Minimum=1
 	// +kubebuilder:validation:Maximum=2147483647
-	TimeframeMinutes int32 `json:"timeframeMinutes"`
+	TimeframeMinutes *int32 `json:"timeframeMinutes,omitempty"`
 }
 
 // AlertNoDataPolicyAtSpecAlertTypeDataprimeResultCountNoDataPolicy0cba5e08448c is the NoDataPolicy object of the API.
@@ -445,7 +447,8 @@ type AlertDataprimeResultCountRuleCondition struct {
 // AlertDataprimeThresholdType is the DataprimeThresholdType object of the API.
 type AlertDataprimeThresholdType struct {
 	// The DataPrime query to evaluate
-	DataprimeQuery AlertDataprimeAlertQuery `json:"dataprimeQuery"`
+	// +optional
+	DataprimeQuery *AlertDataprimeAlertQuery `json:"dataprimeQuery,omitempty"`
 
 	// The delay in milliseconds before evaluating the alert condition
 	// +optional
@@ -458,14 +461,16 @@ type AlertDataprimeThresholdType struct {
 	NoDataPolicy *AlertNoDataPolicyAtSpecAlertTypeDataprimeThresholdNoDataPolicy5d79777a604f `json:"noDataPolicy,omitempty"`
 
 	// The per-priority threshold rules
+	// +optional
 	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:MaxItems=5
-	Rules []AlertDataprimeThresholdRule `json:"rules"`
+	Rules []AlertDataprimeThresholdRule `json:"rules,omitempty"`
 
 	// The evaluation window duration in minutes
+	// +optional
 	// +kubebuilder:validation:Minimum=1
 	// +kubebuilder:validation:Maximum=2147483647
-	TimeframeMinutes int32 `json:"timeframeMinutes"`
+	TimeframeMinutes *int32 `json:"timeframeMinutes,omitempty"`
 }
 
 // AlertNoDataPolicyAtSpecAlertTypeDataprimeThresholdNoDataPolicy5d79777a604f is the NoDataPolicy object of the API.
@@ -483,7 +488,8 @@ type AlertNoDataPolicyAtSpecAlertTypeDataprimeThresholdNoDataPolicy5d79777a604f 
 // AlertDataprimeThresholdRule is the DataprimeThresholdRule object of the API.
 type AlertDataprimeThresholdRule struct {
 	// The condition for the threshold rule
-	Condition AlertDataprimeThresholdRuleCondition `json:"condition"`
+	// +optional
+	Condition *AlertDataprimeThresholdRuleCondition `json:"condition,omitempty"`
 
 	// The override settings for the alert
 	// +optional
@@ -494,7 +500,7 @@ type AlertDataprimeThresholdRule struct {
 type AlertDataprimeThresholdRuleCondition struct {
 	// Specifies the comparison operator for this threshold condition. When omitted, `DATAPRIME_THRESHOLD_OPERATOR_MORE_THAN`.
 	// +optional
-	// +kubebuilder:validation:Enum=unspecified;lessThan;moreThanOrEquals;lessThanOrEquals;equals;notEquals;moreThan
+	// +kubebuilder:validation:Enum=lessThan;moreThanOrEquals;lessThanOrEquals;equals;notEquals;moreThan
 	// +kubebuilder:default=`moreThan`
 	Operator *string `json:"operator,omitempty"`
 
@@ -505,7 +511,8 @@ type AlertDataprimeThresholdRuleCondition struct {
 	TargetExpression *string `json:"targetExpression,omitempty"`
 
 	// The threshold value to compare against
-	Threshold resource.Quantity `json:"threshold"`
+	// +optional
+	Threshold *resource.Quantity `json:"threshold,omitempty"`
 }
 
 // AlertEvaluationSchedule is the EvaluationSchedule object of the API.
@@ -1451,8 +1458,7 @@ type AlertTracingTimeWindow struct {
 }
 
 // AlertSpecAlertType holds the alertType fields of the released CR.
-// +kubebuilder:validation:XValidation:rule="(has(self.logsImmediate) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) + (has(self.dataprimeResultCount) ? 1 : 0) + (has(self.dataprimeThreshold) ? 1 : 0) <= 1",message="At most one of logsImmediate, tracingImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold, dataprimeResultCount, dataprimeThreshold can be set"
-// +kubebuilder:validation:XValidation:rule="(has(self.logsImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) + (has(self.dataprimeResultCount) ? 1 : 0) + (has(self.dataprimeThreshold) ? 1 : 0) == 1",message="Exactly one of logsImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, tracingImmediate, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold, dataprimeResultCount, dataprimeThreshold must be set"
+// +kubebuilder:validation:XValidation:rule="(has(self.logsImmediate) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) + (has(self.dataprimeResultCount) ? 1 : 0) + (has(self.dataprimeThreshold) ? 1 : 0) == 1",message="Exactly one of logsImmediate, tracingImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold, dataprimeResultCount, dataprimeThreshold must be set"
 type AlertSpecAlertType struct {
 	// Deprecated: use `dataprimeResultCount`, and move `evaluationPeriodMinutes` to `evaluationSchedule.periodic.evaluationPeriodMinutes`. Configuration for analytics result count alerts.
 	// +optional
@@ -1461,14 +1467,6 @@ type AlertSpecAlertType struct {
 	// Deprecated: use `dataprimeThreshold`. Move `operator` and `targetColumn` into `condition.operator` and `condition.targetExpression` of each rule, move `evaluationPeriodMinutes` to `evaluationSchedule.periodic.evaluationPeriodMinutes`, and drop `useRowsAsPermutations`. Configuration for analytics threshold alerts.
 	// +optional
 	AnalyticsThreshold *AlertAnalyticsThresholdType `json:"analyticsThreshold,omitempty"`
-
-	// Configuration for DataPrime result count alerts
-	// +optional
-	DataprimeResultCount *AlertDataprimeResultCountType `json:"dataprimeResultCount,omitempty"`
-
-	// Configuration for DataPrime threshold alerts
-	// +optional
-	DataprimeThreshold *AlertDataprimeThresholdType `json:"dataprimeThreshold,omitempty"`
 
 	// Configuration for flow-based alerts
 	// +optional
@@ -1521,6 +1519,14 @@ type AlertSpecAlertType struct {
 	// Configuration for tracing-based threshold alerts
 	// +optional
 	TracingThreshold *AlertTracingThresholdType `json:"tracingThreshold,omitempty"`
+
+	// Configuration for DataPrime result count alerts
+	// +optional
+	DataprimeResultCount *AlertDataprimeResultCountType `json:"dataprimeResultCount,omitempty"`
+
+	// Configuration for DataPrime threshold alerts
+	// +optional
+	DataprimeThreshold *AlertDataprimeThresholdType `json:"dataprimeThreshold,omitempty"`
 }
 
 // AlertStatus defines the observed state of a Alert.

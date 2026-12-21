@@ -35,9 +35,6 @@ spec:
   enabled: true
   entityLabels:
     key: sample-entity-labels
-  evaluationSchedule:
-    periodic:
-      evaluationPeriodMinutes: 10
   incidentsSettings:
     notifyOn: triggeredAndResolved
     retriggeringPeriod:

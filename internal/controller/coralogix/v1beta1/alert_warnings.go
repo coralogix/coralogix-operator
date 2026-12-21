@@ -35,14 +35,13 @@ const ReasonEvaluationPeriodExceedsTimeframe = "EvaluationPeriodExceedsTimeframe
 //
 //nolint:staticcheck // deprecated on purpose: released CRs still set the analytics alert types
 func evaluationPeriodWarning(spec *coralogixv1beta1.AlertSpec) (string, bool) {
-	var timeframe int32
-	var period *int32
+	var timeframe, period *int32
 	switch {
 	case spec.AlertType.AnalyticsResultCount != nil:
-		timeframe = spec.AlertType.AnalyticsResultCount.TimeframeMinutes
+		timeframe = &spec.AlertType.AnalyticsResultCount.TimeframeMinutes
 		period = spec.AlertType.AnalyticsResultCount.EvaluationPeriodMinutes
 	case spec.AlertType.AnalyticsThreshold != nil:
-		timeframe = spec.AlertType.AnalyticsThreshold.TimeframeMinutes
+		timeframe = &spec.AlertType.AnalyticsThreshold.TimeframeMinutes
 		period = spec.AlertType.AnalyticsThreshold.EvaluationPeriodMinutes
 	case spec.AlertType.DataprimeResultCount != nil:
 		timeframe = spec.AlertType.DataprimeResultCount.TimeframeMinutes
@@ -53,13 +52,13 @@ func evaluationPeriodWarning(spec *coralogixv1beta1.AlertSpec) (string, bool) {
 	default:
 		return "", false
 	}
-	if period == nil || *period <= timeframe {
+	if timeframe == nil || period == nil || *period <= *timeframe {
 		return "", false
 	}
 	return fmt.Sprintf(
 		"evaluationPeriodMinutes (%d) is longer than timeframeMinutes (%d): "+
 			"data between evaluations is not covered by any evaluation, so events can be missed",
-		*period, timeframe,
+		*period, *timeframe,
 	), true
 }
 

@@ -362,7 +362,6 @@ spec:
                           of every rule. With grouping, rows are counted per group.
                           When omitted, `DATAPRIME_THRESHOLD_OPERATOR_MORE_THAN`.
                         enum:
-                        - unspecified
                         - lessThan
                         - moreThanOrEquals
                         - lessThanOrEquals
@@ -432,9 +431,6 @@ spec:
                         maximum: 2147483647
                         minimum: 1
                         type: integer
-                    required:
-                    - dataprimeQuery
-                    - timeframeMinutes
                     type: object
                   dataprimeThreshold:
                     description: Configuration for DataPrime threshold alerts
@@ -496,7 +492,6 @@ spec:
                                   description: Specifies the comparison operator for
                                     this threshold condition. When omitted, `DATAPRIME_THRESHOLD_OPERATOR_MORE_THAN`.
                                   enum:
-                                  - unspecified
                                   - lessThan
                                   - moreThanOrEquals
                                   - lessThanOrEquals
@@ -519,8 +514,6 @@ spec:
                                   description: The threshold value to compare against
                                   pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
                                   x-kubernetes-int-or-string: true
-                              required:
-                              - threshold
                               type: object
                             override:
                               description: The override settings for the alert
@@ -537,8 +530,6 @@ spec:
                               required:
                               - priority
                               type: object
-                          required:
-                          - condition
                           type: object
                         maxItems: 5
                         minItems: 1
@@ -549,10 +540,6 @@ spec:
                         maximum: 2147483647
                         minimum: 1
                         type: integer
-                    required:
-                    - dataprimeQuery
-                    - rules
-                    - timeframeMinutes
                     type: object
                   flow:
                     description: Configuration for flow-based alerts
@@ -2812,29 +2799,15 @@ spec:
                     type: object
                 type: object
                 x-kubernetes-validations:
-                - message: At most one of logsImmediate, tracingImmediate, logsThreshold,
+                - message: Exactly one of logsImmediate, tracingImmediate, logsThreshold,
                     logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold,
                     tracingThreshold, flow, logsAnomaly, metricAnomaly, logsNewValue,
                     logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold,
-                    dataprimeResultCount, dataprimeThreshold can be set
+                    dataprimeResultCount, dataprimeThreshold must be set
                   rule: '(has(self.logsImmediate) ? 1 : 0) + (has(self.tracingImmediate)
                     ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold)
                     ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold)
                     ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.flow)
-                    ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly)
-                    ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount)
-                    ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount)
-                    ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) + (has(self.dataprimeResultCount)
-                    ? 1 : 0) + (has(self.dataprimeThreshold) ? 1 : 0) <= 1'
-                - message: Exactly one of logsImmediate, logsThreshold, logsRatioThreshold,
-                    logsTimeRelativeThreshold, metricThreshold, tracingThreshold,
-                    tracingImmediate, flow, logsAnomaly, metricAnomaly, logsNewValue,
-                    logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold,
-                    dataprimeResultCount, dataprimeThreshold must be set
-                  rule: '(has(self.logsImmediate) ? 1 : 0) + (has(self.logsThreshold)
-                    ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold)
-                    ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold)
-                    ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.flow)
                     ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly)
                     ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount)
                     ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount)

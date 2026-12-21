@@ -26,6 +26,10 @@ func TestAlertTestsCoverTheCRD(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	offline, err := os.ReadFile(filepath.Join(repo, "internal/controller/coralogix/v1beta1/alert_coverage_test.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	var snapshots [][]byte
 	for _, file := range t4Snapshots {
 		data, err := os.ReadFile(file)
@@ -34,7 +38,7 @@ func TestAlertTestsCoverTheCRD(t *testing.T) {
 		}
 		snapshots = append(snapshots, data)
 	}
-	set, left, err := scenarios.Build(source, snapshots, specSchema)
+	set, left, err := scenarios.Build(source, offline, snapshots, specSchema)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -50,6 +50,8 @@ type Set struct {
 	Fixtures  []Fixture
 	// Extra are other YAML documents of the snapshot, such as the fixtures of a testdata file.
 	Extra []string
+	// replacements are the substitutions of newAlertGenerated, which every spec of opgen takes.
+	replacements [][2]string
 }
 
 // Parse reads the generated e2e test of the Alert.
@@ -100,21 +102,79 @@ func Parse(source []byte) (*Set, error) {
 		return nil, errors.New("the e2e test has no alertFullSpec, alertMinimalSpec, or alertCoverageSteps")
 	}
 
-	set := &Set{Fixtures: dedupe(fixtures)}
-	add := func(name, spec string) {
-		for _, r := range replacements {
-			spec = strings.ReplaceAll(spec, r[0], strings.ReplaceAll(r[1], "@{run}", run))
-		}
-		set.Scenarios = append(set.Scenarios, Scenario{Name: name, Spec: spec, SpecName: name})
-	}
-	add("scenario-full", full)
-	add("scenario-minimal", minimal)
+	set := &Set{Fixtures: dedupe(fixtures), replacements: replacements}
+	set.add("scenario-full", full)
+	set.add("scenario-minimal", minimal)
 	for i, step := range steps {
 		for j, spec := range step {
-			add(fmt.Sprintf("scenario-%d-%d", i+1, j+1), spec)
+			set.add(fmt.Sprintf("scenario-%d-%d", i+1, j+1), spec)
 		}
 	}
 	return set, nil
+}
+
+// add appends a scenario of a spec that opgen wrote, with the substitutions of the e2e test.
+func (s *Set) add(name, spec string) {
+	for _, r := range s.replacements {
+		spec = strings.ReplaceAll(spec, r[0], strings.ReplaceAll(r[1], "@{run}", run))
+	}
+	s.Scenarios = append(s.Scenarios, Scenario{Name: name, Spec: spec, SpecName: name})
+}
+
+// AddOffline adds the offline copies of the generated offline coverage test of the Alert
+// (internal/controller/coralogix/v1beta1/alert_coverage_test.go). opgen writes them for the values
+// and arms that e2e.yaml skips in the live tests, such as a deprecated alert type: the live API does
+// not take them, but released CRs still set them, so the dry run sends them. A source without
+// offline copies, such as one of an older version, adds nothing.
+func (s *Set) AddOffline(source []byte) error {
+	file, err := parser.ParseFile(token.NewFileSet(), "alert_coverage_test.go", source, 0)
+	if err != nil {
+		return fmt.Errorf("parse the offline coverage test: %w", err)
+	}
+	n := 0
+	ast.Inspect(file, func(node ast.Node) bool {
+		spec, ok := node.(*ast.ValueSpec)
+		if !ok || len(spec.Names) != 1 || spec.Names[0].Name != "alertCoverageSpecs" || len(spec.Values) != 1 {
+			return true
+		}
+		list, ok := spec.Values[0].(*ast.CompositeLit)
+		if !ok {
+			return false
+		}
+		for _, elt := range list.Elts {
+			fields := keyedStrings(elt)
+			if strings.HasPrefix(fields["name"], "offline copy") && fields["spec"] != "" {
+				n++
+				s.add(fmt.Sprintf("scenario-offline-%d", n), fields["spec"])
+			}
+		}
+		return false
+	})
+	return nil
+}
+
+// keyedStrings reads the string fields of a composite literal {name: "...", spec: `...`}.
+func keyedStrings(expr ast.Expr) map[string]string {
+	out := map[string]string{}
+	lit, ok := expr.(*ast.CompositeLit)
+	if !ok {
+		return out
+	}
+	for _, elt := range lit.Elts {
+		kv, ok := elt.(*ast.KeyValueExpr)
+		if !ok {
+			continue
+		}
+		key, okKey := kv.Key.(*ast.Ident)
+		value, okValue := kv.Value.(*ast.BasicLit)
+		if !okKey || !okValue {
+			continue
+		}
+		if text, ok := literal(value); ok {
+			out[key.Name] = text
+		}
+	}
+	return out
 }
 
 // YAML returns the set as YAML documents: the fixtures first, then the Alerts.

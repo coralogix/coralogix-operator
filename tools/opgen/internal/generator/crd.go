@@ -463,9 +463,112 @@ func (b *builder) exactlyOne(component string, owner *crType, groups []model.One
 	return groups, nil
 }
 
+// joinGroupArms finds, in each component of the resource, the oneOf arms that no groups line names
+// while another arm of the same oneOf is in a group. Such an arm joins that group: a group holds a
+// oneOf with all its arms, so a new arm of the contract needs no new line. An arm of a oneOf whose
+// listed arms are in two groups joins none, and groupFields reports the split.
+func (b *builder) joinGroupArms(r *model.Resource) {
+	b.joinedArms = map[string][]joinedArm{}
+	if b.file == nil {
+		return
+	}
+	seen := map[string]bool{r.Name: true}
+	var visit func(t *model.Type)
+	visit = func(t *model.Type) {
+		for t != nil && t.Elem != nil {
+			t = t.Elem
+		}
+		if t == nil || t.Schema == "" || seen[t.Schema] || (t.Kind != model.Object && t.Kind != model.OneOf) {
+			return
+		}
+		seen[t.Schema] = true
+		groups := t.Groups
+		if t.Kind == model.OneOf {
+			arms := make([]string, 0, len(t.Fields))
+			for _, f := range t.Fields {
+				arms = append(arms, f.Name)
+			}
+			groups = append([]model.OneOfGroup{{Arms: arms}}, groups...)
+		}
+		b.joinArmsOf(t.Schema, groups)
+		for _, f := range t.Fields {
+			visit(f.Type)
+		}
+	}
+	b.joinArmsOf(r.Name, r.Groups)
+	for _, f := range r.Fields {
+		visit(f.Type)
+	}
+}
+
+// joinArmsOf records the arms that join the groups of one component.
+func (b *builder) joinArmsOf(component string, groups []model.OneOfGroup) {
+	if configured := b.file.GroupsFor(component); len(configured) != 0 {
+		if joined := joinArms(configured, groups); len(joined) != 0 {
+			b.joinedArms[component] = joined
+		}
+	}
+}
+
+// joinArms returns the arms of the oneOf groups that the configured groups leave out, each with the
+// one group that holds the other listed arms of its oneOf, in contract order.
+func joinArms(configured map[string]overrides.Group, groups []model.OneOfGroup) []joinedArm {
+	groupOf := map[string]string{}
+	for name, group := range configured {
+		for _, field := range group.Fields {
+			groupOf[field] = name
+		}
+	}
+	var joined []joinedArm
+	for _, g := range groups {
+		names := map[string]bool{}
+		for _, arm := range g.Arms {
+			if groupOf[arm] != "" {
+				names[groupOf[arm]] = true
+			}
+		}
+		if len(names) != 1 {
+			continue
+		}
+		name := sortedKeys(names)[0]
+		for _, arm := range g.Arms {
+			if groupOf[arm] == "" {
+				groupOf[arm] = name
+				joined = append(joined, joinedArm{Arm: arm, Group: name})
+			}
+		}
+	}
+	return joined
+}
+
+// groupsFor returns the groups of a component, with the arms that join them (joinGroupArms).
+func (b *builder) groupsFor(component string) map[string]overrides.Group {
+	configured := b.file.GroupsFor(component)
+	joined := b.joinedArms[component]
+	if len(joined) == 0 {
+		return configured
+	}
+	out := make(map[string]overrides.Group, len(configured))
+	for name, group := range configured {
+		group.Fields = slices.Clone(group.Fields)
+		out[name] = group
+	}
+	for _, j := range joined {
+		group := out[j.Group]
+		group.Fields = append(group.Fields, j.Arm)
+		out[j.Group] = group
+	}
+	return out
+}
+
+// joined reports whether an arm joined a group of the component, with no line that names it.
+func (b *builder) joined(component, arm string) bool {
+	return slices.ContainsFunc(b.joinedArms[component], func(j joinedArm) bool { return j.Arm == arm })
+}
+
 // groupFields places released CR fields under named objects and moves their oneOf rules.
 func (b *builder) groupFields(component string, owner *crType, groups []model.OneOfGroup) ([]model.OneOfGroup, error) {
-	configured := b.file.GroupsFor(component)
+	configured := b.groupsFor(component)
 	if len(configured) == 0 {
 		return groups, nil
 	}
@@ -509,6 +612,9 @@ func (b *builder) groupFields(component string, owner *crType, groups []model.On
 		child := &crType{Name: typeName, Doc: []string{fmt.Sprintf("%s holds the %s fields of the released CR.", typeName, name)}}
 		for _, api := range group.Fields {
 			i := slices.IndexFunc(owner.Fields, func(f *crField) bool { return f.API == api })
+			if i < 0 && b.joined(component, api) {
+				continue // an arm that the CR does not hold, such as a skipped one, joins nothing
+			}
 			if i < 0 {
 				return nil, unsupported("groups."+name, "the API component has no managed field %s", api)
 			}
@@ -567,7 +673,7 @@ func requiredScalarWithoutPresence(create *model.Attrs, t *model.Type) bool {
 // validationPath maps an API field to its final CR path before markers are selected.
 func (b *builder) validationPath(component, path, apiName, crName string) string {
 	parent := strings.TrimSuffix(path, "."+apiName)
-	for groupName, group := range b.file.GroupsFor(component) {
+	for groupName, group := range b.groupsFor(component) {
 		if slices.Contains(group.Fields, apiName) {
 			return parent + "." + groupName + "." + crName
 		}
@@ -1341,7 +1447,7 @@ func (b *builder) inlineFields(owner *crType, component string, f *model.Field, 
 	if (f.Type.Kind != model.Object && !oneOf) || f.Type.Schema == "" || len(f.Type.Wrappers) != 0 {
 		return nil, nil, &shapeError{code: codeOverrideInvalid, path: location, msg: "inline needs an object component"}
 	}
-	if b.file.Field(component, f.Name).Inline && len(b.file.GroupsFor(f.Type.Schema)) != 0 {
+	if b.file.Field(component, f.Name).Inline && len(b.groupsFor(f.Type.Schema)) != 0 {
 		return nil, nil, &shapeError{code: codeOverrideInvalid, path: location, msg: "the fields of an inlined object cannot be grouped"}
 	}
 	if len(settableGroups(f.Type, nil)) != 0 {

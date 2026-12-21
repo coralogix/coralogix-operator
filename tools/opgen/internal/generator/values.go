@@ -680,12 +680,22 @@ func (v *sampleValues) specs(d *kindData) (full, minimal *omap, steps [][]sweepC
 	if err = refuseListKeys(d.Spec, v.file); err != nil {
 		return nil, nil, nil, err
 	}
-	v.record = true
-	v.cov.startSpec()
-	if full, err = v.object(d.Spec, "", true); err != nil {
+	// The full spec takes the data of the when entries that its own values match, as a sweep copy
+	// does: a draft finds its values, and the spec is made again with those entries.
+	draft, err := v.object(d.Spec, "", true)
+	if err != nil {
 		return nil, nil, nil, err
 	}
+	global := v.cov.matchedEntries(draft)
+	v.layers, v.applied = []*overlay{global}, []*overlay{global}
+	v.record = true
+	v.cov.startSpec()
+	full, err = v.object(d.Spec, "", true)
 	v.fullKeys = v.cov.finishSpec()
+	v.layers, v.applied = nil, nil
+	if err != nil {
+		return nil, nil, nil, err
+	}
 	v.record = false
 	if minimal, err = v.object(d.Spec, "", false); err != nil {
 		return nil, nil, nil, err
@@ -823,6 +833,9 @@ func (v *sampleValues) object(t *crType, prefix string, full bool) (*omap, error
 		value, ok := made[f]
 		if !ok {
 			continue
+		}
+		if _, forced := v.layerValue(prefix + f.JSON); forced && value == nil && f.Optional {
+			continue // a when entry that sets null leaves the optional field out
 		}
 		out.set(f.JSON, value)
 		if v.record && selected[f.API] {
