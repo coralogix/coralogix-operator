@@ -12,11 +12,6 @@ validators:
     spec.ipAccess[].name: {inferred: false}
     spec.ipAccess[].enabled: {inferred: false}
 api:
-  operations:
-    create: IpAccessService_CreateCompanyIpAccessSettings
-    get: IpAccessService_GetCompanyIpAccessSettings
-    update: IpAccessService_ReplaceCompanyIpAccessSettings
-    delete: IpAccessService_DeleteCompanyIpAccessSettings
   # The id of the settings is the team of the API key.
   serverSetID: true
   customMethods: true

@@ -357,7 +357,7 @@ type CaseSettingsEntityLabelFilter struct {
 
 // CaseSettingsEntityLabelFilterValues is the EntityLabelFilter.Values object of the API.
 type CaseSettingsEntityLabelFilterValues struct {
-	// List of EntityLabels (Key/Value) to filter to. Passing empty list here means no alerts will be processed.
+	// List of EntityLabels (Key/Value) to filter to, as a set: duplicates are rejected, and the response returns the items sorted by key and then value. Passing empty list here means no alerts will be processed.
 	// +optional
 	Items []CaseSettingsV1KeyValue `json:"items,omitempty"`
 }
@@ -390,8 +390,9 @@ type CaseSettingsIndicatorPriorityFilter struct {
 
 // CaseSettingsIndicatorPriorityFilterValues is the IndicatorPriorityFilter.Values object of the API.
 type CaseSettingsIndicatorPriorityFilterValues struct {
-	// List of IndicatorPriorities to filter to. Passing empty list here means no alerts will be processed.
+	// List of IndicatorPriorities to filter to, as a set: duplicates are rejected, and the response returns the items in priority order. Passing empty list here means no alerts will be processed.
 	// +optional
+	// +listType=set
 	// +kubebuilder:validation:items:Enum=p1;p2;p3;p4;p5
 	Items []string `json:"items,omitempty"`
 }

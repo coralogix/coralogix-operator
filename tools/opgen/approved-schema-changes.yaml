@@ -84,3 +84,12 @@ changes:
       template is no longer required, and the rule "only one of template or templateSecretKeyRef"
       rejects only an object that sets both. A released object sets template only, so it stays
       valid, also with an empty template.
+  - kind: CaseSettings
+    path: spec.versions.v1alpha1.schema.openAPIV3Schema.properties.spec.properties.globalIndicatorSettings.properties.filteringConditions[].properties.priorities.properties.values.properties.items
+    before: 6a7f71a05a1d45ad
+    after: 66f68254a86da780
+    reason: >-
+      Stricter. The API contract now says that the priorities are a set: it rejects a duplicate,
+      and the CRD takes that rule (listType set). A duplicate priority now fails at admission
+      instead of in the reconcile. A stored object stays valid on Kubernetes 1.30 and newer
+      (validation ratcheting) until its list changes.

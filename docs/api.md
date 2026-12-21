@@ -12769,7 +12769,7 @@ An explicit list of entity label key-value pairs to include in the filter.
         <td><b><a href="#casesettingsspecglobalindicatorsettingsfilteringconditionsindexentitylabelsvaluesitemsindex">items</a></b></td>
         <td>[]object</td>
         <td>
-          List of EntityLabels (Key/Value) to filter to. Passing empty list here means no alerts will be processed.<br/>
+          List of EntityLabels (Key/Value) to filter to, as a set: duplicates are rejected, and the response returns the items sorted by key and then value. Passing empty list here means no alerts will be processed.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -12864,7 +12864,7 @@ Entity label filter.values.
         <td><b>items</b></td>
         <td>[]enum</td>
         <td>
-          List of IndicatorPriorities to filter to. Passing empty list here means no alerts will be processed.<br/>
+          List of IndicatorPriorities to filter to, as a set: duplicates are rejected, and the response returns the items in priority order. Passing empty list here means no alerts will be processed.<br/>
           <br/>
             <i>Enum</i>: p1, p2, p3, p4, p5<br/>
         </td>
@@ -13823,6 +13823,15 @@ Latest configuration family of the group.
           Inputs of a configuration family defined directly by its remote configurations; present when the family has no chartName.<br/>
         </td>
         <td>false</td>
+      </tr><tr>
+        <td><b><a href="#configurationgroupspecfamilyupgrade">upgrade</a></b></td>
+        <td>object</td>
+        <td>
+          Collector upgrade setting of this family; absent when the family does not upgrade agents.<br/>
+          <br/>
+            <i>Validations</i>:<li>(has(self.batched) ? 1 : 0) + (has(self.simple) ? 1 : 0) == 1: Exactly one of batched, simple must be set</li>
+        </td>
+        <td>false</td>
       </tr></tbody>
 </table>
 
@@ -13993,6 +14002,71 @@ Flat agent attributes that match agents for this configuration.
           Attributes of the stored selector. A remote configuration saved with an omitted or empty selector is returned without agentSelector, so the empty match-all selection is preserved; attributes are not expanded to the currently matched agents. Example: `{"cx.agent.type":"docker","host.name":"collector-host-01","service.version":"0.160.0"}`.<br/>
         </td>
         <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### ConfigurationGroup.spec.family.upgrade
+<sup><sup>[↩ Parent](#configurationgroupspecfamily)</sup></sup>
+
+
+
+Collector upgrade setting of this family; absent when the family does not upgrade agents.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#configurationgroupspecfamilyupgradebatched">batched</a></b></td>
+        <td>object</td>
+        <td>
+          Offers the upgrade to a percentage of matching agents per batch.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>simple</b></td>
+        <td>object</td>
+        <td>
+          Offers the upgrade to every matching agent at once.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### ConfigurationGroup.spec.family.upgrade.batched
+<sup><sup>[↩ Parent](#configurationgroupspecfamilyupgrade)</sup></sup>
+
+
+
+Offers the upgrade to a percentage of matching agents per batch.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>stepPercent</b></td>
+        <td>integer</td>
+        <td>
+          Percentage of matching agents admitted per batch.<br/>
+          <br/>
+            <i>Format</i>: int32<br/>
+            <i>Minimum</i>: 1<br/>
+            <i>Maximum</i>: 100<br/>
+        </td>
+        <td>true</td>
       </tr></tbody>
 </table>
 
@@ -19009,6 +19083,15 @@ IPAccessIpAccess is the IpAccess object of the API.
         <td>string</td>
         <td>
           The name of the IP access entry.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>scopes</b></td>
+        <td>[]enum</td>
+        <td>
+          The credential types this entry is enforced against. A non-empty list means exactly the listed types, is stored and returned as the same types in any order, and does not pick up types added later. Empty or omitted means every credential type, including types added later, on create and on update, and reads return such an entry with an empty list, so a read-then-write round trip keeps it. On replace, empty or omitted leaves the stored types unchanged, matched by `ipRange`, so a read/replace round trip cannot alter them and changing an entry's `ipRange` resets them. `IP_ACCESS_SCOPE_UNSPECIFIED` is never returned and is rejected if sent.<br/>
+          <br/>
+            <i>Enum</i>: webApp, teamApiKey, personalApiKey, oauth2<br/>
         </td>
         <td>false</td>
       </tr></tbody>

@@ -45,6 +45,13 @@ type IPAccessIpAccess struct {
 	// The name of the IP access entry.
 	// +optional
 	Name *string `json:"name,omitempty"`
+
+	// The credential types this entry is enforced against. A non-empty list means exactly the listed types, is stored and returned as the same types in any order, and does not pick up types added later. Empty or omitted means every credential type, including types added later, on create and on update, and reads return such an entry with an empty list, so a read-then-write round trip keeps it. On replace, empty or omitted leaves the stored types unchanged, matched by `ipRange`, so a read/replace round trip cannot alter them and changing an entry's `ipRange` resets them. `IP_ACCESS_SCOPE_UNSPECIFIED` is never returned and is rejected if sent.
+	// +optional
+	// +listType=set
+	// +kubebuilder:validation:MaxItems=4
+	// +kubebuilder:validation:items:Enum=webApp;teamApiKey;personalApiKey;oauth2
+	Scopes []string `json:"scopes,omitempty"`
 }
 
 // IPAccessStatus defines the observed state of a IPAccess.

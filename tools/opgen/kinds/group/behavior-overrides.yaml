@@ -9,11 +9,6 @@ validators:
       add: ['+kubebuilder:validation:XValidation:rule="!has(self.membersPolicy) || self.membersPolicy != ''unmanaged'' || !has(self.members) || size(self.members) == 0",message="spec.members must be empty when spec.membersPolicy is unmanaged"']
 api:
   # Get is on /team-groups/v2/id/{id}, Update and Delete are on /team-groups/v2/{id}.
-  operations:
-    create: GroupsMgmtService_CreateTeamGroup
-    get: GroupsMgmtService_GetTeamGroup
-    update: GroupsMgmtService_UpdateTeamGroup
-    delete: GroupsMgmtService_DeleteTeamGroup
   getAtOwnPath: true
   idProperty: groupId
   serverSetID: true

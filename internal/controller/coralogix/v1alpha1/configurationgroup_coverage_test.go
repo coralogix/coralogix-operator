@@ -65,6 +65,11 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
           "rawConfiguration": "receivers:\n  otlp:\n    protocols:\n      grpc: {}\n"
         }
       ]
+    },
+    "upgrade": {
+      "batched": {
+        "stepPercent": 25
+      }
     }
   },
   "name": "Production Linux VMs",
@@ -75,6 +80,7 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
 }`,
 		expect: []string{
 			"\"raw\":",
+			"\"batched\":",
 		},
 	},
 	{
@@ -107,6 +113,9 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
         "KubernetesRunningOn": "e2e"
       },
       "observabilityFeatures": "{\"apm\":{\"enabled\":false,\"transactions\":{\"enabled\":false}},\"logs\":{\"enabled\":false}}"
+    },
+    "upgrade": {
+      "simple": {}
     }
   },
   "name": "Production Linux VMs",
@@ -118,6 +127,7 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
 		expect: []string{
 			"\"preset\":",
 			"\"CHART_NAME_OTEL_INTEGRATION\"",
+			"\"simple\":",
 		},
 	},
 	{
@@ -136,6 +146,11 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
         "SubsystemName": "e2e"
       },
       "observabilityFeatures": "{\"apm\":{\"enabled\":false,\"transactions\":{\"enabled\":false}},\"logs\":{\"enabled\":false}}"
+    },
+    "upgrade": {
+      "batched": {
+        "stepPercent": 25
+      }
     }
   },
   "name": "Production Linux VMs",
@@ -147,6 +162,7 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
 		expect: []string{
 			"\"preset\":",
 			"\"CHART_NAME_OTEL_LINUX_STANDALONE\"",
+			"\"batched\":",
 		},
 	},
 	{
@@ -165,6 +181,11 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
         "SubsystemName": "e2e"
       },
       "observabilityFeatures": "{\"apm\":{\"enabled\":false,\"transactions\":{\"enabled\":false}},\"logs\":{\"enabled\":false}}"
+    },
+    "upgrade": {
+      "batched": {
+        "stepPercent": 25
+      }
     }
   },
   "name": "Production Linux VMs",
@@ -176,6 +197,7 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
 		expect: []string{
 			"\"preset\":",
 			"\"CHART_NAME_OTEL_WINDOWS_STANDALONE\"",
+			"\"batched\":",
 		},
 	},
 	{
@@ -194,6 +216,11 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
         "SubsystemName": "e2e"
       },
       "observabilityFeatures": "{\"apm\":{\"enabled\":false,\"transactions\":{\"enabled\":false}},\"logs\":{\"enabled\":false}}"
+    },
+    "upgrade": {
+      "batched": {
+        "stepPercent": 25
+      }
     }
   },
   "name": "Production Linux VMs",
@@ -205,6 +232,7 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
 		expect: []string{
 			"\"preset\":",
 			"\"CHART_NAME_OTEL_MACOS_STANDALONE\"",
+			"\"batched\":",
 		},
 	},
 	{
@@ -221,6 +249,11 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
         "ClusterName": "e2e"
       },
       "observabilityFeatures": "{\"apm\":{\"enabled\":false,\"transactions\":{\"enabled\":false}},\"logs\":{\"enabled\":false}}"
+    },
+    "upgrade": {
+      "batched": {
+        "stepPercent": 25
+      }
     }
   },
   "name": "Production Linux VMs",
@@ -232,6 +265,7 @@ var configurationGroupCoverageSpecs = []configurationGroupCoverageSpec{
 		expect: []string{
 			"\"preset\":",
 			"\"CHART_NAME_OTEL_ECS_EC2\"",
+			"\"batched\":",
 		},
 	},
 }

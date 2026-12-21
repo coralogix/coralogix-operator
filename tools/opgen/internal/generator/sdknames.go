@@ -220,10 +220,10 @@ func flattenedRequestSDKNames(refs []sdkcheck.Ref, file *overrides.File) []sdkch
 	return out
 }
 
-// idQuerySDKNames gives the SDK names of Get and Delete when the id is in a query parameter
-// (api.idInQuery): reshape made it a path parameter, so the model expects the method to take it. The
-// SDK method takes only the context, and the builder has a setter that is named after the
-// parameter.
+// idQuerySDKNames gives the SDK names of Get and Delete, and of Update when it takes the id in the
+// same query parameter, for api.idInQuery: reshape made it a path parameter, so the model expects
+// the method to take it. The SDK method takes only the context, and the builder has a setter that
+// is named after the parameter.
 func idQuerySDKNames(refs []sdkcheck.Ref, file *overrides.File) []sdkcheck.Ref {
 	if file == nil || file.API.IDInQuery == "" {
 		return refs
@@ -233,7 +233,7 @@ func idQuerySDKNames(refs []sdkcheck.Ref, file *overrides.File) []sdkcheck.Ref {
 	for _, ref := range refs {
 		// The method of the client takes the context and the id. The Execute method of the builder
 		// has the same path and rule, and takes nothing.
-		if ref.Kind != sdkcheck.KindMethod || ref.Rule != sdkcheck.RuleOperationID || (ref.Path != "get" && ref.Path != "delete") || !strings.HasPrefix(ref.Want, "func(ctx ") {
+		if ref.Kind != sdkcheck.KindMethod || ref.Rule != sdkcheck.RuleOperationID || (ref.Path != "get" && ref.Path != "delete" && !(ref.Path == "update" && file.UpdateIDInQuery)) || !strings.HasPrefix(ref.Want, "func(ctx ") {
 			continue
 		}
 		args, builder, ok := strings.Cut(strings.TrimPrefix(ref.Want, "func("), ") ")

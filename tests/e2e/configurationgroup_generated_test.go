@@ -62,6 +62,11 @@ const (
           "rawConfiguration": "receivers:\n  otlp:\n    protocols:\n      grpc: {}\n"
         }
       ]
+    },
+    "upgrade": {
+      "batched": {
+        "stepPercent": 25
+      }
     }
   },
   "name": "Production Linux VMs",
@@ -223,6 +228,9 @@ var configurationGroupCoverageSteps = [][]string{
         "KubernetesRunningOn": "e2e"
       },
       "observabilityFeatures": "{\"apm\":{\"enabled\":false,\"transactions\":{\"enabled\":false}},\"logs\":{\"enabled\":false}}"
+    },
+    "upgrade": {
+      "simple": {}
     }
   },
   "name": "Production Linux VMs",
@@ -245,6 +253,11 @@ var configurationGroupCoverageSteps = [][]string{
         "SubsystemName": "e2e"
       },
       "observabilityFeatures": "{\"apm\":{\"enabled\":false,\"transactions\":{\"enabled\":false}},\"logs\":{\"enabled\":false}}"
+    },
+    "upgrade": {
+      "batched": {
+        "stepPercent": 25
+      }
     }
   },
   "name": "Production Linux VMs",
@@ -267,6 +280,11 @@ var configurationGroupCoverageSteps = [][]string{
         "SubsystemName": "e2e"
       },
       "observabilityFeatures": "{\"apm\":{\"enabled\":false,\"transactions\":{\"enabled\":false}},\"logs\":{\"enabled\":false}}"
+    },
+    "upgrade": {
+      "batched": {
+        "stepPercent": 25
+      }
     }
   },
   "name": "Production Linux VMs",
@@ -289,6 +307,11 @@ var configurationGroupCoverageSteps = [][]string{
         "SubsystemName": "e2e"
       },
       "observabilityFeatures": "{\"apm\":{\"enabled\":false,\"transactions\":{\"enabled\":false}},\"logs\":{\"enabled\":false}}"
+    },
+    "upgrade": {
+      "batched": {
+        "stepPercent": 25
+      }
     }
   },
   "name": "Production Linux VMs",
@@ -309,6 +332,11 @@ var configurationGroupCoverageSteps = [][]string{
         "ClusterName": "e2e"
       },
       "observabilityFeatures": "{\"apm\":{\"enabled\":false,\"transactions\":{\"enabled\":false}},\"logs\":{\"enabled\":false}}"
+    },
+    "upgrade": {
+      "batched": {
+        "stepPercent": 25
+      }
     }
   },
   "name": "Production Linux VMs",

@@ -48,7 +48,10 @@ const (
     {
       "enabled": false,
       "ipRange": "198.51.100.0/24",
-      "name": "Office"
+      "name": "Office",
+      "scopes": [
+        "webApp"
+      ]
     }
   ]
 }`
@@ -241,7 +244,12 @@ var iPAccessCoverageSteps = [][]string{
     {
       "enabled": false,
       "ipRange": "198.51.100.0/24",
-      "name": "Office"
+      "name": "Office",
+      "scopes": [
+        "teamApiKey",
+        "personalApiKey",
+        "oauth2"
+      ]
     }
   ]
 }`,

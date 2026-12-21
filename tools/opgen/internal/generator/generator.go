@@ -242,6 +242,9 @@ func validate(doc docType, entry kindEntry, sdkModule, module string, e2e *e2eFi
 	if err != nil {
 		return nil, fmt.Errorf("%s: build the validated resource: %w", entry.Kind, err)
 	}
+	if err := redundantOperationPin(doc, entry, file, policy, r); err != nil {
+		return nil, asEligibility(entry, err)
+	}
 	if err := applyImmutable(r, file); err != nil {
 		return nil, asEligibility(entry, err)
 	}

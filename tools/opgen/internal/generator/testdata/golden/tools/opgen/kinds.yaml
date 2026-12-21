@@ -43,6 +43,8 @@ kinds:
     resource: OwnPathThing
   - kind: QueryIDThing
     resource: QueryIdThing
+  - kind: QueryPatchThing
+    resource: QueryPatchThing
   - kind: SecretThing
     resource: SecretThing
   - kind: BulkThing

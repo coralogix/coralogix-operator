@@ -119,7 +119,7 @@ of a check would answer the real Create from that check. */}}
 {{- end}}
 {{- end}}
 
-{{- define "updateCall"}}r.Client.{{.UpdateMethod}}(ctx{{if not (or .UpdateIDInBody .Singleton)}}, {{if .IDBits}}backendID{{else}}id{{end}}{{end}}).{{.UpdateSetter}}({{if .UpdateBatch}}[]{{.SDKAlias}}.{{.UpdateBody}}{*body}{{else}}*body{{end}}){{if .MaskSetter}}.{{.MaskSetter}}({{if .MaskArms}}cr.UpdateMask(){{else}}{{.APIAlias}}.{{.Kind}}UpdateMask{{end}}){{end}}{{end}}
+{{- define "updateCall"}}r.Client.{{.UpdateMethod}}(ctx{{if not (or .UpdateIDInBody .Singleton .UpdateIDQuerySetter)}}, {{if .IDBits}}backendID{{else}}id{{end}}{{end}}).{{.UpdateSetter}}({{if .UpdateBatch}}[]{{.SDKAlias}}.{{.UpdateBody}}{*body}{{else}}*body{{end}}){{if .MaskSetter}}.{{.MaskSetter}}({{if .MaskArms}}cr.UpdateMask(){{else}}{{.APIAlias}}.{{.Kind}}UpdateMask{{end}}){{end}}{{if .UpdateIDQuerySetter}}.{{.UpdateIDQuerySetter}}(id){{end}}{{end}}
 
 {{- define "overwriteSteps"}}
 	body, err := cr.UpdateRequest(ctx{{if .HasNameLookup}}, r.ClientSet{{end}})

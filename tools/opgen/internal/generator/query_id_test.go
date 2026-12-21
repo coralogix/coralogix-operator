@@ -19,11 +19,6 @@ mode: existing
 validators:
   inferred: true
 api:
-  operations:
-    create: QueryIdThingsService_CreateQueryIdThing
-    get: QueryIdThingsService_GetQueryIdThing
-    update: QueryIdThingsService_ReplaceQueryIdThing
-    delete: QueryIdThingsService_DeleteQueryIdThing
   serverSetID: true
   customMethods: true
 `
@@ -53,7 +48,7 @@ func reshapeQueryIDThing(t *testing.T, file string, edit func(string) string) (*
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, _, err := reshape([]byte(edit(string(contract))), "QueryIdThing", parsed)
+	out, _, err := reshapeKind([]byte(edit(string(contract))), "QueryIdThing", parsed)
 	if err != nil {
 		return nil, err
 	}
@@ -214,7 +209,6 @@ func TestIDInQueryAndResponseMapAreRejectedWhereTheyDoNotApply(t *testing.T) {
 	const head = "resource: T\nmode: existing\nvalidators:\n  inferred: true\n"
 	const ops = "api:\n  operations: {create: C, get: G, update: U, delete: D}\n"
 	for name, test := range map[string]struct{ file, want string }{
-		"no operations":        {head + "api:\n  idInQuery: id\n", "needs api.operations"},
 		"no delete operation":  {head + "api:\n  operations: {create: C, get: G, update: U}\n  idInQuery: id\n  customMethods: true\n", "api.operations needs create, get, update, and delete"},
 		"no custom methods":    {head + ops + "  idInQuery: id\n", "set customMethods"},
 		"get at its own path":  {head + ops + "  idInQuery: id\n  customMethods: true\n  getAtOwnPath: true\n", "cannot go with"},

@@ -10,3 +10,5 @@ spec:
     - enabled: false
       ipRange: 198.51.100.0/24
       name: Office
+      scopes:
+        - webApp

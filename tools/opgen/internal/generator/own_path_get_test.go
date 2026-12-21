@@ -18,11 +18,6 @@ mode: existing
 validators:
   inferred: true
 api:
-  operations:
-    create: OwnPathThingsService_CreateOwnPathThing
-    get: OwnPathThingsService_GetOwnPathThing
-    update: OwnPathThingsService_UpdateOwnPathThing
-    delete: OwnPathThingsService_DeleteOwnPathThing
   idProperty: thingId
   serverSetID: true
 `
@@ -56,7 +51,7 @@ func TestGetAtOwnPathMovesGetToTheItemPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, _, err := reshape(contract, "OwnPathThing", file)
+	out, _, err := reshapeKind(contract, "OwnPathThing", file)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +82,7 @@ func TestGetAtOwnPathKeepsAPathThatHasAnotherOperation(t *testing.T) {
 		t.Fatal(err)
 	}
 	extra := strings.Replace(string(contract), "  /own-path-things/{thing_id}:\n", "  /own-path-things/id/{thing_id}/touch:\n    post: {operationId: Touch, responses: {'200': {description: ok}}}\n  /own-path-things/{thing_id}:\n", 1)
-	out, _, err := reshape([]byte(extra), "OwnPathThing", file)
+	out, _, err := reshapeKind([]byte(extra), "OwnPathThing", file)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +111,7 @@ func TestGetAtOwnPathKeepsTheParametersOfThePathOfGet(t *testing.T) {
 		t.Fatalf("the fixture must have the id parameter on both paths")
 	}
 	extra := strings.Replace(string(contract), idParam, idParam+"      - {name: region, in: query, required: true, schema: {type: string}}\n", 1)
-	out, _, err := reshape([]byte(extra), "OwnPathThing", file)
+	out, _, err := reshapeKind([]byte(extra), "OwnPathThing", file)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,7 +132,6 @@ func TestGetAtOwnPathKeepsTheParametersOfThePathOfGet(t *testing.T) {
 func TestGetAtOwnPathIsRejectedWhereItDoesNotApply(t *testing.T) {
 	t.Parallel()
 	for name, test := range map[string]struct{ file, want string }{
-		"no operations":         {"resource: T\nmode: existing\nvalidators:\n  inferred: true\napi:\n  getAtOwnPath: true\n", "needs api.operations"},
 		"a new kind":            {"resource: T\nmode: new\napi:\n  getAtOwnPath: true\n", "mode new sets no api key"},
 		"batch get":             {"resource: T\nmode: existing\nvalidators:\n  inferred: true\napi:\n  operations: {create: C, get: G, update: U, delete: D}\n  getByIDs: ids\n  getAtOwnPath: true\n", "cannot go with"},
 		"an upsert":             {"resource: T\nmode: existing\nvalidators:\n  inferred: true\napi:\n  operations: {create: C, get: G, update: C, delete: none}\n  getAtOwnPath: true\n", "cannot go with"},

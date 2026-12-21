@@ -66,7 +66,7 @@
     {"path":"globalIndicatorSettings.filteringConditions[].priorities","target":"globalIndicatorSettings.filteringConditions[].priorities"},
     {"path":"globalIndicatorSettings.filteringConditions[].priorities.all","target":"globalIndicatorSettings.filteringConditions[].priorities.all"},
     {"path":"globalIndicatorSettings.filteringConditions[].priorities.values","target":"globalIndicatorSettings.filteringConditions[].priorities.values"},
-    {"path":"globalIndicatorSettings.filteringConditions[].priorities.values.items","target":"globalIndicatorSettings.filteringConditions[].priorities.values.items","collection":"list","enum":{"INDICATOR_PRIORITY_P1":"p1","INDICATOR_PRIORITY_P2":"p2","INDICATOR_PRIORITY_P3":"p3","INDICATOR_PRIORITY_P4":"p4","INDICATOR_PRIORITY_P5":"p5","INDICATOR_PRIORITY_UNSPECIFIED":null}},
+    {"path":"globalIndicatorSettings.filteringConditions[].priorities.values.items","target":"globalIndicatorSettings.filteringConditions[].priorities.values.items","collection":"set","enum":{"INDICATOR_PRIORITY_P1":"p1","INDICATOR_PRIORITY_P2":"p2","INDICATOR_PRIORITY_P3":"p3","INDICATOR_PRIORITY_P4":"p4","INDICATOR_PRIORITY_P5":"p5","INDICATOR_PRIORITY_UNSPECIFIED":null}},
     {"path":"id","omit":"identity"},
     {"path":"labelOverrides","target":"labelOverrides"},
     {"path":"labelOverrides.items","target":"labelOverrides.items","collection":"list"},

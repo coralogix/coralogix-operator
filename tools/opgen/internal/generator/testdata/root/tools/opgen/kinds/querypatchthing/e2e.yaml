@@ -1,0 +1,7 @@
+# The team holds one QueryPatchThing.
+serial: true
+values:
+  name: sample
+update:
+  field: name
+  value: sample updated

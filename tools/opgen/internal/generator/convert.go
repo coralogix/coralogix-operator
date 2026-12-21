@@ -175,6 +175,17 @@ func (b *builder) operations(r *model.Resource, d *kindData) error {
 			return err
 		}
 		d.IDQuerySetter = setter.Name
+		if b.file.UpdateIDInQuery {
+			updateBuilder, err := b.ix.typeRef("update")
+			if err != nil {
+				return err
+			}
+			setter, err := b.ix.method("update.id", updateBuilder.Name)
+			if err != nil {
+				return err
+			}
+			d.UpdateIDQuerySetter = setter.Name
+		}
 	}
 	if r.GetFromList {
 		if err := b.getFromList(r, d); err != nil {

@@ -6,11 +6,6 @@ mode: existing
 validators:
   inferred: true
 api:
-  operations:
-    create: QueryIdThingsService_CreateQueryIdThing
-    get: QueryIdThingsService_GetQueryIdThing
-    update: QueryIdThingsService_ReplaceQueryIdThing
-    delete: QueryIdThingsService_DeleteQueryIdThing
   serverSetID: true
   customMethods: true
   idInQuery: id

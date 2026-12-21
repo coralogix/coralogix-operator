@@ -38,6 +38,7 @@ const (
 	PatchThingKind      = "PatchThing"
 	QueryIDThingKind    = "QueryIDThing"
 	QueryKeyThingKind   = "QueryKeyThing"
+	QueryPatchThingKind = "QueryPatchThing"
 	RefThingKind        = "RefThing"
 	SecretThingKind     = "SecretThing"
 	SettingThingKind    = "SettingThing"

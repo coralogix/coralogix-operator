@@ -23,6 +23,9 @@ spec:
               otlp:
                 protocols:
                   grpc: {}
+    upgrade:
+      batched:
+        stepPercent: 25
   name: Production Linux VMs
   priorityOrder: 10
   tags:

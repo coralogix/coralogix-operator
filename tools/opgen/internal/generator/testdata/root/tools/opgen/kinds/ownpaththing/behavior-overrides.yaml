@@ -5,11 +5,6 @@ mode: existing
 validators:
   inferred: true
 api:
-  operations:
-    create: OwnPathThingsService_CreateOwnPathThing
-    get: OwnPathThingsService_GetOwnPathThing
-    update: OwnPathThingsService_UpdateOwnPathThing
-    delete: OwnPathThingsService_DeleteOwnPathThing
   getAtOwnPath: true
   idProperty: thingId
   serverSetID: true

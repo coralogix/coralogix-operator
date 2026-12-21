@@ -77,7 +77,7 @@ components:
         - {required: [beta], type: object}
 `
 
-const inlineOneOfOverrides = "resource: Thing\nmode: existing\nvalidators: {inferred: true}\napi:\n  serverSetID: true\n  operations:\n    create: ThingsService_CreateThing\n    get: ThingsService_GetThing\n    update: ThingsService_ReplaceThing\n    delete: ThingsService_DeleteThing\ntypes:\n  Thing:\n    fields:\n      props: {inline: true, required: true}\n      internal: {skip: true}\n"
+const inlineOneOfOverrides = "resource: Thing\nmode: existing\nvalidators: {inferred: true}\napi:\n  serverSetID: true\ntypes:\n  Thing:\n    fields:\n      props: {inline: true, required: true}\n      internal: {skip: true}\n"
 
 func reshapeInlineOneOf(t *testing.T, contract, file string) ([]byte, *overrides.File, error) {
 	t.Helper()
@@ -85,7 +85,7 @@ func reshapeInlineOneOf(t *testing.T, contract, file string) ([]byte, *overrides
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, parents, err := reshape([]byte(contract), "Thing", parsed)
+	out, parents, err := reshapeKind([]byte(contract), "Thing", parsed)
 	parsed.Inlined = parents
 	return out, parsed, err
 }
@@ -246,7 +246,7 @@ components:
 `)
 }
 
-const renderableInlineOneOfOverrides = "resource: Thing\nmode: existing\nvalidators: {inferred: true}\napi:\n  operations:\n    create: ThingsService_CreateThing\n    get: ThingsService_GetThing\n    update: ThingsService_ReplaceThing\n    delete: ThingsService_DeleteThing\ntypes:\n  Thing:\n    fields:\n      props: {inline: true, required: true}\n      internal: {skip: true}\n"
+const renderableInlineOneOfOverrides = "resource: Thing\nmode: existing\nvalidators: {inferred: true}\ntypes:\n  Thing:\n    fields:\n      props: {inline: true, required: true}\n      internal: {skip: true}\n"
 
 // A PATCH Update with an update mask cannot restore the nested request paths of an inlined object:
 // the mask would name fields that the body does not have, and both arms of the oneOf. Such a kind
