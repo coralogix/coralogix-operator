@@ -21,6 +21,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"strings"
 	"time"
 
@@ -79,6 +80,7 @@ var _ = Describe("OutboundWebhook (generated)", Ordered, func() {
 	)
 
 	BeforeAll(func() {
+		requireOutboundWebhookEnv()
 		crClient = ClientsInstance.GetControllerRuntimeClient()
 		apiClient = newOpenAPIClientSet().Webhooks()
 		fullName = uniqueName("e2e-outboundwebhook")
@@ -169,12 +171,41 @@ func newOutboundWebhookGenerated(name, spec string) *coralogixv1alpha1.OutboundW
 	cr := &coralogixv1alpha1.OutboundWebhook{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace}}
 	spec = strings.ReplaceAll(spec, "00000000-0000-4000-8000-000000000002", strings.ReplaceAll(strings.ReplaceAll("@{uuid}", "@{run}", name), "@{uuid}", uuid.NewString()))
 	spec = strings.ReplaceAll(spec, "00000000-0000-4000-8000-000000000003", strings.ReplaceAll(strings.ReplaceAll("@{uuid}", "@{run}", name), "@{uuid}", uuid.NewString()))
+	spec = strings.ReplaceAll(spec, "arn:aws:events:us-east-1:000000000000:event-bus/default", strings.ReplaceAll("@{env.AWS_TEST_EVENT_BUS_ARN}", "@{run}", name))
 	spec = strings.ReplaceAll(spec, "outbound-webhook-sample", strings.ReplaceAll("@{run}", "@{run}", name))
+	spec = strings.ReplaceAll(spec, "sample-event-bridge-role", strings.ReplaceAll("@{env.AWS_TEST_EVENT_BRIDGE_ROLE_NAME}", "@{run}", name))
+	spec = expandOutboundWebhookEnv(spec)
 	decoder := json.NewDecoder(strings.NewReader(spec))
 	decoder.DisallowUnknownFields()
 	Expect(decoder.Decode(&cr.Spec)).To(Succeed())
 	cr.Spec.Name = name
 	return cr
+}
+
+// requireOutboundWebhookEnv skips the test when an environment variable that it reads is not set, and
+// fails it in CI, where the workflow must set each one.
+func requireOutboundWebhookEnv() {
+	for _, name := range []string{"AWS_TEST_EVENT_BUS_ARN", "AWS_TEST_EVENT_BRIDGE_ROLE_NAME"} {
+		if os.Getenv(name) != "" {
+			continue
+		}
+		if os.Getenv("CI") != "" {
+			Fail(name + " is not set")
+		}
+		Skip(name + " is not set")
+	}
+}
+
+// expandOutboundWebhookEnv replaces each @{env.NAME} of a JSON spec with the value of the variable. The
+// placeholder is inside a JSON string, so the value is escaped for it: a quote, a backslash, or a
+// newline stays the exact character.
+func expandOutboundWebhookEnv(spec string) string {
+	for _, name := range []string{"AWS_TEST_EVENT_BUS_ARN", "AWS_TEST_EVENT_BRIDGE_ROLE_NAME"} {
+		quoted, err := json.Marshal(os.Getenv(name))
+		Expect(err).NotTo(HaveOccurred())
+		spec = strings.ReplaceAll(spec, "@{env."+name+"}", string(quoted[1:len(quoted)-1]))
+	}
+	return spec
 }
 
 // waitForOutboundWebhookGenerated waits until the OutboundWebhook is synced, and returns its id.
@@ -295,7 +326,7 @@ var outboundWebhookCoverageSteps = [][]string{
       "detail": "sample-detail",
       "detailType": "detail_type",
       "eventBusArn": "arn:aws:events:us-east-1:000000000000:event-bus/default",
-      "roleName": "role_name",
+      "roleName": "sample-event-bridge-role",
       "source": "source"
     }
   }
@@ -349,6 +380,7 @@ var _ = Describe("OutboundWebhook (coverage)", Ordered, Label("coverage"), func(
 	)
 
 	BeforeAll(func() {
+		requireOutboundWebhookEnv()
 		crClient = ClientsInstance.GetControllerRuntimeClient()
 		apiClient = newOpenAPIClientSet().Webhooks()
 		base = uniqueName("e2e-outboundwebhook-cov")

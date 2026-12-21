@@ -232,6 +232,8 @@ jobs:
       logs_bucket: ${{ secrets.LOGS_BUCKET }}
       metrics_bucket: ${{ secrets.METRICS_BUCKET }}
       aws_region: ${{ secrets.AWS_REGION }}
+      aws_test_role: ${{ secrets.AWS_TEST_ROLE }}
+      aws_test_external_id_secret: ${{ secrets.AWS_TEST_EXTERNAL_ID_SECRET }}
       slack_channel: ${{ secrets.SLACK_INTEGRATION_CHANNEL }}
 
   helm-e2e:
@@ -247,6 +249,8 @@ jobs:
       logs_bucket: ${{ secrets.LOGS_BUCKET }}
       metrics_bucket: ${{ secrets.METRICS_BUCKET }}
       aws_region: ${{ secrets.AWS_REGION }}
+      aws_test_role: ${{ secrets.AWS_TEST_ROLE }}
+      aws_test_external_id_secret: ${{ secrets.AWS_TEST_EXTERNAL_ID_SECRET }}
       slack_channel: ${{ secrets.SLACK_INTEGRATION_CHANNEL }}
 
   integration:
@@ -275,6 +279,8 @@ jobs:
       logs_bucket: ${{ secrets.LOGS_BUCKET }}
       metrics_bucket: ${{ secrets.METRICS_BUCKET }}
       aws_region: ${{ secrets.AWS_REGION }}
+      aws_test_role: ${{ secrets.AWS_TEST_ROLE }}
+      aws_test_external_id_secret: ${{ secrets.AWS_TEST_EXTERNAL_ID_SECRET }}
       slack_channel: ${{ secrets.SLACK_INTEGRATION_CHANNEL }}
 
   upgrade-1-0:
@@ -294,6 +300,8 @@ jobs:
       logs_bucket: ${{ secrets.LOGS_BUCKET }}
       metrics_bucket: ${{ secrets.METRICS_BUCKET }}
       aws_region: ${{ secrets.AWS_REGION }}
+      aws_test_role: ${{ secrets.AWS_TEST_ROLE }}
+      aws_test_external_id_secret: ${{ secrets.AWS_TEST_EXTERNAL_ID_SECRET }}
       slack_channel: ${{ secrets.SLACK_INTEGRATION_CHANNEL }}
 
   upgrade-2-0:
@@ -313,6 +321,8 @@ jobs:
       logs_bucket: ${{ secrets.LOGS_BUCKET }}
       metrics_bucket: ${{ secrets.METRICS_BUCKET }}
       aws_region: ${{ secrets.AWS_REGION }}
+      aws_test_role: ${{ secrets.AWS_TEST_ROLE }}
+      aws_test_external_id_secret: ${{ secrets.AWS_TEST_EXTERNAL_ID_SECRET }}
       slack_channel: ${{ secrets.SLACK_INTEGRATION_CHANNEL }}
 
   group-scim:
@@ -341,6 +351,8 @@ jobs:
       logs_bucket: ${{ secrets.LOGS_BUCKET }}
       metrics_bucket: ${{ secrets.METRICS_BUCKET }}
       aws_region: ${{ secrets.AWS_REGION }}
+      aws_test_role: ${{ secrets.AWS_TEST_ROLE }}
+      aws_test_external_id_secret: ${{ secrets.AWS_TEST_EXTERNAL_ID_SECRET }}
       ai_prefix: ${{ secrets.OPERATOR_CI_AI_APPLICATION_PREFIX }}
 
   org-key-e2e:

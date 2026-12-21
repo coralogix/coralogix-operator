@@ -7,6 +7,8 @@ mode="${1:?usage: $0 before|after|cleanup}"
 cr="upgrade-test-outboundwebhook"
 namespace="default"
 name="${NAME:?NAME is required}"
+: "${AWS_TEST_EVENT_BUS_ARN:?AWS_TEST_EVENT_BUS_ARN is required}"
+: "${AWS_TEST_EVENT_BRIDGE_ROLE_NAME:?AWS_TEST_EVENT_BRIDGE_ROLE_NAME is required}"
 id_file="${RUNNER_TEMP:-/tmp}/upgrade-test-outboundwebhook.id"
 
 jsonpath() {
@@ -72,6 +74,10 @@ before)
 }
 JSON
 )"
+    # jq writes the value of AWS_TEST_EVENT_BUS_ARN into each decoded string, so any character stays as it is.
+    spec="$(jq --arg value "${AWS_TEST_EVENT_BUS_ARN}" 'walk(if type == "string" then gsub("@\\{env\\.AWS_TEST_EVENT_BUS_ARN\\}"; $value) else . end)' <<<"$spec")"
+    # jq writes the value of AWS_TEST_EVENT_BRIDGE_ROLE_NAME into each decoded string, so any character stays as it is.
+    spec="$(jq --arg value "${AWS_TEST_EVENT_BRIDGE_ROLE_NAME}" 'walk(if type == "string" then gsub("@\\{env\\.AWS_TEST_EVENT_BRIDGE_ROLE_NAME\\}"; $value) else . end)' <<<"$spec")"
     manifest="$(jq -n --arg name "$cr" --arg namespace "$namespace" --argjson spec "$spec" \
         '{apiVersion:"coralogix.com/v1alpha1", kind:"OutboundWebhook", metadata:{name:$name,namespace:$namespace}, spec:$spec}')"
     kubectl_write "$manifest" apply -f -

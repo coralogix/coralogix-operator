@@ -20,6 +20,10 @@ on:
         required: true
       ai_prefix:
         required: false
+      aws_test_role:
+        required: false
+      aws_test_external_id_secret:
+        required: false
 
 permissions:
   contents: read
@@ -106,6 +110,9 @@ jobs:
           # The generated AIEvaluation tests use the last AI application of the CI preparation.
           AI_EVALUATION_APPLICATION: ${{ secrets.ai_prefix }}-20
           AI_EVALUATION_SUBSYSTEM: ci-acceptance
+          # The EventBridge webhook spec needs a role and an ExternalId. ci-account.sh derives its values.
+          AWS_TEST_ROLE: ${{ secrets.aws_test_role }}
+          AWS_TEST_EXTERNAL_ID_SECRET: ${{ secrets.aws_test_external_id_secret }}
         run: bash .github/scripts/ci-account.sh lookup make e2e-tests E2E_GINKGO_LABEL_FILTER="${SHARD_FILTER}"
       - name: Collect Operator Logs
         if: always()

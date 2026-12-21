@@ -12,7 +12,16 @@ values:
   outboundWebhookType.sendLog.uuid: 00000000-0000-4000-8000-000000000003
   outboundWebhookType.msTeamsWorkflow.url: https://example.webhook.office.com/workflows/sample
   outboundWebhookType.awsEventBridge.eventBusArn: arn:aws:events:us-east-1:000000000000:event-bus/default
+  outboundWebhookType.awsEventBridge.roleName: sample-event-bridge-role
+# The API needs an AWS ExternalId for an EventBridge webhook, and it assumes the role with it.
+# The event bus must be in the account of the role. .github/scripts/ci-account.sh builds both
+# values from secrets, so the sample keeps fixed values and the live tests replace them.
+env:
+  - AWS_TEST_EVENT_BUS_ARN
+  - AWS_TEST_EVENT_BRIDGE_ROLE_NAME
 substitutions:
+  arn:aws:events:us-east-1:000000000000:event-bus/default: '@{env.AWS_TEST_EVENT_BUS_ARN}'
+  sample-event-bridge-role: '@{env.AWS_TEST_EVENT_BRIDGE_ROLE_NAME}'
   outbound-webhook-sample: '@{run}'
   00000000-0000-4000-8000-000000000002: '@{uuid}'
   00000000-0000-4000-8000-000000000003: '@{uuid}'
