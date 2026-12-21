@@ -120,6 +120,32 @@ sys.stdout.write("\t".join((team_id, slack_id, pagerduty_id)))
 PY
 }
 
+# An EventBridge webhook needs an AWS ExternalId, and the API assumes the role with it.
+# The API reads the ExternalId from the role name as ROLE:SECRET@TEAM_ID. It assumes the role
+# in the account of the event bus, so the bus must be in the account of the role.
+# GitHub masks only a whole secret, so mask each part before anything can print it.
+derive_event_bridge_values() {
+  local account role_name
+  if [ -z "${AWS_TEST_ROLE:-}" ] || [ -z "${AWS_TEST_EXTERNAL_ID_SECRET:-}" ]; then
+    return
+  fi
+  if [[ ! $AWS_TEST_ROLE =~ ^arn:aws:iam::([0-9]{12}):role/([^/]+)$ ]]; then
+    echo 'AWS_TEST_ROLE is not an IAM role ARN' >&2
+    exit 1
+  fi
+  account="${BASH_REMATCH[1]}"
+  role_name="${BASH_REMATCH[2]}"
+  AWS_TEST_EVENT_BUS_ARN="arn:aws:events:eu-north-1:${account}:event-bus/default"
+  AWS_TEST_EVENT_BRIDGE_ROLE_NAME="${role_name}:${AWS_TEST_EXTERNAL_ID_SECRET}@${TEST_TEAM_ID}"
+  if [[ -n ${GITHUB_ACTIONS:-} ]]; then
+    echo "::add-mask::$account"
+    echo "::add-mask::$role_name"
+    echo "::add-mask::$AWS_TEST_EVENT_BUS_ARN"
+    echo "::add-mask::$AWS_TEST_EVENT_BRIDGE_ROLE_NAME"
+  fi
+  export AWS_TEST_EVENT_BUS_ARN AWS_TEST_EVENT_BRIDGE_ROLE_NAME
+}
+
 lookup_and_run() {
   require_env CORALOGIX_API_KEY
   if [ "$#" -eq 0 ]; then
@@ -149,6 +175,7 @@ lookup_and_run() {
   # The team ID is private, and the public log must not show it.
   if [[ -n ${GITHUB_ACTIONS:-} ]]; then echo "::add-mask::$TEST_TEAM_ID"; fi
   export TEST_TEAM_ID SLACK_INTEGRATION_ID PD_INTEGRATION_ID
+  derive_event_bridge_values
   "$@"
 }
 
