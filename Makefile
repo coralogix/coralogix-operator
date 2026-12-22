@@ -78,7 +78,7 @@ opgen-test-shard: controller-gen ## Test one shard of the operator generator: ma
 
 .PHONY: crd-size-check
 crd-size-check: ## Fail when a CRD is too large for a client-side apply.
-	bash scripts/crd-size-check.sh
+	go run ./hack/crd-size-check config/crd/bases
 
 ##@ Upgrade dry run
 
