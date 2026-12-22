@@ -31,6 +31,11 @@ type IPAccessSpec struct {
 	// +optional
 	// +kubebuilder:validation:MaxItems=5000
 	IpAccess []IPAccessIpAccess `json:"ipAccess,omitempty"`
+
+	// The VPC endpoint entries, in any order. They are kept apart from `ipAccess`.
+	// +optional
+	// +kubebuilder:validation:MaxItems=5000
+	VpcEndpointAccess []IPAccessVpcEndpointAccess `json:"vpcEndpointAccess,omitempty"`
 }
 
 // IPAccessIpAccess is the IpAccess object of the API.
@@ -52,6 +57,32 @@ type IPAccessIpAccess struct {
 	// +kubebuilder:validation:MaxItems=4
 	// +kubebuilder:validation:items:Enum=webApp;teamApiKey;personalApiKey;oauth2
 	Scopes []string `json:"scopes,omitempty"`
+}
+
+// IPAccessVpcEndpointAccess is the VpcEndpointAccess object of the API.
+type IPAccessVpcEndpointAccess struct {
+	// Whether this entry is enabled.
+	// +optional
+	// +kubebuilder:default=false
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// The name of the entry. Empty means no name.
+	// +optional
+	// +kubebuilder:validation:MaxLength=255
+	// +kubebuilder:default=``
+	Name *string `json:"name,omitempty"`
+
+	// The credential types this entry is enforced against, stored and returned as the same types in any order. Required and non-empty: browsers do not use PrivateLink, so `IP_ACCESS_SCOPE_WEB_APP` is rejected, and an entry cannot stand for every credential type. `IP_ACCESS_SCOPE_UNSPECIFIED` is rejected.
+	// +listType=set
+	// +kubebuilder:validation:MinItems=1
+	// +kubebuilder:validation:MaxItems=3
+	// +kubebuilder:validation:items:Enum=webApp;teamApiKey;personalApiKey;oauth2
+	Scopes []string `json:"scopes"`
+
+	// The VPC endpoint id, in lowercase. Identifies the entry: a team lists each endpoint at most once, and an update matches entries by it.
+	// +kubebuilder:validation:MinLength=13
+	// +kubebuilder:validation:MaxLength=22
+	VpcEndpointId string `json:"vpcEndpointId"`
 }
 
 // IPAccessStatus defines the observed state of a IPAccess.

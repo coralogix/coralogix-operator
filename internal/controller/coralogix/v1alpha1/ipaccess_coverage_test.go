@@ -55,11 +55,22 @@ var iPAccessCoverageSpecs = []iPAccessCoverageSpec{
         "webApp"
       ]
     }
+  ],
+  "vpcEndpointAccess": [
+    {
+      "enabled": true,
+      "name": "Production VPC",
+      "scopes": [
+        "teamApiKey"
+      ],
+      "vpcEndpointId": "vpce-0a92c6e28c378469b"
+    }
   ]
 }`,
 		expect: []string{
 			"\"CORALOGIX_CUSTOMER_SUPPORT_ACCESS_DISABLED\"",
 			"\"IP_ACCESS_SCOPE_WEB_APP\"",
+			"\"IP_ACCESS_SCOPE_TEAM_API_KEY\"",
 		},
 	},
 	{
@@ -78,10 +89,19 @@ var iPAccessCoverageSpecs = []iPAccessCoverageSpec{
       "ipRange": "198.51.100.0/24",
       "name": "Office",
       "scopes": [
-        "teamApiKey",
         "personalApiKey",
         "oauth2"
       ]
+    }
+  ],
+  "vpcEndpointAccess": [
+    {
+      "enabled": true,
+      "name": "Production VPC",
+      "scopes": [
+        "teamApiKey"
+      ],
+      "vpcEndpointId": "vpce-0a92c6e28c378469b"
     }
   ]
 }`,

@@ -19600,6 +19600,13 @@ IPAccessSpec defines the desired state of a IPAccess.
           The list of IP access entries.<br/>
         </td>
         <td>false</td>
+      </tr><tr>
+        <td><b><a href="#ipaccessspecvpcendpointaccessindex">vpcEndpointAccess</a></b></td>
+        <td>[]object</td>
+        <td>
+          The VPC endpoint entries, in any order. They are kept apart from `ipAccess`.<br/>
+        </td>
+        <td>false</td>
       </tr></tbody>
 </table>
 
@@ -19648,6 +19655,60 @@ IPAccessIpAccess is the IpAccess object of the API.
           The credential types this entry is enforced against. A non-empty list means exactly the listed types, is stored and returned as the same types in any order, and does not pick up types added later. Empty or omitted means every credential type, including types added later, on create and on update, and reads return such an entry with an empty list, so a read-then-write round trip keeps it. On replace, empty or omitted leaves the stored types unchanged, matched by `ipRange`, so a read/replace round trip cannot alter them and changing an entry's `ipRange` resets them. `IP_ACCESS_SCOPE_UNSPECIFIED` is never returned and is rejected if sent.<br/>
           <br/>
             <i>Enum</i>: webApp, teamApiKey, personalApiKey, oauth2<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### IPAccess.spec.vpcEndpointAccess[index]
+<sup><sup>[↩ Parent](#ipaccessspec)</sup></sup>
+
+
+
+IPAccessVpcEndpointAccess is the VpcEndpointAccess object of the API.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>scopes</b></td>
+        <td>[]enum</td>
+        <td>
+          The credential types this entry is enforced against, stored and returned as the same types in any order. Required and non-empty: browsers do not use PrivateLink, so `IP_ACCESS_SCOPE_WEB_APP` is rejected, and an entry cannot stand for every credential type. `IP_ACCESS_SCOPE_UNSPECIFIED` is rejected.<br/>
+          <br/>
+            <i>Enum</i>: webApp, teamApiKey, personalApiKey, oauth2<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>vpcEndpointId</b></td>
+        <td>string</td>
+        <td>
+          The VPC endpoint id, in lowercase. Identifies the entry: a team lists each endpoint at most once, and an update matches entries by it.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Whether this entry is enabled.<br/>
+          <br/>
+            <i>Default</i>: false<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>name</b></td>
+        <td>string</td>
+        <td>
+          The name of the entry. Empty means no name.<br/>
+          <br/>
+            <i>Default</i>: <br/>
         </td>
         <td>false</td>
       </tr></tbody>

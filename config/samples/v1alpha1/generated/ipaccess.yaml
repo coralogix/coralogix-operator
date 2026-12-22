@@ -12,3 +12,9 @@ spec:
       name: Office
       scopes:
         - webApp
+  vpcEndpointAccess:
+    - enabled: true
+      name: Production VPC
+      scopes:
+        - teamApiKey
+      vpcEndpointId: vpce-0a92c6e28c378469b

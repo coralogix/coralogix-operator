@@ -53,6 +53,16 @@ const (
         "webApp"
       ]
     }
+  ],
+  "vpcEndpointAccess": [
+    {
+      "enabled": true,
+      "name": "Production VPC",
+      "scopes": [
+        "teamApiKey"
+      ],
+      "vpcEndpointId": "vpce-0a92c6e28c378469b"
+    }
   ]
 }`
 	iPAccessMinimalSpec = `{
@@ -246,10 +256,19 @@ var iPAccessCoverageSteps = [][]string{
       "ipRange": "198.51.100.0/24",
       "name": "Office",
       "scopes": [
-        "teamApiKey",
         "personalApiKey",
         "oauth2"
       ]
+    }
+  ],
+  "vpcEndpointAccess": [
+    {
+      "enabled": true,
+      "name": "Production VPC",
+      "scopes": [
+        "teamApiKey"
+      ],
+      "vpcEndpointId": "vpce-0a92c6e28c378469b"
     }
   ]
 }`,
