@@ -460,3 +460,60 @@ func TestUntestableKnobOnEveryFieldOfAnArm(t *testing.T) {
 		}
 	})
 }
+
+// Kubernetes fills in the default of a field that a spec leaves out, so the default must be testable,
+// also when another value of the field is.
+func TestUntestableKnobOnAFieldWithADefault(t *testing.T) {
+	t.Parallel()
+	withDefault := func() *crField {
+		f := allUntestable("level")
+		f.Markers = append(f.Markers, defaultMarker+markerString("low"))
+		return f
+	}
+	t.Run("refused", func(t *testing.T) {
+		t.Parallel()
+		_, _, err := untestableSpecs(t, &e2eFile{}, textField("note"), withDefault())
+		if err == nil || !strings.Contains(err.Error(), "the default low of level") {
+			t.Fatalf("err = %v, want one that names the default", err)
+		}
+	})
+	t.Run("refused when another value is testable", func(t *testing.T) {
+		t.Parallel()
+		level := withDefault()
+		level.iac.ValueRequires = level.iac.ValueRequires[:1]
+		if _, _, err := untestableSpecs(t, &e2eFile{}, textField("note"), level); err == nil || !strings.Contains(err.Error(), "the default low of level") {
+			t.Fatalf("err = %v, want one that names the default", err)
+		}
+	})
+	t.Run("a testable default passes", func(t *testing.T) {
+		t.Parallel()
+		level := withDefault()
+		level.iac.ValueRequires = level.iac.ValueRequires[1:]
+		if _, _, err := untestableSpecs(t, &e2eFile{}, textField("note"), level); err != nil {
+			t.Fatal(err)
+		}
+	})
+	t.Run("refused inside an object", func(t *testing.T) {
+		t.Parallel()
+		settings := &crType{Name: "Settings", Fields: []*crField{textField("note"), withDefault()}}
+		_, _, err := untestableSpecs(t, &e2eFile{}, objectField("settings", model.Object, settings))
+		if err == nil || !strings.Contains(err.Error(), "values.settings.level") {
+			t.Fatalf("err = %v, want one that names settings.level", err)
+		}
+	})
+	t.Run("an empty list default sends no value", func(t *testing.T) {
+		t.Parallel()
+		levels := enumListField("levels", "Level", "low", "high")
+		levels.iac = allUntestable("level").iac
+		levels.Markers = append(levels.Markers, defaultMarker+"{}")
+		if _, _, err := untestableSpecs(t, &e2eFile{}, textField("note"), levels); err != nil {
+			t.Fatal(err)
+		}
+	})
+	t.Run("a values line wins", func(t *testing.T) {
+		t.Parallel()
+		if _, _, err := untestableSpecs(t, &e2eFile{Values: map[string]any{"level": "low"}}, textField("note"), withDefault()); err != nil {
+			t.Fatal(err)
+		}
+	})
+}

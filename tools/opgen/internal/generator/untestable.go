@@ -42,7 +42,7 @@ func (c *coverage) skipsUntestable(f *crField, value enumValue) bool {
 // readUntestable marks the values that the untestable knob skips. A value is skipped when every field
 // of its enum has the knob for it and no when entry names it. A field whose every value is untestable
 // or skipped, which e2e.yaml does not set, has no value that a spec can set: an optional field goes to
-// c.omitted, and a required field or a oneOf arm fails with E2E_INVALID. It runs after parseWhen and
+// c.omitted, and a required field or a oneOf arm fails with E2E_INVALID. An untestable default fails too. It runs after parseWhen and
 // before aloneEntries.
 func (c *coverage) readUntestable(root *crType, file *e2eFile) error {
 	c.whenNamed = map[coverageKey]bool{}
@@ -82,6 +82,9 @@ func (c *coverage) readUntestable(root *crType, file *e2eFile) error {
 	}
 	c.omitted = map[string]bool{}
 	for _, uf := range fields {
+		if err := c.untestableDefault(file, uf); err != nil {
+			return err
+		}
 		if setByFile(file, uf.path) || c.coupled[uf.path] || slices.ContainsFunc(uf.f.enum.Values, func(value enumValue) bool {
 			return !c.skipped[coverageKey{"enum", uf.f.enum.schema, value.sent()}] && !c.skipsUntestable(uf.f, value)
 		}) {
@@ -98,6 +101,21 @@ func (c *coverage) readUntestable(root *crType, file *e2eFile) error {
 		// No spec sends this side of a conflictsWith knob.
 		if key := conflictKey(c.owner[uf.owner], uf.f); c.label[key] != "" {
 			c.skipped[key] = true
+		}
+	}
+	return nil
+}
+
+// untestableDefault refuses an optional field whose default is an untestable value: Kubernetes fills
+// it in when a spec leaves the field out, as the minimal spec does, so the live tests would send it.
+func (c *coverage) untestableDefault(file *e2eFile, uf untestableField) error {
+	if !uf.f.Optional || setByFile(file, uf.path) {
+		return nil
+	}
+	for _, value := range uf.f.enum.Values {
+		if slices.Contains(uf.f.Markers, defaultMarker+markerString(value.Name)) && c.skipsUntestable(uf.f, value) {
+			return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":values." + uf.path,
+				msg: fmt.Sprintf("the default %s of %s is untestable (the valueRequires knob of the contract), but Kubernetes fills it in when a spec leaves the field out, so the live tests would send it: remove untestable from the default value in the contract, or set the value in %s values", value.Name, uf.path, e2eFileName)}
 		}
 	}
 	return nil
