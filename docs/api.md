@@ -8946,6 +8946,13 @@ Case settings that this alert sets for the cases that it creates. When omitted, 
         </tr>
     </thead>
     <tbody><tr>
+        <td><b><a href="#alertsetspecalertsindexspeccasesettingsoverridesautoresolve">autoResolve</a></b></td>
+        <td>object</td>
+        <td>
+          Inactivity auto resolution of the cases that this alert creates: when enabled, a case with no update for inactivePeriod is resolved. This is not autoResolveMode, which resolves the case when the alert resolves. It has no effect on cases of an alert whose autoResolveMode is ALERT_DEF_CASE_AUTO_RESOLVE_MODE_DISABLED. When omitted, the value from the labels or the company case settings applies. When present, the value replaces it as a whole. enabled set to false turns off inactivity auto resolution for these cases.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
         <td><b><a href="#alertsetspecalertsindexspeccasesettingsoverrideskpi">kpi</a></b></td>
         <td>object</td>
         <td>
@@ -8959,6 +8966,54 @@ Case settings that this alert sets for the cases that it creates. When omitted, 
           Priority escalation settings for the cases that this alert creates. When omitted, the value from the labels or the company case settings applies. When present, the value replaces it as a whole for these cases. enabled set to false turns off escalation for these cases.<br/>
         </td>
         <td>false</td>
+      </tr><tr>
+        <td><b>resolutionSnoozePeriod</b></td>
+        <td>string</td>
+        <td>
+          Time after a case of this alert is resolved during which new triggers of the alert do not open a new case. When omitted, the value from the labels or the company case settings applies. When present, the value replaces it. 0s is valid and means that there is no cooldown. Whole number of seconds, zero or more, for example 600s is 10 minutes.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>suppressionPeriod</b></td>
+        <td>string</td>
+        <td>
+          Time that a new case of this alert waits before it becomes active. When omitted, the value from the labels or the company case settings applies. When present, the value replaces it. 0s is valid and means that the case becomes active immediately. Whole number of seconds, zero or more, for example 300s is 5 minutes.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### AlertSet.spec.alerts[index].spec.caseSettings.overrides.autoResolve
+<sup><sup>[↩ Parent](#alertsetspecalertsindexspeccasesettingsoverrides)</sup></sup>
+
+
+
+Inactivity auto resolution of the cases that this alert creates: when enabled, a case with no update for inactivePeriod is resolved. This is not autoResolveMode, which resolves the case when the alert resolves. It has no effect on cases of an alert whose autoResolveMode is ALERT_DEF_CASE_AUTO_RESOLVE_MODE_DISABLED. When omitted, the value from the labels or the company case settings applies. When present, the value replaces it as a whole. enabled set to false turns off inactivity auto resolution for these cases.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Enable or disable inactivity auto resolution for these cases. Required, also when false.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>inactivePeriod</b></td>
+        <td>string</td>
+        <td>
+          Time without an update after which a case is resolved. Required, also when enabled is false. Whole number of seconds from 0s to 7776000s (90 days), both included, for example 3600s is 1 hour. With enabled true, 0s means that a case with no update is resolved the next time the inactivity resolver runs.<br/>
+        </td>
+        <td>true</td>
       </tr></tbody>
 </table>
 
@@ -37545,6 +37600,13 @@ Case settings that this alert sets for the cases that it creates. When omitted, 
         </tr>
     </thead>
     <tbody><tr>
+        <td><b><a href="#alertspeccasesettingsoverridesautoresolve">autoResolve</a></b></td>
+        <td>object</td>
+        <td>
+          Inactivity auto resolution of the cases that this alert creates: when enabled, a case with no update for inactivePeriod is resolved. This is not autoResolveMode, which resolves the case when the alert resolves. It has no effect on cases of an alert whose autoResolveMode is ALERT_DEF_CASE_AUTO_RESOLVE_MODE_DISABLED. When omitted, the value from the labels or the company case settings applies. When present, the value replaces it as a whole. enabled set to false turns off inactivity auto resolution for these cases.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
         <td><b><a href="#alertspeccasesettingsoverrideskpi">kpi</a></b></td>
         <td>object</td>
         <td>
@@ -37558,6 +37620,54 @@ Case settings that this alert sets for the cases that it creates. When omitted, 
           Priority escalation settings for the cases that this alert creates. When omitted, the value from the labels or the company case settings applies. When present, the value replaces it as a whole for these cases. enabled set to false turns off escalation for these cases.<br/>
         </td>
         <td>false</td>
+      </tr><tr>
+        <td><b>resolutionSnoozePeriod</b></td>
+        <td>string</td>
+        <td>
+          Time after a case of this alert is resolved during which new triggers of the alert do not open a new case. When omitted, the value from the labels or the company case settings applies. When present, the value replaces it. 0s is valid and means that there is no cooldown. Whole number of seconds, zero or more, for example 600s is 10 minutes.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>suppressionPeriod</b></td>
+        <td>string</td>
+        <td>
+          Time that a new case of this alert waits before it becomes active. When omitted, the value from the labels or the company case settings applies. When present, the value replaces it. 0s is valid and means that the case becomes active immediately. Whole number of seconds, zero or more, for example 300s is 5 minutes.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Alert.spec.caseSettings.overrides.autoResolve
+<sup><sup>[↩ Parent](#alertspeccasesettingsoverrides)</sup></sup>
+
+
+
+Inactivity auto resolution of the cases that this alert creates: when enabled, a case with no update for inactivePeriod is resolved. This is not autoResolveMode, which resolves the case when the alert resolves. It has no effect on cases of an alert whose autoResolveMode is ALERT_DEF_CASE_AUTO_RESOLVE_MODE_DISABLED. When omitted, the value from the labels or the company case settings applies. When present, the value replaces it as a whole. enabled set to false turns off inactivity auto resolution for these cases.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Enable or disable inactivity auto resolution for these cases. Required, also when false.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>inactivePeriod</b></td>
+        <td>string</td>
+        <td>
+          Time without an update after which a case is resolved. Required, also when enabled is false. Whole number of seconds from 0s to 7776000s (90 days), both included, for example 3600s is 1 hour. With enabled true, 0s means that a case with no update is resolved the next time the inactivity resolver runs.<br/>
+        </td>
+        <td>true</td>
       </tr></tbody>
 </table>
 

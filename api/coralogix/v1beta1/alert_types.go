@@ -300,6 +300,10 @@ type AlertDefCaseEnrichmentQuery struct {
 
 // AlertDefCaseSettingsOverrides is the AlertDefCaseSettingsOverrides object of the API.
 type AlertDefCaseSettingsOverrides struct {
+	// Inactivity auto resolution of the cases that this alert creates: when enabled, a case with no update for inactivePeriod is resolved. This is not autoResolveMode, which resolves the case when the alert resolves. It has no effect on cases of an alert whose autoResolveMode is ALERT_DEF_CASE_AUTO_RESOLVE_MODE_DISABLED. When omitted, the value from the labels or the company case settings applies. When present, the value replaces it as a whole. enabled set to false turns off inactivity auto resolution for these cases.
+	// +optional
+	AutoResolve *AlertDefCaseAutoResolve `json:"autoResolve,omitempty"`
+
 	// KPI thresholds for the cases that this alert creates. When omitted, the value from the labels or the company case settings applies. When present, the value replaces it as a whole for these cases. An empty thresholds list turns off all KPI timers of these cases.
 	// +optional
 	Kpi *AlertDefCaseKpis `json:"kpi,omitempty"`
@@ -307,6 +311,29 @@ type AlertDefCaseSettingsOverrides struct {
 	// Priority escalation settings for the cases that this alert creates. When omitted, the value from the labels or the company case settings applies. When present, the value replaces it as a whole for these cases. enabled set to false turns off escalation for these cases.
 	// +optional
 	PriorityEscalation *AlertDefCasePriorityEscalation `json:"priorityEscalation,omitempty"`
+
+	// Time after a case of this alert is resolved during which new triggers of the alert do not open a new case. When omitted, the value from the labels or the company case settings applies. When present, the value replaces it. 0s is valid and means that there is no cooldown. Whole number of seconds, zero or more, for example 600s is 10 minutes.
+	// +optional
+	// +kubebuilder:validation:MinLength=2
+	// +kubebuilder:validation:MaxLength=12
+	ResolutionSnoozePeriod *string `json:"resolutionSnoozePeriod,omitempty"`
+
+	// Time that a new case of this alert waits before it becomes active. When omitted, the value from the labels or the company case settings applies. When present, the value replaces it. 0s is valid and means that the case becomes active immediately. Whole number of seconds, zero or more, for example 300s is 5 minutes.
+	// +optional
+	// +kubebuilder:validation:MinLength=2
+	// +kubebuilder:validation:MaxLength=12
+	SuppressionPeriod *string `json:"suppressionPeriod,omitempty"`
+}
+
+// AlertDefCaseAutoResolve is the AlertDefCaseAutoResolve object of the API.
+type AlertDefCaseAutoResolve struct {
+	// Enable or disable inactivity auto resolution for these cases. Required, also when false.
+	Enabled bool `json:"enabled"`
+
+	// Time without an update after which a case is resolved. Required, also when enabled is false. Whole number of seconds from 0s to 7776000s (90 days), both included, for example 3600s is 1 hour. With enabled true, 0s means that a case with no update is resolved the next time the inactivity resolver runs.
+	// +kubebuilder:validation:MinLength=2
+	// +kubebuilder:validation:MaxLength=8
+	InactivePeriod string `json:"inactivePeriod"`
 }
 
 // AlertDefCaseKpis is the AlertDefCaseKpis object of the API.
