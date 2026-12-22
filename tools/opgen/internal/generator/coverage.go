@@ -50,6 +50,11 @@ type coverage struct {
 	fileSkipped map[coverageKey]bool
 	// untestable holds the reason of each value that the untestable knob of the contract skips.
 	untestable map[coverageKey]string
+	// omitted holds the CR paths of the optional fields with no testable value: no spec sets them. The
+	// value says that the offline sweep still does (omits).
+	omitted map[string]bool
+	// offline is true during the offline sweep.
+	offline bool
 	// whenNamed holds the keys that a when entry of e2e.yaml names.
 	whenNamed map[coverageKey]bool
 	owner     map[*crType]string // the contract component of each struct
@@ -253,9 +258,9 @@ func (c *coverage) offlineSweep(v *sampleValues, d *kindData) ([]sweepCopy, []st
 	}
 	c.live = map[coverageKey]bool{}
 	c.markLive(d.Spec, map[*crType]bool{})
-	v.record, v.sweeping = true, true
+	v.record, v.sweeping, c.offline = true, true, true
 	steps, err := c.sweep(v, d)
-	v.record, v.sweeping = false, false
+	v.record, v.sweeping, c.offline = false, false, false
 	if err != nil {
 		return nil, nil, err
 	}

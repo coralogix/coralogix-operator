@@ -403,6 +403,9 @@ func (p *rulePlan) force(v *sampleValues, f *crField, r model.IaCRequires) {
 	if p.full && slices.Contains(v.file.Omit, p.prefix+s.JSON) {
 		return // e2e.yaml omits it, and the file wins
 	}
+	if v.cov.omits(p.prefix + s.JSON) {
+		return // it has no testable value: the final check refuses the spec
+	}
 	for i, g := range p.t.groups {
 		if slices.Contains(g.Arms, s.API) && p.chosen[i] != "" && p.chosen[i] != s.API {
 			return // the group has another arm: the final check refuses the spec

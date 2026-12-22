@@ -438,7 +438,8 @@ func buildValues(d *kindData, ix *refIndex, file *e2eFile) (full, minimal *omap,
 			return nil, nil, nil, &shapeError{code: codeE2EUnused, path: e2eFileName + ":values." + path, msg: "the spec has no such field"}
 		}
 	}
-	e2e = &e2eData{FullJSON: goString(full.json()), MinimalJSON: goString(minimal.json()), Serial: file.Serial, Omit: file.Omit, Steps: steps, FullKeys: v.fullKeys}
+	omitted := slices.Concat(file.Omit, sortedKeys(v.cov.omitted))
+	e2e = &e2eData{FullJSON: goString(full.json()), MinimalJSON: goString(minimal.json()), Serial: file.Serial, Omit: omitted, Steps: steps, FullKeys: v.fullKeys}
 	e2e.CoverageSpecs = v.coverageSpecs(full, minimal, steps)
 	// The values that e2e.yaml skips get specs of their own, for the offline test only. The sweep
 	// runs after the checks of e2e.yaml lines, so a line that only an offline spec uses is still
@@ -869,7 +870,8 @@ func (v *sampleValues) object(t *crType, prefix string, full bool) (*omap, error
 }
 
 // leftOut says that the value of an object leaves out the field: an arm that the value does not
-// set, a field that e2e.yaml omits, or an optional field of the minimal spec.
+// set, a field that e2e.yaml omits, a field with no testable value, or an optional field of the
+// minimal spec.
 func (v *sampleValues) leftOut(f *crField, prefix string, full bool, skip map[string]bool) bool {
 	if f.synthetic {
 		if _, ok := v.file.Values[prefix+f.JSON]; !ok {
@@ -882,7 +884,7 @@ func (v *sampleValues) leftOut(f *crField, prefix string, full bool, skip map[st
 		}
 	}
 	_, inGroup := skip[f.API]
-	return skip[f.API] || (full && slices.Contains(v.file.Omit, prefix+f.JSON)) || v.gatedOut[prefix+f.JSON] ||
+	return skip[f.API] || (full && slices.Contains(v.file.Omit, prefix+f.JSON)) || v.gatedOut[prefix+f.JSON] || v.cov.omits(prefix+f.JSON) ||
 		(!full && f.Optional && !inGroup && (f.secret == nil || !f.secret.required) && !f.secretExactlyOne && !requiredByAPI(f))
 }
 
@@ -896,7 +898,7 @@ func (v *sampleValues) nonEmptyArm(f *crField, path string, value any) (any, err
 		return value, nil
 	}
 	for _, child := range f.object.Fields {
-		if child.synthetic || child.group || !child.Optional || child.ref != "" || child.joinedBy != "" {
+		if child.synthetic || child.group || !child.Optional || child.ref != "" || child.joinedBy != "" || v.cov.omits(path+"."+child.JSON) {
 			continue
 		}
 		if strings.Contains(strings.Join(child.Doc, " "), "Requires ") {
