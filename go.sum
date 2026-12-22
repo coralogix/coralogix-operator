@@ -16,8 +16,8 @@ github.com/cespare/xxhash/v2 v2.3.0 h1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UF
 github.com/cespare/xxhash/v2 v2.3.0/go.mod h1:VGX0DQ3Q6kWi7AoAeZDth3/j3BFtOZR5XLFGgcrjCOs=
 github.com/client9/misspell v0.3.4/go.mod h1:qj6jICC3Q7zFZvVWo7KLAzC3yx5G7kyvSDkc90ppPyw=
 github.com/cncf/udpa/go v0.0.0-20191209042840-269d4d468f6f/go.mod h1:M8M6+tZqaGXZJjfX53e64911xZQV5JYwmTeXPW+k8Sc=
-github.com/coralogix/coralogix-management-sdk v1.9.4-0.20261222124141-e4a347261351 h1:FA23ZSPhOt0e+SpNqBCrINreCoarrvkxsDgmfSfOPuQ=
-github.com/coralogix/coralogix-management-sdk v1.9.4-0.20261222124141-e4a347261351/go.mod h1:G8NFzKE5VI9XYReOb2WsKm1JWmcb/7VCWeuMinOstX4=
+github.com/coralogix/coralogix-management-sdk v1.9.4-0.20261222135219-44be98956639 h1:FeWFosB/nl4BjmSKZV5Sg2nmdW5a8S4PS6wahtHJdBo=
+github.com/coralogix/coralogix-management-sdk v1.9.4-0.20261222135219-44be98956639/go.mod h1:G8NFzKE5VI9XYReOb2WsKm1JWmcb/7VCWeuMinOstX4=
 github.com/coralogix/grpc-gateway/v2 v2.0.0-20251015134251-4d8694a21a7c h1:aOfG9Pwe7Fp/m+tdybObODwgeK5st/+9df/QUw0dzBQ=
 github.com/coralogix/grpc-gateway/v2 v2.0.0-20251015134251-4d8694a21a7c/go.mod h1:bqGO/kNOHTFiDIfPmXLQcox10aWQs5Q3b9sXUFoaFFk=
 github.com/coreos/go-semver v0.3.1 h1:yi21YpKnrx1gt5R+la8n5WgS0kCrsPp33dmEyHReZr4=

@@ -67,6 +67,10 @@ const (
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -86,7 +90,9 @@ const (
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -407,6 +413,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -432,7 +442,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -585,6 +597,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -604,7 +620,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -737,6 +755,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -756,7 +778,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -926,6 +950,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -945,7 +973,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -1078,6 +1108,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -1097,7 +1131,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -1251,6 +1287,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -1270,7 +1310,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -1370,6 +1412,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -1389,7 +1435,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -1537,6 +1585,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -1556,7 +1608,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -1656,6 +1710,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -1675,7 +1733,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -1808,6 +1868,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -1827,7 +1891,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -1929,6 +1995,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -1948,7 +2018,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -2106,6 +2178,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -2125,7 +2201,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -2258,6 +2336,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -2277,7 +2359,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -2377,6 +2461,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -2396,7 +2484,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -2533,6 +2623,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -2552,7 +2646,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -2685,6 +2781,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -2704,7 +2804,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -2803,6 +2905,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -2822,7 +2928,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -2922,6 +3030,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -2941,7 +3053,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -3074,6 +3188,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -3093,7 +3211,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -3177,6 +3297,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -3196,7 +3320,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -3298,6 +3424,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -3317,7 +3447,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -3450,6 +3582,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -3469,7 +3605,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -3568,6 +3706,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -3587,7 +3729,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -3687,6 +3831,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -3706,7 +3854,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -3797,6 +3947,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -3816,7 +3970,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -3949,6 +4105,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -3968,7 +4128,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -4067,6 +4229,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -4086,7 +4252,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -4186,6 +4354,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -4205,7 +4377,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -4325,6 +4499,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -4344,7 +4522,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -4477,6 +4657,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -4496,7 +4680,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -4587,6 +4773,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -4606,7 +4796,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -4710,6 +4902,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -4729,7 +4925,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -4828,6 +5026,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -4847,7 +5049,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -4947,6 +5151,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -4966,7 +5174,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -5124,6 +5334,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -5143,7 +5357,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -5276,6 +5492,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -5295,7 +5515,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -5394,6 +5616,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -5413,7 +5639,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -5513,6 +5741,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -5532,7 +5764,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -5656,6 +5890,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -5675,7 +5913,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -5808,6 +6048,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -5827,7 +6071,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -5928,6 +6174,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -5947,7 +6197,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -6047,6 +6299,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -6066,7 +6322,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -6149,6 +6407,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -6168,7 +6430,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -6290,6 +6554,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -6309,7 +6577,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -6416,6 +6686,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -6435,7 +6709,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -6529,6 +6805,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -6548,7 +6828,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -6681,6 +6963,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -6700,7 +6986,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -6799,6 +7087,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -6818,7 +7110,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -6918,6 +7212,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -6937,7 +7235,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -7028,6 +7328,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -7047,7 +7351,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -7125,6 +7431,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -7144,7 +7454,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",
@@ -7250,6 +7562,10 @@ var alertCoverageSteps = [][]string{
       }
     ],
     "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
       "kpi": {
         "thresholds": [
           {
@@ -7269,7 +7585,9 @@ var alertCoverageSteps = [][]string{
             "toPriority": "p2"
           }
         ]
-      }
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
     }
   },
   "description": "Alert description",

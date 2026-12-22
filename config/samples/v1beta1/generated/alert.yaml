@@ -19,6 +19,9 @@ spec:
       - query: source logs | limit 1
         type: dataprime
     overrides:
+      autoResolve:
+        enabled: true
+        inactivePeriod: 3600s
       kpi:
         thresholds:
           - enabled: true
@@ -31,6 +34,8 @@ spec:
           - fromPriority: p3
             period: 36000s
             toPriority: p2
+      resolutionSnoozePeriod: 600s
+      suppressionPeriod: 300s
   description: Alert description
   enabled: true
   entityLabels:
