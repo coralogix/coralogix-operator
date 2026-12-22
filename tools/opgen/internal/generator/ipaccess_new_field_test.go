@@ -62,7 +62,6 @@ func TestIPAccessNewFieldWithoutOverrides(t *testing.T) {
 		{"api/coralogix/v1alpha1/ipaccess_types.go", "ProbeNote *string `json:\"probeNote,omitempty\"`"},
 		{"api/coralogix/v1alpha1/ipaccess_types.go", "+kubebuilder:validation:MaxLength=20"},
 		{"api/coralogix/v1alpha1/ipaccess_convert.go", "out.ProbeNote = in.ProbeNote"},
-		{"api/coralogix/v1alpha1/ipaccess_convert.go", "const IPAccessUpdateMask = \"enableCoralogixCustomerSupportAccess,ipAccess,probeNote\""},
 		{"config/samples/v1alpha1/generated/ipaccess.yaml", "probeNote:"},
 		{"tests/e2e/ipaccess_generated_test.go", `"probeNote":`},
 	} {
@@ -70,12 +69,32 @@ func TestIPAccessNewFieldWithoutOverrides(t *testing.T) {
 			t.Errorf("%s has no %q", check.file, check.text)
 		}
 	}
+	// The mask gains the new field and keeps every field that the contract already has.
+	const convertFile = "api/coralogix/v1alpha1/ipaccess_convert.go"
+	want := append(ipAccessMaskFields(t, before[convertFile]), "probeNote")
+	slices.Sort(want)
+	if got := ipAccessMaskFields(t, after[convertFile]); !slices.Equal(got, want) {
+		t.Errorf("the update mask has %v, want %v", got, want)
+	}
 	if n := strings.Count(string(after["api/coralogix/v1alpha1/ipaccess_convert.go"]), "out.ProbeNote = in.ProbeNote"); n != 2 {
 		t.Errorf("probeNote appears in %d requests; want Create and Update", n)
 	}
 	if string(after["scripts/upgrade-check-ipaccess.sh"]) != string(before["scripts/upgrade-check-ipaccess.sh"]) {
 		t.Error("a new API field changed the released chart upgrade check")
 	}
+}
+
+// ipAccessMaskFields returns the sorted fields of the update mask of the generated conversions.
+func ipAccessMaskFields(t *testing.T, convert []byte) []string {
+	t.Helper()
+	_, rest, ok := strings.Cut(string(convert), "const IPAccessUpdateMask = \"")
+	mask, _, closed := strings.Cut(rest, "\"")
+	if !ok || !closed {
+		t.Fatal("the conversions have no update mask")
+	}
+	fields := strings.Split(mask, ",")
+	slices.Sort(fields)
+	return fields
 }
 
 func withIPAccessProbeNote(t *testing.T, spec []byte) []byte {

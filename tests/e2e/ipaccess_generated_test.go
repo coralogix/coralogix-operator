@@ -53,6 +53,16 @@ const (
         "webApp"
       ]
     }
+  ],
+  "vpcEndpointAccess": [
+    {
+      "enabled": false,
+      "name": "Production VPC",
+      "scopes": [
+        "teamApiKey"
+      ],
+      "vpcEndpointId": "vpce-0a92c6e28c378469b"
+    }
   ]
 }`
 	iPAccessMinimalSpec = `{
@@ -239,17 +249,26 @@ func waitForIPAccessGenerated(ctx context.Context, crClient client.Client, name 
 var iPAccessCoverageSteps = [][]string{
 	{
 		`{
-  "enableCoralogixCustomerSupportAccess": "enabled",
+  "enableCoralogixCustomerSupportAccess": "disabled",
   "ipAccess": [
     {
       "enabled": false,
       "ipRange": "198.51.100.0/24",
       "name": "Office",
       "scopes": [
-        "teamApiKey",
         "personalApiKey",
         "oauth2"
       ]
+    }
+  ],
+  "vpcEndpointAccess": [
+    {
+      "enabled": false,
+      "name": "Production VPC",
+      "scopes": [
+        "teamApiKey"
+      ],
+      "vpcEndpointId": "vpce-0a92c6e28c378469b"
     }
   ]
 }`,

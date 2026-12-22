@@ -55,11 +55,22 @@ var iPAccessCoverageSpecs = []iPAccessCoverageSpec{
         "webApp"
       ]
     }
+  ],
+  "vpcEndpointAccess": [
+    {
+      "enabled": false,
+      "name": "Production VPC",
+      "scopes": [
+        "teamApiKey"
+      ],
+      "vpcEndpointId": "vpce-0a92c6e28c378469b"
+    }
   ]
 }`,
 		expect: []string{
 			"\"CORALOGIX_CUSTOMER_SUPPORT_ACCESS_DISABLED\"",
 			"\"IP_ACCESS_SCOPE_WEB_APP\"",
+			"\"IP_ACCESS_SCOPE_TEAM_API_KEY\"",
 		},
 	},
 	{
@@ -71,6 +82,39 @@ var iPAccessCoverageSpecs = []iPAccessCoverageSpec{
 	{
 		name: "step 1 copy 1",
 		spec: `{
+  "enableCoralogixCustomerSupportAccess": "disabled",
+  "ipAccess": [
+    {
+      "enabled": false,
+      "ipRange": "198.51.100.0/24",
+      "name": "Office",
+      "scopes": [
+        "personalApiKey",
+        "oauth2"
+      ]
+    }
+  ],
+  "vpcEndpointAccess": [
+    {
+      "enabled": false,
+      "name": "Production VPC",
+      "scopes": [
+        "teamApiKey"
+      ],
+      "vpcEndpointId": "vpce-0a92c6e28c378469b"
+    }
+  ]
+}`,
+		expect: []string{
+			"\"CORALOGIX_CUSTOMER_SUPPORT_ACCESS_DISABLED\"",
+			"\"IP_ACCESS_SCOPE_TEAM_API_KEY\"",
+			"\"IP_ACCESS_SCOPE_PERSONAL_API_KEY\"",
+			"\"IP_ACCESS_SCOPE_OAUTH2\"",
+		},
+	},
+	{
+		name: "offline copy 1",
+		spec: `{
   "enableCoralogixCustomerSupportAccess": "enabled",
   "ipAccess": [
     {
@@ -78,18 +122,25 @@ var iPAccessCoverageSpecs = []iPAccessCoverageSpec{
       "ipRange": "198.51.100.0/24",
       "name": "Office",
       "scopes": [
-        "teamApiKey",
-        "personalApiKey",
-        "oauth2"
+        "webApp"
       ]
+    }
+  ],
+  "vpcEndpointAccess": [
+    {
+      "enabled": false,
+      "name": "Production VPC",
+      "scopes": [
+        "teamApiKey"
+      ],
+      "vpcEndpointId": "vpce-0a92c6e28c378469b"
     }
   ]
 }`,
 		expect: []string{
 			"\"CORALOGIX_CUSTOMER_SUPPORT_ACCESS_ENABLED\"",
+			"\"IP_ACCESS_SCOPE_WEB_APP\"",
 			"\"IP_ACCESS_SCOPE_TEAM_API_KEY\"",
-			"\"IP_ACCESS_SCOPE_PERSONAL_API_KEY\"",
-			"\"IP_ACCESS_SCOPE_OAUTH2\"",
 		},
 	},
 }

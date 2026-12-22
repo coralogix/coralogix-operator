@@ -26,7 +26,7 @@ import (
 
 // IPAccessUpdateMask lists every field that Update sends. The operator keeps no prior spec, so
 // Update sets every field, and a field that the spec leaves out is cleared.
-const IPAccessUpdateMask = "enableCoralogixCustomerSupportAccess,ipAccess"
+const IPAccessUpdateMask = "enableCoralogixCustomerSupportAccess,ipAccess,vpcEndpointAccess"
 
 // CreateRequest returns the body of the Create request of the IPAccess.
 func (in *IPAccess) CreateRequest(ctx context.Context) (*ipaccessservice.CreateCompanyIPAccessSettingsRequest, error) {
@@ -59,6 +59,24 @@ func (in *IPAccessIpAccess) toIpAccess(ctx context.Context, namespace string) (*
 	return out, nil
 }
 
+// toVpcEndpointAccess converts the IPAccessVpcEndpointAccess to the API type VpcEndpointAccess.
+func (in *IPAccessVpcEndpointAccess) toVpcEndpointAccess(ctx context.Context, namespace string) (*ipaccessservice.VpcEndpointAccess, error) {
+	out := &ipaccessservice.VpcEndpointAccess{}
+	out.Enabled = in.Enabled
+	out.Name = in.Name
+	v11 := make([]ipaccessservice.IpAccessScope, 0, len(in.Scopes))
+	for _, e12 := range in.Scopes {
+		v13, err := iPAccessIpAccessScopeToAPI(e12)
+		if err != nil {
+			return nil, fmt.Errorf("spec.vpcEndpointAccess[].scopes[]: %w", err)
+		}
+		v11 = append(v11, v13)
+	}
+	out.Scopes = v11
+	out.VpcEndpointId = in.VpcEndpointId
+	return out, nil
+}
+
 // toCreateCompanyIPAccessSettingsRequest converts the IPAccessSpec to the API type CreateCompanyIPAccessSettingsRequest.
 func (in *IPAccessSpec) toCreateCompanyIPAccessSettingsRequest(ctx context.Context, namespace string) (*ipaccessservice.CreateCompanyIPAccessSettingsRequest, error) {
 	out := &ipaccessservice.CreateCompanyIPAccessSettingsRequest{}
@@ -78,27 +96,49 @@ func (in *IPAccessSpec) toCreateCompanyIPAccessSettingsRequest(ctx context.Conte
 		}
 		out.IpAccess = v2
 	}
+	if len(in.VpcEndpointAccess) != 0 {
+		v9 := make([]ipaccessservice.VpcEndpointAccess, 0, len(in.VpcEndpointAccess))
+		for _, e10 := range in.VpcEndpointAccess {
+			v14, err := e10.toVpcEndpointAccess(ctx, namespace)
+			if err != nil {
+				return nil, err
+			}
+			v9 = append(v9, *v14)
+		}
+		out.VpcEndpointAccess = v9
+	}
 	return out, nil
 }
 
 // toCompanyIPAccessSettingsUpdate converts the IPAccessSpec to the API type CompanyIPAccessSettingsUpdate.
 func (in *IPAccessSpec) toCompanyIPAccessSettingsUpdate(ctx context.Context, namespace string) (*ipaccessservice.CompanyIPAccessSettingsUpdate, error) {
 	out := &ipaccessservice.CompanyIPAccessSettingsUpdate{}
-	v9, err := iPAccessCoralogixCustomerSupportAccessToAPI(in.EnableCoralogixCustomerSupportAccess)
+	v15, err := iPAccessCoralogixCustomerSupportAccessToAPI(in.EnableCoralogixCustomerSupportAccess)
 	if err != nil {
 		return nil, fmt.Errorf("spec.enableCoralogixCustomerSupportAccess: %w", err)
 	}
-	out.EnableCoralogixCustomerSupportAccess = &v9
+	out.EnableCoralogixCustomerSupportAccess = &v15
 	if len(in.IpAccess) != 0 {
-		v10 := make([]ipaccessservice.IpAccess, 0, len(in.IpAccess))
-		for _, e11 := range in.IpAccess {
-			v12, err := e11.toIpAccess(ctx, namespace)
+		v16 := make([]ipaccessservice.IpAccess, 0, len(in.IpAccess))
+		for _, e17 := range in.IpAccess {
+			v18, err := e17.toIpAccess(ctx, namespace)
 			if err != nil {
 				return nil, err
 			}
-			v10 = append(v10, *v12)
+			v16 = append(v16, *v18)
 		}
-		out.IpAccess = v10
+		out.IpAccess = v16
+	}
+	if len(in.VpcEndpointAccess) != 0 {
+		v19 := make([]ipaccessservice.VpcEndpointAccess, 0, len(in.VpcEndpointAccess))
+		for _, e20 := range in.VpcEndpointAccess {
+			v21, err := e20.toVpcEndpointAccess(ctx, namespace)
+			if err != nil {
+				return nil, err
+			}
+			v19 = append(v19, *v21)
+		}
+		out.VpcEndpointAccess = v19
 	}
 	return out, nil
 }
