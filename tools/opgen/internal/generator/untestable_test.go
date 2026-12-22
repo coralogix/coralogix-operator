@@ -225,3 +225,295 @@ func TestFinalCheckRefusesAnUntestableValue(t *testing.T) {
 		t.Errorf("a line of e2e.yaml must win: %v", err)
 	}
 }
+
+// allUntestable is an optional enum field whose every value is untestable.
+func allUntestable(name string) *crField {
+	f := enumField(name, "Level", "low", "high")
+	f.iac = &model.IaCHints{ValueRequires: []model.IaCValueRequires{
+		{Value: "LOW", Untestable: "needs a low backend"},
+		{Value: "HIGH", Untestable: "needs a high backend"},
+	}}
+	return f
+}
+
+// An optional field with no testable value is in no spec, as with an omit line, and the report
+// names its values.
+func TestUntestableKnobOmitsAnOptionalField(t *testing.T) {
+	t.Parallel()
+	report := func(path string) []string {
+		return []string{
+			"the value LOW of " + path + " (component Level): needs a low backend",
+			"the value HIGH of " + path + " (component Level): needs a high backend",
+		}
+	}
+	nested := func() *crType {
+		return &crType{Name: "Rule", schema: "Rule", Fields: []*crField{textField("topic"), allUntestable("level")}}
+	}
+	tests := []struct {
+		name   string
+		file   *e2eFile
+		fields func() []*crField
+		never  []string
+		report []string
+	}{
+		{
+			name:   "top level",
+			fields: func() []*crField { return []*crField{textField("topic"), allUntestable("level")} },
+			never:  []string{`"level"`}, report: report("level"),
+		},
+		{
+			name: "a list of enums",
+			fields: func() []*crField {
+				levels := enumListField("levels", "Level", "low", "high")
+				levels.iac = allUntestable("levels").iac
+				return []*crField{textField("topic"), levels}
+			},
+			never: []string{`"levels"`}, report: report("levels"),
+		},
+		{
+			name: "in a list item",
+			fields: func() []*crField {
+				return []*crField{textField("topic"), listOf(objectField("rules", model.Object, nested()))}
+			},
+			never: []string{`"level"`}, report: report("rules.level"),
+		},
+		{
+			name: "the only field of a list item leaves an empty item",
+			fields: func() []*crField {
+				item := &crType{Name: "Rule", schema: "Rule", Fields: []*crField{allUntestable("level")}}
+				return []*crField{textField("topic"), listOf(objectField("rules", model.Object, item))}
+			},
+			never: []string{`"level"`}, report: report("rules.level"),
+		},
+		{
+			name: "a struct that two paths share",
+			fields: func() []*crField {
+				shared := nested()
+				return []*crField{objectField("first", model.Object, shared), objectField("second", model.Object, shared)}
+			},
+			never: []string{`"level"`}, report: report("first.level"),
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			file := test.file
+			if file == nil {
+				file = &e2eFile{}
+			}
+			specs, got, err := untestableSpecs(t, file, test.fields()...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			all := strings.Join(specs, " ")
+			for _, never := range test.never {
+				if strings.Contains(all, never) {
+					t.Errorf("a spec holds %s: %s", never, all)
+				}
+			}
+			if strings.Join(got, "\n") != strings.Join(test.report, "\n") {
+				t.Errorf("report = %q, want %q", got, test.report)
+			}
+		})
+	}
+}
+
+// A values line for one path of a shared struct sets that path only: the other path is left out.
+func TestUntestableKnobWithAValuesLineForOneSharedPath(t *testing.T) {
+	t.Parallel()
+	shared := &crType{Name: "Rule", schema: "Rule", Fields: []*crField{textField("topic"), allUntestable("level")}}
+	file := &e2eFile{Values: map[string]any{"first.level": "low"}}
+	specs, _, err := untestableSpecs(t, file, objectField("first", model.Object, shared), objectField("second", model.Object, shared))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Count(specs[0], `"level"`); got != 1 {
+		t.Errorf("full spec = %s, want one level, got %d", specs[0], got)
+	}
+}
+
+// A field that another field needs cannot be left out without a word.
+func TestUntestableKnobOnAFieldThatAKnobNeeds(t *testing.T) {
+	t.Parallel()
+	topic := textField("topic")
+	topic.iac = &model.IaCHints{Requires: []model.IaCRequires{{Field: "level"}}}
+	_, _, err := untestableSpecs(t, &e2eFile{}, topic, allUntestable("level"))
+	shape := shapeOf(t, err, codeE2EInvalid)
+	if want := "requires knob of topic: level must be set"; !strings.Contains(shape.msg, want) {
+		t.Errorf("message %q does not hold %q", shape.msg, want)
+	}
+}
+
+// A value that skipValues holds back still reaches an offline copy. An untestable value never does.
+func TestUntestableKnobWithSkipValuesKeepsTheOfflineCopy(t *testing.T) {
+	t.Parallel()
+	level := allUntestable("level")
+	level.iac.ValueRequires = level.iac.ValueRequires[1:]
+	d := &kindData{Kind: "Thing", Spec: &crType{Name: "ThingSpec", Fields: []*crField{textField("topic"), level}}}
+	file := &e2eFile{
+		Update:     &e2eUpdate{Skip: "the test checks the specs only"},
+		SkipValues: map[string]e2eSkipValues{"Level": {Values: []string{"LOW"}, Reason: "a test reason"}},
+	}
+	full, minimal, e2e, err := buildValues(d, nil, file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	live := strings.Join(append([]string{specJSON(full), specJSON(minimal)}, copiesJSON(e2e.Steps)...), " ")
+	if strings.Contains(live, `"level"`) {
+		t.Errorf("a live spec holds level: %s", live)
+	}
+	var offline []string
+	for _, spec := range e2e.CoverageSpecs {
+		offline = append(offline, spec.JSON)
+	}
+	all := strings.Join(offline, " ")
+	if !strings.Contains(all, `"level": "low"`) || strings.Contains(all, `"high"`) {
+		t.Errorf("coverage specs = %s, want low and never high", all)
+	}
+	if len(e2e.OfflineMissing) != 0 {
+		t.Errorf("offline missing = %q", e2e.OfflineMissing)
+	}
+}
+
+// A required field, a oneOf arm, or a field that a when entry sets cannot be left out.
+func TestUntestableKnobStillRefused(t *testing.T) {
+	t.Parallel()
+	required := func() []*crField {
+		f := allUntestable("level")
+		f.Optional = false
+		return []*crField{f}
+	}
+	tests := map[string]struct {
+		file   *e2eFile
+		fields func() []*crField
+	}{
+		"required": {file: &e2eFile{}, fields: required},
+		"set by a when entry": {
+			file:   &e2eFile{When: []e2eWhen{{Match: map[string]any{"mode": "fast"}, Set: map[string]any{"level": "low"}}}},
+			fields: func() []*crField { return []*crField{textField("topic"), modeField(), allUntestable("level")} },
+		},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			_, _, err := untestableSpecs(t, test.file, test.fields()...)
+			if shape := shapeOf(t, err, codeE2EInvalid); shape.path != e2eFileName+":values.level" {
+				t.Errorf("path = %q", shape.path)
+			}
+		})
+	}
+}
+
+// A conflictsWith side that is left out is not asked for by the coverage, and its peer is sent.
+func TestUntestableKnobOmitsAConflictSide(t *testing.T) {
+	t.Parallel()
+	topic := textField("topic")
+	topic.iac = &model.IaCHints{ConflictsWith: []string{"level"}}
+	specs, _, err := untestableSpecs(t, &e2eFile{}, topic, allUntestable("level"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if all := strings.Join(specs, " "); strings.Contains(all, `"level"`) || !strings.Contains(all, `"topic"`) {
+		t.Errorf("specs = %s, want topic and never level", all)
+	}
+}
+
+// An arm whose only fields have no testable value would be {}, which the oldest Kubernetes version of
+// the live tests does not see as set. The run fails and names the arm, unless e2e.yaml sets a field.
+func TestUntestableKnobOnEveryFieldOfAnArm(t *testing.T) {
+	t.Parallel()
+	specs := func(t *testing.T, file *e2eFile, more ...*crField) ([]string, error) {
+		t.Helper()
+		option := &crType{Name: "Option", Fields: append([]*crField{allUntestable("level")}, more...)}
+		plain := &crType{Name: "Plain", Fields: []*crField{textField("note")}}
+		choice := &crType{Name: "Choice", Fields: []*crField{objectField("option", model.Object, option), objectField("plain", model.Object, plain)}}
+		choice.groups = []model.OneOfGroup{{Arms: []string{"option", "plain"}}}
+		out, _, err := untestableSpecs(t, file, objectField("choice", model.OneOf, choice))
+		return out, err
+	}
+	t.Run("refused", func(t *testing.T) {
+		t.Parallel()
+		_, err := specs(t, &e2eFile{})
+		shape := shapeOf(t, err, codeE2EInvalid)
+		if shape.path != e2eFileName+":values.choice.option" || !strings.Contains(shape.msg, "level") {
+			t.Errorf("error = %s: %s, want one that names choice.option and level", shape.path, shape.msg)
+		}
+	})
+	t.Run("another field fills the arm", func(t *testing.T) {
+		t.Parallel()
+		out, err := specs(t, &e2eFile{}, textField("text"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if all := strings.Join(out, "\n"); strings.Contains(all, `"option":{}`) || strings.Contains(all, `"level"`) {
+			t.Errorf("specs = %s, want no empty arm and no level", all)
+		}
+	})
+	t.Run("a values line fills the arm", func(t *testing.T) {
+		t.Parallel()
+		out, err := specs(t, &e2eFile{Values: map[string]any{"choice.option.level": "low"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if all := strings.Join(out, "\n"); strings.Contains(all, `"option":{}`) {
+			t.Errorf("specs = %s, want no empty arm", all)
+		}
+	})
+}
+
+// Kubernetes fills in the default of a field that a spec leaves out, so the default must be testable,
+// also when another value of the field is.
+func TestUntestableKnobOnAFieldWithADefault(t *testing.T) {
+	t.Parallel()
+	withDefault := func() *crField {
+		f := allUntestable("level")
+		f.Markers = append(f.Markers, defaultMarker+markerString("low"))
+		return f
+	}
+	t.Run("refused", func(t *testing.T) {
+		t.Parallel()
+		_, _, err := untestableSpecs(t, &e2eFile{}, textField("note"), withDefault())
+		if err == nil || !strings.Contains(err.Error(), "the default low of level") {
+			t.Fatalf("err = %v, want one that names the default", err)
+		}
+	})
+	t.Run("refused when another value is testable", func(t *testing.T) {
+		t.Parallel()
+		level := withDefault()
+		level.iac.ValueRequires = level.iac.ValueRequires[:1]
+		if _, _, err := untestableSpecs(t, &e2eFile{}, textField("note"), level); err == nil || !strings.Contains(err.Error(), "the default low of level") {
+			t.Fatalf("err = %v, want one that names the default", err)
+		}
+	})
+	t.Run("a testable default passes", func(t *testing.T) {
+		t.Parallel()
+		level := withDefault()
+		level.iac.ValueRequires = level.iac.ValueRequires[1:]
+		if _, _, err := untestableSpecs(t, &e2eFile{}, textField("note"), level); err != nil {
+			t.Fatal(err)
+		}
+	})
+	t.Run("refused inside an object", func(t *testing.T) {
+		t.Parallel()
+		settings := &crType{Name: "Settings", Fields: []*crField{textField("note"), withDefault()}}
+		_, _, err := untestableSpecs(t, &e2eFile{}, objectField("settings", model.Object, settings))
+		if err == nil || !strings.Contains(err.Error(), "values.settings.level") {
+			t.Fatalf("err = %v, want one that names settings.level", err)
+		}
+	})
+	t.Run("an empty list default sends no value", func(t *testing.T) {
+		t.Parallel()
+		levels := enumListField("levels", "Level", "low", "high")
+		levels.iac = allUntestable("level").iac
+		levels.Markers = append(levels.Markers, defaultMarker+"{}")
+		if _, _, err := untestableSpecs(t, &e2eFile{}, textField("note"), levels); err != nil {
+			t.Fatal(err)
+		}
+	})
+	t.Run("a values line wins", func(t *testing.T) {
+		t.Parallel()
+		if _, _, err := untestableSpecs(t, &e2eFile{Values: map[string]any{"level": "low"}}, textField("note"), withDefault()); err != nil {
+			t.Fatal(err)
+		}
+	})
+}

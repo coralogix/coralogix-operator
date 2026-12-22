@@ -4,12 +4,15 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/coralogix/coralogix-management-sdk/iac/model"
 )
 
 // The untestable knob: a valueRequires entry of the contract with untestable states that no test can
 // use one value of an enum field, and why. The value then counts as covered, as a skipValues line of
 // e2e.yaml does, and no spec sends it. e2e.yaml wins over the knob: a when entry that names the value
-// sends it, and a values line can set it.
+// sends it, and a values line can set it. An optional field with no value left is left out of every
+// spec, as with an omit line.
 
 // untestableReason returns the reason of the untestable knob of f for the API value, "" when the
 // value is testable.
@@ -38,8 +41,9 @@ func (c *coverage) skipsUntestable(f *crField, value enumValue) bool {
 
 // readUntestable marks the values that the untestable knob skips. A value is skipped when every field
 // of its enum has the knob for it and no when entry names it. A field whose every value is untestable
-// or skipped, which e2e.yaml does not set, fails with E2E_INVALID: no spec could set it. It runs after
-// parseWhen and before checkWhenCoverage.
+// or skipped, which e2e.yaml does not set, has no value that a spec can set: an optional field goes to
+// c.omitted, and a required field or a oneOf arm fails with E2E_INVALID. An untestable default fails too. It runs after parseWhen and
+// before aloneEntries.
 func (c *coverage) readUntestable(root *crType, file *e2eFile) error {
 	c.whenNamed = map[coverageKey]bool{}
 	for _, entry := range c.whens {
@@ -52,7 +56,7 @@ func (c *coverage) readUntestable(root *crType, file *e2eFile) error {
 	reasons := map[coverageKey]string{}
 	testable := map[coverageKey]bool{}
 	var fields []untestableField
-	c.walkEnums(root, "", map[*crType]bool{}, func(f *crField, path string) {
+	c.walkEnums(root, "", map[*crType]bool{}, func(owner *crType, f *crField, path string) {
 		knob := false
 		for _, value := range f.enum.Values {
 			key := coverageKey{"enum", f.enum.schema, value.sent()}
@@ -66,7 +70,7 @@ func (c *coverage) readUntestable(root *crType, file *e2eFile) error {
 			}
 		}
 		if knob {
-			fields = append(fields, untestableField{f, path})
+			fields = append(fields, untestableField{owner, f, path})
 		}
 	})
 	c.untestable = map[coverageKey]string{}
@@ -76,29 +80,86 @@ func (c *coverage) readUntestable(root *crType, file *e2eFile) error {
 			c.untestable[key] = reasons[key]
 		}
 	}
+	c.omitted = map[string]bool{}
 	for _, uf := range fields {
-		if !setByFile(file, uf.path) && !c.coupled[uf.path] && !slices.ContainsFunc(uf.f.enum.Values, func(value enumValue) bool {
+		if err := c.untestableDefault(file, uf); err != nil {
+			return err
+		}
+		if setByFile(file, uf.path) || c.coupled[uf.path] || slices.ContainsFunc(uf.f.enum.Values, func(value enumValue) bool {
 			return !c.skipped[coverageKey{"enum", uf.f.enum.schema, value.sent()}] && !c.skipsUntestable(uf.f, value)
 		}) {
+			continue
+		}
+		if !uf.f.Optional || requiredByAPI(uf.f) || isArm(uf.owner, uf.f) || c.setByWhen(uf.path) {
 			return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":values." + uf.path,
 				msg: fmt.Sprintf("every value of %s is untestable (the valueRequires knob of the contract) or skipped, so no spec can set it: set the value in %s values, or give one value a requires entry in the contract instead of untestable", uf.path, e2eFileName)}
+		}
+		// A value that only skipValues holds back still reaches the offline copies.
+		c.omitted[uf.path] = slices.ContainsFunc(uf.f.enum.Values, func(value enumValue) bool {
+			return c.fileSkipped[coverageKey{"enum", uf.f.enum.schema, value.sent()}] && !c.skipsUntestable(uf.f, value)
+		})
+		// No spec sends this side of a conflictsWith knob.
+		if key := conflictKey(c.owner[uf.owner], uf.f); c.label[key] != "" {
+			c.skipped[key] = true
 		}
 	}
 	return nil
 }
 
+// untestableDefault refuses an optional field whose default is an untestable value: Kubernetes fills
+// it in when a spec leaves the field out, as the minimal spec does, so the live tests would send it.
+func (c *coverage) untestableDefault(file *e2eFile, uf untestableField) error {
+	if !uf.f.Optional || setByFile(file, uf.path) {
+		return nil
+	}
+	for _, value := range uf.f.enum.Values {
+		if slices.Contains(uf.f.Markers, defaultMarker+markerString(value.Name)) && c.skipsUntestable(uf.f, value) {
+			return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":values." + uf.path,
+				msg: fmt.Sprintf("the default %s of %s is untestable (the valueRequires knob of the contract), but Kubernetes fills it in when a spec leaves the field out, so the live tests would send it: remove untestable from the default value in the contract, or set the value in %s values", value.Name, uf.path, e2eFileName)}
+		}
+	}
+	return nil
+}
+
+// omits says that no spec sets the field at the CR path, because it has no testable value. The
+// offline sweep still sets a field that has a value of skipValues to send.
+func (c *coverage) omits(path string) bool {
+	offlineSends, ok := c.omitted[path]
+	return ok && (!c.offline || !offlineSends)
+}
+
+// setByWhen says that a when entry of e2e.yaml sets the field at the CR path, or a path below it.
+func (c *coverage) setByWhen(path string) bool {
+	for _, entry := range c.whens {
+		for line := range entry.set {
+			if line == path || strings.HasPrefix(line, path+".") {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// isArm says that f is an arm of a oneOf of t.
+func isArm(t *crType, f *crField) bool {
+	return slices.ContainsFunc(t.groups, func(g model.OneOfGroup) bool { return slices.Contains(g.Arms, f.API) })
+}
+
 type untestableField struct {
-	f    *crField
-	path string
+	owner *crType
+	f     *crField
+	path  string
 }
 
 // walkEnums calls fn for each enum field that a test can reach. It does not enter a skipped arm, as
-// markLive does not. A struct that two CR paths share is visited once, at its first path.
-func (c *coverage) walkEnums(t *crType, prefix string, seen map[*crType]bool, fn func(f *crField, path string)) {
-	if seen[t] {
+// markLive does not. A struct that two CR paths share is visited at each path, because a line of
+// e2e.yaml names one path. open holds the structs above t, so a struct cannot contain itself.
+func (c *coverage) walkEnums(t *crType, prefix string, open map[*crType]bool, fn func(owner *crType, f *crField, path string)) {
+	if open[t] {
 		return
 	}
-	seen[t] = true
+	open[t] = true
+	defer delete(open, t)
 	cut := map[string]bool{}
 	for _, g := range t.groups {
 		for _, arm := range g.Arms {
@@ -110,10 +171,10 @@ func (c *coverage) walkEnums(t *crType, prefix string, seen map[*crType]bool, fn
 			continue
 		}
 		if f.enum != nil {
-			fn(f, prefix+f.JSON)
+			fn(t, f, prefix+f.JSON)
 		}
 		if f.object != nil {
-			c.walkEnums(f.object, prefix+f.JSON+".", seen, fn)
+			c.walkEnums(f.object, prefix+f.JSON+".", open, fn)
 		}
 	}
 }
