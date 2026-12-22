@@ -56,7 +56,7 @@ const (
   ],
   "vpcEndpointAccess": [
     {
-      "enabled": true,
+      "enabled": false,
       "name": "Production VPC",
       "scopes": [
         "teamApiKey"
@@ -249,7 +249,7 @@ func waitForIPAccessGenerated(ctx context.Context, crClient client.Client, name 
 var iPAccessCoverageSteps = [][]string{
 	{
 		`{
-  "enableCoralogixCustomerSupportAccess": "enabled",
+  "enableCoralogixCustomerSupportAccess": "disabled",
   "ipAccess": [
     {
       "enabled": false,
@@ -263,7 +263,7 @@ var iPAccessCoverageSteps = [][]string{
   ],
   "vpcEndpointAccess": [
     {
-      "enabled": true,
+      "enabled": false,
       "name": "Production VPC",
       "scopes": [
         "teamApiKey"

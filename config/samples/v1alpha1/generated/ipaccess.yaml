@@ -13,7 +13,7 @@ spec:
       scopes:
         - webApp
   vpcEndpointAccess:
-    - enabled: true
+    - enabled: false
       name: Production VPC
       scopes:
         - teamApiKey

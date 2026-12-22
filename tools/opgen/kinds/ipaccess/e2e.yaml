@@ -8,6 +8,7 @@ values:
   ipAccess.name: Office
   ipAccess.ipRange: 198.51.100.0/24
   ipAccess.enabled: false
+  vpcEndpointAccess.enabled: false
 # The update step renames the first entry, which the API reads back.
 update:
   field: ipAccess.name
@@ -24,3 +25,7 @@ upgrade:
   value: '@{run}-updated'
 # A delete clears the entries and keeps the settings of the team: Get answers 200 with no entry.
 deleteClears: [ipAccess]
+skipValues:
+  CoralogixCustomerSupportAccess:
+    values: [CORALOGIX_CUSTOMER_SUPPORT_ACCESS_ENABLED]
+    reason: the tests must not turn on an access setting of the shared CI team
