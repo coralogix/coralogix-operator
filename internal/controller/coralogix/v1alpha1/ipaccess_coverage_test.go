@@ -41,8 +41,8 @@ type iPAccessCoverageSpec struct {
 	expect []string
 }
 
-// e2e.yaml skips these values in the live tests, and no offline copy can send them either.
-//   - the value CORALOGIX_CUSTOMER_SUPPORT_ACCESS_ENABLED of enableCoralogixCustomerSupportAccess (component CoralogixCustomerSupportAccess)
+// No spec sends these values: the contract marks them untestable (valueRequires).
+//   - the value CORALOGIX_CUSTOMER_SUPPORT_ACCESS_ENABLED of enableCoralogixCustomerSupportAccess (component CoralogixCustomerSupportAccess): a live test must not turn on an access setting of the team
 var iPAccessCoverageSpecs = []iPAccessCoverageSpec{
 	{
 		name: "full spec",
