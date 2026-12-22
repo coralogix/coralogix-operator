@@ -417,3 +417,46 @@ func TestUntestableKnobOmitsAConflictSide(t *testing.T) {
 		t.Errorf("specs = %s, want topic and never level", all)
 	}
 }
+
+// An arm whose only fields have no testable value would be {}, which the oldest Kubernetes version of
+// the live tests does not see as set. The run fails and names the arm, unless e2e.yaml sets a field.
+func TestUntestableKnobOnEveryFieldOfAnArm(t *testing.T) {
+	t.Parallel()
+	specs := func(t *testing.T, file *e2eFile, more ...*crField) ([]string, error) {
+		t.Helper()
+		option := &crType{Name: "Option", Fields: append([]*crField{allUntestable("level")}, more...)}
+		plain := &crType{Name: "Plain", Fields: []*crField{textField("note")}}
+		choice := &crType{Name: "Choice", Fields: []*crField{objectField("option", model.Object, option), objectField("plain", model.Object, plain)}}
+		choice.groups = []model.OneOfGroup{{Arms: []string{"option", "plain"}}}
+		out, _, err := untestableSpecs(t, file, objectField("choice", model.OneOf, choice))
+		return out, err
+	}
+	t.Run("refused", func(t *testing.T) {
+		t.Parallel()
+		_, err := specs(t, &e2eFile{})
+		shape := shapeOf(t, err, codeE2EInvalid)
+		if shape.path != e2eFileName+":values.choice.option" || !strings.Contains(shape.msg, "level") {
+			t.Errorf("error = %s: %s, want one that names choice.option and level", shape.path, shape.msg)
+		}
+	})
+	t.Run("another field fills the arm", func(t *testing.T) {
+		t.Parallel()
+		out, err := specs(t, &e2eFile{}, textField("text"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if all := strings.Join(out, "\n"); strings.Contains(all, `"option":{}`) || strings.Contains(all, `"level"`) {
+			t.Errorf("specs = %s, want no empty arm and no level", all)
+		}
+	})
+	t.Run("a values line fills the arm", func(t *testing.T) {
+		t.Parallel()
+		out, err := specs(t, &e2eFile{Values: map[string]any{"choice.option.level": "low"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if all := strings.Join(out, "\n"); strings.Contains(all, `"option":{}`) {
+			t.Errorf("specs = %s, want no empty arm", all)
+		}
+	})
+}

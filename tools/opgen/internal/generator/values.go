@@ -811,6 +811,11 @@ func (v *sampleValues) object(t *crType, prefix string, full bool) (*omap, error
 				return err
 			}
 		}
+		if selected[f.API] {
+			if err := v.untestableArm(f, path, value); err != nil {
+				return err
+			}
+		}
 		if text, ok := value.(string); ok && f.typ != nil && f.typ.Pattern != "" && !v.hasValue(path) && !fromKnob {
 			// Two fields of one object with the same made-up text, such as the two ends of a range
 			// whose pattern the plain sample does not match, take other characters of the pattern.
@@ -886,6 +891,26 @@ func (v *sampleValues) leftOut(f *crField, prefix string, full bool, skip map[st
 	_, inGroup := skip[f.API]
 	return skip[f.API] || (full && slices.Contains(v.file.Omit, prefix+f.JSON)) || v.gatedOut[prefix+f.JSON] || v.cov.omits(prefix+f.JSON) ||
 		(!full && f.Optional && !inGroup && (f.secret == nil || !f.secret.required) && !f.secretExactlyOne && !requiredByAPI(f))
+}
+
+// untestableArm refuses a selected oneOf arm that is an empty object because its fields have no
+// testable value (coverage.omits): the oldest cluster of the live tests does not see it as set.
+func (v *sampleValues) untestableArm(f *crField, path string, value any) error {
+	arm, ok := value.(*omap)
+	if !ok || len(arm.keys) != 0 || f.object == nil {
+		return nil
+	}
+	var omitted []string
+	for _, child := range f.object.Fields {
+		if v.cov.omits(path + "." + child.JSON) {
+			omitted = append(omitted, child.JSON)
+		}
+	}
+	if len(omitted) == 0 {
+		return nil
+	}
+	return &shapeError{code: codeE2EInvalid, path: e2eFileName + ":values." + path,
+		msg: fmt.Sprintf("the oneOf arm %s would be empty, because every value of %s is untestable (the valueRequires knob of the contract) or skipped: set a field of the arm in %s values, or give one value a requires entry in the contract instead of untestable", path, strings.Join(omitted, ", "), e2eFileName)}
 }
 
 // nonEmptyArm gives a selected oneOf arm that came out as an empty object its first optional
