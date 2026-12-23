@@ -15,8 +15,8 @@
 package v1beta1
 
 import (
-	"errors"
 	"context"
+	"errors"
 
 	"github.com/go-logr/logr"
 	"k8s.io/utils/ptr"
@@ -196,6 +196,8 @@ func alertDefType(t *AlertSpecAlertType) alerts.AlertDefType {
 		return alerts.ALERTDEFTYPE_ALERT_DEF_TYPE_LOGS_UNIQUE_COUNT
 	case t.SloThreshold != nil:
 		return alerts.ALERTDEFTYPE_ALERT_DEF_TYPE_SLO_THRESHOLD
+	case t.OllyWatcher != nil:
+		return alerts.ALERTDEFTYPE_ALERT_DEF_TYPE_OLLY_WATCHER
 	case t.AnalyticsResultCount != nil:
 		return alerts.ALERTDEFTYPE_ALERT_DEF_TYPE_ANALYTICS_RESULT_COUNT
 	case t.AnalyticsThreshold != nil:

@@ -15,6 +15,7 @@
 package v1beta1
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -22,6 +23,39 @@ import (
 
 	alerts "github.com/coralogix/coralogix-management-sdk/go/openapi/gen/alert_definitions_service"
 )
+
+func TestOllyWatcherRequestType(t *testing.T) {
+	ctx := context.Background()
+	alert := &Alert{Spec: AlertSpec{
+		Name: "watcher", Priority: "p1",
+		AlertType: AlertSpecAlertType{OllyWatcher: &AlertOllyWatcherType{
+			Environments: []string{"production"}, Services: []string{"service"},
+		}},
+	}}
+	want := alerts.ALERTDEFTYPE_ALERT_DEF_TYPE_OLLY_WATCHER
+	check := func(props *alerts.AlertDefProperties) {
+		t.Helper()
+		require.NotNil(t, props)
+		require.NotNil(t, props.Type)
+		require.Equal(t, want, *props.Type)
+		require.NotNil(t, props.OllyWatcher)
+		require.Equal(t, []string{"production"}, props.OllyWatcher.Environments)
+		require.Equal(t, []string{"service"}, props.OllyWatcher.Services)
+	}
+	create, err := alert.CreateRequest(ctx, nil)
+	require.NoError(t, err)
+	SetAlertDefProperties(&alert.Spec, create.AlertDefProperties)
+	check(create.AlertDefProperties)
+
+	update, err := alert.UpdateRequest(ctx, nil)
+	require.NoError(t, err)
+	SetAlertDefProperties(&alert.Spec, update.AlertDefProperties)
+	check(update.AlertDefProperties)
+
+	item, err := alert.Spec.ExtractAlertDefProperties(&GetResourceRefProperties{Ctx: ctx})
+	require.NoError(t, err)
+	check(item)
+}
 
 func metricThresholdProps(mv *alerts.MetricMissingValues) *alerts.AlertDefProperties {
 	return &alerts.AlertDefProperties{MetricThreshold: &alerts.MetricThresholdType{MissingValues: mv}}
