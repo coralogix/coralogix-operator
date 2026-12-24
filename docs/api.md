@@ -2336,7 +2336,7 @@ Spec defines the alert.
         <td>
           AlertSpecAlertType holds the alertType fields of the released CR.<br/>
           <br/>
-            <i>Validations</i>:<li>(has(self.logsImmediate) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) + (has(self.dataprimeResultCount) ? 1 : 0) + (has(self.dataprimeThreshold) ? 1 : 0) == 1: Exactly one of logsImmediate, tracingImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold, dataprimeResultCount, dataprimeThreshold must be set</li>
+            <i>Validations</i>:<li>(has(self.logsImmediate) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) + (has(self.ollyWatcher) ? 1 : 0) + (has(self.dataprimeResultCount) ? 1 : 0) + (has(self.dataprimeThreshold) ? 1 : 0) == 1: Exactly one of logsImmediate, tracingImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold, ollyWatcher, dataprimeResultCount, dataprimeThreshold must be set</li>
         </td>
         <td>true</td>
       </tr><tr>
@@ -2571,6 +2571,13 @@ AlertSpecAlertType holds the alertType fields of the released CR.
         <td>object</td>
         <td>
           Configuration for metric-based threshold alerts<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#alertsetspecalertsindexspecalerttypeollywatcher">ollyWatcher</a></b></td>
+        <td>object</td>
+        <td>
+          Configuration for Olly watcher alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
@@ -7141,6 +7148,86 @@ Configuration for handling undetected values in the alert.
 </table>
 
 
+### AlertSet.spec.alerts[index].spec.alertType.ollyWatcher
+<sup><sup>[↩ Parent](#alertsetspecalertsindexspecalerttype)</sup></sup>
+
+
+
+Configuration for Olly watcher alerts
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>environments</b></td>
+        <td>[]string</td>
+        <td>
+          The names of the environments in which to monitor the services. At least one environment is required. Olly monitors only the pairs where a chosen service runs in a chosen environment. The order has no meaning, and a repeated name counts once.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>services</b></td>
+        <td>[]string</td>
+        <td>
+          The names of the services to monitor. At least one service is required. The order has no meaning, and a repeated name counts once.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b><a href="#alertsetspecalertsindexspecalerttypeollywatchernodatapolicy">noDataPolicy</a></b></td>
+        <td>object</td>
+        <td>
+          What happens to a service and environment pair that Olly cannot check, for example because its telemetry stopped. A read returns this field only when the client set it.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### AlertSet.spec.alerts[index].spec.alertType.ollyWatcher.noDataPolicy
+<sup><sup>[↩ Parent](#alertsetspecalertsindexspecalerttypeollywatcher)</sup></sup>
+
+
+
+What happens to a service and environment pair that Olly cannot check, for example because its telemetry stopped. A read returns this field only when the client set it.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>state</b></td>
+        <td>enum</td>
+        <td>
+          The state to which the alert falls back to when theres no data (replaces UndetectedValuesManagement - this feature is being released gradually and might not be available for all customers yet)<br/>
+          <br/>
+            <i>Enum</i>: ok, alerting, keepLast, noData<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>autoRetireSeconds</b></td>
+        <td>integer</td>
+        <td>
+          The timeframe in seconds for auto retiring values that were detected as no-data. accepts only multiples of 60 seconds<br/>
+          <br/>
+            <i>Format</i>: int32<br/>
+            <i>Minimum</i>: 60<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
 ### AlertSet.spec.alerts[index].spec.alertType.sloThreshold
 <sup><sup>[↩ Parent](#alertsetspecalertsindexspecalerttype)</sup></sup>
 
@@ -8606,7 +8693,7 @@ Settings controlling how the alert interacts with cases. When omitted on create,
         <td><b><a href="#alertsetspecalertsindexspeccasesettingsoverrides">overrides</a></b></td>
         <td>object</td>
         <td>
-          Case settings that this alert sets for the cases that it creates. When omitted, the value from the labels or the company case settings applies. Replace is a full overwrite: omitting overrides removes the overrides.<br/>
+          Case settings that this alert sets for the cases that it creates. Each setting of a new case comes from these overrides first, then from the first label override whose label matches, then from the company case settings. When omitted, the label overrides and the company case settings apply. Replace is a full overwrite: omitting overrides removes the overrides.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -8934,7 +9021,7 @@ AlertDefCaseEnrichmentQuery is the AlertDefCaseEnrichmentQuery object of the API
 
 
 
-Case settings that this alert sets for the cases that it creates. When omitted, the value from the labels or the company case settings applies. Replace is a full overwrite: omitting overrides removes the overrides.
+Case settings that this alert sets for the cases that it creates. Each setting of a new case comes from these overrides first, then from the first label override whose label matches, then from the company case settings. When omitted, the label overrides and the company case settings apply. Replace is a full overwrite: omitting overrides removes the overrides.
 
 <table>
     <thead>
@@ -30990,7 +31077,7 @@ AlertSpec defines the desired state of a Alert.
         <td>
           AlertSpecAlertType holds the alertType fields of the released CR.<br/>
           <br/>
-            <i>Validations</i>:<li>(has(self.logsImmediate) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) + (has(self.dataprimeResultCount) ? 1 : 0) + (has(self.dataprimeThreshold) ? 1 : 0) == 1: Exactly one of logsImmediate, tracingImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold, dataprimeResultCount, dataprimeThreshold must be set</li>
+            <i>Validations</i>:<li>(has(self.logsImmediate) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) + (has(self.ollyWatcher) ? 1 : 0) + (has(self.dataprimeResultCount) ? 1 : 0) + (has(self.dataprimeThreshold) ? 1 : 0) == 1: Exactly one of logsImmediate, tracingImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold, ollyWatcher, dataprimeResultCount, dataprimeThreshold must be set</li>
         </td>
         <td>true</td>
       </tr><tr>
@@ -31225,6 +31312,13 @@ AlertSpecAlertType holds the alertType fields of the released CR.
         <td>object</td>
         <td>
           Configuration for metric-based threshold alerts<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#alertspecalerttypeollywatcher">ollyWatcher</a></b></td>
+        <td>object</td>
+        <td>
+          Configuration for Olly watcher alerts<br/>
         </td>
         <td>false</td>
       </tr><tr>
@@ -35795,6 +35889,86 @@ Configuration for handling undetected values in the alert.
 </table>
 
 
+### Alert.spec.alertType.ollyWatcher
+<sup><sup>[↩ Parent](#alertspecalerttype)</sup></sup>
+
+
+
+Configuration for Olly watcher alerts
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>environments</b></td>
+        <td>[]string</td>
+        <td>
+          The names of the environments in which to monitor the services. At least one environment is required. Olly monitors only the pairs where a chosen service runs in a chosen environment. The order has no meaning, and a repeated name counts once.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>services</b></td>
+        <td>[]string</td>
+        <td>
+          The names of the services to monitor. At least one service is required. The order has no meaning, and a repeated name counts once.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b><a href="#alertspecalerttypeollywatchernodatapolicy">noDataPolicy</a></b></td>
+        <td>object</td>
+        <td>
+          What happens to a service and environment pair that Olly cannot check, for example because its telemetry stopped. A read returns this field only when the client set it.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Alert.spec.alertType.ollyWatcher.noDataPolicy
+<sup><sup>[↩ Parent](#alertspecalerttypeollywatcher)</sup></sup>
+
+
+
+What happens to a service and environment pair that Olly cannot check, for example because its telemetry stopped. A read returns this field only when the client set it.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>state</b></td>
+        <td>enum</td>
+        <td>
+          The state to which the alert falls back to when theres no data (replaces UndetectedValuesManagement - this feature is being released gradually and might not be available for all customers yet)<br/>
+          <br/>
+            <i>Enum</i>: ok, alerting, keepLast, noData<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>autoRetireSeconds</b></td>
+        <td>integer</td>
+        <td>
+          The timeframe in seconds for auto retiring values that were detected as no-data. accepts only multiples of 60 seconds<br/>
+          <br/>
+            <i>Format</i>: int32<br/>
+            <i>Minimum</i>: 60<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
 ### Alert.spec.alertType.sloThreshold
 <sup><sup>[↩ Parent](#alertspecalerttype)</sup></sup>
 
@@ -37260,7 +37434,7 @@ Settings controlling how the alert interacts with cases. When omitted on create,
         <td><b><a href="#alertspeccasesettingsoverrides">overrides</a></b></td>
         <td>object</td>
         <td>
-          Case settings that this alert sets for the cases that it creates. When omitted, the value from the labels or the company case settings applies. Replace is a full overwrite: omitting overrides removes the overrides.<br/>
+          Case settings that this alert sets for the cases that it creates. Each setting of a new case comes from these overrides first, then from the first label override whose label matches, then from the company case settings. When omitted, the label overrides and the company case settings apply. Replace is a full overwrite: omitting overrides removes the overrides.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -37588,7 +37762,7 @@ AlertDefCaseEnrichmentQuery is the AlertDefCaseEnrichmentQuery object of the API
 
 
 
-Case settings that this alert sets for the cases that it creates. When omitted, the value from the labels or the company case settings applies. Replace is a full overwrite: omitting overrides removes the overrides.
+Case settings that this alert sets for the cases that it creates. Each setting of a new case comes from these overrides first, then from the first label override whose label matches, then from the company case settings. When omitted, the label overrides and the company case settings apply. Replace is a full overwrite: omitting overrides removes the overrides.
 
 <table>
     <thead>
