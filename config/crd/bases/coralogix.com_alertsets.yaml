@@ -2328,6 +2328,68 @@ spec:
                               - missingValues
                               - rules
                               type: object
+                            ollyWatcher:
+                              description: Configuration for Olly watcher alerts
+                              properties:
+                                environments:
+                                  description: The names of the environments in which
+                                    to monitor the services. At least one environment
+                                    is required. Olly monitors only the pairs where
+                                    a chosen service runs in a chosen environment.
+                                    The order has no meaning, and a repeated name
+                                    counts once.
+                                  items:
+                                    maxLength: 256
+                                    minLength: 1
+                                    type: string
+                                  maxItems: 100
+                                  minItems: 1
+                                  type: array
+                                  x-kubernetes-list-type: set
+                                noDataPolicy:
+                                  description: What happens to a service and environment
+                                    pair that Olly cannot check, for example because
+                                    its telemetry stopped. A read returns this field
+                                    only when the client set it.
+                                  properties:
+                                    autoRetireSeconds:
+                                      description: The timeframe in seconds for auto
+                                        retiring values that were detected as no-data.
+                                        accepts only multiples of 60 seconds
+                                      format: int32
+                                      minimum: 60
+                                      type: integer
+                                    state:
+                                      description: The state to which the alert falls
+                                        back to when theres no data (replaces UndetectedValuesManagement
+                                        - this feature is being released gradually
+                                        and might not be available for all customers
+                                        yet)
+                                      enum:
+                                      - ok
+                                      - alerting
+                                      - keepLast
+                                      - noData
+                                      type: string
+                                  required:
+                                  - state
+                                  type: object
+                                services:
+                                  description: The names of the services to monitor.
+                                    At least one service is required. The order has
+                                    no meaning, and a repeated name counts once.
+                                  items:
+                                    maxLength: 256
+                                    minLength: 1
+                                    type: string
+                                  maxItems: 100
+                                  minItems: 1
+                                  type: array
+                                  x-kubernetes-list-type: set
+                              required:
+                              - environments
+                              - services
+                              type: object
                             sloThreshold:
                               description: Configuration for SLO-based alerts
                               properties:
@@ -2961,8 +3023,8 @@ spec:
                               logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold,
                               metricThreshold, tracingThreshold, flow, logsAnomaly,
                               metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold,
-                              analyticsResultCount, analyticsThreshold, dataprimeResultCount,
-                              dataprimeThreshold must be set
+                              analyticsResultCount, analyticsThreshold, ollyWatcher,
+                              dataprimeResultCount, dataprimeThreshold must be set
                             rule: '(has(self.logsImmediate) ? 1 : 0) + (has(self.tracingImmediate)
                               ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold)
                               ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1
@@ -2971,9 +3033,9 @@ spec:
                               ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue)
                               ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold)
                               ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0)
-                              + (has(self.analyticsThreshold) ? 1 : 0) + (has(self.dataprimeResultCount)
-                              ? 1 : 0) + (has(self.dataprimeThreshold) ? 1 : 0) ==
-                              1'
+                              + (has(self.analyticsThreshold) ? 1 : 0) + (has(self.ollyWatcher)
+                              ? 1 : 0) + (has(self.dataprimeResultCount) ? 1 : 0)
+                              + (has(self.dataprimeThreshold) ? 1 : 0) == 1'
                         caseSettings:
                           description: 'Settings controlling how the alert interacts
                             with cases. When omitted on create, defaults apply (case
@@ -3158,10 +3220,12 @@ spec:
                               type: array
                             overrides:
                               description: 'Case settings that this alert sets for
-                                the cases that it creates. When omitted, the value
-                                from the labels or the company case settings applies.
-                                Replace is a full overwrite: omitting overrides removes
-                                the overrides.'
+                                the cases that it creates. Each setting of a new case
+                                comes from these overrides first, then from the first
+                                label override whose label matches, then from the
+                                company case settings. When omitted, the label overrides
+                                and the company case settings apply. Replace is a
+                                full overwrite: omitting overrides removes the overrides.'
                               properties:
                                 autoResolve:
                                   description: 'Inactivity auto resolution of the
