@@ -8123,6 +8123,122 @@ var alertCoverageSpecs = []alertCoverageSpec{
   "entityLabels": {
     "key": "sample-entity-labels"
   },
+  "incidentsSettings": {
+    "notifyOn": "triggeredAndResolved",
+    "retriggeringPeriod": {
+      "minutes": 10
+    }
+  },
+  "name": "alert-sample",
+  "notificationGroup": {
+    "webhooks": [
+      {
+        "integration": {
+          "integrationRef": {
+            "resourceRef": {
+              "name": "webhook-sample"
+            }
+          }
+        },
+        "notifyOn": "triggeredAndResolved",
+        "retriggeringPeriod": {
+          "minutes": 10
+        }
+      }
+    ]
+  },
+  "phantomMode": false,
+  "priority": "p1",
+  "alertType": {
+    "ollyWatcher": {
+      "environments": [
+        "prod-eu"
+      ],
+      "noDataPolicy": {
+        "autoRetireSeconds": 60,
+        "state": "ok"
+      },
+      "services": [
+        "checkout",
+        "payments"
+      ]
+    }
+  }
+}`,
+		expect: []string{
+			"\"ALERT_DEF_CASE_AUTO_RESOLVE_MODE_ENABLED\"",
+			"\"ALERT_DEF_CASE_ENRICHMENT_QUERY_TYPE_DATAPRIME\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P1\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P2\"",
+			"\"ALERT_DEF_CASE_PRIORITY_P3\"",
+			"\"ALERT_DEF_CASE_KPI_TYPE_TIME_TO_ACKNOWLEDGE\"",
+			"\"NOTIFY_ON_TRIGGERED_AND_RESOLVED\"",
+			"\"integrationId\":",
+			"\"ALERT_DEF_PRIORITY_P1\"",
+			"\"ollyWatcher\":",
+			"\"NO_DATA_POLICY_STATE_OK\"",
+		},
+	},
+	{
+		name: "step 6 copy 1",
+		spec: `{
+  "caseSettings": {
+    "autoResolveMode": "enabled",
+    "destinations": [
+      {
+        "condition": "true",
+        "connector": {
+          "resourceRef": {
+            "name": "connector-sample"
+          }
+        },
+        "preset": {
+          "backendRef": {
+            "id": "preset_system_generic_https_cases_empty"
+          }
+        }
+      }
+    ],
+    "enrichmentQueries": [
+      {
+        "query": "source logs | limit 1",
+        "type": "dataprime"
+      }
+    ],
+    "overrides": {
+      "autoResolve": {
+        "enabled": true,
+        "inactivePeriod": "3600s"
+      },
+      "kpi": {
+        "thresholds": [
+          {
+            "enabled": true,
+            "priority": "p1",
+            "threshold": "300s",
+            "type": "timeToAcknowledge"
+          }
+        ]
+      },
+      "priorityEscalation": {
+        "enabled": true,
+        "rules": [
+          {
+            "fromPriority": "p3",
+            "period": "36000s",
+            "toPriority": "p2"
+          }
+        ]
+      },
+      "resolutionSnoozePeriod": "600s",
+      "suppressionPeriod": "300s"
+    }
+  },
+  "description": "Alert description",
+  "enabled": true,
+  "entityLabels": {
+    "key": "sample-entity-labels"
+  },
   "evaluationSchedule": {
     "periodic": {
       "evaluationPeriodMinutes": 10
@@ -8181,7 +8297,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 6 copy 1",
+		name: "step 6 copy 2",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",
@@ -8334,7 +8450,7 @@ var alertCoverageSpecs = []alertCoverageSpec{
 		},
 	},
 	{
-		name: "step 6 copy 2",
+		name: "step 6 copy 3",
 		spec: `{
   "caseSettings": {
     "autoResolveMode": "enabled",

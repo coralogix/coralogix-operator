@@ -65,8 +65,9 @@ jobs:
         run: |
           make install-prometheus-crds
       - name: Install Helm
-        run: |
-          curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.18.6
       - name: Install Coralogix Operator using Helm
         run: |
           helm install coralogix-operator ./charts/coralogix-operator \

@@ -250,7 +250,7 @@ type AlertDefCaseSettings struct {
 	// +kubebuilder:validation:MaxItems=1
 	EnrichmentQueries []AlertDefCaseEnrichmentQuery `json:"enrichmentQueries,omitempty"`
 
-	// Case settings that this alert sets for the cases that it creates. When omitted, the value from the labels or the company case settings applies. Replace is a full overwrite: omitting overrides removes the overrides.
+	// Case settings that this alert sets for the cases that it creates. Each setting of a new case comes from these overrides first, then from the first label override whose label matches, then from the company case settings. When omitted, the label overrides and the company case settings apply. Replace is a full overwrite: omitting overrides removes the overrides.
 	// +optional
 	Overrides *AlertDefCaseSettingsOverrides `json:"overrides,omitempty"`
 }
@@ -1283,6 +1283,41 @@ type AlertDefWebhooksSettingsRetriggeringPeriod struct {
 	Minutes *int64 `json:"minutes,omitempty"`
 }
 
+// AlertOllyWatcherType is the OllyWatcherType object of the API.
+type AlertOllyWatcherType struct {
+	// The names of the environments in which to monitor the services. At least one environment is required. Olly monitors only the pairs where a chosen service runs in a chosen environment. The order has no meaning, and a repeated name counts once.
+	// +listType=set
+	// +kubebuilder:validation:MinItems=1
+	// +kubebuilder:validation:MaxItems=100
+	// +kubebuilder:validation:items:MinLength=1
+	// +kubebuilder:validation:items:MaxLength=256
+	Environments []string `json:"environments"`
+
+	// What happens to a service and environment pair that Olly cannot check, for example because its telemetry stopped. A read returns this field only when the client set it.
+	// +optional
+	NoDataPolicy *AlertNoDataPolicyAtSpecAlertTypeOllyWatcherNoDataPolicya75a8dc17f3c `json:"noDataPolicy,omitempty"`
+
+	// The names of the services to monitor. At least one service is required. The order has no meaning, and a repeated name counts once.
+	// +listType=set
+	// +kubebuilder:validation:MinItems=1
+	// +kubebuilder:validation:MaxItems=100
+	// +kubebuilder:validation:items:MinLength=1
+	// +kubebuilder:validation:items:MaxLength=256
+	Services []string `json:"services"`
+}
+
+// AlertNoDataPolicyAtSpecAlertTypeOllyWatcherNoDataPolicya75a8dc17f3c is the NoDataPolicy object of the API.
+type AlertNoDataPolicyAtSpecAlertTypeOllyWatcherNoDataPolicya75a8dc17f3c struct {
+	// The timeframe in seconds for auto retiring values that were detected as no-data. accepts only multiples of 60 seconds
+	// +optional
+	// +kubebuilder:validation:Minimum=60
+	AutoRetireSeconds *int32 `json:"autoRetireSeconds,omitempty"`
+
+	// The state to which the alert falls back to when theres no data (replaces UndetectedValuesManagement - this feature is being released gradually and might not be available for all customers yet)
+	// +kubebuilder:validation:Enum=ok;alerting;keepLast;noData
+	State string `json:"state"`
+}
+
 // AlertSloThresholdType is the SloThresholdType object of the API.
 // +kubebuilder:validation:XValidation:rule="(has(self.errorBudget) ? 1 : 0) + (has(self.burnRate) ? 1 : 0) == 1",message="Exactly one of errorBudget, burnRate must be set"
 type AlertSloThresholdType struct {
@@ -1485,7 +1520,7 @@ type AlertTracingTimeWindow struct {
 }
 
 // AlertSpecAlertType holds the alertType fields of the released CR.
-// +kubebuilder:validation:XValidation:rule="(has(self.logsImmediate) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) + (has(self.dataprimeResultCount) ? 1 : 0) + (has(self.dataprimeThreshold) ? 1 : 0) == 1",message="Exactly one of logsImmediate, tracingImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold, dataprimeResultCount, dataprimeThreshold must be set"
+// +kubebuilder:validation:XValidation:rule="(has(self.logsImmediate) ? 1 : 0) + (has(self.tracingImmediate) ? 1 : 0) + (has(self.logsThreshold) ? 1 : 0) + (has(self.logsRatioThreshold) ? 1 : 0) + (has(self.logsTimeRelativeThreshold) ? 1 : 0) + (has(self.metricThreshold) ? 1 : 0) + (has(self.tracingThreshold) ? 1 : 0) + (has(self.flow) ? 1 : 0) + (has(self.logsAnomaly) ? 1 : 0) + (has(self.metricAnomaly) ? 1 : 0) + (has(self.logsNewValue) ? 1 : 0) + (has(self.logsUniqueCount) ? 1 : 0) + (has(self.sloThreshold) ? 1 : 0) + (has(self.analyticsResultCount) ? 1 : 0) + (has(self.analyticsThreshold) ? 1 : 0) + (has(self.ollyWatcher) ? 1 : 0) + (has(self.dataprimeResultCount) ? 1 : 0) + (has(self.dataprimeThreshold) ? 1 : 0) == 1",message="Exactly one of logsImmediate, tracingImmediate, logsThreshold, logsRatioThreshold, logsTimeRelativeThreshold, metricThreshold, tracingThreshold, flow, logsAnomaly, metricAnomaly, logsNewValue, logsUniqueCount, sloThreshold, analyticsResultCount, analyticsThreshold, ollyWatcher, dataprimeResultCount, dataprimeThreshold must be set"
 type AlertSpecAlertType struct {
 	// Deprecated: use `dataprimeResultCount`, and move `evaluationPeriodMinutes` to `evaluationSchedule.periodic.evaluationPeriodMinutes`. Configuration for analytics result count alerts.
 	// +optional
@@ -1546,6 +1581,10 @@ type AlertSpecAlertType struct {
 	// Configuration for tracing-based threshold alerts
 	// +optional
 	TracingThreshold *AlertTracingThresholdType `json:"tracingThreshold,omitempty"`
+
+	// Configuration for Olly watcher alerts
+	// +optional
+	OllyWatcher *AlertOllyWatcherType `json:"ollyWatcher,omitempty"`
 
 	// Configuration for DataPrime result count alerts
 	// +optional
