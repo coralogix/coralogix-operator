@@ -40,7 +40,8 @@ on:
 permissions:
   contents: read
 
-# A newer SDK commit cancels an older run before either can publish another pull request.
+# Every run targets the one auto/sdk-regenerate pull request, so a newer SDK commit cancels an
+# older run instead of racing it onto the same branch.
 concurrency:
   group: regenerate-generated-kinds
   cancel-in-progress: true
@@ -49,34 +50,8 @@ env:
   SDK_REPO: coralogix/coralogix-management-sdk
 
 jobs:
-  pending-pr:
-    name: Check for an open regeneration PR
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
-    outputs:
-      open: ${{ steps.check.outputs.open }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Find an existing regeneration PR
-        id: check
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          existing=$(bash scripts/find-open-regeneration-pr.sh)
-          if [[ -n "$existing" ]]; then
-            echo 'open=true' >> "$GITHUB_OUTPUT"
-            echo "::notice::Regeneration deferred: an existing PR must be merged or closed first: $existing"
-          else
-            echo 'open=false' >> "$GITHUB_OUTPUT"
-          fi
-
   build:
     name: Regenerate from the SDK
-    needs: pending-pr
-    if: needs.pending-pr.outputs.open == 'false'
     runs-on: ubuntu-latest
     outputs:
       kinds: ${{ steps.regenerate.outputs.kinds }}
@@ -215,7 +190,7 @@ jobs:
           app-id: ${{ secrets.ECO_SYSTEM_AUTOMATION_APP_ID }}
           private-key: ${{ steps.pkey.outputs.key }}
 
-      # Never reuse a branch: even if another PR appears after the check, this run cannot rewrite it.
+      # Fixed branch: while the pull request is open, a newer SDK commit updates it in place.
       - name: Open pull request
         id: cpr
         uses: peter-evans/create-pull-request@v7
@@ -223,7 +198,7 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
           sign-commits: true
           base: main
-          branch: auto/sdk-regenerate-${{ github.run_id }}-${{ github.run_attempt }}
+          branch: auto/sdk-regenerate
           delete-branch: true
           commit-message: "chore: regenerate generated kinds from Management SDK ${{ needs.build.outputs.sdk_short_sha }}"
           title: "Regenerate generated kinds from Management SDK ${{ needs.build.outputs.sdk_short_sha }}"
@@ -231,7 +206,7 @@ jobs:
 
   notify:
     name: Notify Slack
-    needs: [pending-pr, build, open-pr]
+    needs: [build, open-pr]
     # Post a ready pull request or a failure. Nothing when the generated code is unchanged or
     # the open pull request already has this content.
     if: >-
