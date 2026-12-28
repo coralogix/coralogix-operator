@@ -76,6 +76,11 @@ type ConfigurationGroupConfigurationFamily struct {
 
 // ConfigurationGroupPresetConfigurationFamily is the PresetConfigurationFamily object of the API.
 type ConfigurationGroupPresetConfigurationFamily struct {
+	// Agent attributes that replace the generated agent selector on every remote configuration of this preset. Can be empty even when an override set outside this API is in use; remoteConfigurations[].agentSelector always shows the selector in use, and a configuration without it matches all agents. Example: `{"cx.cluster.name":"production-eu2"}`.
+	// +optional
+	// +kubebuilder:validation:MaxProperties=64
+	AgentSelectorOverride map[string]ConfigurationGroupPresetConfigurationFamilyAgentSelectorOverrideValue `json:"agentSelectorOverride,omitempty"`
+
 	// Configuration template type: CHART_NAME_OTEL_INTEGRATION for Kubernetes, CHART_NAME_OTEL_ECS_EC2 for ECS on EC2, or CHART_NAME_OTEL_LINUX_STANDALONE, CHART_NAME_OTEL_WINDOWS_STANDALONE, or CHART_NAME_OTEL_MACOS_STANDALONE for hosts.
 	// +kubebuilder:validation:Enum=CHART_NAME_OTEL_INTEGRATION;CHART_NAME_OTEL_LINUX_STANDALONE;CHART_NAME_OTEL_WINDOWS_STANDALONE;CHART_NAME_OTEL_MACOS_STANDALONE;CHART_NAME_OTEL_ECS_EC2
 	ChartName string `json:"chartName"`
@@ -167,6 +172,10 @@ type ConfigurationGroupBatchedCollectorRollout struct {
 	// +kubebuilder:validation:Maximum=100
 	StepPercent int32 `json:"stepPercent"`
 }
+
+// ConfigurationGroupPresetConfigurationFamilyAgentSelectorOverrideValue is a value of spec.family.preset.agentSelectorOverride.
+// +kubebuilder:validation:MaxLength=4096
+type ConfigurationGroupPresetConfigurationFamilyAgentSelectorOverrideValue string
 
 // ConfigurationGroupStatus defines the observed state of a ConfigurationGroup.
 type ConfigurationGroupStatus struct {

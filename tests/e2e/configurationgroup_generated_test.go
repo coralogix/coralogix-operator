@@ -221,6 +221,9 @@ var configurationGroupCoverageSteps = [][]string{
     "active": false,
     "description": "Adds an OTLP logs pipeline for the production Linux VMs.",
     "preset": {
+      "agentSelectorOverride": {
+        "key": "sample-agent-selector-override"
+      },
       "chartName": "CHART_NAME_OTEL_INTEGRATION",
       "chartVersion": "0.0.289",
       "metadata": {
@@ -245,6 +248,9 @@ var configurationGroupCoverageSteps = [][]string{
     "active": false,
     "description": "Adds an OTLP logs pipeline for the production Linux VMs.",
     "preset": {
+      "agentSelectorOverride": {
+        "key": "sample-agent-selector-override"
+      },
       "chartName": "CHART_NAME_OTEL_LINUX_STANDALONE",
       "chartVersion": "0.0.25",
       "metadata": {
@@ -272,6 +278,9 @@ var configurationGroupCoverageSteps = [][]string{
     "active": false,
     "description": "Adds an OTLP logs pipeline for the production Linux VMs.",
     "preset": {
+      "agentSelectorOverride": {
+        "key": "sample-agent-selector-override"
+      },
       "chartName": "CHART_NAME_OTEL_WINDOWS_STANDALONE",
       "chartVersion": "0.0.25",
       "metadata": {
@@ -299,6 +308,9 @@ var configurationGroupCoverageSteps = [][]string{
     "active": false,
     "description": "Adds an OTLP logs pipeline for the production Linux VMs.",
     "preset": {
+      "agentSelectorOverride": {
+        "key": "sample-agent-selector-override"
+      },
       "chartName": "CHART_NAME_OTEL_MACOS_STANDALONE",
       "chartVersion": "0.0.25",
       "metadata": {
@@ -326,6 +338,9 @@ var configurationGroupCoverageSteps = [][]string{
     "active": false,
     "description": "Adds an OTLP logs pipeline for the production Linux VMs.",
     "preset": {
+      "agentSelectorOverride": {
+        "key": "sample-agent-selector-override"
+      },
       "chartName": "CHART_NAME_OTEL_ECS_EC2",
       "chartVersion": "0.0.20",
       "metadata": {

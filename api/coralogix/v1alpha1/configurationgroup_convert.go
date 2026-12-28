@@ -52,11 +52,18 @@ func (in *ConfigurationGroup) UpdateRequest(ctx context.Context) (*fleetmanagerc
 // toPresetConfigurationFamilyCreate converts the ConfigurationGroupPresetConfigurationFamily to the API type PresetConfigurationFamilyCreate.
 func (in *ConfigurationGroupPresetConfigurationFamily) toPresetConfigurationFamilyCreate(ctx context.Context, namespace string) (*fleetmanagerconfigurationgroups.PresetConfigurationFamilyCreate, error) {
 	out := &fleetmanagerconfigurationgroups.PresetConfigurationFamilyCreate{}
-	v1, err := configurationGroupChartNameToAPI(in.ChartName)
+	if len(in.AgentSelectorOverride) != 0 {
+		v1 := make(map[string]string, len(in.AgentSelectorOverride))
+		for k3, e2 := range in.AgentSelectorOverride {
+			v1[k3] = string(e2)
+		}
+		out.AgentSelectorOverride = v1
+	}
+	v4, err := configurationGroupChartNameToAPI(in.ChartName)
 	if err != nil {
 		return nil, fmt.Errorf("spec.family.preset.chartName: %w", err)
 	}
-	out.ChartName = v1
+	out.ChartName = v4
 	out.ChartVersion = in.ChartVersion
 	out.IntegrationVersion = in.IntegrationVersion
 	if len(in.Metadata) != 0 {
@@ -79,11 +86,11 @@ func (in *ConfigurationGroupAgentSelectorResponse) toAgentSelectorRequest(ctx co
 func (in *ConfigurationGroupRemoteConfiguration) toRemoteConfigurationCreate(ctx context.Context, namespace string) (*fleetmanagerconfigurationgroups.RemoteConfigurationCreate, error) {
 	out := &fleetmanagerconfigurationgroups.RemoteConfigurationCreate{}
 	if in.AgentSelector != nil {
-		v14, err := in.AgentSelector.toAgentSelectorRequest(ctx, namespace)
+		v17, err := in.AgentSelector.toAgentSelectorRequest(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.AgentSelector = v14
+		out.AgentSelector = v17
 	}
 	out.Name = in.Name
 	out.RawConfiguration = in.RawConfiguration
@@ -97,15 +104,15 @@ func (in *ConfigurationGroupRawConfigurationFamily) toRawConfigurationFamilyCrea
 	if len(in.Metadata) != 0 {
 		out.Metadata = in.Metadata
 	}
-	v9 := make([]fleetmanagerconfigurationgroups.RemoteConfigurationCreate, 0, len(in.RemoteConfigurations))
-	for _, e10 := range in.RemoteConfigurations {
-		v15, err := e10.toRemoteConfigurationCreate(ctx, namespace)
+	v12 := make([]fleetmanagerconfigurationgroups.RemoteConfigurationCreate, 0, len(in.RemoteConfigurations))
+	for _, e13 := range in.RemoteConfigurations {
+		v18, err := e13.toRemoteConfigurationCreate(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		v9 = append(v9, *v15)
+		v12 = append(v12, *v18)
 	}
-	out.RemoteConfigurations = v9
+	out.RemoteConfigurations = v12
 	return out, nil
 }
 
@@ -120,11 +127,11 @@ func (in *ConfigurationGroupBatchedCollectorRollout) toBatchedCollectorRollout(c
 func (in *ConfigurationGroupCollectorUpgrade) toCollectorUpgrade(ctx context.Context, namespace string) (*fleetmanagerconfigurationgroups.CollectorUpgrade, error) {
 	out := &fleetmanagerconfigurationgroups.CollectorUpgrade{}
 	if in.Batched != nil {
-		v17, err := in.Batched.toBatchedCollectorRollout(ctx, namespace)
+		v20, err := in.Batched.toBatchedCollectorRollout(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.Batched = v17
+		out.Batched = v20
 	}
 	if in.Simple != nil {
 		out.Simple = map[string]interface{}{}
@@ -138,25 +145,25 @@ func (in *ConfigurationGroupConfigurationFamily) toConfigurationFamilyCreate(ctx
 	out.Active = in.Active
 	out.Description = in.Description
 	if in.Preset != nil {
-		v5, err := in.Preset.toPresetConfigurationFamilyCreate(ctx, namespace)
+		v8, err := in.Preset.toPresetConfigurationFamilyCreate(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.Preset = v5
+		out.Preset = v8
 	}
 	if in.Raw != nil {
-		v16, err := in.Raw.toRawConfigurationFamilyCreate(ctx, namespace)
+		v19, err := in.Raw.toRawConfigurationFamilyCreate(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.Raw = v16
+		out.Raw = v19
 	}
 	if in.Upgrade != nil {
-		v18, err := in.Upgrade.toCollectorUpgrade(ctx, namespace)
+		v21, err := in.Upgrade.toCollectorUpgrade(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.Upgrade = v18
+		out.Upgrade = v21
 	}
 	return out, nil
 }
@@ -165,11 +172,11 @@ func (in *ConfigurationGroupConfigurationFamily) toConfigurationFamilyCreate(ctx
 func (in *ConfigurationGroupSpec) toConfigurationGroupServiceCreateConfigurationGroupRequest(ctx context.Context, namespace string) (*fleetmanagerconfigurationgroups.ConfigurationGroupServiceCreateConfigurationGroupRequest, error) {
 	out := &fleetmanagerconfigurationgroups.ConfigurationGroupServiceCreateConfigurationGroupRequest{}
 	out.Description = in.Description
-	v19, err := in.Family.toConfigurationFamilyCreate(ctx, namespace)
+	v22, err := in.Family.toConfigurationFamilyCreate(ctx, namespace)
 	if err != nil {
 		return nil, err
 	}
-	out.Family = *v19
+	out.Family = *v22
 	out.Name = in.Name
 	out.PriorityOrder = in.PriorityOrder
 	if len(in.Tags) != 0 {
@@ -181,19 +188,26 @@ func (in *ConfigurationGroupSpec) toConfigurationGroupServiceCreateConfiguration
 // toPresetConfigurationFamilyUpdate converts the ConfigurationGroupPresetConfigurationFamily to the API type PresetConfigurationFamilyUpdate.
 func (in *ConfigurationGroupPresetConfigurationFamily) toPresetConfigurationFamilyUpdate(ctx context.Context, namespace string) (*fleetmanagerconfigurationgroups.PresetConfigurationFamilyUpdate, error) {
 	out := &fleetmanagerconfigurationgroups.PresetConfigurationFamilyUpdate{}
-	v22, err := configurationGroupChartNameToAPI(in.ChartName)
+	if len(in.AgentSelectorOverride) != 0 {
+		v25 := make(map[string]string, len(in.AgentSelectorOverride))
+		for k27, e26 := range in.AgentSelectorOverride {
+			v25[k27] = string(e26)
+		}
+		out.AgentSelectorOverride = v25
+	}
+	v28, err := configurationGroupChartNameToAPI(in.ChartName)
 	if err != nil {
 		return nil, fmt.Errorf("spec.family.preset.chartName: %w", err)
 	}
-	out.ChartName = &v22
-	v23 := in.ChartVersion
-	out.ChartVersion = &v23
+	out.ChartName = &v28
+	v29 := in.ChartVersion
+	out.ChartVersion = &v29
 	out.IntegrationVersion = in.IntegrationVersion
 	if len(in.Metadata) != 0 {
 		out.Metadata = in.Metadata
 	}
-	v27 := in.ObservabilityFeatures
-	out.ObservabilityFeatures = &v27
+	v33 := in.ObservabilityFeatures
+	out.ObservabilityFeatures = &v33
 	return out, nil
 }
 
@@ -201,11 +215,11 @@ func (in *ConfigurationGroupPresetConfigurationFamily) toPresetConfigurationFami
 func (in *ConfigurationGroupRemoteConfiguration) toRemoteConfigurationReplace(ctx context.Context, namespace string) (*fleetmanagerconfigurationgroups.RemoteConfigurationReplace, error) {
 	out := &fleetmanagerconfigurationgroups.RemoteConfigurationReplace{}
 	if in.AgentSelector != nil {
-		v34, err := in.AgentSelector.toAgentSelectorRequest(ctx, namespace)
+		v40, err := in.AgentSelector.toAgentSelectorRequest(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.AgentSelector = v34
+		out.AgentSelector = v40
 	}
 	out.Name = in.Name
 	out.RawConfiguration = in.RawConfiguration
@@ -219,15 +233,15 @@ func (in *ConfigurationGroupRawConfigurationFamily) toRawConfigurationFamilyUpda
 	if len(in.Metadata) != 0 {
 		out.Metadata = in.Metadata
 	}
-	v32 := make([]fleetmanagerconfigurationgroups.RemoteConfigurationReplace, 0, len(in.RemoteConfigurations))
-	for _, e33 := range in.RemoteConfigurations {
-		v35, err := e33.toRemoteConfigurationReplace(ctx, namespace)
+	v38 := make([]fleetmanagerconfigurationgroups.RemoteConfigurationReplace, 0, len(in.RemoteConfigurations))
+	for _, e39 := range in.RemoteConfigurations {
+		v41, err := e39.toRemoteConfigurationReplace(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		v32 = append(v32, *v35)
+		v38 = append(v38, *v41)
 	}
-	out.RemoteConfigurations = v32
+	out.RemoteConfigurations = v38
 	return out, nil
 }
 
@@ -237,25 +251,25 @@ func (in *ConfigurationGroupConfigurationFamily) toConfigurationFamilyUpdate(ctx
 	out.Active = in.Active
 	out.Description = in.Description
 	if in.Preset != nil {
-		v28, err := in.Preset.toPresetConfigurationFamilyUpdate(ctx, namespace)
+		v34, err := in.Preset.toPresetConfigurationFamilyUpdate(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.Preset = v28
+		out.Preset = v34
 	}
 	if in.Raw != nil {
-		v36, err := in.Raw.toRawConfigurationFamilyUpdate(ctx, namespace)
+		v42, err := in.Raw.toRawConfigurationFamilyUpdate(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.Raw = v36
+		out.Raw = v42
 	}
 	if in.Upgrade != nil {
-		v37, err := in.Upgrade.toCollectorUpgrade(ctx, namespace)
+		v43, err := in.Upgrade.toCollectorUpgrade(ctx, namespace)
 		if err != nil {
 			return nil, err
 		}
-		out.Upgrade = v37
+		out.Upgrade = v43
 	}
 	return out, nil
 }
@@ -264,13 +278,13 @@ func (in *ConfigurationGroupConfigurationFamily) toConfigurationFamilyUpdate(ctx
 func (in *ConfigurationGroupSpec) toConfigurationGroupServiceUpdateConfigurationGroupRequest(ctx context.Context, namespace string) (*fleetmanagerconfigurationgroups.ConfigurationGroupServiceUpdateConfigurationGroupRequest, error) {
 	out := &fleetmanagerconfigurationgroups.ConfigurationGroupServiceUpdateConfigurationGroupRequest{}
 	out.Description = in.Description
-	v38, err := in.Family.toConfigurationFamilyUpdate(ctx, namespace)
+	v44, err := in.Family.toConfigurationFamilyUpdate(ctx, namespace)
 	if err != nil {
 		return nil, err
 	}
-	out.Family = v38
-	v39 := in.Name
-	out.Name = &v39
+	out.Family = v44
+	v45 := in.Name
+	out.Name = &v45
 	out.PriorityOrder = in.PriorityOrder
 	if len(in.Tags) != 0 {
 		out.Tags = in.Tags
