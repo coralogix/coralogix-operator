@@ -1,0 +1,19 @@
+name: TW doc review
+
+on:
+  pull_request:
+    paths:
+      - 'README.md'
+      - 'charts/coralogix-operator/README.md'
+      - 'docs/metrics.md'
+      - 'docs/prometheus-integration.md'
+      - 'docs/api.md'
+      - 'tools/cxo-observer/README.md'
+
+jobs:
+  tw-review:
+    uses: coralogix/documentation/.github/workflows/tw-doc-review.yml@master
+    with:
+      doc_paths: 'README.md charts/coralogix-operator/README.md docs/metrics.md docs/prometheus-integration.md docs/api.md tools/cxo-observer/README.md'
+      shadow: true
+    secrets: inherit
