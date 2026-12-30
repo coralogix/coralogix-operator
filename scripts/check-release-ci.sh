@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Exits 0 only when CI on a release PR's commit has passed: the latest run of every workflow
-# that a release PR starts, every other workflow run on the commit, and every check from outside
-# GitHub Actions (CodeQL, GitGuardian). Exits 2 while CI still runs, 1 when a check failed, and 3
-# when GitHub can't be read.
+# that a release PR starts, every other workflow run on the commit except the advisory doc review,
+# and every check from outside GitHub Actions (CodeQL, GitGuardian). Exits 2 while CI still runs,
+# 1 when a check failed, and 3 when GitHub can't be read.
 # Release PR Approval approves and merges only on 0, and Release waits for 0 before publishing:
 # main requires only the live tests result, so GitHub doesn't wait for the other checks.
 #
@@ -19,8 +19,10 @@ required=(Container crd-validation helm-sync-check live-tests sanity unit-tests 
 
 # Workflow runs, not check runs: several workflows name their job "Tests", and the check-runs API
 # returns only the newest check of each name. A re-run is a new attempt of the same run.
+# The doc review is left out: it is advisory, and its startup failures can't be re-run. Matched by
+# path, because a run that fails to start has the path as its name.
 runs=$(gh api --paginate "repos/$GH_REPO/actions/runs?head_sha=$sha&event=pull_request&per_page=100" \
-  --jq '.workflow_runs[] | [.name, .created_at, .status, (.conclusion // "")] | @tsv') || exit 3
+  --jq '.workflow_runs[] | select(.path != ".github/workflows/tw-doc-review-caller.yml") | [.name, .created_at, .status, (.conclusion // "")] | @tsv') || exit 3
 # The newest run of each workflow, for a commit that was pushed more than once.
 latest=$(sort -t $'\t' -k1,1 -k2,2r <<< "$runs" | awk -F'\t' 'NF && !seen[$1]++')
 checks=$(gh api --paginate "repos/$GH_REPO/commits/$sha/check-runs?per_page=100" \
