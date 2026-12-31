@@ -56,8 +56,10 @@ spec:
                 - unnamedOnly
                 type: string
               appName:
-                description: Name of the RUM application the heatmap belongs to, as
-                  it appears in Coralogix.
+                description: |-
+                  Name of the RUM application the heatmap belongs to, as it appears in Coralogix.
+
+                  The app name isn't verified against the team's apps. An app name that matches none is stored as it appears in the request, and the heatmap doesn't match any session.
                 maxLength: 1024
                 minLength: 1
                 type: string
@@ -83,7 +85,7 @@ spec:
                           - isDeadClick
                           type: string
                         value:
-                          description: Value of `field` by which to filter.
+                          description: Value that `field` must have to match.
                           type: boolean
                       required:
                       - field
@@ -256,8 +258,10 @@ spec:
                 minLength: 1
                 type: string
               snapshotId:
-                description: ID of the page snapshot the heatmap illustrates, as set
-                  in Coralogix. When omitted, the heatmap has no snapshot.
+                description: |-
+                  ID of the page snapshot the heatmap is drawn over. Snapshots are the page screenshots captured by Session Replay, as selected in Coralogix. See [Heatmaps](https://coralogix.com/docs/user-guides/product-analytics/heatmaps/).
+
+                  When omitted, the heatmap is not tied to a snapshot.
                 maxLength: 256
                 minLength: 1
                 type: string
@@ -275,7 +279,8 @@ spec:
                     properties:
                       fromTimestampMs:
                         description: Start of the range, in Unix milliseconds. Events
-                          that occurred at or after this time are in range.
+                          that occurred at or after this time are in range. Must be
+                          earlier than `toTimestampMs`.
                         maxLength: 20
                         minLength: 1
                         pattern: ^[1-9][0-9]{0,18}$
@@ -292,7 +297,8 @@ spec:
                     - toTimestampMs
                     type: object
                   relativeMinutes:
-                    description: Number of minutes back from now.
+                    description: Number of minutes back from the moment the saved
+                      funnel, pathway, or heatmap is opened.
                     maxLength: 20
                     minLength: 1
                     pattern: ^[1-9][0-9]{0,18}$

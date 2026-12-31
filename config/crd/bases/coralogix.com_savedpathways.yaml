@@ -47,8 +47,10 @@ spec:
             description: SavedPathwaySpec defines the desired state of a SavedPathway.
             properties:
               appName:
-                description: Name of the RUM application the pathway belongs to, as
-                  it appears in Coralogix.
+                description: |-
+                  Name of the RUM application the pathway belongs to, as it appears in Coralogix.
+
+                  The app name isn't verified against the team's apps. An app name that matches none is stored as it appears in the request, and the pathway doesn't match any session.
                 maxLength: 1024
                 minLength: 1
                 type: string
@@ -82,7 +84,7 @@ spec:
                           - isDeadClick
                           type: string
                         value:
-                          description: Value of `field` by which to filter.
+                          description: Value that `field` must have to match.
                           type: boolean
                       required:
                       - field
@@ -269,7 +271,8 @@ spec:
                     properties:
                       fromTimestampMs:
                         description: Start of the range, in Unix milliseconds. Events
-                          that occurred at or after this time are in range.
+                          that occurred at or after this time are in range. Must be
+                          earlier than `toTimestampMs`.
                         maxLength: 20
                         minLength: 1
                         pattern: ^[1-9][0-9]{0,18}$
@@ -286,7 +289,8 @@ spec:
                     - toTimestampMs
                     type: object
                   relativeMinutes:
-                    description: Number of minutes back from now.
+                    description: Number of minutes back from the moment the saved
+                      funnel, pathway, or heatmap is opened.
                     maxLength: 20
                     minLength: 1
                     pattern: ^[1-9][0-9]{0,18}$

@@ -48,8 +48,10 @@ spec:
             description: SavedFunnelSpec defines the desired state of a SavedFunnel.
             properties:
               appName:
-                description: Name of the RUM application the funnel belongs to, as
-                  it appears in Coralogix.
+                description: |-
+                  Name of the RUM application the funnel belongs to, as it appears in Coralogix.
+
+                  The app name isn't verified against the team's apps. An app name that matches none is stored as it appears in the request, and the funnel doesn't match any session.
                 maxLength: 1024
                 minLength: 1
                 type: string
@@ -212,8 +214,8 @@ spec:
                                               - isDeadClick
                                               type: string
                                             value:
-                                              description: Value of `field` by which
-                                                to filter.
+                                              description: Value that `field` must
+                                                have to match.
                                               type: boolean
                                           required:
                                           - field
@@ -409,8 +411,8 @@ spec:
                                               - isDeadClick
                                               type: string
                                             value:
-                                              description: Value of `field` by which
-                                                to filter.
+                                              description: Value that `field` must
+                                                have to match.
                                               type: boolean
                                           required:
                                           - field
@@ -585,8 +587,8 @@ spec:
                                     maxItems: 100
                                     type: array
                                   name:
-                                    description: Condition on the page name. When
-                                      omitted, matches any page view.
+                                    description: Condition on the page path, such
+                                      as `/cart`. When omitted, matches any page view.
                                     properties:
                                       operator:
                                         description: Matching operator.
@@ -632,9 +634,9 @@ spec:
                           type: string
                         stepId:
                           description: |-
-                            Unique step ID as specified in the request.
+                            Step ID, as specified in the request. Two steps of one funnel can't share the same ID.
 
-                            Steps saved in Coralogix read as `s1`, `s2`, and so on, by position.
+                            A step saved in Coralogix without an ID reads as `s1`, `s2`, and so on, by its position in the funnel.
                           maxLength: 1024
                           minLength: 1
                           pattern: ^[\s\S]*\S[\s\S]*$
@@ -669,7 +671,7 @@ spec:
                           - isDeadClick
                           type: string
                         value:
-                          description: Value of `field` by which to filter.
+                          description: Value that `field` must have to match.
                           type: boolean
                       required:
                       - field
@@ -848,7 +850,8 @@ spec:
                     properties:
                       fromTimestampMs:
                         description: Start of the range, in Unix milliseconds. Events
-                          that occurred at or after this time are in range.
+                          that occurred at or after this time are in range. Must be
+                          earlier than `toTimestampMs`.
                         maxLength: 20
                         minLength: 1
                         pattern: ^[1-9][0-9]{0,18}$
@@ -865,7 +868,8 @@ spec:
                     - toTimestampMs
                     type: object
                   relativeMinutes:
-                    description: Number of minutes back from now.
+                    description: Number of minutes back from the moment the saved
+                      funnel, pathway, or heatmap is opened.
                     maxLength: 20
                     minLength: 1
                     pattern: ^[1-9][0-9]{0,18}$

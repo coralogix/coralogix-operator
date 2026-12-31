@@ -24,6 +24,8 @@ import (
 // SavedPathwaySpec defines the desired state of a SavedPathway.
 type SavedPathwaySpec struct {
 	// Name of the RUM application the pathway belongs to, as it appears in Coralogix.
+	//
+	// The app name isn't verified against the team's apps. An app name that matches none is stored as it appears in the request, and the pathway doesn't match any session.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=1024
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="spec.appName is immutable"
@@ -90,7 +92,7 @@ type SavedPathwayBoolFilter struct {
 	// +kubebuilder:validation:Enum=hasSessionReplay;hasScreenshot;isRageClick;isDeadClick
 	Field string `json:"field"`
 
-	// Value of `field` by which to filter.
+	// Value that `field` must have to match.
 	Value bool `json:"value"`
 }
 
@@ -178,7 +180,7 @@ type SavedPathwayViewTimeRange struct {
 	// +optional
 	Fixed *SavedPathwayFixedTimeRange `json:"fixed,omitempty"`
 
-	// Number of minutes back from now.
+	// Number of minutes back from the moment the saved funnel, pathway, or heatmap is opened.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=20
@@ -188,7 +190,7 @@ type SavedPathwayViewTimeRange struct {
 
 // SavedPathwayFixedTimeRange is the FixedTimeRange object of the API.
 type SavedPathwayFixedTimeRange struct {
-	// Start of the range, in Unix milliseconds. Events that occurred at or after this time are in range.
+	// Start of the range, in Unix milliseconds. Events that occurred at or after this time are in range. Must be earlier than `toTimestampMs`.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=20
 	// +kubebuilder:validation:Pattern=`^[1-9][0-9]{0,18}$`
