@@ -23498,7 +23498,9 @@ SavedFunnelSpec defines the desired state of a SavedFunnel.
         <td><b>appName</b></td>
         <td>string</td>
         <td>
-          Name of the RUM application the funnel belongs to, as it appears in Coralogix.<br/>
+          Name of the RUM application the funnel belongs to, as it appears in Coralogix.
+
+The app name isn't verified against the team's apps. An app name that matches none is stored as it appears in the request, and the funnel doesn't match any session.<br/>
           <br/>
             <i>Validations</i>:<li>self == oldSelf: spec.appName is immutable</li>
         </td>
@@ -23618,9 +23620,9 @@ SavedFunnelFunnelStep is the FunnelStep object of the API.
         <td><b>stepId</b></td>
         <td>string</td>
         <td>
-          Unique step ID as specified in the request.
+          Step ID, as specified in the request. Two steps of one funnel can't share the same ID.
 
-Steps saved in Coralogix read as `s1`, `s2`, and so on, by position.<br/>
+A step saved in Coralogix without an ID reads as `s1`, `s2`, and so on, by its position in the funnel.<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -23857,7 +23859,7 @@ Boolean field with the value the action must have.
         <td><b>value</b></td>
         <td>boolean</td>
         <td>
-          Value of `field` by which to filter.<br/>
+          Value that `field` must have to match.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -24076,7 +24078,7 @@ Page visit.
         <td><b><a href="#savedfunnelspecdefinitionstepsindexconditionsindexviewname">name</a></b></td>
         <td>object</td>
         <td>
-          Condition on the page name. When omitted, matches any page view.<br/>
+          Condition on the page path, such as `/cart`. When omitted, matches any page view.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -24153,7 +24155,7 @@ Boolean field with the value it must have.
         <td><b>value</b></td>
         <td>boolean</td>
         <td>
-          Value of `field` by which to filter.<br/>
+          Value that `field` must have to match.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -24350,7 +24352,7 @@ Condition the field must match.
 
 
 
-Condition on the page name. When omitted, matches any page view.
+Condition on the page path, such as `/cart`. When omitted, matches any page view.
 
 <table>
     <thead>
@@ -24417,7 +24419,7 @@ Funnel time range.
         <td><b>relativeMinutes</b></td>
         <td>string</td>
         <td>
-          Number of minutes back from now.<br/>
+          Number of minutes back from the moment the saved funnel, pathway, or heatmap is opened.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -24444,7 +24446,7 @@ Absolute time range between two timestamps.
         <td><b>fromTimestampMs</b></td>
         <td>string</td>
         <td>
-          Start of the range, in Unix milliseconds. Events that occurred at or after this time are in range.<br/>
+          Start of the range, in Unix milliseconds. Events that occurred at or after this time are in range. Must be earlier than `toTimestampMs`.<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -24568,7 +24570,7 @@ Boolean field with the value it must have.
         <td><b>value</b></td>
         <td>boolean</td>
         <td>
-          Value of `field` by which to filter.<br/>
+          Value that `field` must have to match.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -24951,7 +24953,9 @@ SavedHeatmapSpec defines the desired state of a SavedHeatmap.
         <td><b>appName</b></td>
         <td>string</td>
         <td>
-          Name of the RUM application the heatmap belongs to, as it appears in Coralogix.<br/>
+          Name of the RUM application the heatmap belongs to, as it appears in Coralogix.
+
+The app name isn't verified against the team's apps. An app name that matches none is stored as it appears in the request, and the heatmap doesn't match any session.<br/>
           <br/>
             <i>Validations</i>:<li>self == oldSelf: spec.appName is immutable</li>
         </td>
@@ -25009,7 +25013,9 @@ SavedHeatmapSpec defines the desired state of a SavedHeatmap.
         <td><b>snapshotId</b></td>
         <td>string</td>
         <td>
-          ID of the page snapshot the heatmap illustrates, as set in Coralogix. When omitted, the heatmap has no snapshot.<br/>
+          ID of the page snapshot the heatmap is drawn over. Snapshots are the page screenshots captured by Session Replay, as selected in Coralogix. See [Heatmaps](https://coralogix.com/docs/user-guides/product-analytics/heatmaps/).
+
+When omitted, the heatmap is not tied to a snapshot.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -25052,7 +25058,7 @@ Heatmap time range.
         <td><b>relativeMinutes</b></td>
         <td>string</td>
         <td>
-          Number of minutes back from now.<br/>
+          Number of minutes back from the moment the saved funnel, pathway, or heatmap is opened.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -25079,7 +25085,7 @@ Absolute time range between two timestamps.
         <td><b>fromTimestampMs</b></td>
         <td>string</td>
         <td>
-          Start of the range, in Unix milliseconds. Events that occurred at or after this time are in range.<br/>
+          Start of the range, in Unix milliseconds. Events that occurred at or after this time are in range. Must be earlier than `toTimestampMs`.<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -25163,7 +25169,7 @@ Boolean field with the value it must have.
         <td><b>value</b></td>
         <td>boolean</td>
         <td>
-          Value of `field` by which to filter.<br/>
+          Value that `field` must have to match.<br/>
         </td>
         <td>true</td>
       </tr></tbody>
@@ -25546,7 +25552,9 @@ SavedPathwaySpec defines the desired state of a SavedPathway.
         <td><b>appName</b></td>
         <td>string</td>
         <td>
-          Name of the RUM application the pathway belongs to, as it appears in Coralogix.<br/>
+          Name of the RUM application the pathway belongs to, as it appears in Coralogix.
+
+The app name isn't verified against the team's apps. An app name that matches none is stored as it appears in the request, and the pathway doesn't match any session.<br/>
           <br/>
             <i>Validations</i>:<li>self == oldSelf: spec.appName is immutable</li>
         </td>
@@ -25655,7 +25663,7 @@ Pathway time range.
         <td><b>relativeMinutes</b></td>
         <td>string</td>
         <td>
-          Number of minutes back from now.<br/>
+          Number of minutes back from the moment the saved funnel, pathway, or heatmap is opened.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -25682,7 +25690,7 @@ Absolute time range between two timestamps.
         <td><b>fromTimestampMs</b></td>
         <td>string</td>
         <td>
-          Start of the range, in Unix milliseconds. Events that occurred at or after this time are in range.<br/>
+          Start of the range, in Unix milliseconds. Events that occurred at or after this time are in range. Must be earlier than `toTimestampMs`.<br/>
         </td>
         <td>true</td>
       </tr><tr>
@@ -25766,7 +25774,7 @@ Boolean field with the value it must have.
         <td><b>value</b></td>
         <td>boolean</td>
         <td>
-          Value of `field` by which to filter.<br/>
+          Value that `field` must have to match.<br/>
         </td>
         <td>true</td>
       </tr></tbody>

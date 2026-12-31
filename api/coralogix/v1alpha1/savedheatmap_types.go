@@ -30,6 +30,8 @@ type SavedHeatmapSpec struct {
 	ActionNameFilter *string `json:"actionNameFilter,omitempty"`
 
 	// Name of the RUM application the heatmap belongs to, as it appears in Coralogix.
+	//
+	// The app name isn't verified against the team's apps. An app name that matches none is stored as it appears in the request, and the heatmap doesn't match any session.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=1024
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="spec.appName is immutable"
@@ -49,7 +51,9 @@ type SavedHeatmapSpec struct {
 	// +kubebuilder:validation:MaxLength=1024
 	Name string `json:"name"`
 
-	// ID of the page snapshot the heatmap illustrates, as set in Coralogix. When omitted, the heatmap has no snapshot.
+	// ID of the page snapshot the heatmap is drawn over. Snapshots are the page screenshots captured by Session Replay, as selected in Coralogix. See [Heatmaps](https://coralogix.com/docs/user-guides/product-analytics/heatmaps/).
+	//
+	// When omitted, the heatmap is not tied to a snapshot.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=256
@@ -86,7 +90,7 @@ type SavedHeatmapBoolFilter struct {
 	// +kubebuilder:validation:Enum=hasSessionReplay;hasScreenshot;isRageClick;isDeadClick
 	Field string `json:"field"`
 
-	// Value of `field` by which to filter.
+	// Value that `field` must have to match.
 	Value bool `json:"value"`
 }
 
@@ -174,7 +178,7 @@ type SavedHeatmapViewTimeRange struct {
 	// +optional
 	Fixed *SavedHeatmapFixedTimeRange `json:"fixed,omitempty"`
 
-	// Number of minutes back from now.
+	// Number of minutes back from the moment the saved funnel, pathway, or heatmap is opened.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=20
@@ -184,7 +188,7 @@ type SavedHeatmapViewTimeRange struct {
 
 // SavedHeatmapFixedTimeRange is the FixedTimeRange object of the API.
 type SavedHeatmapFixedTimeRange struct {
-	// Start of the range, in Unix milliseconds. Events that occurred at or after this time are in range.
+	// Start of the range, in Unix milliseconds. Events that occurred at or after this time are in range. Must be earlier than `toTimestampMs`.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=20
 	// +kubebuilder:validation:Pattern=`^[1-9][0-9]{0,18}$`

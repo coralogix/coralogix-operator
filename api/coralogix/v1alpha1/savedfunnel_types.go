@@ -24,6 +24,8 @@ import (
 // SavedFunnelSpec defines the desired state of a SavedFunnel.
 type SavedFunnelSpec struct {
 	// Name of the RUM application the funnel belongs to, as it appears in Coralogix.
+	//
+	// The app name isn't verified against the team's apps. An app name that matches none is stored as it appears in the request, and the funnel doesn't match any session.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=1024
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="spec.appName is immutable"
@@ -98,9 +100,9 @@ type SavedFunnelFunnelStep struct {
 	// +kubebuilder:default=``
 	Label *string `json:"label,omitempty"`
 
-	// Unique step ID as specified in the request.
+	// Step ID, as specified in the request. Two steps of one funnel can't share the same ID.
 	//
-	// Steps saved in Coralogix read as `s1`, `s2`, and so on, by position.
+	// A step saved in Coralogix without an ID reads as `s1`, `s2`, and so on, by its position in the funnel.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=1024
 	// +kubebuilder:validation:Pattern=`^[\s\S]*\S[\s\S]*$`
@@ -174,7 +176,7 @@ type SavedFunnelBoolFilter struct {
 	// +kubebuilder:validation:Enum=hasSessionReplay;hasScreenshot;isRageClick;isDeadClick
 	Field string `json:"field"`
 
-	// Value of `field` by which to filter.
+	// Value that `field` must have to match.
 	Value bool `json:"value"`
 }
 
@@ -242,7 +244,7 @@ type SavedFunnelViewCondition struct {
 	// +kubebuilder:validation:MaxItems=100
 	Filters []SavedFunnelViewFilter `json:"filters,omitempty"`
 
-	// Condition on the page name. When omitted, matches any page view.
+	// Condition on the page path, such as `/cart`. When omitted, matches any page view.
 	// +optional
 	Name *SavedFunnelStringCondition `json:"name,omitempty"`
 }
@@ -285,7 +287,7 @@ type SavedFunnelViewTimeRange struct {
 	// +optional
 	Fixed *SavedFunnelFixedTimeRange `json:"fixed,omitempty"`
 
-	// Number of minutes back from now.
+	// Number of minutes back from the moment the saved funnel, pathway, or heatmap is opened.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=20
@@ -295,7 +297,7 @@ type SavedFunnelViewTimeRange struct {
 
 // SavedFunnelFixedTimeRange is the FixedTimeRange object of the API.
 type SavedFunnelFixedTimeRange struct {
-	// Start of the range, in Unix milliseconds. Events that occurred at or after this time are in range.
+	// Start of the range, in Unix milliseconds. Events that occurred at or after this time are in range. Must be earlier than `toTimestampMs`.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=20
 	// +kubebuilder:validation:Pattern=`^[1-9][0-9]{0,18}$`
